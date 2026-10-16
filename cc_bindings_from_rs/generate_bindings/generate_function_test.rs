@@ -2651,7 +2651,7 @@ fn test_imported_cpp_type_unmovable_in_tuple() {
 }
 
 #[test]
-fn test_unmovable_array_in_tuple_return_not_wrapped_in_movable() {
+fn test_unmovable_array_in_tuple_return_wrapped_in_movable() {
     let test_src = r#"
             pub struct Unmovable {
                 pub x: i32,
@@ -2680,18 +2680,20 @@ fn test_unmovable_array_in_tuple_return_not_wrapped_in_movable() {
                 assert_cc_matches!(
                     result.main_api.tokens,
                     quote! {
-                        ::std::tuple<::std::array<::rust_out::Unmovable, 2>> return_array_tuple();
+                        ::std::tuple<::rs::Movable<::std::array<::rust_out::Unmovable, 2>>>
+                        return_array_tuple();
                     }
                 );
                 assert_cc_matches!(
                     result.cc_details.tokens,
                     quote! {
-                        inline ::std::tuple<::std::array<::rust_out::Unmovable, 2>> return_array_tuple() {
+                        inline ::std::tuple<::rs::Movable<::std::array<::rust_out::Unmovable, 2>>>
+                        return_array_tuple() {
                             crubit::Slot<::std::array<::rust_out::Unmovable, 2>> __return_value_0_ret_val_holder;
                             auto* __return_value_0_storage = __return_value_0_ret_val_holder.Get();
                             void* __return_value_storage[] = { __return_value_0_storage };
                             __crubit_internal::__crubit_thunk_return_uarray_utuple(__return_value_storage);
-                            return ::std::make_tuple(::std::move(__return_value_0_ret_val_holder).AssumeInitAndTakeValue());
+                            return ::std::make_tuple(::rs::Movable<::std::array<::rust_out::Unmovable, 2>>::TakeFromSlot(::std::move(__return_value_0_ret_val_holder)));
                         }
                     }
                 );

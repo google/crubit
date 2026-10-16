@@ -5,7 +5,10 @@
 #ifndef THIRD_PARTY_CRUBIT_SUPPORT_MOVABLE_H_
 #define THIRD_PARTY_CRUBIT_SUPPORT_MOVABLE_H_
 
+#include <array>
+#include <cstddef>
 #include <memory>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
@@ -16,18 +19,6 @@
 namespace rs {
 
 namespace internal {
-template <typename T>
-void Relocate(T* dest, T* src) {
-  if constexpr (requires(T x) {
-                  T(crubit::UnsafeRelocateTag{}, ::std::move(x));
-                }) {
-    new (dest) T(crubit::UnsafeRelocateTag{}, ::std::move(*src));
-  } else {
-    new (dest) T(::std::move(*src));
-    ::std::destroy_at(src);
-  }
-}
-
 // Destructively takes the value pointed to by `src`, leaving `*src`
 // uninitialized. The result is a prvalue, so C++17 guaranteed copy elision
 // initializes the caller's target directly, and no move constructor is required
@@ -42,11 +33,31 @@ void Relocate(T* dest, T* src) {
 // - The caller must not use or destroy `*src` afterwards without first
 //   reinitializing it.
 template <typename T>
+T UnsafeTakeValueCompat(T* src);
+
+template <typename T>
+inline constexpr bool kIsNonEmptyStdArray = false;
+
+template <typename T, ::std::size_t N>
+inline constexpr bool kIsNonEmptyStdArray<::std::array<T, N>> = (N > 0);
+
+template <typename T, ::std::size_t N, ::std::size_t... I>
+::std::array<T, N> UnsafeTakeArrayElementsCompat(::std::array<T, N>* src,
+                                                 ::std::index_sequence<I...>) {
+  return {{UnsafeTakeValueCompat(src->data() + I)...}};
+}
+
+template <typename T>
 T UnsafeTakeValueCompat(T* src) {
   if constexpr (requires(T x) {
                   T(crubit::UnsafeRelocateTag{}, ::std::move(x));
                 }) {
     return T(crubit::UnsafeRelocateTag{}, ::std::move(*src));
+  } else if constexpr (kIsNonEmptyStdArray<T>) {
+    // `std::array` can't be given an `UnsafeRelocateTag` constructor, so its
+    // elements (which may themselves be arrays) are taken one by one.
+    return UnsafeTakeArrayElementsCompat(
+        src, ::std::make_index_sequence<::std::tuple_size_v<T>>());
   } else {
     // The husk must be destroyed *after* the return object has been
     // initialized, so the destruction is deferred to a scope guard rather than
@@ -57,6 +68,14 @@ T UnsafeTakeValueCompat(T* src) {
     } destroyer{src};
     return ::std::move(*src);
   }
+}
+
+// Relocates `*src` into the uninitialized storage at `dest`, leaving `*src`
+// uninitialized. See `crubit::UnsafeTakeValue` for how each kind of type is
+// relocated.
+template <typename T>
+void Relocate(T* dest, T* src) {
+  new (dest) T(UnsafeTakeValueCompat(src));
 }
 }  // namespace internal
 

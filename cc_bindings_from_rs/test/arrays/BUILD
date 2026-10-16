@@ -49,6 +49,45 @@ crubit_cc_test(
     srcs = ["arrays_test.cc"],
     deps = [
         ":arrays_cc_api",
+        "//support:movable",
+        "//support/internal:bindings_support",
+        "@googletest//:gtest_main",
+    ],
+)
+
+rust_library(
+    name = "layout_compat_tuple_arrays",
+    srcs = ["layout_compat_tuple_arrays.rs"],
+    aspect_hints = [
+        "//features:layout_compat_tuple",
+    ],
+    edition = "2024",
+    proc_macro_deps = [
+        "//support:crubit_annotate",
+    ],
+)
+
+golden_test(
+    name = "layout_compat_tuple_arrays_golden_test",
+    basename = "layout_compat_tuple_arrays",
+    golden_h = "layout_compat_tuple_arrays_cc_api.h",
+    golden_rs = "layout_compat_tuple_arrays_cc_api_impl.rs",
+    rust_library = "layout_compat_tuple_arrays",
+)
+
+cpp_api_from_rust(
+    name = "layout_compat_tuple_arrays_cc_api",
+    testonly = 1,
+    crate = ":layout_compat_tuple_arrays",
+)
+
+crubit_cc_test(
+    name = "layout_compat_tuple_arrays_test",
+    srcs = ["layout_compat_tuple_arrays_test.cc"],
+    deps = [
+        ":layout_compat_tuple_arrays_cc_api",
+        "//support:movable",
+        "//support/internal:bindings_support",
         "@googletest//:gtest_main",
     ],
 )

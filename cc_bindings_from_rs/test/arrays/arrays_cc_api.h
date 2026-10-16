@@ -170,6 +170,37 @@ HasDropAndDefault final {
   static void __crubit_field_offset_assertions();
 };
 
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: arrays_golden :: HasDropArrayStruct") alignas(4) [[clang::trivial_abi]]
+HasDropArrayStruct final {
+ public:
+  // Type is not a C++ aggregate: Field `array` is not default-constructible in
+  // C++
+
+  // `arrays_golden::HasDropArrayStruct` doesn't implement the `Default` trait
+  HasDropArrayStruct() = delete;
+
+  // Drop::drop
+  ~HasDropArrayStruct();
+
+  // C++ move operations are unavailable for this type. See
+  // http://crubit.rs/rust/movable_types for an explanation of Rust types that
+  // are C++ movable.
+  HasDropArrayStruct(HasDropArrayStruct&&) = delete;
+  ::arrays::HasDropArrayStruct& operator=(HasDropArrayStruct&&) = delete;
+  // `arrays_golden::HasDropArrayStruct` doesn't implement the `Clone` trait
+  HasDropArrayStruct(const HasDropArrayStruct&) = delete;
+  HasDropArrayStruct& operator=(const HasDropArrayStruct&) = delete;
+  HasDropArrayStruct(::crubit::UnsafeRelocateTag, HasDropArrayStruct&& value);
+
+  union {
+    ::std::array<::arrays::HasDrop, 2> array;
+  };
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
 // CRUBIT_ANNOTATE: must_bind=
 ::rs::Movable<::arrays::EmptyArrayDropStruct> create_empty_array_drop_struct(
     ::std::uint32_t x, ::std::uint16_t y);
@@ -203,11 +234,66 @@ function_with_has_drop_and_default_array_id(
     ::std::array<::arrays::HasDropAndDefault, 2> array);
 
 // CRUBIT_ANNOTATE: must_bind=
-::std::array<::arrays::HasDrop, 2> function_with_has_drop_array_id(
-    ::std::array<::arrays::HasDrop, 2> array);
+::rs::Movable<::std::array<::arrays::HasDrop, 2>>
+function_with_has_drop_array_id(
+    ::rs::Movable<::std::array<::arrays::HasDrop, 2>> array);
 
 // CRUBIT_ANNOTATE: must_bind=
-::std::array<::arrays::HasDrop, 2> function_with_has_drop_ret_only();
+::rs::Movable<::std::array<::arrays::HasDropArrayStruct, 2>>
+function_with_has_drop_array_struct_array_id(
+    ::rs::Movable<::std::array<::arrays::HasDropArrayStruct, 2>> array);
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Movable<::std::array<
+    ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>, 2>>
+function_with_has_drop_array_tuple_array_id(
+    ::rs::Movable<::std::array<
+        ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>, 2>>
+        array);
+
+// CRUBIT_ANNOTATE: must_bind=
+::std::tuple<::rs::Movable<::std::array<::arrays::HasDrop, 2>>,
+             ::rs::Movable<::std::array<::std::array<::arrays::HasDrop, 2>, 2>>>
+function_with_has_drop_array_tuple_id(
+    ::std::tuple<
+        ::rs::Movable<::std::array<::arrays::HasDrop, 2>>,
+        ::rs::Movable<::std::array<::std::array<::arrays::HasDrop, 2>, 2>>>
+        tuple);
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Movable<::std::array<
+    ::std::array<::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                             ::arrays::HasDrop>,
+                 2>,
+    2>>
+function_with_has_drop_nested_tuple_nested_array_id(
+    ::rs::Movable<::std::array<
+        ::std::array<::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                                 ::arrays::HasDrop>,
+                     2>,
+        2>>
+        array);
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Movable<::std::array<::arrays::HasDrop, 2>>
+function_with_has_drop_ret_only();
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Movable<::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>
+function_with_has_drop_tuple_array_id(
+    ::rs::Movable<
+        ::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>
+        array);
+
+// CRUBIT_ANNOTATE: must_bind=
+::std::tuple<::rs::Movable<::std::array<
+                 ::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>,
+             ::std::int32_t>
+function_with_has_drop_tuple_array_tuple_id(
+    ::std::tuple<::rs::Movable<::std::array<
+                     ::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>,
+                 ::std::int32_t>
+        tuple);
 
 // CRUBIT_ANNOTATE: must_bind=
 ::std::array<::std::int32_t, 3> const* crubit_nullable
@@ -223,21 +309,303 @@ function_with_mut_array_named_size_ptr_id(
 function_with_nested_drop_default_arrays(
     ::std::array<::std::array<::arrays::HasDropAndDefault, 2>, 2> array);
 
-// Error generating bindings for function
-// `arrays_golden::function_with_nested_droponly_arrays`: b/260128806 - nested
-// array [arrays_golden::HasDrop; 2] is not supported because it contains a type
-// that implements Drop but not Default
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Movable<::std::array<::std::array<::arrays::HasDrop, 2>, 2>>
+function_with_nested_droponly_arrays(
+    ::rs::Movable<::std::array<::std::array<::arrays::HasDrop, 2>, 2>> array);
 
-// Error generating bindings for function
-// `arrays_golden::function_with_nested_nested_droponly_arrays`: b/260128806 -
-// nested array [[arrays_golden::HasDrop; 2]; 2] is not supported because it
-// contains a type that implements Drop but not Default
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Movable<
+    ::std::array<::std::array<::std::array<::arrays::HasDrop, 2>, 2>, 2>>
+function_with_nested_nested_droponly_arrays(
+    ::rs::Movable<
+        ::std::array<::std::array<::std::array<::arrays::HasDrop, 2>, 2>, 2>>
+        array);
 
 ::std::array<::rs::Tuple<::std::int32_t, ::std::int32_t>, 2>
 function_with_tuple_array_id(
     ::std::array<::rs::Tuple<::std::int32_t, ::std::int32_t>, 2> tup_array);
 
+// CRUBIT_ANNOTATE: must_bind=
+//  Returns the number of times `HasDropAndDefault::drop` has run on a value
+//  whose `x` is not 0 (i.e. not a default value).
+::std::uintptr_t has_drop_and_default_nonzero_drop_count();
+
+// CRUBIT_ANNOTATE: must_bind=
+//  Returns the number of times `HasDrop::drop` has run.
+::std::uintptr_t has_drop_drop_count();
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Movable<::std::array<::arrays::HasDropArrayStruct, 2>>
+make_has_drop_array_struct_array(::std::int32_t first);
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Movable<::std::array<
+    ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>, 2>>
+make_has_drop_array_tuple_array(::std::int32_t first);
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Movable<::std::array<
+    ::std::array<::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                             ::arrays::HasDrop>,
+                 2>,
+    2>>
+make_has_drop_nested_tuple_nested_array(::std::int32_t first);
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Movable<::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>
+make_has_drop_tuple_array(::std::int32_t first);
+
 }
+
+#ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+#define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+template <>
+struct alignas(4)
+    CRUBIT_INTERNAL_RUST_TYPE("([:: arrays_golden :: HasDrop ; 2] , i32 ,)")::
+        rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t> {
+ public:
+  // `([arrays_golden::HasDrop; 2], i32)` doesn't implement the `Default` trait
+  Tuple() = delete;
+
+  // `([arrays_golden::HasDrop; 2], i32)` doesn't implement the `Clone` trait
+  Tuple(const Tuple&) = delete;
+  Tuple& operator=(const Tuple&) = delete;
+  // C++ move operations are unavailable for this type. See
+  // http://crubit.rs/rust/movable_types for an explanation of Rust types that
+  // are C++ movable.
+  Tuple(Tuple&&) = delete;
+  ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>& operator=(
+      Tuple&&) = delete;
+  Tuple(::crubit::UnsafeRelocateTag, Tuple&& value);
+  Tuple(::std::array<::arrays::HasDrop, 2> __field0,
+        ::std::int32_t __field1) = delete;
+  Tuple(::std::tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>&&
+            tuple) = delete;
+  ~Tuple();
+  operator ::std::tuple<::std::array<::arrays::HasDrop, 2>,
+                        ::std::int32_t>() && = delete;
+  template <::std::size_t I>
+  constexpr decltype(auto) get() & noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return (this->__field0);
+    } else if constexpr (I == 1) {
+      return (this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  template <::std::size_t I>
+  constexpr decltype(auto) get() const& noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return (this->__field0);
+    } else if constexpr (I == 1) {
+      return (this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  template <::std::size_t I>
+  constexpr decltype(auto) get() && noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return ::std::move(this->__field0);
+    } else if constexpr (I == 1) {
+      return ::std::move(this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  template <::std::size_t I>
+  constexpr decltype(auto) get() const&& noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return ::std::move(this->__field0);
+    } else if constexpr (I == 1) {
+      return ::std::move(this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  union {
+    ::std::array<::arrays::HasDrop, 2> __field0;
+  };
+  union {
+    ::std::int32_t __field1;
+  };
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+#endif
+
+#ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+#define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+template <>
+struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
+    "(:: arrays_golden :: HasDrop , i32 ,)")::rs::Tuple<::arrays::HasDrop,
+                                                        ::std::int32_t> {
+ public:
+  // `(arrays_golden::HasDrop, i32)` doesn't implement the `Default` trait
+  Tuple() = delete;
+
+  // `(arrays_golden::HasDrop, i32)` doesn't implement the `Clone` trait
+  Tuple(const Tuple&) = delete;
+  Tuple& operator=(const Tuple&) = delete;
+  // C++ move operations are unavailable for this type. See
+  // http://crubit.rs/rust/movable_types for an explanation of Rust types that
+  // are C++ movable.
+  Tuple(Tuple&&) = delete;
+  ::rs::Tuple<::arrays::HasDrop, ::std::int32_t>& operator=(Tuple&&) = delete;
+  Tuple(::crubit::UnsafeRelocateTag, Tuple&& value);
+  Tuple(::arrays::HasDrop __field0, ::std::int32_t __field1) = delete;
+  Tuple(::std::tuple<::arrays::HasDrop, ::std::int32_t>&& tuple) = delete;
+  ~Tuple();
+  operator ::std::tuple<::arrays::HasDrop, ::std::int32_t>() && = delete;
+  template <::std::size_t I>
+  constexpr decltype(auto) get() & noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return (this->__field0);
+    } else if constexpr (I == 1) {
+      return (this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  template <::std::size_t I>
+  constexpr decltype(auto) get() const& noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return (this->__field0);
+    } else if constexpr (I == 1) {
+      return (this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  template <::std::size_t I>
+  constexpr decltype(auto) get() && noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return ::std::move(this->__field0);
+    } else if constexpr (I == 1) {
+      return ::std::move(this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  template <::std::size_t I>
+  constexpr decltype(auto) get() const&& noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return ::std::move(this->__field0);
+    } else if constexpr (I == 1) {
+      return ::std::move(this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  union {
+    ::arrays::HasDrop __field0;
+  };
+  union {
+    ::std::int32_t __field1;
+  };
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+#endif
+
+#ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000003e
+#define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000003e
+template <>
+struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
+    "((:: arrays_golden :: HasDrop , i32 ,) , :: arrays_golden :: HasDrop ,)")::
+    rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+              ::arrays::HasDrop> {
+ public:
+  // `((arrays_golden::HasDrop, i32), arrays_golden::HasDrop)` doesn't implement
+  // the `Default` trait
+  Tuple() = delete;
+
+  // `((arrays_golden::HasDrop, i32), arrays_golden::HasDrop)` doesn't implement
+  // the `Clone` trait
+  Tuple(const Tuple&) = delete;
+  Tuple& operator=(const Tuple&) = delete;
+  // C++ move operations are unavailable for this type. See
+  // http://crubit.rs/rust/movable_types for an explanation of Rust types that
+  // are C++ movable.
+  Tuple(Tuple&&) = delete;
+  ::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+              ::arrays::HasDrop>&
+  operator=(Tuple&&) = delete;
+  Tuple(::crubit::UnsafeRelocateTag, Tuple&& value);
+  Tuple(::rs::Tuple<::arrays::HasDrop, ::std::int32_t> __field0,
+        ::arrays::HasDrop __field1) = delete;
+  Tuple(::std::tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                     ::arrays::HasDrop>&& tuple) = delete;
+  ~Tuple();
+  operator ::std::tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                        ::arrays::HasDrop>() && = delete;
+  template <::std::size_t I>
+  constexpr decltype(auto) get() & noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return (this->__field0);
+    } else if constexpr (I == 1) {
+      return (this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  template <::std::size_t I>
+  constexpr decltype(auto) get() const& noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return (this->__field0);
+    } else if constexpr (I == 1) {
+      return (this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  template <::std::size_t I>
+  constexpr decltype(auto) get() && noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return ::std::move(this->__field0);
+    } else if constexpr (I == 1) {
+      return ::std::move(this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  template <::std::size_t I>
+  constexpr decltype(auto) get() const&& noexcept {
+    static_assert(I < 2, "Tuple index out of bounds");
+    if constexpr (I == 0) {
+      return ::std::move(this->__field0);
+    } else if constexpr (I == 1) {
+      return ::std::move(this->__field1);
+    } else {
+      CRUBIT_UNREACHABLE();
+    }
+  }
+  union {
+    ::rs::Tuple<::arrays::HasDrop, ::std::int32_t> __field0;
+  };
+  union {
+    ::arrays::HasDrop __field1;
+  };
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+#endif
 
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
@@ -458,6 +826,30 @@ inline void ::arrays::HasDropAndDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::arrays::HasDropAndDefault;
   static_assert(0 == offsetof(__crubit_assert_type, x));
 }
+static_assert(
+    sizeof(::arrays::HasDropArrayStruct) == 8,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::arrays::HasDropArrayStruct) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Drop_udrop_uarrays_ugolden_x0000003a_x0000003aHasDropArrayStruct(
+    ::arrays::HasDropArrayStruct&);
+}
+inline ::arrays::HasDropArrayStruct::~HasDropArrayStruct() {
+  __crubit_internal::
+      __crubit_thunk_Drop_udrop_uarrays_ugolden_x0000003a_x0000003aHasDropArrayStruct(
+          *this);
+}
+inline ::arrays::HasDropArrayStruct::HasDropArrayStruct(
+    ::crubit::UnsafeRelocateTag, HasDropArrayStruct&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+inline void ::arrays::HasDropArrayStruct::__crubit_field_offset_assertions() {
+  using __crubit_assert_type = ::arrays::HasDropArrayStruct;
+  static_assert(0 == offsetof(__crubit_assert_type, array));
+}
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_uempty_uarray_udrop_ustruct(
     ::std::uint32_t, ::std::uint16_t,
@@ -574,28 +966,223 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_function_uwith_uhas_udrop_uarray_uid(
     void*, void* __ret_ptr);
 }
-inline ::std::array<::arrays::HasDrop, 2> function_with_has_drop_array_id(
-    ::std::array<::arrays::HasDrop, 2> array) {
-  crubit::Slot array_slot((::std::move(array)));
+inline ::rs::Movable<::std::array<::arrays::HasDrop, 2>>
+function_with_has_drop_array_id(
+    ::rs::Movable<::std::array<::arrays::HasDrop, 2>> array) {
+  crubit::Slot<::std::array<::arrays::HasDrop, 2>> array_slot;
+  ::std::move(array).MoveToSlot(array_slot);
   crubit::Slot<::std::array<::arrays::HasDrop, 2>>
       __return_value_ret_val_holder;
   auto* __return_value_storage = __return_value_ret_val_holder.Get();
   __crubit_internal::__crubit_thunk_function_uwith_uhas_udrop_uarray_uid(
       array_slot.Get(), __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::rs::Movable<::std::array<::arrays::HasDrop, 2>>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
+}
+
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_function_uwith_uhas_udrop_uarray_ustruct_uarray_uid(
+    void*, void* __ret_ptr);
+}
+inline ::rs::Movable<::std::array<::arrays::HasDropArrayStruct, 2>>
+function_with_has_drop_array_struct_array_id(
+    ::rs::Movable<::std::array<::arrays::HasDropArrayStruct, 2>> array) {
+  crubit::Slot<::std::array<::arrays::HasDropArrayStruct, 2>> array_slot;
+  ::std::move(array).MoveToSlot(array_slot);
+  crubit::Slot<::std::array<::arrays::HasDropArrayStruct, 2>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_function_uwith_uhas_udrop_uarray_ustruct_uarray_uid(
+          array_slot.Get(), __return_value_storage);
+  return ::rs::Movable<::std::array<::arrays::HasDropArrayStruct, 2>>::
+      TakeFromSlot(::std::move(__return_value_ret_val_holder));
+}
+
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_function_uwith_uhas_udrop_uarray_utuple_uarray_uid(
+    void*, void* __ret_ptr);
+}
+inline ::rs::Movable<::std::array<
+    ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>, 2>>
+function_with_has_drop_array_tuple_array_id(
+    ::rs::Movable<::std::array<
+        ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>, 2>>
+        array) {
+  crubit::Slot<::std::array<
+      ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>, 2>>
+      array_slot;
+  ::std::move(array).MoveToSlot(array_slot);
+  crubit::Slot<::std::array<
+      ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>, 2>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_function_uwith_uhas_udrop_uarray_utuple_uarray_uid(
+          array_slot.Get(), __return_value_storage);
+  return ::rs::Movable<::std::array<
+      ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>,
+      2>>::TakeFromSlot(::std::move(__return_value_ret_val_holder));
+}
+
+namespace __crubit_internal {
+extern "C" void __crubit_thunk_function_uwith_uhas_udrop_uarray_utuple_uid(
+    void* crubit_nonnull* crubit_nonnull,
+    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+}
+inline ::std::tuple<
+    ::rs::Movable<::std::array<::arrays::HasDrop, 2>>,
+    ::rs::Movable<::std::array<::std::array<::arrays::HasDrop, 2>, 2>>>
+function_with_has_drop_array_tuple_id(
+    ::std::tuple<
+        ::rs::Movable<::std::array<::arrays::HasDrop, 2>>,
+        ::rs::Movable<::std::array<::std::array<::arrays::HasDrop, 2>, 2>>>
+        tuple) {
+  auto&& tuple_0 = ::std::get<0>(tuple);
+  crubit::Slot<::std::array<::arrays::HasDrop, 2>> tuple_0_slot;
+  ::std::move(tuple_0).MoveToSlot(tuple_0_slot);
+  auto&& tuple_cabi_0 = tuple_0_slot.Get();
+  auto&& tuple_1 = ::std::get<1>(tuple);
+  crubit::Slot<::std::array<::std::array<::arrays::HasDrop, 2>, 2>>
+      tuple_1_slot;
+  ::std::move(tuple_1).MoveToSlot(tuple_1_slot);
+  auto&& tuple_cabi_1 = tuple_1_slot.Get();
+  void* tuple_cabi[] = {&tuple_cabi_0, &tuple_cabi_1};
+  crubit::Slot<::std::array<::arrays::HasDrop, 2>>
+      __return_value_0_ret_val_holder;
+  auto* __return_value_0_storage = __return_value_0_ret_val_holder.Get();
+  crubit::Slot<::std::array<::std::array<::arrays::HasDrop, 2>, 2>>
+      __return_value_1_ret_val_holder;
+  auto* __return_value_1_storage = __return_value_1_ret_val_holder.Get();
+  void* __return_value_storage[] = {__return_value_0_storage,
+                                    __return_value_1_storage};
+  __crubit_internal::__crubit_thunk_function_uwith_uhas_udrop_uarray_utuple_uid(
+      tuple_cabi, __return_value_storage);
+  return ::std::make_tuple(
+      ::rs::Movable<::std::array<::arrays::HasDrop, 2>>::TakeFromSlot(
+          ::std::move(__return_value_0_ret_val_holder)),
+      ::rs::Movable<::std::array<::std::array<::arrays::HasDrop, 2>, 2>>::
+          TakeFromSlot(::std::move(__return_value_1_ret_val_holder)));
+}
+
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_function_uwith_uhas_udrop_unested_utuple_unested_uarray_uid(
+    void*, void* __ret_ptr);
+}
+inline ::rs::Movable<::std::array<
+    ::std::array<::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                             ::arrays::HasDrop>,
+                 2>,
+    2>>
+function_with_has_drop_nested_tuple_nested_array_id(
+    ::rs::Movable<::std::array<
+        ::std::array<::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                                 ::arrays::HasDrop>,
+                     2>,
+        2>>
+        array) {
+  crubit::Slot<::std::array<
+      ::std::array<::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                               ::arrays::HasDrop>,
+                   2>,
+      2>>
+      array_slot;
+  ::std::move(array).MoveToSlot(array_slot);
+  crubit::Slot<::std::array<
+      ::std::array<::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                               ::arrays::HasDrop>,
+                   2>,
+      2>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_function_uwith_uhas_udrop_unested_utuple_unested_uarray_uid(
+          array_slot.Get(), __return_value_storage);
+  return ::rs::Movable<::std::array<
+      ::std::array<::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                               ::arrays::HasDrop>,
+                   2>,
+      2>>::TakeFromSlot(::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_function_uwith_uhas_udrop_uret_uonly(
     void* __ret_ptr);
 }
-inline ::std::array<::arrays::HasDrop, 2> function_with_has_drop_ret_only() {
+inline ::rs::Movable<::std::array<::arrays::HasDrop, 2>>
+function_with_has_drop_ret_only() {
   crubit::Slot<::std::array<::arrays::HasDrop, 2>>
       __return_value_ret_val_holder;
   auto* __return_value_storage = __return_value_ret_val_holder.Get();
   __crubit_internal::__crubit_thunk_function_uwith_uhas_udrop_uret_uonly(
       __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::rs::Movable<::std::array<::arrays::HasDrop, 2>>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
+}
+
+namespace __crubit_internal {
+extern "C" void __crubit_thunk_function_uwith_uhas_udrop_utuple_uarray_uid(
+    void*, void* __ret_ptr);
+}
+inline ::rs::Movable<
+    ::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>
+function_with_has_drop_tuple_array_id(
+    ::rs::Movable<
+        ::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>
+        array) {
+  crubit::Slot<::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>
+      array_slot;
+  ::std::move(array).MoveToSlot(array_slot);
+  crubit::Slot<::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_function_uwith_uhas_udrop_utuple_uarray_uid(
+      array_slot.Get(), __return_value_storage);
+  return ::rs::Movable<
+      ::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>::
+      TakeFromSlot(::std::move(__return_value_ret_val_holder));
+}
+
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_function_uwith_uhas_udrop_utuple_uarray_utuple_uid(
+    void* crubit_nonnull* crubit_nonnull,
+    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+}
+inline ::std::tuple<::rs::Movable<::std::array<
+                        ::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>,
+                    ::std::int32_t>
+function_with_has_drop_tuple_array_tuple_id(
+    ::std::tuple<::rs::Movable<::std::array<
+                     ::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>,
+                 ::std::int32_t>
+        tuple) {
+  auto&& tuple_0 = ::std::get<0>(tuple);
+  crubit::Slot<::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>
+      tuple_0_slot;
+  ::std::move(tuple_0).MoveToSlot(tuple_0_slot);
+  auto&& tuple_cabi_0 = tuple_0_slot.Get();
+  auto&& tuple_1 = ::std::get<1>(tuple);
+  auto&& tuple_cabi_1 = tuple_1;
+  void* tuple_cabi[] = {&tuple_cabi_0, &tuple_cabi_1};
+  crubit::Slot<::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>
+      __return_value_0_ret_val_holder;
+  auto* __return_value_0_storage = __return_value_0_ret_val_holder.Get();
+  ::std::int32_t __return_value_1_ret_val_holder;
+  ::std::int32_t* __return_value_1_storage = &__return_value_1_ret_val_holder;
+  void* __return_value_storage[] = {__return_value_0_storage,
+                                    __return_value_1_storage};
+  __crubit_internal::
+      __crubit_thunk_function_uwith_uhas_udrop_utuple_uarray_utuple_uid(
+          tuple_cabi, __return_value_storage);
+  return ::std::make_tuple(
+      ::rs::Movable<
+          ::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>::
+          TakeFromSlot(::std::move(__return_value_0_ret_val_holder)),
+      *__return_value_1_storage);
 }
 
 namespace __crubit_internal {
@@ -644,6 +1231,50 @@ function_with_nested_drop_default_arrays(
 }
 
 namespace __crubit_internal {
+extern "C" void __crubit_thunk_function_uwith_unested_udroponly_uarrays(
+    void*, void* __ret_ptr);
+}
+inline ::rs::Movable<::std::array<::std::array<::arrays::HasDrop, 2>, 2>>
+function_with_nested_droponly_arrays(
+    ::rs::Movable<::std::array<::std::array<::arrays::HasDrop, 2>, 2>> array) {
+  crubit::Slot<::std::array<::std::array<::arrays::HasDrop, 2>, 2>> array_slot;
+  ::std::move(array).MoveToSlot(array_slot);
+  crubit::Slot<::std::array<::std::array<::arrays::HasDrop, 2>, 2>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_function_uwith_unested_udroponly_uarrays(
+      array_slot.Get(), __return_value_storage);
+  return ::rs::Movable<::std::array<::std::array<::arrays::HasDrop, 2>, 2>>::
+      TakeFromSlot(::std::move(__return_value_ret_val_holder));
+}
+
+namespace __crubit_internal {
+extern "C" void __crubit_thunk_function_uwith_unested_unested_udroponly_uarrays(
+    void*, void* __ret_ptr);
+}
+inline ::rs::Movable<
+    ::std::array<::std::array<::std::array<::arrays::HasDrop, 2>, 2>, 2>>
+function_with_nested_nested_droponly_arrays(
+    ::rs::Movable<
+        ::std::array<::std::array<::std::array<::arrays::HasDrop, 2>, 2>, 2>>
+        array) {
+  crubit::Slot<
+      ::std::array<::std::array<::std::array<::arrays::HasDrop, 2>, 2>, 2>>
+      array_slot;
+  ::std::move(array).MoveToSlot(array_slot);
+  crubit::Slot<
+      ::std::array<::std::array<::std::array<::arrays::HasDrop, 2>, 2>, 2>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_function_uwith_unested_unested_udroponly_uarrays(
+          array_slot.Get(), __return_value_storage);
+  return ::rs::Movable<
+      ::std::array<::std::array<::std::array<::arrays::HasDrop, 2>, 2>, 2>>::
+      TakeFromSlot(::std::move(__return_value_ret_val_holder));
+}
+
+namespace __crubit_internal {
 extern "C" void __crubit_thunk_function_uwith_utuple_uarray_uid(
     void*, void* __ret_ptr);
 }
@@ -658,7 +1289,161 @@ function_with_tuple_array_id(
   return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
+namespace __crubit_internal {
+extern "C" ::std::uintptr_t
+__crubit_thunk_has_udrop_uand_udefault_unonzero_udrop_ucount();
 }
+inline ::std::uintptr_t has_drop_and_default_nonzero_drop_count() {
+  return __crubit_internal::
+      __crubit_thunk_has_udrop_uand_udefault_unonzero_udrop_ucount();
+}
+
+namespace __crubit_internal {
+extern "C" ::std::uintptr_t __crubit_thunk_has_udrop_udrop_ucount();
+}
+inline ::std::uintptr_t has_drop_drop_count() {
+  return __crubit_internal::__crubit_thunk_has_udrop_udrop_ucount();
+}
+
+namespace __crubit_internal {
+extern "C" void __crubit_thunk_make_uhas_udrop_uarray_ustruct_uarray(
+    ::std::int32_t, void* __ret_ptr);
+}
+inline ::rs::Movable<::std::array<::arrays::HasDropArrayStruct, 2>>
+make_has_drop_array_struct_array(::std::int32_t first) {
+  crubit::Slot<::std::array<::arrays::HasDropArrayStruct, 2>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_uhas_udrop_uarray_ustruct_uarray(
+      first, __return_value_storage);
+  return ::rs::Movable<::std::array<::arrays::HasDropArrayStruct, 2>>::
+      TakeFromSlot(::std::move(__return_value_ret_val_holder));
+}
+
+namespace __crubit_internal {
+extern "C" void __crubit_thunk_make_uhas_udrop_uarray_utuple_uarray(
+    ::std::int32_t, void* __ret_ptr);
+}
+inline ::rs::Movable<::std::array<
+    ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>, 2>>
+make_has_drop_array_tuple_array(::std::int32_t first) {
+  crubit::Slot<::std::array<
+      ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>, 2>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_uhas_udrop_uarray_utuple_uarray(
+      first, __return_value_storage);
+  return ::rs::Movable<::std::array<
+      ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>,
+      2>>::TakeFromSlot(::std::move(__return_value_ret_val_holder));
+}
+
+namespace __crubit_internal {
+extern "C" void __crubit_thunk_make_uhas_udrop_unested_utuple_unested_uarray(
+    ::std::int32_t, void* __ret_ptr);
+}
+inline ::rs::Movable<::std::array<
+    ::std::array<::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                             ::arrays::HasDrop>,
+                 2>,
+    2>>
+make_has_drop_nested_tuple_nested_array(::std::int32_t first) {
+  crubit::Slot<::std::array<
+      ::std::array<::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                               ::arrays::HasDrop>,
+                   2>,
+      2>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_make_uhas_udrop_unested_utuple_unested_uarray(
+          first, __return_value_storage);
+  return ::rs::Movable<::std::array<
+      ::std::array<::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                               ::arrays::HasDrop>,
+                   2>,
+      2>>::TakeFromSlot(::std::move(__return_value_ret_val_holder));
+}
+
+namespace __crubit_internal {
+extern "C" void __crubit_thunk_make_uhas_udrop_utuple_uarray(::std::int32_t,
+                                                             void* __ret_ptr);
+}
+inline ::rs::Movable<
+    ::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>
+make_has_drop_tuple_array(::std::int32_t first) {
+  crubit::Slot<::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_uhas_udrop_utuple_uarray(
+      first, __return_value_storage);
+  return ::rs::Movable<
+      ::std::array<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, 2>>::
+      TakeFromSlot(::std::move(__return_value_ret_val_holder));
+}
+
+}
+
+#ifndef _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000003e
+#define _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000003e
+inline ::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                   ::arrays::HasDrop>::Tuple(::crubit::UnsafeRelocateTag,
+                                             Tuple&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+
+inline ::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                   ::arrays::HasDrop>::~Tuple() {
+  ::std::destroy_at(&this->__field0);
+  ::std::destroy_at(&this->__field1);
+}
+inline void ::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                        ::arrays::HasDrop>::__crubit_field_offset_assertions() {
+  using __crubit_assert_type =
+      ::rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
+                  ::arrays::HasDrop>;
+  static_assert(0 == offsetof(__crubit_assert_type, __field0));
+  static_assert(8 == offsetof(__crubit_assert_type, __field1));
+}
+#endif
+
+#ifndef _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+#define _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+inline ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>::Tuple(
+    ::crubit::UnsafeRelocateTag, Tuple&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+
+inline ::rs::Tuple<::std::array<::arrays::HasDrop, 2>,
+                   ::std::int32_t>::~Tuple() {
+  ::std::destroy_at(&this->__field0);
+}
+inline void ::rs::Tuple<::std::array<::arrays::HasDrop, 2>,
+                        ::std::int32_t>::__crubit_field_offset_assertions() {
+  using __crubit_assert_type =
+      ::rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t>;
+  static_assert(0 == offsetof(__crubit_assert_type, __field0));
+  static_assert(8 == offsetof(__crubit_assert_type, __field1));
+}
+#endif
+
+#ifndef _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+#define _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+inline ::rs::Tuple<::arrays::HasDrop, ::std::int32_t>::Tuple(
+    ::crubit::UnsafeRelocateTag, Tuple&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+
+inline ::rs::Tuple<::arrays::HasDrop, ::std::int32_t>::~Tuple() {
+  ::std::destroy_at(&this->__field0);
+}
+inline void ::rs::Tuple<::arrays::HasDrop,
+                        ::std::int32_t>::__crubit_field_offset_assertions() {
+  using __crubit_assert_type = ::rs::Tuple<::arrays::HasDrop, ::std::int32_t>;
+  static_assert(0 == offsetof(__crubit_assert_type, __field0));
+  static_assert(4 == offsetof(__crubit_assert_type, __field1));
+}
+#endif
 
 #ifndef _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
