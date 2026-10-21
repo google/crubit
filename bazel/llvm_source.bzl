@@ -75,6 +75,17 @@ def _patch_overlay(repository_ctx):
     if patched != content:
         repository_ctx.file(config, patched)
 
+    # llvm-project 65cb738f split USR generation out of clangIndex.
+    clang = _OVERLAY + "clang/BUILD.bazel"
+    content = repository_ctx.read(clang)
+    if 'name = "unified_symbol_resolution"' not in content:
+        repository_ctx.file(clang, content + """
+alias(
+    name = "unified_symbol_resolution",
+    actual = ":index",
+)
+""")
+
 def _llvm_source_fetch_impl(repository_ctx):
     commit = repository_ctx.os.environ.get("CRUBIT_LLVM_COMMIT") or repository_ctx.attr.commit
 

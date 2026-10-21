@@ -4,4 +4,4 @@
 
 # The oldest llvm-project commit against which rs_bindings_from_cc builds.
 # Tested by the nightly test matrix.
-7b7ff905f4a1750032bd20945c452c1303fe6e5f
+370d7ce58011eccfab8105eddbc028cc09c4c5e5

@@ -80,7 +80,13 @@
 #include "clang/Lex/MacroInfo.h"
 #include "clang/Lex/Preprocessor.h"
 #include "clang/Sema/Sema.h"
+#if LLVM_DEV_DATE_GE(20260310)
+// The header moved in
+// https://github.com/llvm/llvm-project/commit/65cb738ff41995a06f18b6143d515af5e7653bfb
 #include "clang/UnifiedSymbolResolution/USRGeneration.h"
+#else
+#include "clang/Index/USRGeneration.h"
+#endif
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/STLExtras.h"
