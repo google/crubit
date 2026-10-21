@@ -51,6 +51,30 @@ def _disable_llvm_optional_third_party_deps(repository_ctx):
 
     repository_ctx.file(build_path, content, executable = False)
 
+_OVERLAY = "utils/bazel/llvm-project-overlay/"
+
+def _patch_overlay(repository_ctx):
+    """Brings an older overlay up to what Crubit's build expects.
+
+    Each edit leaves a current overlay untouched.
+    """
+
+    # llvm-project 0c8394de moved these selects from the `llvm` module, a dev
+    # dependency that Crubit cannot see, to rules_cc.
+    config = _OVERLAY + "llvm/config.bzl"
+    content = repository_ctx.read(config)
+    patched = content.replace(
+        '"@llvm//platforms/config:musl"',
+        '"@rules_cc//cc/libc:musl"',
+    ).replace(
+        '"@llvm//platforms/config:gnu"',
+        '"@rules_cc//cc/libc:glibc"',
+    )
+    if "@llvm//" in patched:
+        fail("{} names @llvm in a way Crubit does not rewrite".format(config))
+    if patched != content:
+        repository_ctx.file(config, patched)
+
 def _llvm_source_fetch_impl(repository_ctx):
     commit = repository_ctx.os.environ.get("CRUBIT_LLVM_COMMIT") or repository_ctx.attr.commit
 
@@ -72,6 +96,7 @@ def _llvm_source_fetch_impl(repository_ctx):
             stripPrefix = "llvm-project-" + commit,
         )
 
+    _patch_overlay(repository_ctx)
     _disable_llvm_optional_third_party_deps(repository_ctx)
 
     # Extract the LLVM commit date (YYYYmmDD UTC) from the archive's mtime (or Gitiles fallback).
