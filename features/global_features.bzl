@@ -20,6 +20,7 @@ SUPPORTED_FEATURES = [
     "strong_ordering_traits",
     "absl_hash_value",
     "ctor_plain_values",
+    "generics",
 ]
 
 # Default Crubit features enabled on targets processed by `rs_bindings_from_cc`
