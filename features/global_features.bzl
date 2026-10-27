@@ -24,6 +24,7 @@ SUPPORTED_FEATURES = [
     "ctor_plain_values",
     "repr_c_enum_api_v2",
     "oo_casting",
+    "generics",
 ]
 
 # Default Crubit features enabled on targets processed by `rs_bindings_from_cc`
