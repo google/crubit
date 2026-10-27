@@ -26,6 +26,8 @@
 #include <type_traits>
 #include <utility>
 
+#include "support/rs_std/rs_core.h"  // IWYU pragma: export
+
 #pragma clang assume_nonnull begin
 
 namespace type_aliases::test_same_name_type_alias_and_function {
@@ -280,10 +282,12 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 
 namespace type_aliases::test_generics_matching {
 
-// Error generating bindings for enum `std::result::Result`:
-// crubit.rs/errors/unsupported_type: Generic types are not supported yet
-// (b/259749095)
-
+//  `Result` is a type that represents either success ([`Ok`]) or failure
+//  ([`Err`]).
+//
+//  See the [module documentation](self) for details.
+template <typename T, typename E>
+using MatchingAlias = ::rs::core::result::Result<T, E>;
 }
 
 namespace type_aliases::test_generics_matching {

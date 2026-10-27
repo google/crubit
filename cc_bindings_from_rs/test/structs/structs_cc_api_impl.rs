@@ -302,14 +302,6 @@ const _: () =
     assert!(::core::mem::size_of::<::structs_golden::interior_mutability::SomeStruct>() == 4);
 const _: () =
     assert!(::core::mem::align_of::<::structs_golden::interior_mutability::SomeStruct>() == 4);
-#[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_Default_udefault_ustructs_ugolden_x0000003a_x0000003ainterior_umutability_x0000003a_x0000003aSomeStruct(
-    __ret_ptr: *mut ::structs_golden::interior_mutability::SomeStruct,
-) -> () {
-    unsafe {
-        __ret_ptr.write(<::structs_golden::interior_mutability::SomeStruct as::core::default::Default>::default());
-    }
-}
 const _: () =
     assert!(::core::mem::offset_of!(::structs_golden::interior_mutability::SomeStruct, field) == 0);
 const _: () = assert!(
@@ -640,5 +632,85 @@ unsafe extern "C" fn __crubit_thunk_get_uvalue(
     unsafe {
         let x = x.read();
         ::structs_golden::zst_fields::get_value(x)
+    }
+}
+const _: () = assert!(::core::mem::size_of::<::core::cell::UnsafeCell<i32>>() == 4);
+const _: () = assert!(::core::mem::align_of::<::core::cell::UnsafeCell<i32>>() == 4);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_Default_udefault_ustd_x0000003a_x0000003acell_x0000003a_x0000003aUnsafeCell_x0000003ci32_x0000003e(
+    __ret_ptr: *mut ::core::cell::UnsafeCell<i32>,
+) -> () {
+    unsafe {
+        __ret_ptr.write(<::core::cell::UnsafeCell<i32> as ::core::default::Default>::default());
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_new_ui32(
+    value: i32,
+    __ret_ptr: *mut ::core::cell::UnsafeCell<i32>,
+) -> () {
+    unsafe {
+        __ret_ptr.write(<::core::cell::UnsafeCell<i32>>::new(value));
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_into_uinner_ui32(
+    __self: *mut ::core::cell::UnsafeCell<i32>,
+) -> i32 {
+    unsafe {
+        let __self = __self.read();
+        <::core::cell::UnsafeCell<i32>>::into_inner(__self)
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_replace_ui32(
+    __self: &'static ::core::cell::UnsafeCell<i32>,
+    value: i32,
+) -> i32 {
+    unsafe { <::core::cell::UnsafeCell<i32>>::replace(__self, value) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_from_umut_ui32(
+    value: &'static mut i32,
+) -> &'static mut ::core::cell::UnsafeCell<i32> {
+    unsafe { <::core::cell::UnsafeCell<i32>>::from_mut(value) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_get_ui32(
+    __self: &'static ::core::cell::UnsafeCell<i32>,
+) -> *mut i32 {
+    unsafe { <::core::cell::UnsafeCell<i32>>::get(__self) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_get_umut_ui32(
+    __self: &'static mut ::core::cell::UnsafeCell<i32>,
+) -> &'static mut i32 {
+    unsafe { <::core::cell::UnsafeCell<i32>>::get_mut(__self) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_raw_uget_ui32(
+    this: *const ::core::cell::UnsafeCell<i32>,
+) -> *mut i32 {
+    unsafe { <::core::cell::UnsafeCell<i32>>::raw_get(this) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_as_uref_uunchecked_ui32(
+    __self: &'static ::core::cell::UnsafeCell<i32>,
+) -> &'static i32 {
+    unsafe { <::core::cell::UnsafeCell<i32>>::as_ref_unchecked(__self) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_as_umut_uunchecked_ui32(
+    __self: &'static ::core::cell::UnsafeCell<i32>,
+) -> &'static mut i32 {
+    unsafe { <::core::cell::UnsafeCell<i32>>::as_mut_unchecked(__self) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_From_ufrom_ustd_x0000003a_x0000003acell_x0000003a_x0000003aUnsafeCell_x0000003ci32_x0000003e_ui32(
+    value: i32,
+    __ret_ptr: *mut ::core::cell::UnsafeCell<i32>,
+) -> () {
+    unsafe {
+        __ret_ptr.write(<::core::cell::UnsafeCell<i32> as ::core::convert::From<i32>>::from(value));
     }
 }

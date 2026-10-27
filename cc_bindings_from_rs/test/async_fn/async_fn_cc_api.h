@@ -122,7 +122,8 @@ extern "C" void convert_rust_to_cpp_async_fn(const void* crubit_nullable _rs_in,
 // Error generating bindings for function
 // `async_fn_golden::return_box_dyn_future`: Error formatting function return
 // type `std::boxed::Box<(dyn std::future::Future<Output = i32> + 'static)>`:
-// Generic types are not supported yet (b/259749095)
+// Generic type arguments containing references or lifetimes are not supported
+// yet (b/259749095)
 
 // Error generating bindings for function
 // `async_fn_golden::return_bridged_convertible`: Crubit currently does not
