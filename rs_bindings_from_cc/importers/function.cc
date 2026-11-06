@@ -268,6 +268,14 @@ Identifier FunctionDeclImporter::GetTranslatedParamName(
 
 namespace {
 
+// Whether pointer field protection (PFP) signs `field`'s pointer.
+bool IsPFPField(const clang::FieldDecl& field) {
+  // Called through an instance, since isPFPField was a const member before
+  // https://github.com/llvm/llvm-project/commit/79230407a26e8d7de47e4c8e7b7f7b0d63bee00c
+  // made it static.
+  return field.getASTContext().isPFPField(&field);
+}
+
 bool FunctionInStdOrSystemHeaderWithReservedName(
     const ImportContext& ictx, const clang::FunctionDecl& function_decl) {
   bool is_in_system_hdr = ictx.IsInSystemHeader(function_decl.getLocation());
@@ -397,7 +405,7 @@ std::optional<PropertyFieldInfo> GetPropertyFieldInfo(
   // through a thunk. Bindings are generated with the same compiler flags as the
   // C++ code (in particular `-fexperimental-pointer-field-protection-abi`), so
   // this matches the layout that C++ uses.
-  if (clang::ASTContext::isPFPField(field_decl)) {
+  if (IsPFPField(*field_decl)) {
     return std::nullopt;
   }
   CcType type = ictx.ConvertQualType(field_decl->getType(),
@@ -481,7 +489,7 @@ bool ZeroInitIsAllZeroBytes(const clang::ASTContext& ast_context,
     }
   }
   for (const clang::FieldDecl* field : record_decl.fields()) {
-    if (clang::ASTContext::isPFPField(field) ||
+    if (IsPFPField(*field) ||
         !ZeroInitIsAllZeroBytes(ast_context, field->getType())) {
       return false;
     }
