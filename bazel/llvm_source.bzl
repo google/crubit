@@ -24,10 +24,6 @@ def _disable_llvm_optional_third_party_deps(repository_ctx):
             '    name = "llvm_enable_zlib",\n    build_setting_default = True,',
             '    name = "llvm_enable_zlib",\n    build_setting_default = False,',
         ),
-        (
-            '    name = "llvm_enable_lzma",\n    build_setting_default = True,',
-            '    name = "llvm_enable_lzma",\n    build_setting_default = False,',
-        ),
     ]
     for before, after in required_replacements:
         if before not in content:
@@ -39,10 +35,19 @@ def _disable_llvm_optional_third_party_deps(repository_ctx):
             )
         content = content.replace(before, after, 1)
 
-    libxml2_before = '    name = "llvm_enable_libxml2",\n    build_setting_default = "auto",'
-    libxml2_after = '    name = "llvm_enable_libxml2",\n    build_setting_default = "disable",'
-    if libxml2_before in content:
-        content = content.replace(libxml2_before, libxml2_after, 1)
+    # Older overlays lack these flags, or already default lzma to False.
+    optional_replacements = [
+        (
+            '    name = "llvm_enable_lzma",\n    build_setting_default = True,',
+            '    name = "llvm_enable_lzma",\n    build_setting_default = False,',
+        ),
+        (
+            '    name = "llvm_enable_libxml2",\n    build_setting_default = "auto",',
+            '    name = "llvm_enable_libxml2",\n    build_setting_default = "disable",',
+        ),
+    ]
+    for before, after in optional_replacements:
+        content = content.replace(before, after, 1)
 
     repository_ctx.file(build_path, content, executable = False)
 

@@ -1566,9 +1566,18 @@ const std::map<unsigned, clang::RawComment*>* _Nullable Importer::
     // conditional compilation (e.g. `#if 0`) are not skipped.
     const clang::CommentOptions& comment_options =
         ctx_.getLangOpts().CommentOpts;
+#if LLVM_DEV_DATE_GE(20261003)
+    // The option moved into CommentOptions in
+    // https://github.com/llvm/llvm-project/commit/6cd72b33224f0c3002b41e0e356eb2ab94ab3545
+    bool retain_system_header_comments =
+        comment_options.RetainCommentsFromSystemHeaders;
+#else
+    bool retain_system_header_comments =
+        ctx_.getLangOpts().RetainCommentsFromSystemHeaders;
+#endif
     std::optional<llvm::MemoryBufferRef> buffer = sm.getBufferOrNone(file);
     if (buffer.has_value() &&
-        (comment_options.RetainCommentsFromSystemHeaders ||
+        (retain_system_header_comments ||
          !IsInSystemHeader(sm.getLocForStartOfFile(file)))) {
       clang::Lexer lexer(file, *buffer, sm, ctx_.getLangOpts());
       lexer.SetCommentRetentionState(true);

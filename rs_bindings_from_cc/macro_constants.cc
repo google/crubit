@@ -11,6 +11,7 @@
 #include <utility>
 #include <variant>
 
+#include "rs_bindings_from_cc/clang_compat_macros.h"
 #include "rs_bindings_from_cc/ir.h"
 #include "rs_bindings_from_cc/recording_diagnostic_consumer.h"
 #include "clang/AST/APValue.h"
@@ -355,7 +356,14 @@ std::variant<MacroConstant, FormattedError> SynthesizeMacroConstant(
     // isn't, although Clang can fold it as an extension. NaN results aren't
     // constant expressions either.
     clang::APValue value;
-    if (!expr->isCXX11ConstantExpr(ast_context, value) ||
+#if LLVM_DEV_DATE_GE(20260929)
+    // Result became a mandatory reference in
+    // https://github.com/llvm/llvm-project/commit/2dc95bd763b87ffb563e2a90180bb7e8c49ec16a
+    bool is_constant = expr->isCXX11ConstantExpr(ast_context, value);
+#else
+    bool is_constant = expr->isCXX11ConstantExpr(ast_context, &value);
+#endif
+    if (!is_constant ||
         !(value.isInt() || value.isFloat())) {
       return FormattedError::Formatv(
           "the macro is not a C++ constant expression: {0}",

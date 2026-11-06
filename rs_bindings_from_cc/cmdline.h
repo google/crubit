@@ -50,7 +50,10 @@ struct CmdlineArgs {
   bool check_importer_invariants = false;
 
   std::vector<HeaderName> public_headers;
-  llvm::DenseMap<HeaderName, BazelLabel> headers_to_targets;
+  // `{}` on each DenseMap: aggregate initialization that omits one needs an
+  // implicit default constructor, which DenseMap lacked before
+  // https://github.com/llvm/llvm-project/commit/0a7dc5213f12d3acd69898efb2033f80530c785b
+  llvm::DenseMap<HeaderName, BazelLabel> headers_to_targets{};
 
   std::vector<std::string> extra_rs_srcs;
   std::vector<std::string> extra_cpp_srcs;
@@ -60,9 +63,9 @@ struct CmdlineArgs {
   std::vector<std::string> srcs_to_scan_for_instantiations;
   std::string instantiations_out;
 
-  llvm::DenseMap<BazelLabel, llvm::StringSet<>> target_to_features;
+  llvm::DenseMap<BazelLabel, llvm::StringSet<>> target_to_features{};
 
-  llvm::DenseMap<BazelLabel, std::string> target_to_crate_name;
+  llvm::DenseMap<BazelLabel, std::string> target_to_crate_name{};
 
   std::optional<std::vector<std::string>> do_not_bind_allowlist;
 

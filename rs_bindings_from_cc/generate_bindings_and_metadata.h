@@ -38,8 +38,12 @@ struct BindingsAndMetadata {
 CRUBIT_PROFILE_NOINLINE
 llvm::Expected<BindingsAndMetadata> GenerateBindingsAndMetadata(
     Cmdline& cmdline, std::vector<std::string> clang_args,
+    // Not `= {}`: copy-initialization needs an implicit default constructor,
+    // which DenseMap lacked before
+    // https://github.com/llvm/llvm-project/commit/0a7dc5213f12d3acd69898efb2033f80530c785b
     llvm::DenseMap<HeaderName, std::string>
-        virtual_headers_contents_for_testing = {});
+        virtual_headers_contents_for_testing =
+            llvm::DenseMap<HeaderName, std::string>());
 
 }  // namespace crubit
 

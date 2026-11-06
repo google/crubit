@@ -31,17 +31,20 @@ struct IrFromCcOptions final {
   llvm::StringRef extra_source_code_for_testing = "";
   BazelLabel current_target = BazelLabel{"//test:testing_target"};
   llvm::ArrayRef<HeaderName> public_headers = {};
-  llvm::DenseMap<HeaderName, std::string> virtual_headers_contents_for_testing =
-      {};
-  llvm::DenseMap<HeaderName, BazelLabel> headers_to_targets = {};
+  // `{}` rather than `= {}` on each DenseMap: copy-initialization needs an
+  // implicit default constructor, which DenseMap lacked before
+  // https://github.com/llvm/llvm-project/commit/0a7dc5213f12d3acd69898efb2033f80530c785b
+  llvm::DenseMap<HeaderName, std::string>
+      virtual_headers_contents_for_testing{};
+  llvm::DenseMap<HeaderName, BazelLabel> headers_to_targets{};
   llvm::ArrayRef<std::string> extra_rs_srcs = {};
   llvm::ArrayRef<std::string> extra_cpp_srcs = {};
   llvm::ArrayRef<std::string> reexported_namespaces = {};
   llvm::ArrayRef<std::string> unstable_rust_features = {};
   llvm::ArrayRef<llvm::StringRef> clang_args = {};
   llvm::ArrayRef<std::string> extra_instantiations = {};
-  llvm::DenseMap<BazelLabel, llvm::StringSet<>> crubit_features = {};
-  llvm::DenseMap<BazelLabel, std::string> crate_names = {};
+  llvm::DenseMap<BazelLabel, llvm::StringSet<>> crubit_features{};
+  llvm::DenseMap<BazelLabel, std::string> crate_names{};
   llvm::StringRef driver_path = "rs_bindings_from_cc_driver";
 
   // Note: an empty allowlist disables the allowlist, allowing usage of
