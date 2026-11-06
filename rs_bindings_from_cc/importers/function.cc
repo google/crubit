@@ -270,10 +270,17 @@ namespace {
 
 // Whether pointer field protection (PFP) signs `field`'s pointer.
 bool IsPFPField(const clang::FieldDecl& field) {
+#if LLVM_DEV_DATE_GE(20260219)
+  // Clang gained PFP in
+  // https://github.com/llvm/llvm-project/commit/370d7ce58011eccfab8105eddbc028cc09c4c5e5
+  //
   // Called through an instance, since isPFPField was a const member before
   // https://github.com/llvm/llvm-project/commit/79230407a26e8d7de47e4c8e7b7f7b0d63bee00c
   // made it static.
   return field.getASTContext().isPFPField(&field);
+#else
+  return false;
+#endif
 }
 
 bool FunctionInStdOrSystemHeaderWithReservedName(

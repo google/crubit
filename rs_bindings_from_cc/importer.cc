@@ -339,6 +339,9 @@ Importer::Importer(Invocation& invocation, clang::ASTContext& ctx,
       rs_core_fmt_debug_(LookupRsCoreFmtDebug(&ctx)),
       rs_impl_(LookupCanonicalImplInNamespace(&ctx, "rs")),
       rs_std_impl_(LookupCanonicalImplInNamespace(&ctx, "rs_std")) {
+#if LLVM_DEV_DATE_GE(20260219)
+  // The option arrived with pointer field protection in
+  // https://github.com/llvm/llvm-project/commit/370d7ce58011eccfab8105eddbc028cc09c4c5e5
   if (ctx.getLangOpts().PointerFieldProtectionTagged) {
     unsigned diag_id = ctx.getDiagnostics().getCustomDiagID(
         clang::DiagnosticsEngine::Error,
@@ -348,6 +351,7 @@ Importer::Importer(Invocation& invocation, clang::ASTContext& ctx,
         "Rust-moved");
     ctx.getDiagnostics().Report(diag_id);
   }
+#endif
   decl_importers_.push_back(std::make_unique<ExistingRustTypeImporter>(*this));
   decl_importers_.push_back(std::make_unique<ClassTemplateDeclImporter>(*this));
   decl_importers_.push_back(std::make_unique<CXXRecordDeclImporter>(*this));
