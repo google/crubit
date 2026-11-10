@@ -79,8 +79,9 @@ function(_crubit_generate)
   string(PREPEND content
     "--public_headers=$<JOIN:${ARG_PUBLIC_HEADERS},$<COMMA>>\n")
   _crubit_source_dir(crubit_dir)
+  _crubit_join_lines(clang_args ${ARG_CLANG_ARGS})
   string(APPEND content
-    "$<JOIN:${ARG_CLANG_ARGS},\n>\n"
+    "${clang_args}\n"
     "-resource-dir\n${CRUBIT_CLANG_RESOURCE_DIR}\n"
     "-I${crubit_dir}\n"
     "-include\n$<JOIN:${ARG_PUBLIC_HEADERS},\n-include\n>\n")
