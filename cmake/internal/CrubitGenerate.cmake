@@ -137,9 +137,15 @@ endfunction()
 # crubit_rust_bindings: its HEADERS, or else its `HEADERS` file set.
 function(_crubit_public_headers out_var tgt)
   get_target_property(headers ${tgt} CRUBIT_HEADERS)
+  set(source_dir "")
   if(NOT headers)
     get_target_property(headers ${tgt} HEADER_SET)
     get_target_property(source_dir ${tgt} SOURCE_DIR)
+  endif()
+  if(NOT headers)
+    # CMake my set `headers` to "headers-NOTFOUND" which is treated as false-y
+    # but not as an empty list.
+    set(headers "")
   endif()
   set(result "")
   foreach(header IN LISTS headers)
