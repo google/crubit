@@ -12,8 +12,9 @@ project(clang_args LANGUAGES CXX)
 include(${CRUBIT_SOURCE_DIR}/cmake/test/fixture_preamble.cmake)
 _crubit_init_toolchain()
 
-# Literal flags may contain characters that are special in generator
-# expressions.
+# Flags of the configuration being built are passed too, and literal flags may
+# contain characters that are special in generator expressions.
+string(APPEND CMAKE_CXX_FLAGS_DEBUG " -DFIXTURE_CONFIG_FLAG")
 string(APPEND CMAKE_CXX_FLAGS " -DFIXTURE_COMMA=a,b \"-DFIXTURE_GT=2>1\"")
 
 add_library(dep INTERFACE)

@@ -162,7 +162,8 @@ function(_crubit_ensure_std)
   _crubit_system_include_args(system_args)
   separate_arguments(cxx_flags UNIX_COMMAND "${CMAKE_CXX_FLAGS}")
   set(compile_args -x c++ -std=c++${std} ${cxx_flags} ${system_args})
-  # The same, as generator expressions, for rs_bindings_from_cc.
+  # The same, with the flags of the configuration being built, for
+  # rs_bindings_from_cc.
   _crubit_base_clang_args(clang_args ${std})
 
   _crubit_source_dir(crubit_dir)

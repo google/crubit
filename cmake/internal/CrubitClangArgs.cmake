@@ -169,17 +169,42 @@ function(_crubit_join_lines out_var)
   set(${out_var} "$<JOIN:$<FILTER:${ARGN},EXCLUDE,^$>,\n>" PARENT_SCOPE)
 endfunction()
 
+# Sets `out_var` to generator expressions that evaluate to the
+# CMAKE_CXX_FLAGS_<CONFIG> of the configuration being built, one per line, as
+# CMake passes them to the compiler after CMAKE_CXX_FLAGS. (These are where
+# CMake puts `-DNDEBUG` for Release builds, for example.)
+function(_crubit_config_cxx_flags out_var)
+  get_property(multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+  if(multi_config)
+    set(configs ${CMAKE_CONFIGURATION_TYPES})
+  else()
+    set(configs ${CMAKE_BUILD_TYPE})
+  endif()
+  set(result "")
+  foreach(config IN LISTS configs)
+    string(TOUPPER "${config}" upper)
+    separate_arguments(flags UNIX_COMMAND "${CMAKE_CXX_FLAGS_${upper}}")
+    if(flags)
+      _crubit_genex_literal(flags ${flags})
+      list(JOIN flags "\n" flags)
+      list(APPEND result "$<$<CONFIG:${config}>:${flags}>")
+    endif()
+  endforeach()
+  set(${out_var} "${result}" PARENT_SCOPE)
+endfunction()
+
 # Sets `out_var` to the clang arguments that every bindings crate is parsed
-# with, before those of its target: the language, the project's C++ flags, and
-# the system include directories. `std` is the `-std=c++<std>` value, which
-# may be a generator expression. The result is in the form described in
-# _crubit_clang_args.
+# with, before those of its target: the language, the project's C++ flags for
+# the configuration being built, and the system include directories. `std` is
+# the `-std=c++<std>` value, which may be a generator expression. The result is
+# in the form described in _crubit_clang_args.
 function(_crubit_base_clang_args out_var std)
   separate_arguments(cxx_flags UNIX_COMMAND "${CMAKE_CXX_FLAGS}")
   _crubit_genex_literal(cxx_flags ${cxx_flags})
+  _crubit_config_cxx_flags(config_flags)
   _crubit_system_include_args(system_args)
   _crubit_genex_literal(system_args ${system_args})
-  set(${out_var} -x c++ "-std=c++${std}" ${cxx_flags} ${system_args}
+  set(${out_var} -x c++ "-std=c++${std}" ${cxx_flags} ${config_flags} ${system_args}
     PARENT_SCOPE)
 endfunction()
 
