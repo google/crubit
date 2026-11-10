@@ -87,7 +87,8 @@ endfunction()
 # target `<rust_target>` imported with `corrosion_import_crate`. The crate's
 # Cargo.toml depends on them as `<crate> = "0.0.0"`, with no path: Crubit's
 # Cargo config tells Cargo where this build generated them (see
-# CRUBIT_CARGO_CONFIG in _crubit_init_toolchain).
+# CRUBIT_CARGO_CONFIG in _crubit_init_toolchain). The bindings crates that
+# `<crate>...` depend on come along without being listed.
 function(crubit_link_rust_bindings rust_target)
   _crubit_init_toolchain()
   _crubit_ensure_std()

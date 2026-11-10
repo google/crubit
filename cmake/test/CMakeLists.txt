@@ -107,6 +107,7 @@ if(CRUBIT_TEST_NINJA)
     SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/config_flags
     GENERATOR "Ninja Multi-Config" CONFIG Release)
 endif()
+crubit_add_fixture(transitive_deps)
 crubit_add_fixture(cmake_cc_to_rust
   SOURCE_DIR ${CRUBIT_SOURCE_DIR}/examples/build_systems/cmake/cc_to_rust)
 crubit_add_fixture(std_target)

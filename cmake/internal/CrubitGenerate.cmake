@@ -38,17 +38,20 @@ endfunction()
 #   TARGET_ARGS_JSON <json>...     One `--target_to_arg` entry per target.
 #   [EXTRA_RS_SRCS <file[=ns]>...] Extra Rust sources for the crate.
 #   [LINK <target>...]             C++ targets the thunks link against.
-#   [DEP_CRATES <crate>...])       Other bindings crates this crate uses.
+#   [DEP_CRATES <crate>...]        Other bindings crates this crate uses.
+#   [DEP_HEADERS <header>...])     Other headers that the bindings depend on.
 #
 # Generates bindings with rs_bindings_from_cc and creates:
-#   - target `crubit_generate_<name>`, which runs the generator;
-#   - static library `crubit::<name>`, the C++ thunks;
+#   - target `crubit_generate_<name>`, which runs the generator, after those of
+#     DEP_CRATES;
+#   - static library `crubit::<name>`, the C++ thunks, which links those of
+#     DEP_CRATES;
 #   - `<crate dir>/Cargo.toml`, the Rust crate (see _crubit_crate_dir), patched
 #     into `${CRUBIT_CARGO_CONFIG}` as `<name> = "0.0.0"`.
 function(_crubit_generate)
   cmake_parse_arguments(PARSE_ARGV 0 ARG ""
     "CRATE;LABEL"
-    "CLANG_ARGS;PUBLIC_HEADERS;TARGET_ARGS_JSON;EXTRA_RS_SRCS;LINK;DEP_CRATES")
+    "CLANG_ARGS;PUBLIC_HEADERS;TARGET_ARGS_JSON;EXTRA_RS_SRCS;LINK;DEP_CRATES;DEP_HEADERS")
   set(crate "${ARG_CRATE}")
   _crubit_crate_dir(dir ${crate})
   set(rs_out "${dir}/${crate}_rust_api.rs")
@@ -95,15 +98,21 @@ function(_crubit_generate)
     COMMAND "${tool}" --stderrthreshold=2 "@${params}"
     DEPENDS "${tool}" "${rsp}"
       "${crubit_dir}/cmake/internal/CrubitQuoteParams.cmake"
-      ${ARG_PUBLIC_HEADERS}
+      ${ARG_PUBLIC_HEADERS} ${ARG_DEP_HEADERS}
     COMMENT "Generating Rust bindings for C++: ${crate}"
     VERBATIM)
   add_custom_target(crubit_generate_${crate} DEPENDS "${rs_out}" "${cc_out}")
+  list(TRANSFORM ARG_DEP_CRATES PREPEND crubit_generate_ OUTPUT_VARIABLE dep_generate)
+  list(TRANSFORM ARG_DEP_CRATES PREPEND crubit:: OUTPUT_VARIABLE dep_libraries)
+  if(dep_generate)
+    add_dependencies(crubit_generate_${crate} ${dep_generate})
+  endif()
 
   add_library(crubit_impl_${crate} STATIC "${cc_out}")
   add_library(crubit::${crate} ALIAS crubit_impl_${crate})
   add_dependencies(crubit_impl_${crate} crubit_generate_${crate})
-  target_link_libraries(crubit_impl_${crate} PUBLIC crubit_support ${ARG_LINK})
+  target_link_libraries(crubit_impl_${crate}
+    PUBLIC crubit_support ${ARG_LINK} ${dep_libraries})
   target_compile_features(crubit_impl_${crate} PUBLIC cxx_std_20)
 
   _crubit_runtime_cargo_deps(deps)
@@ -217,6 +226,7 @@ function(_crubit_finalize tgt)
   # dependencies belong to no Crubit target, so declarations using them are
   # skipped.
   set(dep_crates cc_std)
+  set(dep_headers "")
   _crubit_transitive_deps(deps ${tgt})
   foreach(dep IN LISTS deps)
     get_target_property(dep_crate ${dep} CRUBIT_CRATE_NAME)
@@ -224,6 +234,8 @@ function(_crubit_finalize tgt)
       _crubit_target_args_json(dep_args ${dep})
       list(APPEND target_args "${dep_args}")
       list(APPEND dep_crates "${dep_crate}")
+      _crubit_public_headers(headers_of_dep ${dep})
+      list(APPEND dep_headers ${headers_of_dep})
     endif()
   endforeach()
 
@@ -234,6 +246,7 @@ function(_crubit_finalize tgt)
     CLANG_ARGS ${clang_args}
     PUBLIC_HEADERS ${headers}
     TARGET_ARGS_JSON ${target_args}
-    LINK ${tgt} crubit::cc_std
-    DEP_CRATES ${dep_crates})
+    LINK ${tgt}
+    DEP_CRATES ${dep_crates}
+    DEP_HEADERS ${dep_headers})
 endfunction()
