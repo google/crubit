@@ -3195,7 +3195,7 @@ fn test_is_cpp_constexpr_move_constructible() {
     run_compiler_for_testing(test_src, |tcx| {
         let db = bindings_db_for_tests_with_features(
             tcx,
-            crubit_feature::CrubitFeature::Supported | crubit_feature::CrubitFeature::EnumApiV2,
+            crubit_feature::CrubitFeature::Supported.into(),
             /* with_kythe_annotations= */ false,
             None,
         );
