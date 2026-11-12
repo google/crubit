@@ -65,6 +65,7 @@ crubit_cc_test(
     srcs = ["generics_test.cc"],
     deps = [
         ":generics_cc_api",
+        "//support/rs_std:enum",
         "@googletest//:gtest_main",
     ],
 )

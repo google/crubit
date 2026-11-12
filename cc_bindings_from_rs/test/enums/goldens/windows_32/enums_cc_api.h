@@ -843,6 +843,9 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: enums_golden :: repr_c :: MyEnum") alignas(
   MyEnum& operator=(const MyEnum&) = delete;
   MyEnum(::crubit::UnsafeRelocateTag, MyEnum&& value);
 
+  // Not using the `enum_api_v2` bindings for this enum: Variant `Z`: Field `0`
+  // is zero-sized, and C++ does not support zero-sized types
+
   struct alignas(8) __crubit_E_struct {
    public:
     ::rs::alloc::string::String __field0;
@@ -907,40 +910,6 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   // `Default` trait
   ReprCWithExtremeDiscriminants() = delete;
 
-  //  `MinusOne` is a regression test against bindings that used to result
-  //  in a C++ compilation error:
-  //
-  //  ```
-  //  .../test/enums/enums.h:480:16: error: integer literal is too large
-  //  to be represented in a signed integer type, interpreting as unsigned
-  //  [-Werror,-Wimplicitly-unsigned-literal]
-  //   480 |     MinusOne = 18446744073709551615,
-  //       |                ^
-  //  .../test/enums/enums.h:480:16: error: enumerator value evaluates to
-  //  18446744073709551615, which cannot be narrowed to type
-  //  '::std::int32_t' (aka 'int') [-Wc++11-narrowing]
-  //  ```
-  static constexpr ReprCWithExtremeDiscriminants MakeMinusOne();
-
-  static constexpr ReprCWithExtremeDiscriminants MakeMinusTwo();
-
-  //  Based on https://github.com/rust-lang/rust/issues/124403:
-  //  * Historically, Rust allowed `#[repr(C)]` enums to have discriminants of
-  //  arbitrary
-  //    size.  However, in C, the default enum size is typically `int` (32-bit
-  //    signed). This mismatch creates non-portable layout differences between
-  //    Rust and C/C++.
-  //  * Rust has introduced the `repr_c_enums_larger_than_int` lint (which is
-  //  part of the
-  //    `future_incompatible` lint group). It warns when a `#[repr(C)]` enum's
-  //    discriminant does not fit into a C `int` or `unsigned int` (essentially
-  //    limiting portably supported values to the signed 32-bit range:
-  //    `[i32::MIN, i32::MAX]`). This warning is planned to become a hard
-  //    compiler error in a future Rust release.
-  static constexpr ReprCWithExtremeDiscriminants MakeMinI32();
-
-  static constexpr ReprCWithExtremeDiscriminants MakeMaxI32();
-
   // No custom `Drop` impl and no custom "drop glue" required
   ~ReprCWithExtremeDiscriminants() = default;
   ReprCWithExtremeDiscriminants(ReprCWithExtremeDiscriminants&&) = default;
@@ -963,31 +932,124 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
   bool is_max_i32() const;
 
-  // Variant MinusOne has no size, so no struct is generated.
+ public:
+  using Discriminant = ::std::int32_t;
 
-  // Variant MinusTwo has no size, so no struct is generated.
+  //  `MinusOne` is a regression test against bindings that used to result
+  //  in a C++ compilation error:
+  //
+  //  ```
+  //  .../test/enums/enums.h:480:16: error: integer literal is too large
+  //  to be represented in a signed integer type, interpreting as unsigned
+  //  [-Werror,-Wimplicitly-unsigned-literal]
+  //   480 |     MinusOne = 18446744073709551615,
+  //       |                ^
+  //  .../test/enums/enums.h:480:16: error: enumerator value evaluates to
+  //  18446744073709551615, which cannot be narrowed to type
+  //  '::std::int32_t' (aka 'int') [-Wc++11-narrowing]
+  //  ```
+  struct MinusOne
+      : public ::crubit::internal::Variant<
+            MinusOne, ::enums::repr_c::ReprCWithExtremeDiscriminants,
+            INT32_C(-1)> {
+   public:
+    constexpr explicit MinusOne(::crubit::internal::VariantKey) {}
 
-  // Variant MinI32 has no size, so no struct is generated.
-
-  // Variant MaxI32 has no size, so no struct is generated.
-
-  enum class Tag : ::std::int32_t {
-    MinusOne = INT32_C(-1),
-    MinusTwo = INT32_C(-2),
-    MinI32 = INT32_C(-2147483648),
-    MaxI32 = INT32_C(2147483647),
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    MinusOne(const MinusOne&) = default;
+    MinusOne(MinusOne&&) = default;
+    MinusOne& operator=(const MinusOne&) = default;
+    MinusOne& operator=(MinusOne&&) = default;
+    [[maybe_unused]] ::std::int32_t __crubit_tag = INT32_C(-1);
   };
 
- public:
-  Tag tag;
+  struct MinusTwo
+      : public ::crubit::internal::Variant<
+            MinusTwo, ::enums::repr_c::ReprCWithExtremeDiscriminants,
+            INT32_C(-2)> {
+   public:
+    constexpr explicit MinusTwo(::crubit::internal::VariantKey) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    MinusTwo(const MinusTwo&) = default;
+    MinusTwo(MinusTwo&&) = default;
+    MinusTwo& operator=(const MinusTwo&) = default;
+    MinusTwo& operator=(MinusTwo&&) = default;
+    [[maybe_unused]] ::std::int32_t __crubit_tag = INT32_C(-2);
+  };
+
+  //  Based on https://github.com/rust-lang/rust/issues/124403:
+  //  * Historically, Rust allowed `#[repr(C)]` enums to have discriminants of
+  //  arbitrary
+  //    size.  However, in C, the default enum size is typically `int` (32-bit
+  //    signed). This mismatch creates non-portable layout differences between
+  //    Rust and C/C++.
+  //  * Rust has introduced the `repr_c_enums_larger_than_int` lint (which is
+  //  part of the
+  //    `future_incompatible` lint group). It warns when a `#[repr(C)]` enum's
+  //    discriminant does not fit into a C `int` or `unsigned int` (essentially
+  //    limiting portably supported values to the signed 32-bit range:
+  //    `[i32::MIN, i32::MAX]`). This warning is planned to become a hard
+  //    compiler error in a future Rust release.
+  struct MinI32 : public ::crubit::internal::Variant<
+                      MinI32, ::enums::repr_c::ReprCWithExtremeDiscriminants,
+                      INT32_C(-2147483648)> {
+   public:
+    constexpr explicit MinI32(::crubit::internal::VariantKey) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    MinI32(const MinI32&) = default;
+    MinI32(MinI32&&) = default;
+    MinI32& operator=(const MinI32&) = default;
+    MinI32& operator=(MinI32&&) = default;
+    [[maybe_unused]] ::std::int32_t __crubit_tag = INT32_C(-2147483648);
+  };
+
+  struct MaxI32 : public ::crubit::internal::Variant<
+                      MaxI32, ::enums::repr_c::ReprCWithExtremeDiscriminants,
+                      INT32_C(2147483647)> {
+   public:
+    constexpr explicit MaxI32(::crubit::internal::VariantKey) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    MaxI32(const MaxI32&) = default;
+    MaxI32(MaxI32&&) = default;
+    MaxI32& operator=(const MaxI32&) = default;
+    MaxI32& operator=(MaxI32&&) = default;
+    [[maybe_unused]] ::std::int32_t __crubit_tag = INT32_C(2147483647);
+  };
+
+  // Constructs the enum holding the variant `__Variant`, built in place from
+  // `__args`. `__Variant::Make(__args...)` is shorthand for this.
+  template <typename __Variant, typename... __Args>
+    requires ::crubit::internal::ConstructibleVariantOf<
+        __Variant, ::enums::repr_c::ReprCWithExtremeDiscriminants, __Args...>
+  constexpr explicit ReprCWithExtremeDiscriminants(
+      ::std::in_place_type_t<__Variant> __variant, __Args&&... __args)
+      : storage_(__variant, ::std::forward<__Args>(__args)...) {}
 
  private:
-  struct PrivateTagCtorTag {};
-  constexpr ReprCWithExtremeDiscriminants(PrivateTagCtorTag, Tag tag)
-      : tag(tag) {}
-
- private:
-  static void __crubit_field_offset_assertions();
+  friend struct ::crubit::internal::EnumAccess;
+  ::crubit::internal::VariadicUnionStorage<
+      ::crubit::internal::tag_encoding::Direct<::std::int32_t, 0>, MinusOne,
+      MinusTwo, MinI32, MaxI32>
+      storage_;
 };
 
 //  This enum is **not** a "ZST" (Zero-Sized Type), because of the C
@@ -999,8 +1061,6 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   // `enums_golden::repr_c::ReprCWithSingleNoPayloadVariant` doesn't implement
   // the `Default` trait
   ReprCWithSingleNoPayloadVariant() = delete;
-
-  static constexpr ReprCWithSingleNoPayloadVariant MakeSingleVariant();
 
   // No custom `Drop` impl and no custom "drop glue" required
   ~ReprCWithSingleNoPayloadVariant() = default;
@@ -1019,22 +1079,43 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
   bool is_single_variant() const;
 
-  // Variant SingleVariant has no size, so no struct is generated.
+ public:
+  using Discriminant = ::std::uint32_t;
 
-  enum class Tag : ::std::uint32_t {
-    SingleVariant = 0,
+  struct SingleVariant
+      : public ::crubit::internal::Variant<
+            SingleVariant, ::enums::repr_c::ReprCWithSingleNoPayloadVariant,
+            0> {
+   public:
+    constexpr explicit SingleVariant(::crubit::internal::VariantKey) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    SingleVariant(const SingleVariant&) = default;
+    SingleVariant(SingleVariant&&) = default;
+    SingleVariant& operator=(const SingleVariant&) = default;
+    SingleVariant& operator=(SingleVariant&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 0;
   };
 
- public:
-  Tag tag;
+  // Constructs the enum holding the variant `__Variant`, built in place from
+  // `__args`. `__Variant::Make(__args...)` is shorthand for this.
+  template <typename __Variant, typename... __Args>
+    requires ::crubit::internal::ConstructibleVariantOf<
+        __Variant, ::enums::repr_c::ReprCWithSingleNoPayloadVariant, __Args...>
+  constexpr explicit ReprCWithSingleNoPayloadVariant(
+      ::std::in_place_type_t<__Variant> __variant, __Args&&... __args)
+      : storage_(__variant, ::std::forward<__Args>(__args)...) {}
 
  private:
-  struct PrivateTagCtorTag {};
-  constexpr ReprCWithSingleNoPayloadVariant(PrivateTagCtorTag, Tag tag)
-      : tag(tag) {}
-
- private:
-  static void __crubit_field_offset_assertions();
+  friend struct ::crubit::internal::EnumAccess;
+  ::crubit::internal::VariadicUnionStorage<
+      ::crubit::internal::tag_encoding::Direct<::std::uint32_t, 0>,
+      SingleVariant>
+      storage_;
 };
 
 }
@@ -1048,15 +1129,6 @@ CloneActiveVariant final {
  public:
   // Default::default
   CloneActiveVariant();
-
-  static ::enums::repr_c_clone_active_variant::CloneActiveVariant MakeA(
-      ::std::int32_t __param_0);
-
-  static ::enums::repr_c_clone_active_variant::CloneActiveVariant MakeB(
-      ::std::int32_t __param_0);
-
-  static ::enums::repr_c_clone_active_variant::CloneActiveVariant MakeC(
-      ::std::int32_t __param_0);
 
   // No custom `Drop` impl and no custom "drop glue" required
   ~CloneActiveVariant() = default;
@@ -1072,36 +1144,96 @@ CloneActiveVariant final {
 
   CloneActiveVariant(::crubit::UnsafeRelocateTag, CloneActiveVariant&& value);
 
-  struct alignas(4) __crubit_A_struct {
+ public:
+  using Discriminant = ::std::int8_t;
+
+  struct A
+      : public ::crubit::internal::Variant<
+            A, ::enums::repr_c_clone_active_variant::CloneActiveVariant, 0> {
+   public:
+    constexpr explicit A(::crubit::internal::VariantKey,
+                         ::std::int32_t __field0)
+        : __field0(::std::move(__field0)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    A(const A&) = default;
+    A(A&&) = default;
+    A& operator=(const A&) = default;
+    A& operator=(A&&) = default;
+    [[maybe_unused]] ::std::int8_t __crubit_tag = 0;
+    [[maybe_unused]] unsigned char __crubit_padding0[3] = {};
+
    public:
     ::std::int32_t __field0;
   };
-  struct alignas(4) __crubit_B_struct {
+
+  struct B
+      : public ::crubit::internal::Variant<
+            B, ::enums::repr_c_clone_active_variant::CloneActiveVariant, 1> {
+   public:
+    constexpr explicit B(::crubit::internal::VariantKey,
+                         ::std::int32_t __field0)
+        : __field0(::std::move(__field0)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    B(const B&) = default;
+    B(B&&) = default;
+    B& operator=(const B&) = default;
+    B& operator=(B&&) = default;
+    [[maybe_unused]] ::std::int8_t __crubit_tag = 1;
+    [[maybe_unused]] unsigned char __crubit_padding0[3] = {};
+
+   public:
     ::std::int32_t __field0;
   };
-  struct alignas(4) __crubit_C_struct {
+
+  struct C
+      : public ::crubit::internal::Variant<
+            C, ::enums::repr_c_clone_active_variant::CloneActiveVariant, 2> {
+   public:
+    constexpr explicit C(::crubit::internal::VariantKey,
+                         ::std::int32_t __field0)
+        : __field0(::std::move(__field0)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    C(const C&) = default;
+    C(C&&) = default;
+    C& operator=(const C&) = default;
+    C& operator=(C&&) = default;
+    [[maybe_unused]] ::std::int8_t __crubit_tag = 2;
+    [[maybe_unused]] unsigned char __crubit_padding0[3] = {};
+
+   public:
     ::std::int32_t __field0;
   };
 
-  enum class Tag : ::std::int8_t {
-    A = 0,
-    B = 1,
-    C = 2,
-  };
-
- public:
-  Tag tag;
-
- public:
-  union {
-    __crubit_A_struct A;
-    __crubit_B_struct B;
-    __crubit_C_struct C;
-  };
+  // Constructs the enum holding the variant `__Variant`, built in place from
+  // `__args`. `__Variant::Make(__args...)` is shorthand for this.
+  template <typename __Variant, typename... __Args>
+    requires ::crubit::internal::ConstructibleVariantOf<
+        __Variant, ::enums::repr_c_clone_active_variant::CloneActiveVariant,
+        __Args...>
+  constexpr explicit CloneActiveVariant(
+      ::std::in_place_type_t<__Variant> __variant, __Args&&... __args)
+      : storage_(__variant, ::std::forward<__Args>(__args)...) {}
 
  private:
-  struct PrivateTagCtorTag {};
-  constexpr CloneActiveVariant(PrivateTagCtorTag, Tag tag) : tag(tag) {}
+  friend struct ::crubit::internal::EnumAccess;
+  ::crubit::internal::VariadicUnionStorage<
+      ::crubit::internal::tag_encoding::Direct<::std::int8_t, 0>, A, B, C>
+      storage_;
 
  private:
   static void __crubit_field_offset_assertions();
@@ -1124,10 +1256,6 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   // Default::default
   CloneCount();
 
-  // Error generating bindings for variant
-  // `enums_golden::repr_c_clone_counter::CloneCount::A`: Constructing
-  // non-tuple, struct-like enum variants is not supported: b/487357254
-
   // No custom `Drop` impl and no custom "drop glue" required
   ~CloneCount() = default;
   CloneCount(CloneCount&&) = default;
@@ -1142,26 +1270,46 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
   CloneCount(::crubit::UnsafeRelocateTag, CloneCount&& value);
 
-  struct alignas(4) __crubit_A_struct {
+ public:
+  using Discriminant = ::std::int8_t;
+
+  struct A : public ::crubit::internal::Variant<
+                 A, ::enums::repr_c_clone_counter::CloneCount, 0> {
+   public:
+    constexpr explicit A(::crubit::internal::VariantKey,
+                         ::std::int32_t* crubit_nullable p)
+        : p(::std::move(p)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    A(const A&) = default;
+    A(A&&) = default;
+    A& operator=(const A&) = default;
+    A& operator=(A&&) = default;
+    [[maybe_unused]] ::std::int8_t __crubit_tag = 0;
+    [[maybe_unused]] unsigned char __crubit_padding0[3] = {};
+
    public:
     ::std::int32_t* crubit_nullable p;
   };
 
-  enum class Tag : ::std::int8_t {
-    A = 0,
-  };
-
- public:
-  Tag tag;
-
- public:
-  union {
-    __crubit_A_struct A;
-  };
+  // Constructs the enum holding the variant `__Variant`, built in place from
+  // `__args`. `__Variant::Make(__args...)` is shorthand for this.
+  template <typename __Variant, typename... __Args>
+    requires ::crubit::internal::ConstructibleVariantOf<
+        __Variant, ::enums::repr_c_clone_counter::CloneCount, __Args...>
+  constexpr explicit CloneCount(::std::in_place_type_t<__Variant> __variant,
+                                __Args&&... __args)
+      : storage_(__variant, ::std::forward<__Args>(__args)...) {}
 
  private:
-  struct PrivateTagCtorTag {};
-  constexpr CloneCount(PrivateTagCtorTag, Tag tag) : tag(tag) {}
+  friend struct ::crubit::internal::EnumAccess;
+  ::crubit::internal::VariadicUnionStorage<
+      ::crubit::internal::tag_encoding::Direct<::std::int8_t, 0>, A>
+      storage_;
 
  private:
   static void __crubit_field_offset_assertions();
@@ -1178,16 +1326,6 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   // Default::default
   DropMe();
 
-  static ::enums::repr_c_drop::DropMe MakeA(::std::int32_t __param_0);
-
-  static ::enums::repr_c_drop::DropMe MakeB(::std::int64_t __param_0);
-
-  static DropMe MakeQ();
-
-  // Error generating bindings for variant
-  // `enums_golden::repr_c_drop::DropMe::C`: Constructing non-tuple, struct-like
-  // enum variants is not supported: b/487357254
-
   // Drop::drop
   ~DropMe();
 
@@ -1199,39 +1337,109 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   DropMe& operator=(const DropMe&) = delete;
   DropMe(::crubit::UnsafeRelocateTag, DropMe&& value);
 
-  struct alignas(8) __crubit_A_struct {
+ public:
+  using Discriminant = ::std::uint32_t;
+
+  struct A
+      : public ::crubit::internal::Variant<A, ::enums::repr_c_drop::DropMe, 0> {
+   public:
+    constexpr explicit A(::crubit::internal::VariantKey,
+                         ::std::int32_t __field0)
+        : __field0(::std::move(__field0)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    A(const A&) = default;
+    A(A&&) = default;
+    A& operator=(const A&) = default;
+    A& operator=(A&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 0;
+    [[maybe_unused]] unsigned char __crubit_padding0[4] = {};
+
    public:
     ::std::int32_t __field0;
   };
-  struct alignas(8) __crubit_B_struct {
+
+  struct B
+      : public ::crubit::internal::Variant<B, ::enums::repr_c_drop::DropMe, 1> {
+   public:
+    constexpr explicit B(::crubit::internal::VariantKey,
+                         ::std::int64_t __field0)
+        : __field0(::std::move(__field0)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    B(const B&) = default;
+    B(B&&) = default;
+    B& operator=(const B&) = default;
+    B& operator=(B&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 1;
+    [[maybe_unused]] unsigned char __crubit_padding0[4] = {};
+
+   public:
     ::std::int64_t __field0;
   };
-  // Variant Q has no size, so no struct is generated.
 
-  struct alignas(8) __crubit_C_struct {
+  struct Q
+      : public ::crubit::internal::Variant<Q, ::enums::repr_c_drop::DropMe, 2> {
+   public:
+    constexpr explicit Q(::crubit::internal::VariantKey) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    Q(const Q&) = default;
+    Q(Q&&) = default;
+    Q& operator=(const Q&) = default;
+    Q& operator=(Q&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 2;
+  };
+
+  struct C
+      : public ::crubit::internal::Variant<C, ::enums::repr_c_drop::DropMe, 3> {
+   public:
+    constexpr explicit C(::crubit::internal::VariantKey,
+                         ::std::int32_t* crubit_nullable p)
+        : p(::std::move(p)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    C(const C&) = default;
+    C(C&&) = default;
+    C& operator=(const C&) = default;
+    C& operator=(C&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 3;
+    [[maybe_unused]] unsigned char __crubit_padding0[4] = {};
+
+   public:
     ::std::int32_t* crubit_nullable p;
   };
 
-  enum class Tag : ::std::uint32_t {
-    A = 0,
-    B = 1,
-    Q = 2,
-    C = 3,
-  };
-
- public:
-  Tag tag;
-
- public:
-  union {
-    __crubit_A_struct A;
-    __crubit_B_struct B;
-    __crubit_C_struct C;
-  };
+  // Constructs the enum holding the variant `__Variant`, built in place from
+  // `__args`. `__Variant::Make(__args...)` is shorthand for this.
+  template <typename __Variant, typename... __Args>
+    requires ::crubit::internal::ConstructibleVariantOf<
+        __Variant, ::enums::repr_c_drop::DropMe, __Args...>
+  constexpr explicit DropMe(::std::in_place_type_t<__Variant> __variant,
+                            __Args&&... __args)
+      : storage_(__variant, ::std::forward<__Args>(__args)...) {}
 
  private:
-  struct PrivateTagCtorTag {};
-  constexpr DropMe(PrivateTagCtorTag, Tag tag) : tag(tag) {}
+  friend struct ::crubit::internal::EnumAccess;
+  ::crubit::internal::VariadicUnionStorage<
+      ::crubit::internal::tag_encoding::Direct<::std::uint32_t, 0>, A, B, Q, C>
+      storage_;
 
  private:
   static void __crubit_field_offset_assertions();
@@ -1254,14 +1462,6 @@ OverAlignedNarrowPayload final {
   // implement the `Default` trait
   OverAlignedNarrowPayload() = delete;
 
-  static ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload MakeA(
-      ::std::int32_t __param_0);
-
-  static ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload MakeB(
-      ::std::uint8_t __param_0);
-
-  static constexpr OverAlignedNarrowPayload MakeC();
-
   // No custom `Drop` impl and no custom "drop glue" required
   ~OverAlignedNarrowPayload() = default;
   OverAlignedNarrowPayload(OverAlignedNarrowPayload&&) = default;
@@ -1276,33 +1476,88 @@ OverAlignedNarrowPayload final {
 
   ::std::int32_t value() const;
 
-  struct alignas(4) __crubit_A_struct {
+ public:
+  using Discriminant = ::std::uint32_t;
+
+  struct A
+      : public ::crubit::internal::Variant<
+            A, ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload, 0> {
+   public:
+    constexpr explicit A(::crubit::internal::VariantKey,
+                         ::std::int32_t __field0)
+        : __field0(::std::move(__field0)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    A(const A&) = default;
+    A(A&&) = default;
+    A& operator=(const A&) = default;
+    A& operator=(A&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 0;
+
    public:
     ::std::int32_t __field0;
   };
-  struct alignas(4) __crubit_B_struct {
+
+  struct B
+      : public ::crubit::internal::Variant<
+            B, ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload, 1> {
+   public:
+    constexpr explicit B(::crubit::internal::VariantKey,
+                         ::std::uint8_t __field0)
+        : __field0(::std::move(__field0)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    B(const B&) = default;
+    B(B&&) = default;
+    B& operator=(const B&) = default;
+    B& operator=(B&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 1;
+
+   public:
     ::std::uint8_t __field0;
   };
-  // Variant C has no size, so no struct is generated.
 
-  enum class Tag : ::std::uint32_t {
-    A = 0,
-    B = 1,
-    C = 2,
+  struct C
+      : public ::crubit::internal::Variant<
+            C, ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload, 2> {
+   public:
+    constexpr explicit C(::crubit::internal::VariantKey) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    C(const C&) = default;
+    C(C&&) = default;
+    C& operator=(const C&) = default;
+    C& operator=(C&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 2;
   };
 
- public:
-  Tag tag;
-
- public:
-  union {
-    __crubit_A_struct A;
-    __crubit_B_struct B;
-  };
+  // Constructs the enum holding the variant `__Variant`, built in place from
+  // `__args`. `__Variant::Make(__args...)` is shorthand for this.
+  template <typename __Variant, typename... __Args>
+    requires ::crubit::internal::ConstructibleVariantOf<
+        __Variant, ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload,
+        __Args...>
+  constexpr explicit OverAlignedNarrowPayload(
+      ::std::in_place_type_t<__Variant> __variant, __Args&&... __args)
+      : storage_(__variant, ::std::forward<__Args>(__args)...) {}
 
  private:
-  struct PrivateTagCtorTag {};
-  constexpr OverAlignedNarrowPayload(PrivateTagCtorTag, Tag tag) : tag(tag) {}
+  friend struct ::crubit::internal::EnumAccess;
+  ::crubit::internal::VariadicUnionStorage<
+      ::crubit::internal::tag_encoding::Direct<::std::uint32_t, 0>, A, B, C>
+      storage_;
 
  private:
   static void __crubit_field_offset_assertions();
@@ -1324,14 +1579,6 @@ OverAlignedWidePayload final {
   // implement the `Default` trait
   OverAlignedWidePayload() = delete;
 
-  static ::enums::repr_c_variant_alignment::OverAlignedWidePayload MakeA(
-      ::std::uint64_t __param_0);
-
-  static ::enums::repr_c_variant_alignment::OverAlignedWidePayload MakeB(
-      ::std::uint8_t __param_0);
-
-  static constexpr OverAlignedWidePayload MakeC();
-
   // No custom `Drop` impl and no custom "drop glue" required
   ~OverAlignedWidePayload() = default;
   OverAlignedWidePayload(OverAlignedWidePayload&&) = default;
@@ -1346,33 +1593,90 @@ OverAlignedWidePayload final {
 
   ::std::uint64_t value() const;
 
-  struct alignas(8) __crubit_A_struct {
+ public:
+  using Discriminant = ::std::uint32_t;
+
+  struct A
+      : public ::crubit::internal::Variant<
+            A, ::enums::repr_c_variant_alignment::OverAlignedWidePayload, 0> {
+   public:
+    constexpr explicit A(::crubit::internal::VariantKey,
+                         ::std::uint64_t __field0)
+        : __field0(::std::move(__field0)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    A(const A&) = default;
+    A(A&&) = default;
+    A& operator=(const A&) = default;
+    A& operator=(A&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 0;
+    [[maybe_unused]] unsigned char __crubit_padding0[4] = {};
+
    public:
     ::std::uint64_t __field0;
   };
-  struct alignas(8) __crubit_B_struct {
+
+  struct B
+      : public ::crubit::internal::Variant<
+            B, ::enums::repr_c_variant_alignment::OverAlignedWidePayload, 1> {
+   public:
+    constexpr explicit B(::crubit::internal::VariantKey,
+                         ::std::uint8_t __field0)
+        : __field0(::std::move(__field0)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    B(const B&) = default;
+    B(B&&) = default;
+    B& operator=(const B&) = default;
+    B& operator=(B&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 1;
+    [[maybe_unused]] unsigned char __crubit_padding0[4] = {};
+
+   public:
     ::std::uint8_t __field0;
   };
-  // Variant C has no size, so no struct is generated.
 
-  enum class Tag : ::std::uint32_t {
-    A = 0,
-    B = 1,
-    C = 2,
+  struct C
+      : public ::crubit::internal::Variant<
+            C, ::enums::repr_c_variant_alignment::OverAlignedWidePayload, 2> {
+   public:
+    constexpr explicit C(::crubit::internal::VariantKey) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    C(const C&) = default;
+    C(C&&) = default;
+    C& operator=(const C&) = default;
+    C& operator=(C&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 2;
   };
 
- public:
-  Tag tag;
-
- public:
-  union {
-    __crubit_A_struct A;
-    __crubit_B_struct B;
-  };
+  // Constructs the enum holding the variant `__Variant`, built in place from
+  // `__args`. `__Variant::Make(__args...)` is shorthand for this.
+  template <typename __Variant, typename... __Args>
+    requires ::crubit::internal::ConstructibleVariantOf<
+        __Variant, ::enums::repr_c_variant_alignment::OverAlignedWidePayload,
+        __Args...>
+  constexpr explicit OverAlignedWidePayload(
+      ::std::in_place_type_t<__Variant> __variant, __Args&&... __args)
+      : storage_(__variant, ::std::forward<__Args>(__args)...) {}
 
  private:
-  struct PrivateTagCtorTag {};
-  constexpr OverAlignedWidePayload(PrivateTagCtorTag, Tag tag) : tag(tag) {}
+  friend struct ::crubit::internal::EnumAccess;
+  ::crubit::internal::VariadicUnionStorage<
+      ::crubit::internal::tag_encoding::Direct<::std::uint32_t, 0>, A, B, C>
+      storage_;
 
  private:
   static void __crubit_field_offset_assertions();
@@ -1414,6 +1718,9 @@ UnbindableFieldPayload final {
       ::std::uint64_t value);
 
   ::std::uint64_t value() const;
+
+  // Not using the `enum_api_v2` bindings for this enum: Variant `A`: Field `0`:
+  // Generic types are not supported yet (b/259749095)
 
   struct alignas(8) __crubit_A_struct {
    private:
@@ -1461,12 +1768,6 @@ WideTagNarrowAlignment final {
   // implement the `Default` trait
   WideTagNarrowAlignment() = delete;
 
-  static ::enums::repr_c_variant_alignment::WideTagNarrowAlignment MakeA(
-      ::std::int32_t __param_0, ::std::int64_t __param_1);
-
-  static ::enums::repr_c_variant_alignment::WideTagNarrowAlignment MakeB(
-      ::std::uint8_t __param_0);
-
   // No custom `Drop` impl and no custom "drop glue" required
   ~WideTagNarrowAlignment() = default;
   WideTagNarrowAlignment(WideTagNarrowAlignment&&) = default;
@@ -1481,32 +1782,76 @@ WideTagNarrowAlignment final {
 
   ::std::int64_t sum() const;
 
-  struct alignas(8) __crubit_A_struct {
+ public:
+  using Discriminant = ::std::int64_t;
+
+  struct A : public ::crubit::internal::Variant<
+                 A, ::enums::repr_c_variant_alignment::WideTagNarrowAlignment,
+                 INT64_C(0)> {
+   public:
+    constexpr explicit A(::crubit::internal::VariantKey,
+                         ::std::int32_t __field0, ::std::int64_t __field1)
+        : __field0(::std::move(__field0)), __field1(::std::move(__field1)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    A(const A&) = default;
+    A(A&&) = default;
+    A& operator=(const A&) = default;
+    A& operator=(A&&) = default;
+    [[maybe_unused]] ::std::int64_t __crubit_tag = INT64_C(0);
+
    public:
     ::std::int32_t __field0;
+
+   private:
+    [[maybe_unused]] unsigned char __crubit_padding0[4] = {};
+
+   public:
     ::std::int64_t __field1;
   };
-  struct alignas(8) __crubit_B_struct {
+
+  struct B : public ::crubit::internal::Variant<
+                 B, ::enums::repr_c_variant_alignment::WideTagNarrowAlignment,
+                 INT64_C(1)> {
+   public:
+    constexpr explicit B(::crubit::internal::VariantKey,
+                         ::std::uint8_t __field0)
+        : __field0(::std::move(__field0)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    B(const B&) = default;
+    B(B&&) = default;
+    B& operator=(const B&) = default;
+    B& operator=(B&&) = default;
+    [[maybe_unused]] ::std::int64_t __crubit_tag = INT64_C(1);
+
+   public:
     ::std::uint8_t __field0;
   };
 
-  enum class Tag : ::std::int64_t {
-    A = INT64_C(0),
-    B = INT64_C(1),
-  };
-
- public:
-  Tag tag;
-
- public:
-  union {
-    __crubit_A_struct A;
-    __crubit_B_struct B;
-  };
+  // Constructs the enum holding the variant `__Variant`, built in place from
+  // `__args`. `__Variant::Make(__args...)` is shorthand for this.
+  template <typename __Variant, typename... __Args>
+    requires ::crubit::internal::ConstructibleVariantOf<
+        __Variant, ::enums::repr_c_variant_alignment::WideTagNarrowAlignment,
+        __Args...>
+  constexpr explicit WideTagNarrowAlignment(
+      ::std::in_place_type_t<__Variant> __variant, __Args&&... __args)
+      : storage_(__variant, ::std::forward<__Args>(__args)...) {}
 
  private:
-  struct PrivateTagCtorTag {};
-  constexpr WideTagNarrowAlignment(PrivateTagCtorTag, Tag tag) : tag(tag) {}
+  friend struct ::crubit::internal::EnumAccess;
+  ::crubit::internal::VariadicUnionStorage<
+      ::crubit::internal::tag_encoding::Direct<::std::int64_t, 0>, A, B>
+      storage_;
 
  private:
   static void __crubit_field_offset_assertions();
@@ -2726,32 +3071,6 @@ static_assert(
 static_assert(
     alignof(::enums::repr_c::ReprCWithExtremeDiscriminants) == 4,
     "Verify that ADT layout didn't change since this header got generated");
-
-// `static` constructor
-inline constexpr ::enums::repr_c::ReprCWithExtremeDiscriminants(
-    ::enums::repr_c::ReprCWithExtremeDiscriminants::MakeMinusOne)() {
-  return ReprCWithExtremeDiscriminants(PrivateTagCtorTag{}, Tag{INT64_C(-1)});
-}
-
-// `static` constructor
-inline constexpr ::enums::repr_c::ReprCWithExtremeDiscriminants(
-    ::enums::repr_c::ReprCWithExtremeDiscriminants::MakeMinusTwo)() {
-  return ReprCWithExtremeDiscriminants(PrivateTagCtorTag{}, Tag{INT64_C(-2)});
-}
-
-// `static` constructor
-inline constexpr ::enums::repr_c::ReprCWithExtremeDiscriminants(
-    ::enums::repr_c::ReprCWithExtremeDiscriminants::MakeMinI32)() {
-  return ReprCWithExtremeDiscriminants(PrivateTagCtorTag{},
-                                       Tag{INT64_C(-2147483648)});
-}
-
-// `static` constructor
-inline constexpr ::enums::repr_c::ReprCWithExtremeDiscriminants(
-    ::enums::repr_c::ReprCWithExtremeDiscriminants::MakeMaxI32)() {
-  return ReprCWithExtremeDiscriminants(PrivateTagCtorTag{},
-                                       Tag{INT64_C(2147483647)});
-}
 static_assert(::std::is_trivially_destructible_v<
               ::enums::repr_c::ReprCWithExtremeDiscriminants>);
 static_assert(::std::is_trivially_move_constructible_v<
@@ -2799,20 +3118,13 @@ inline bool(ReprCWithExtremeDiscriminants::is_max_i32)() const {
   auto&& self = *this;
   return __crubit_internal::__crubit_thunk_is_umax_ui32(self);
 }
-inline void ::enums::repr_c::ReprCWithExtremeDiscriminants::
-    __crubit_field_offset_assertions() {}
+
 static_assert(
     sizeof(::enums::repr_c::ReprCWithSingleNoPayloadVariant) == 4,
     "Verify that ADT layout didn't change since this header got generated");
 static_assert(
     alignof(::enums::repr_c::ReprCWithSingleNoPayloadVariant) == 4,
     "Verify that ADT layout didn't change since this header got generated");
-
-// `static` constructor
-inline constexpr ::enums::repr_c::ReprCWithSingleNoPayloadVariant(
-    ::enums::repr_c::ReprCWithSingleNoPayloadVariant::MakeSingleVariant)() {
-  return ReprCWithSingleNoPayloadVariant(PrivateTagCtorTag{}, Tag{INT64_C(0)});
-}
 static_assert(::std::is_trivially_destructible_v<
               ::enums::repr_c::ReprCWithSingleNoPayloadVariant>);
 static_assert(::std::is_trivially_move_constructible_v<
@@ -2833,8 +3145,7 @@ inline bool(ReprCWithSingleNoPayloadVariant::is_single_variant)() const {
   auto&& self = *this;
   return __crubit_internal::__crubit_thunk_is_usingle_uvariant(self);
 }
-inline void ::enums::repr_c::ReprCWithSingleNoPayloadVariant::
-    __crubit_field_offset_assertions() {}
+
 }
 
 namespace enums::repr_c_clone_active_variant {
@@ -2855,47 +3166,6 @@ inline ::enums::repr_c_clone_active_variant::CloneActiveVariant::
   __crubit_internal::
       __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0000003arepr_uc_uclone_uactive_uvariant_x0000003a_x0000003aCloneActiveVariant(
           this);
-}
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_A(
-    ::std::int32_t,
-    ::enums::repr_c_clone_active_variant::CloneActiveVariant* __ret_ptr);
-}
-inline ::enums::repr_c_clone_active_variant::CloneActiveVariant(
-    CloneActiveVariant::MakeA)(::std::int32_t __param_0) {
-  crubit::Slot<::enums::repr_c_clone_active_variant::CloneActiveVariant>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_A(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
-}
-
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_B(
-    ::std::int32_t,
-    ::enums::repr_c_clone_active_variant::CloneActiveVariant* __ret_ptr);
-}
-inline ::enums::repr_c_clone_active_variant::CloneActiveVariant(
-    CloneActiveVariant::MakeB)(::std::int32_t __param_0) {
-  crubit::Slot<::enums::repr_c_clone_active_variant::CloneActiveVariant>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_B(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
-}
-
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_C(
-    ::std::int32_t,
-    ::enums::repr_c_clone_active_variant::CloneActiveVariant* __ret_ptr);
-}
-inline ::enums::repr_c_clone_active_variant::CloneActiveVariant(
-    CloneActiveVariant::MakeC)(::std::int32_t __param_0) {
-  crubit::Slot<::enums::repr_c_clone_active_variant::CloneActiveVariant>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_C(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 static_assert(::std::is_trivially_destructible_v<
               ::enums::repr_c_clone_active_variant::CloneActiveVariant>);
@@ -2940,33 +3210,18 @@ inline void ::enums::repr_c_clone_active_variant::CloneActiveVariant::
     __crubit_field_offset_assertions() {
   {
     using __crubit_assert_type =
-        ::enums::repr_c_clone_active_variant::CloneActiveVariant;
-    static_assert(4 == offsetof(__crubit_assert_type, A));
+        ::enums::repr_c_clone_active_variant::CloneActiveVariant::A;
+    static_assert(4 == offsetof(__crubit_assert_type, __field0));
   }
   {
     using __crubit_assert_type =
-        ::enums::repr_c_clone_active_variant::CloneActiveVariant;
-    static_assert(4 == offsetof(__crubit_assert_type, B));
+        ::enums::repr_c_clone_active_variant::CloneActiveVariant::B;
+    static_assert(4 == offsetof(__crubit_assert_type, __field0));
   }
   {
     using __crubit_assert_type =
-        ::enums::repr_c_clone_active_variant::CloneActiveVariant;
-    static_assert(4 == offsetof(__crubit_assert_type, C));
-  }
-  {
-    using __crubit_assert_variant_type = ::enums::repr_c_clone_active_variant::
-        CloneActiveVariant::__crubit_A_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
-  }
-  {
-    using __crubit_assert_variant_type = ::enums::repr_c_clone_active_variant::
-        CloneActiveVariant::__crubit_B_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
-  }
-  {
-    using __crubit_assert_variant_type = ::enums::repr_c_clone_active_variant::
-        CloneActiveVariant::__crubit_C_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
+        ::enums::repr_c_clone_active_variant::CloneActiveVariant::C;
+    static_assert(4 == offsetof(__crubit_assert_type, __field0));
   }
 }
 namespace __crubit_internal {
@@ -3057,13 +3312,8 @@ inline ::enums::repr_c_clone_counter::CloneCount::CloneCount(
 inline void ::enums::repr_c_clone_counter::CloneCount::
     __crubit_field_offset_assertions() {
   {
-    using __crubit_assert_type = ::enums::repr_c_clone_counter::CloneCount;
-    static_assert(4 == offsetof(__crubit_assert_type, A));
-  }
-  {
-    using __crubit_assert_variant_type =
-        ::enums::repr_c_clone_counter::CloneCount::__crubit_A_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, p));
+    using __crubit_assert_type = ::enums::repr_c_clone_counter::CloneCount::A;
+    static_assert(4 == offsetof(__crubit_assert_type, p));
   }
 }
 }
@@ -3085,32 +3335,6 @@ inline ::enums::repr_c_drop::DropMe::DropMe() {
   __crubit_internal::
       __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0000003arepr_uc_udrop_x0000003a_x0000003aDropMe(
           this);
-}
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_A(::std::int32_t,
-                                 ::enums::repr_c_drop::DropMe* __ret_ptr);
-}
-inline ::enums::repr_c_drop::DropMe(DropMe::MakeA)(::std::int32_t __param_0) {
-  crubit::Slot<::enums::repr_c_drop::DropMe> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_A(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
-}
-
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_B(::std::int64_t,
-                                 ::enums::repr_c_drop::DropMe* __ret_ptr);
-}
-inline ::enums::repr_c_drop::DropMe(DropMe::MakeB)(::std::int64_t __param_0) {
-  crubit::Slot<::enums::repr_c_drop::DropMe> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_B(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
-}
-
-// `static` constructor
-inline ::enums::repr_c_drop::DropMe(::enums::repr_c_drop::DropMe::MakeQ)() {
-  return DropMe(PrivateTagCtorTag{}, Tag{INT64_C(2)});
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3137,31 +3361,16 @@ inline ::enums::repr_c_drop::DropMe::DropMe(::crubit::UnsafeRelocateTag,
 }
 inline void ::enums::repr_c_drop::DropMe::__crubit_field_offset_assertions() {
   {
-    using __crubit_assert_type = ::enums::repr_c_drop::DropMe;
-    static_assert(8 == offsetof(__crubit_assert_type, A));
+    using __crubit_assert_type = ::enums::repr_c_drop::DropMe::A;
+    static_assert(8 == offsetof(__crubit_assert_type, __field0));
   }
   {
-    using __crubit_assert_type = ::enums::repr_c_drop::DropMe;
-    static_assert(8 == offsetof(__crubit_assert_type, B));
+    using __crubit_assert_type = ::enums::repr_c_drop::DropMe::B;
+    static_assert(8 == offsetof(__crubit_assert_type, __field0));
   }
   {
-    using __crubit_assert_type = ::enums::repr_c_drop::DropMe;
-    static_assert(8 == offsetof(__crubit_assert_type, C));
-  }
-  {
-    using __crubit_assert_variant_type =
-        ::enums::repr_c_drop::DropMe::__crubit_A_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
-  }
-  {
-    using __crubit_assert_variant_type =
-        ::enums::repr_c_drop::DropMe::__crubit_B_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
-  }
-  {
-    using __crubit_assert_variant_type =
-        ::enums::repr_c_drop::DropMe::__crubit_C_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, p));
+    using __crubit_assert_type = ::enums::repr_c_drop::DropMe::C;
+    static_assert(8 == offsetof(__crubit_assert_type, p));
   }
 }
 }
@@ -3174,40 +3383,6 @@ static_assert(
 static_assert(
     alignof(::enums::repr_c_variant_alignment::OverAlignedNarrowPayload) == 16,
     "Verify that ADT layout didn't change since this header got generated");
-
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_A(
-    ::std::int32_t,
-    ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload* __ret_ptr);
-}
-inline ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload(
-    OverAlignedNarrowPayload::MakeA)(::std::int32_t __param_0) {
-  crubit::Slot<::enums::repr_c_variant_alignment::OverAlignedNarrowPayload>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_A(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
-}
-
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_B(
-    ::std::uint8_t,
-    ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload* __ret_ptr);
-}
-inline ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload(
-    OverAlignedNarrowPayload::MakeB)(::std::uint8_t __param_0) {
-  crubit::Slot<::enums::repr_c_variant_alignment::OverAlignedNarrowPayload>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_B(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
-}
-
-// `static` constructor
-inline constexpr ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload(
-    ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload::MakeC)() {
-  return OverAlignedNarrowPayload(PrivateTagCtorTag{}, Tag{INT64_C(2)});
-}
 static_assert(::std::is_trivially_destructible_v<
               ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload>);
 static_assert(::std::is_trivially_move_constructible_v<
@@ -3232,23 +3407,13 @@ inline void ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload::
     __crubit_field_offset_assertions() {
   {
     using __crubit_assert_type =
-        ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload;
-    static_assert(4 == offsetof(__crubit_assert_type, A));
+        ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload::A;
+    static_assert(4 == offsetof(__crubit_assert_type, __field0));
   }
   {
     using __crubit_assert_type =
-        ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload;
-    static_assert(4 == offsetof(__crubit_assert_type, B));
-  }
-  {
-    using __crubit_assert_variant_type = ::enums::repr_c_variant_alignment::
-        OverAlignedNarrowPayload::__crubit_A_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
-  }
-  {
-    using __crubit_assert_variant_type = ::enums::repr_c_variant_alignment::
-        OverAlignedNarrowPayload::__crubit_B_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
+        ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload::B;
+    static_assert(4 == offsetof(__crubit_assert_type, __field0));
   }
 }
 static_assert(
@@ -3257,40 +3422,6 @@ static_assert(
 static_assert(
     alignof(::enums::repr_c_variant_alignment::OverAlignedWidePayload) == 16,
     "Verify that ADT layout didn't change since this header got generated");
-
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_A(
-    ::std::uint64_t,
-    ::enums::repr_c_variant_alignment::OverAlignedWidePayload* __ret_ptr);
-}
-inline ::enums::repr_c_variant_alignment::OverAlignedWidePayload(
-    OverAlignedWidePayload::MakeA)(::std::uint64_t __param_0) {
-  crubit::Slot<::enums::repr_c_variant_alignment::OverAlignedWidePayload>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_A(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
-}
-
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_B(
-    ::std::uint8_t,
-    ::enums::repr_c_variant_alignment::OverAlignedWidePayload* __ret_ptr);
-}
-inline ::enums::repr_c_variant_alignment::OverAlignedWidePayload(
-    OverAlignedWidePayload::MakeB)(::std::uint8_t __param_0) {
-  crubit::Slot<::enums::repr_c_variant_alignment::OverAlignedWidePayload>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_B(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
-}
-
-// `static` constructor
-inline constexpr ::enums::repr_c_variant_alignment::OverAlignedWidePayload(
-    ::enums::repr_c_variant_alignment::OverAlignedWidePayload::MakeC)() {
-  return OverAlignedWidePayload(PrivateTagCtorTag{}, Tag{INT64_C(2)});
-}
 static_assert(::std::is_trivially_destructible_v<
               ::enums::repr_c_variant_alignment::OverAlignedWidePayload>);
 static_assert(::std::is_trivially_move_constructible_v<
@@ -3315,23 +3446,13 @@ inline void ::enums::repr_c_variant_alignment::OverAlignedWidePayload::
     __crubit_field_offset_assertions() {
   {
     using __crubit_assert_type =
-        ::enums::repr_c_variant_alignment::OverAlignedWidePayload;
-    static_assert(8 == offsetof(__crubit_assert_type, A));
+        ::enums::repr_c_variant_alignment::OverAlignedWidePayload::A;
+    static_assert(8 == offsetof(__crubit_assert_type, __field0));
   }
   {
     using __crubit_assert_type =
-        ::enums::repr_c_variant_alignment::OverAlignedWidePayload;
-    static_assert(8 == offsetof(__crubit_assert_type, B));
-  }
-  {
-    using __crubit_assert_variant_type = ::enums::repr_c_variant_alignment::
-        OverAlignedWidePayload::__crubit_A_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
-  }
-  {
-    using __crubit_assert_variant_type = ::enums::repr_c_variant_alignment::
-        OverAlignedWidePayload::__crubit_B_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
+        ::enums::repr_c_variant_alignment::OverAlignedWidePayload::B;
+    static_assert(8 == offsetof(__crubit_assert_type, __field0));
   }
 }
 static_assert(
@@ -3412,36 +3533,6 @@ static_assert(
 static_assert(
     alignof(::enums::repr_c_variant_alignment::WideTagNarrowAlignment) == 8,
     "Verify that ADT layout didn't change since this header got generated");
-
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_A(
-    ::std::int32_t, ::std::int64_t,
-    ::enums::repr_c_variant_alignment::WideTagNarrowAlignment* __ret_ptr);
-}
-inline ::enums::repr_c_variant_alignment::WideTagNarrowAlignment(
-    WideTagNarrowAlignment::MakeA)(::std::int32_t __param_0,
-                                   ::std::int64_t __param_1) {
-  crubit::Slot<::enums::repr_c_variant_alignment::WideTagNarrowAlignment>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_A(__param_0, __param_1,
-                                      __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
-}
-
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_B(
-    ::std::uint8_t,
-    ::enums::repr_c_variant_alignment::WideTagNarrowAlignment* __ret_ptr);
-}
-inline ::enums::repr_c_variant_alignment::WideTagNarrowAlignment(
-    WideTagNarrowAlignment::MakeB)(::std::uint8_t __param_0) {
-  crubit::Slot<::enums::repr_c_variant_alignment::WideTagNarrowAlignment>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_B(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
-}
 static_assert(::std::is_trivially_destructible_v<
               ::enums::repr_c_variant_alignment::WideTagNarrowAlignment>);
 static_assert(::std::is_trivially_move_constructible_v<
@@ -3466,28 +3557,18 @@ inline void ::enums::repr_c_variant_alignment::WideTagNarrowAlignment::
     __crubit_field_offset_assertions() {
   {
     using __crubit_assert_type =
-        ::enums::repr_c_variant_alignment::WideTagNarrowAlignment;
-    static_assert(8 == offsetof(__crubit_assert_type, A));
+        ::enums::repr_c_variant_alignment::WideTagNarrowAlignment::A;
+    static_assert(8 == offsetof(__crubit_assert_type, __field0));
   }
   {
     using __crubit_assert_type =
-        ::enums::repr_c_variant_alignment::WideTagNarrowAlignment;
-    static_assert(8 == offsetof(__crubit_assert_type, B));
+        ::enums::repr_c_variant_alignment::WideTagNarrowAlignment::A;
+    static_assert(16 == offsetof(__crubit_assert_type, __field1));
   }
   {
-    using __crubit_assert_variant_type = ::enums::repr_c_variant_alignment::
-        WideTagNarrowAlignment::__crubit_A_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
-  }
-  {
-    using __crubit_assert_variant_type = ::enums::repr_c_variant_alignment::
-        WideTagNarrowAlignment::__crubit_A_struct;
-    static_assert(8 == offsetof(__crubit_assert_variant_type, __field1));
-  }
-  {
-    using __crubit_assert_variant_type = ::enums::repr_c_variant_alignment::
-        WideTagNarrowAlignment::__crubit_B_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
+    using __crubit_assert_type =
+        ::enums::repr_c_variant_alignment::WideTagNarrowAlignment::B;
+    static_assert(8 == offsetof(__crubit_assert_type, __field0));
   }
 }
 }

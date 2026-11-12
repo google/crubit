@@ -233,15 +233,6 @@ extern "C" fn __crubit_thunk_Ord_ucmp_ugenerics_ugolden_x0000003a_x0000003aDeriv
 const _: () = assert!(::core::mem::offset_of!(::generics_golden::DerivedGeneric<i32>, value) == 0);
 const _: () = assert!(::core::mem::size_of::<::generics_golden::GenericEnum<i32>>() == 8);
 const _: () = assert!(::core::mem::align_of::<::generics_golden::GenericEnum<i32>>() == 4);
-#[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_Value_ui32(
-    __param_0: i32,
-    __ret_ptr: *mut ::generics_golden::GenericEnum<i32>,
-) -> () {
-    unsafe {
-        __ret_ptr.write(<::generics_golden::GenericEnum<i32>>::Value(__param_0));
-    }
-}
 const _: () = assert!(::core::mem::size_of::<::generics_golden::GenericStruct<[i32; 4]>>() == 16);
 const _: () = assert!(::core::mem::align_of::<::generics_golden::GenericStruct<[i32; 4]>>() == 4);
 #[unsafe(no_mangle)]

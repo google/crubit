@@ -21,6 +21,7 @@
 #include "support/internal/slot.h"
 #include "support/lifetime_annotations.h"
 #include "support/movable.h"
+#include "support/rs/enum.h"
 #include "support/rs/vec.h"
 
 #include <array>
@@ -311,11 +312,6 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   // `generics_golden::GenericEnum` doesn't implement the `Default` trait
   GenericEnum() = delete;
 
-  static constexpr GenericEnum MakeEmpty();
-
-  static ::generics::GenericEnum<::std::int32_t> MakeValue(
-      ::std::int32_t __param_0);
-
   // No custom `Drop` impl and no custom "drop glue" required
   ~GenericEnum() = default;
   GenericEnum(GenericEnum&&) = default;
@@ -326,29 +322,63 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   GenericEnum& operator=(const GenericEnum&) = delete;
   GenericEnum(::crubit::UnsafeRelocateTag, GenericEnum&& value);
 
-  // Variant Empty has no size, so no struct is generated.
+ public:
+  using Discriminant = ::std::uint32_t;
 
-  struct alignas(4) __crubit_Value_struct {
+  struct Empty : public ::crubit::internal::Variant<
+                     Empty, ::generics::GenericEnum<::std::int32_t>, 0> {
+   public:
+    constexpr explicit Empty(::crubit::internal::VariantKey) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    Empty(const Empty&) = default;
+    Empty(Empty&&) = default;
+    Empty& operator=(const Empty&) = default;
+    Empty& operator=(Empty&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 0;
+  };
+
+  struct Value : public ::crubit::internal::Variant<
+                     Value, ::generics::GenericEnum<::std::int32_t>, 1> {
+   public:
+    constexpr explicit Value(::crubit::internal::VariantKey,
+                             ::std::int32_t __field0)
+        : __field0(::std::move(__field0)) {}
+
+   private:
+    // Variants can't be copied or moved on their own, only as part of the enum.
+    // See `::crubit::internal::Variant`.
+    template <typename...>
+    friend union ::crubit::internal::VariadicUnion;
+    Value(const Value&) = default;
+    Value(Value&&) = default;
+    Value& operator=(const Value&) = default;
+    Value& operator=(Value&&) = default;
+    [[maybe_unused]] ::std::uint32_t __crubit_tag = 1;
+
    public:
     ::std::int32_t __field0;
   };
 
-  enum class Tag : ::std::uint32_t {
-    Empty = 0,
-    Value = 1,
-  };
-
- public:
-  Tag tag;
-
- public:
-  union {
-    __crubit_Value_struct Value;
-  };
+  // Constructs the enum holding the variant `__Variant`, built in place from
+  // `__args`. `__Variant::Make(__args...)` is shorthand for this.
+  template <typename __Variant, typename... __Args>
+    requires ::crubit::internal::ConstructibleVariantOf<
+        __Variant, ::generics::GenericEnum<::std::int32_t>, __Args...>
+  constexpr explicit GenericEnum(::std::in_place_type_t<__Variant> __variant,
+                                 __Args&&... __args)
+      : storage_(__variant, ::std::forward<__Args>(__args)...) {}
 
  private:
-  struct PrivateTagCtorTag {};
-  constexpr GenericEnum(PrivateTagCtorTag, Tag tag) : tag(tag) {}
+  friend struct ::crubit::internal::EnumAccess;
+  ::crubit::internal::VariadicUnionStorage<
+      ::crubit::internal::tag_encoding::Direct<::std::uint32_t, 0>, Empty,
+      Value>
+      storage_;
 
  private:
   static void __crubit_field_offset_assertions();
@@ -1922,27 +1952,6 @@ static_assert(
 static_assert(
     alignof(::generics::GenericEnum<::std::int32_t>) == 4,
     "Verify that ADT layout didn't change since this header got generated");
-
-// `static` constructor
-inline constexpr ::generics::GenericEnum<::std::int32_t>(
-    ::generics::GenericEnum<::std::int32_t>::MakeEmpty)() {
-  return GenericEnum(PrivateTagCtorTag{}, Tag{INT64_C(0)});
-}
-
-namespace __crubit_internal {
-extern "C" void __crubit_thunk_Value_ui32(
-    ::std::int32_t, ::generics::GenericEnum<::std::int32_t>* __ret_ptr);
-}
-inline ::generics::GenericEnum<::std::int32_t>(
-    ::generics::GenericEnum<::std::int32_t>::MakeValue)(
-    ::std::int32_t __param_0) {
-  crubit::Slot<::generics::GenericEnum<::std::int32_t>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_Value_ui32(__param_0,
-                                               __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
-}
 static_assert(::std::is_trivially_destructible_v<
               ::generics::GenericEnum<::std::int32_t>>);
 static_assert(::std::is_trivially_move_constructible_v<
@@ -1956,13 +1965,8 @@ inline ::generics::GenericEnum<::std::int32_t>::GenericEnum(
 inline void ::generics::GenericEnum<
     ::std::int32_t>::__crubit_field_offset_assertions() {
   {
-    using __crubit_assert_type = ::generics::GenericEnum<::std::int32_t>;
-    static_assert(4 == offsetof(__crubit_assert_type, Value));
-  }
-  {
-    using __crubit_assert_variant_type =
-        ::generics::GenericEnum<::std::int32_t>::__crubit_Value_struct;
-    static_assert(0 == offsetof(__crubit_assert_variant_type, __field0));
+    using __crubit_assert_type = ::generics::GenericEnum<::std::int32_t>::Value;
+    static_assert(4 == offsetof(__crubit_assert_type, __field0));
   }
 }
 }
