@@ -3018,6 +3018,127 @@ fn test_impl_debug_prints_field_of_packed_type_with_non_copy_field() -> Result<(
 }
 
 #[gtest]
+fn test_impl_debug_uniform_repr_template_fields() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_record_impl_debug_cc(
+        r#"
+        namespace std {
+        template <typename T> struct allocator {};
+        template <typename T, typename Alloc = allocator<T>> struct vector {};
+        template <typename T> struct optional {};
+        template <typename T> struct default_delete {};
+        template <typename T, typename D = default_delete<T>> struct unique_ptr {};
+        template <typename T> struct shared_ptr {};
+        template <typename T> struct atomic {};
+        }  // namespace std
+
+        namespace absl {
+        template <typename T> struct Span {};
+        }  // namespace absl
+
+        struct Debuggable { int x; };
+        struct [[clang::annotate("crubit_override_debug", false)]] OptOut { int x; };
+        struct Abstract {
+            virtual ~Abstract() = 0;
+        };
+
+        struct WithDebuggableTemplates {
+            std::vector<Debuggable> vec;
+            std::optional<Debuggable> opt;
+            std::unique_ptr<Debuggable> uniq;
+            std::shared_ptr<Debuggable> shared;
+            std::vector<std::optional<Debuggable>> nested;
+            std::atomic<int> atomic_int;
+            std::atomic<Abstract*> atomic_ptr;
+            void (*fn_ptr_13)(int, int, int, int, int, int, int, int, int, int, int, int, int);
+        };
+
+        struct WithNonDebuggableTemplates {
+            int ok;
+            std::vector<OptOut> vec;
+            std::optional<OptOut> opt;
+            std::unique_ptr<OptOut> uniq_opt_out;
+            std::unique_ptr<Abstract> uniq_abstract;
+            std::shared_ptr<Abstract> shared_abstract;
+            std::vector<std::optional<OptOut>> nested;
+            absl::Span<const int> span;
+        };
+
+        struct WithFallbackVectorBool {
+            std::vector<bool> bits;
+        };
+
+        struct SelfReferentialNode {
+            int value;
+            std::unique_ptr<SelfReferentialNode> next;
+        };
+        "#,
+    )?
+    .rs_api;
+
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl ::core::fmt::Debug for WithDebuggableTemplates {
+                fn fmt(&self, formatter: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    formatter
+                        .debug_struct("WithDebuggableTemplates")
+                        .field("vec", &self.vec)
+                        .field("opt", &self.opt)
+                        .field("uniq", &self.uniq)
+                        .field("shared", &self.shared)
+                        .field("nested", &self.nested)
+                        .field("atomic_int", &self.atomic_int)
+                        .field("atomic_ptr", &self.atomic_ptr)
+                        .field("fn_ptr_13", &self.fn_ptr_13)
+                        .finish()
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl ::core::fmt::Debug for WithNonDebuggableTemplates {
+                fn fmt(&self, formatter: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    formatter
+                        .debug_struct("WithNonDebuggableTemplates")
+                        .field("ok", &self.ok)
+                        .finish_non_exhaustive()
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl ::core::fmt::Debug for WithFallbackVectorBool {
+                fn fmt(&self, formatter: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    formatter
+                        .debug_struct("WithFallbackVectorBool")
+                        .field("bits", &self.bits)
+                        .finish()
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl ::core::fmt::Debug for SelfReferentialNode {
+                fn fmt(&self, formatter: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    formatter
+                        .debug_struct("SelfReferentialNode")
+                        .field("value", &self.value)
+                        .field("next", &self.next)
+                        .finish()
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
 fn test_cpp_move_constructible_annotation() -> Result<()> {
     let rs_api = generate_bindings_tokens_from_cc("struct Movable {};")?.rs_api;
     assert_rs_matches!(
