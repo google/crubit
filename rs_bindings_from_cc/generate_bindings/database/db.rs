@@ -162,6 +162,12 @@ memoized::query_group! {
         fn lifetime_defaults_transform_record(&self, record: FfiRc<ir::Record>) -> Result<FfiRc<ir::Record>>;
         #[break_cycles_with = Err(anyhow!("Cycle detected: lifetime_defaults_transform_func"))]
         fn lifetime_defaults_transform_func(&self, func: FfiRc<ir::Func>) -> Result<FfiRc<ir::Func>>;
+        #[break_cycles_with = Err(anyhow!("Cycle detected: unbound_result_lifetimes"))]
+        /// Returns the lifetime names written on the result of `func` that nothing binds, which
+        /// `lifetime_defaults_transform_func` treats as unknown.
+        ///
+        /// Implementation: rs_bindings_from_cc/generate_bindings/lifetime_defaults_transform.rs?q=function:unbound_result_lifetimes
+        fn unbound_result_lifetimes(&self, func: FfiRc<ir::Func>) -> Result<Rc<[Rc<str>]>>;
         #[break_cycles_with = Err(anyhow!("Cycle detected: lifetime_defaults_transform_type_alias"))]
         fn lifetime_defaults_transform_type_alias(&self, type_alias: FfiRc<ir::TypeAlias>) -> Result<FfiRc<ir::TypeAlias>>;
 

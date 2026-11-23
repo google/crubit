@@ -5714,6 +5714,166 @@ fn test_thread_safe_references_in_functions_and_methods() -> Result<()> {
     Ok(())
 }
 
+/// b/589394789: a lifetime written only on the result of `f`, that nothing binds, is unknown, with
+/// a warning, however many input lifetimes there are: a record result is `T<'static>` from an
+/// `unsafe fn`.
+#[gtest]
+fn test_unbound_result_lifetime_on_record_makes_function_unsafe() -> Result<()> {
+    let warning = "warning: lifetime 'a is not bound by any parameter; treated as unknown";
+    for (cc_params, rs_signature) in [
+        ("", quote! { pub unsafe fn f() -> crate::View<'static> }),
+        (
+            "int& x",
+            quote! { pub unsafe fn f<'x>(x: &'x mut ::ffi_11::c_int) -> crate::View<'static> },
+        ),
+        (
+            "int& x, int& y",
+            quote! {
+                pub unsafe fn f<'x, 'y>(
+                    x: &'x mut ::ffi_11::c_int, y: &'y mut ::ffi_11::c_int
+                ) -> crate::View<'static>
+            },
+        ),
+    ] {
+        let BindingsTokens { rs_api, .. } =
+            generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+                r#"
+                struct LIFETIME_PARAMS("p") View final {{ int* $p p; }};
+                LIFETIME_PARAMS("a") View $a f({cc_params});
+                "#
+            ))?;
+        assert_rs_matches!(
+            rs_api,
+            quote! {
+                __COMMENT__ #warning
+                #[doc = ...]
+                #[inline(always)]
+                #rs_signature { ... }
+            }
+        );
+        assert_that!(
+            rs_api.to_string(),
+            contains_substring("The C++ function does not say what the return value borrows from")
+        );
+    }
+    Ok(())
+}
+
+/// b/589394789: on a method, `this` doesn't bind a result name either.
+#[gtest]
+fn test_unbound_result_lifetime_on_method_makes_function_unsafe() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("p") View final { int* $p p; };
+        struct S final {
+          LIFETIME_PARAMS("a") View $a f() const;
+        };
+        "#,
+    )?;
+    let warning = "warning: lifetime 'a is not bound by any parameter; treated as unknown";
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            __COMMENT__ #warning
+            #[doc = ...]
+            #[inline(always)]
+            pub unsafe fn f<'__this>(&'__this self) -> crate::View<'static> { ... }
+        }
+    );
+    Ok(())
+}
+
+/// b/589394789: an explicit `$unknown` on a record result also makes the function unsafe, but
+/// isn't warned about: the C++ says what it means.
+#[gtest]
+fn test_explicit_unknown_result_on_record_makes_function_unsafe() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("p") View final { int* $p p; };
+        View $unknown f(int& x);
+        "#,
+    )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn f<'x>(x: &'x mut ::ffi_11::c_int) -> crate::View<'static> { ... }
+        }
+    );
+    assert_that!(rs_api.to_string(), not(contains_substring("is not bound by any parameter")));
+    Ok(())
+}
+
+/// b/589394789: a reference or pointer result to a record whose name nothing binds is a raw
+/// pointer, as for the unannotated twins `fu`/`gu` with several input lifetimes. The pointee record
+/// gets no lifetime (`View<'static>`), but only behind the raw pointer, so the function stays safe:
+/// reaching the `View` needs `unsafe`.
+#[gtest]
+fn test_unbound_result_lifetime_on_pointee_record_with_several_inputs() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("p") View final { int* $p p; };
+        LIFETIME_PARAMS("a") const View $a& f(const int& x, const int& y);
+        LIFETIME_PARAMS("a") View $a* g(const int& x, const int& y);
+        const View& fu(const int& x, const int& y);
+        View* gu(const int& x, const int& y);
+        "#,
+    )?;
+    for (name, pointer) in [
+        ("f", quote! { *const }),
+        ("fu", quote! { *const }),
+        ("g", quote! { *mut }),
+        ("gu", quote! { *mut }),
+    ] {
+        let name = make_rs_ident(name);
+        assert_rs_matches!(
+            rs_api,
+            quote! {
+                pub fn #name<'x, 'y>(
+                    x: &'x ::ffi_11::c_int, y: &'y ::ffi_11::c_int
+                ) -> #pointer crate::View<'static> { ... }
+            }
+        );
+    }
+    Ok(())
+}
+
+/// b/589394789: a reference result whose name nothing binds is unknown, with a warning, as is an
+/// explicit `$unknown` one (without a warning): a raw pointer, so the function stays safe. Unlike
+/// the unannotated `h`, `f` is not tied to its input.
+#[gtest]
+fn test_unbound_result_lifetime_on_reference_is_raw_pointer() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        LIFETIME_PARAMS("a") int& $a f(int& x);
+        int& $unknown g(int& x);
+        int& h(int& x);
+        "#,
+    )?;
+    let warning = "warning: lifetime 'a is not bound by any parameter; treated as unknown";
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            __COMMENT__ #warning
+            #[doc = ...]
+            #[inline(always)]
+            pub fn f<'x>(x: &'x mut ::ffi_11::c_int) -> *mut ::ffi_11::c_int { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn g<'x>(x: &'x mut ::ffi_11::c_int) -> *mut ::ffi_11::c_int { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn h<'x>(x: &'x mut ::ffi_11::c_int) -> ::cref::CMut<'x, ::ffi_11::c_int> { ... }
+        }
+    );
+    Ok(())
+}
+
 /// Returns the Rust bindings of `annotated` with the warnings about reserved names removed, after
 /// checking that every name in `reserved` is warned about and that none becomes a lifetime.
 fn rs_api_without_reserved_warnings(annotated: &str, reserved: &[&str]) -> Result<String> {

@@ -271,6 +271,13 @@ pub enum Category {
     /// This item got bindings, with a warning: it writes a reserved name (`$solo`, ...) where a
     /// lifetime goes. Crubit ignores the name as if it were absent.
     ReservedLifetimeName = 1 << 11,
+
+    /// This item got bindings, with a warning: its result names a lifetime that nothing binds
+    /// (no parameter, enclosing record or `'static`), which Crubit ignores, binding the result as
+    /// if it were unannotated (b/589394789). A record result with several input lifetimes, which
+    /// elision does not give a lifetime, is bound as unknown instead (`T<'static>` from an
+    /// `unsafe fn`).
+    UnknownLifetime = 1 << 12,
     // TODO(b/468093766): Abstract? base classes, public inheritance
 }
 

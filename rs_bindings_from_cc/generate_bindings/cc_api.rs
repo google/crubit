@@ -41,6 +41,7 @@ pub fn new_database<'db>(
         lifetime_defaults_transform::lifetime_defaults_transform_item,
         lifetime_defaults_transform::lifetime_defaults_transform_record,
         lifetime_defaults_transform::lifetime_defaults_transform_func,
+        lifetime_defaults_transform::unbound_result_lifetimes,
         lifetime_defaults_transform::lifetime_defaults_transform_type_alias,
         generate_bindings::record_field_safety,
         generate_bindings::record_safety,
