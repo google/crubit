@@ -1027,9 +1027,7 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
                         }
                     } else {
                         quote! {
-                            // SAFETY: Calling `upcast` on self is safe, as self is a valid reference to `Derived`, and dereferenced to a
-                            // `Derived` object.
-                            unsafe { ::oops::Upcast::<&#base_name>::upcast(self) }
+                            ::oops::Upcast::<&#base_name>::upcast(self)
                         }
                     },
                 });
@@ -1510,7 +1508,10 @@ fn cc_struct_upcast_impl(
         let body = if let Some(offset) = base.offset() {
             upcastable_bases
                 .push(UpcastableBase { record: base_record.clone(), needs_virtual_upcast: false });
-            UpcastImplBody::PointerOffset { offset, base_is_unpin: base_record.is_unpin() }
+            UpcastImplBody::PointerOffset {
+                offset,
+                impl_inherits_pinned: !base_record.is_unpin() && !record.is_unpin(),
+            }
         } else {
             let cast_fn_name = make_rs_ident(&format!(
                 "__crubit_dynamic_upcast__{derived}__to__{base}_{odr_suffix}",

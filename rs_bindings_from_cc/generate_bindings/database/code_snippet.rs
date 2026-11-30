@@ -891,14 +891,16 @@ pub fn generated_items_to_tokens<'db>(
                     match upcast_impl_or_err {
                         Ok(UpcastImpl { base_name, derived_name, body }) => {
                             match body {
-                                UpcastImplBody::PointerOffset { offset, base_is_unpin } => {
+                                UpcastImplBody::PointerOffset { offset, impl_inherits_pinned } => {
                                     let offset = Literal::i64_unsuffixed(*offset);
-                                    let inherits_pinned_impl = if *base_is_unpin {
+                                    let inherits_pinned_impl = if !*impl_inherits_pinned {
                                         quote! {}
                                     } else {
                                         quote! {
-                                            // SAFETY: `#base_name` is not Rust-movable, so it is generated with
-                                            // `#[recursively_pinned]`: it is `!Unpin`, and safe code cannot create it by value.
+                                            // SAFETY: `#base_name` and `#derived_name` are not Rust-movable, so they are
+                                            // generated with `#[recursively_pinned]`: they are `!Unpin`, and safe code cannot
+                                            // create them by value. `#derived_name` is a C++ class whose destructor destroys
+                                            // its `#base_name` subobject in place, so it stays pinned until it is destroyed.
                                             unsafe impl oops::InheritsPinned<#base_name> for #derived_name {}
                                             __NEWLINE__
                                             __NEWLINE__
@@ -906,8 +908,10 @@ pub fn generated_items_to_tokens<'db>(
                                     };
                                     quote! {
                                         // SAFETY: `#base_name` is an unambiguous, public base class of `#derived_name`.
-                                        // `upcast_ptr` correctly returns a pointer to the base subobject at `#offset`,
-                                        // upholding the safety contract of `Inherits`.
+                                        // `upcast_ptr` correctly returns a pointer to the base subobject at `#offset`.
+                                        // `upcast_blocker` only allows this impl if `#derived_name` represents its base class
+                                        // subobjects as `Cell`s (it isn't `Copy`), or if `#base_name` has no `UnsafeCell`s
+                                        // (it is `Copy`). Together, this upholds the safety contract of `Inherits`.
                                         unsafe impl oops::Inherits<#base_name> for #derived_name {
                                             unsafe fn upcast_ptr(derived: *const Self) -> *const #base_name {
                                                 // SAFETY: `derived` is pointing to a valid `Self`. `#offset` is computed by
@@ -1318,9 +1322,9 @@ pub struct DeleteImpl {
 
 #[derive(Clone, Debug)]
 pub enum UpcastImplBody {
-    /// `base_is_unpin` is whether the base class is `Unpin` (Rust-movable). If it is not, an
-    /// `oops::InheritsPinned` impl is also generated.
-    PointerOffset { offset: i64, base_is_unpin: bool },
+    /// If `impl_inherits_pinned` is true, an `oops::InheritsPinned` impl is also generated. It
+    /// must only be true if neither the base nor the derived class is `Unpin` (Rust-movable).
+    PointerOffset { offset: i64, impl_inherits_pinned: bool },
     /// Virtual bases only get raw-pointer upcasts, so no `Unpin` check is needed.
     CastThunk { crate_root_path: Option<Ident>, cast_fn_name: Ident },
 }
