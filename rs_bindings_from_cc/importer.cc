@@ -97,7 +97,6 @@
 #include "llvm/Support/Error.h"
 #include "llvm/Support/FormatVariadic.h"
 #include "llvm/Support/Path.h"
-#include "llvm/Support/Regex.h"
 #include "llvm/Support/SaveAndRestore.h"
 #include "llvm/Support/raw_ostream.h"
 
@@ -141,11 +140,24 @@ llvm::Error CheckImportStatus(const crubit::ffi::Item* item) {
   return llvm::Error::success();
 }
 
+bool IsHeaderGuardComment(llvm::StringRef text) {
+  // Equivalent to `^// [A-Z_]*_H_ *$`.
+  if (!text.consume_front("// ")) {
+    return false;
+  }
+  text = text.rtrim(' ');
+  if (!text.consume_back("_H_")) {
+    return false;
+  }
+  return llvm::all_of(
+      text, [](char c) { return (c >= 'A' && c <= 'Z') || c == '_'; });
+}
+
 // Returns true if the comment is boilerplate that should be filtered out.
 bool IsFilteredComment(const clang::SourceManager& sm,
                        const clang::RawComment& comment) {
-  static llvm::Regex* kHeaderGuard = new llvm::Regex("^// [A-Z_]*_H_ *$");
-  if (kHeaderGuard->match(comment.getRawText(sm))) {
+  llvm::StringRef text = comment.getRawText(sm);
+  if (IsHeaderGuardComment(text)) {
     return true;
   }
 
@@ -153,7 +165,7 @@ bool IsFilteredComment(const clang::SourceManager& sm,
   // header at the top of all files. It's added to the top of the file of both
   // the input and the output, and so we don't need to _repeat_ the version
   // that originated in the input.
-  if (comment.getRawText(sm) ==
+  if (text ==
       "// Part of the Crubit project, under the Apache License v2.0 with "
       "LLVM\n// Exceptions. See /LICENSE for license information.\n// "
       "SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception") {
@@ -3351,14 +3363,28 @@ std::unique_ptr<crubit::ffi::Item> Importer::ImportUnsupportedItem(
   return item;
 }
 
+static bool IsRegexSpace(char c) {
+  return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' ||
+         c == '\r';
+}
+
 static bool ShouldKeepCommentLine(llvm::StringRef line) {
   // Based on https://clang.llvm.org/extra/clang-tidy/:
-  llvm::Regex patterns_to_ignore(
-      "^[[:space:]/]*"  // Whitespace, or extra //
-      "(NOLINT|NOLINTNEXTLINE|NOLINTBEGIN|NOLINTEND)"
-      "(\\([^)[:space:]]*\\)?)?"  // Optional (...)
-      "[[:space:]]*$");           // Whitespace
-  return !patterns_to_ignore.match(line);
+  // Equivalent to:
+  //   ^[[:space:]/]*(NOLINT|NOLINTNEXTLINE|NOLINTBEGIN|NOLINTEND)
+  //   (\([^)[:space:]]*\)?)?[[:space:]]*$
+  line = line.drop_while([](char c) { return IsRegexSpace(c) || c == '/'; });
+  if (!line.consume_front("NOLINTNEXTLINE") &&
+      !line.consume_front("NOLINTBEGIN") && !line.consume_front("NOLINTEND") &&
+      !line.consume_front("NOLINT")) {
+    return true;
+  }
+  if (line.consume_front("(")) {
+    line = line.drop_while([](char c) { return c != ')' && !IsRegexSpace(c); });
+    line.consume_front(")");
+  }
+  line = line.drop_while(IsRegexSpace);
+  return !line.empty();
 }
 
 std::optional<bool> Importer::IsTypedMacroConstant(
