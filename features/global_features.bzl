@@ -21,6 +21,7 @@ SUPPORTED_FEATURES = [
     "param_name_insensitive_operator_lookup",
     "strong_ordering_traits",
     "absl_hash_value",
+    "oo_casting",
 ]
 
 # Per-feature denylists live in features/denylists/supported_feature_denylists.bzl, not here, so

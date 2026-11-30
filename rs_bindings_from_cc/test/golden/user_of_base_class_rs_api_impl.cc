@@ -53,6 +53,12 @@ extern "C" struct Derived2* __rust_thunk___ZN8Derived2aSEOS_(
 static_assert((struct Derived2 & (::Derived2::*)(struct Derived2&&)) &
               ::Derived2::operator=);
 
+extern "C" const class Base0&
+__crubit_dynamic_upcast__8Derived2__to__5Base0___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(
+    const struct Derived2& from) {
+  return from;
+}
+
 static_assert(CRUBIT_SIZEOF(class VirtualDerived2) == 32);
 static_assert(alignof(class VirtualDerived2) == 8);
 
@@ -88,5 +94,23 @@ extern "C" class VirtualDerived2* __rust_thunk___ZN15VirtualDerived2aSEOS_(
 static_assert((class VirtualDerived2 &
                (::VirtualDerived2::*)(class VirtualDerived2&&)) &
               ::VirtualDerived2::operator=);
+
+extern "C" const class VirtualBase1&
+__crubit_dynamic_upcast__15VirtualDerived2__to__12VirtualBase1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(
+    const class VirtualDerived2& from) {
+  return from;
+}
+
+extern "C" const class Base1&
+__crubit_dynamic_upcast__15VirtualDerived2__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(
+    const class VirtualDerived2& from) {
+  return from;
+}
+
+extern "C" const class VirtualBase2&
+__crubit_dynamic_upcast__15VirtualDerived2__to__12VirtualBase2___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(
+    const class VirtualDerived2& from) {
+  return from;
+}
 
 #pragma clang diagnostic pop
