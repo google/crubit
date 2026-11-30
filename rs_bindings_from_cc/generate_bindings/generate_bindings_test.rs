@@ -3416,3 +3416,46 @@ fn test_extern_crate_alloc_not_emitted_for_non_alloc_crates() -> Result<()> {
     assert_rs_not_matches!(rs_api, quote! { extern crate alloc; });
     Ok(())
 }
+
+#[gtest]
+fn test_supported_noreturn_function_error_reason() -> Result<()> {
+    let proto = ir_proto_from_cc("[[noreturn]] void Abort();")?;
+    let mut ir = make_test_ir(&proto)?;
+    enable_supported(&mut ir);
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_not_matches!(rs_api, quote! { pub fn Abort });
+    let rs_api_str = rs_api.to_string();
+    expect_that!(rs_api_str, contains_substring("[[noreturn]] attribute"));
+    expect_that!(rs_api_str, not(contains_substring("unknown_attribute")));
+    Ok(())
+}
+
+#[gtest]
+fn test_supported_noreturn_destructor() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        struct Fatal final {
+          Fatal() = default;
+          [[noreturn]] ~Fatal();
+        };
+        "#,
+    )?;
+    let mut ir = make_test_ir(&proto)?;
+    enable_supported(&mut ir);
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            #[::ctor::recursively_pinned(PinnedDrop)]
+            ...
+            pub struct Fatal
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl ::ctor::PinnedDrop for Fatal
+        }
+    );
+    Ok(())
+}

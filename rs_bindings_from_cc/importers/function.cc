@@ -1331,7 +1331,9 @@ std::unique_ptr<crubit::ffi::Item> FunctionDeclImporter::Import(
                        clang::dyn_cast<clang::DeprecatedAttr>(&attr)) {
           deprecated.emplace(deprecated_attr->getMessage());
           return true;
-        } else if (clang::isa<clang::NoReturnAttr>(attr)) {
+        } else if (clang::isa<clang::NoReturnAttr>(attr) ||
+                   clang::isa<clang::CXX11NoReturnAttr>(attr) ||
+                   clang::isa<clang::C11NoReturnAttr>(attr)) {
           return true;  // we call isNoReturn below, instead
         } else if (clang::isa<clang::UnsafeBufferUsageAttr>(attr) ||
                    clang::isa<clang::RequiresCapabilityAttr>(attr)) {
