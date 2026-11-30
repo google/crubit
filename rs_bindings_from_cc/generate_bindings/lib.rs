@@ -688,12 +688,18 @@ pub fn generate_bindings_tokens(
                 "//support/rs_std:rs_alloc",
             ))
             .is_empty();
-        // `rs::Box`, `PinBox`, `SliceBox` and `StrBox` are spelled with `::alloc::boxed::Box`.
-        let has_box = ir.items().any(|item| {
-            matches!(item, ir::Item::ExistingRustType(e) if e.rs_name().contains("::alloc::"))
+        // `rs::Box`, `PinBox`, `SliceBox`, `StrBox`, and `cc_bindings_from_rs`-generated
+        // specializations (such as `rs::Vec<T>`, spelled `:: alloc :: vec :: Vec < ... >`) can
+        // reference `::alloc::...`.
+        let has_alloc_existing_rust_type = ir.items().any(|item| {
+            matches!(
+                item,
+                ir::Item::ExistingRustType(e)
+                    if e.rs_name().replace(char::is_whitespace, "").contains("::alloc::")
+            )
         });
 
-        (has_callables || has_rs_alloc || has_box)
+        (has_callables || has_rs_alloc || has_alloc_existing_rust_type)
             .then(|| quote! { extern crate alloc; __NEWLINE__ __NEWLINE__  })
     };
 
