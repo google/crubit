@@ -37,7 +37,6 @@ flagset.workspace = true
 format_type = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/format_type", package = "cc_bindings_from_rs_format_type"}
 generate_comment = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/generate_comment", package = "cc_bindings_from_rs_generate_comment"}
 generate_function_thunk = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/generate_function_thunk", package = "cc_bindings_from_rs_generate_function_thunk"}
-get_generic_args = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/get_generic_args", package = "cc_bindings_from_rs_get_generic_args"}
 [dev-dependencies]
 test_helpers = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/test_helpers", package = "cc_bindings_from_rs_test_helpers"}
 code_gen_utils = { path = "../../../../cargo/common/code_gen_utils"}

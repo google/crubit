@@ -50,6 +50,16 @@ pub struct CppTypeSpecialization<'tcx> {
     pub include_paths: Vec<Rc<str>>,
 }
 
+#[derive(Copy, Clone)]
+pub struct CodegenFunctions {
+    pub generate_default_ctor:
+        for<'tcx> fn(&BindingsGenerator<'tcx>, &AdtCoreBindings<'tcx>) -> ApiSnippets<'tcx>,
+    pub generate_copy_ctor_and_assignment_operator:
+        for<'tcx> fn(&BindingsGenerator<'tcx>, &AdtCoreBindings<'tcx>) -> ApiSnippets<'tcx>,
+    pub generate_move_ctor_and_assignment_operator:
+        for<'tcx> fn(&BindingsGenerator<'tcx>, &AdtCoreBindings<'tcx>) -> ApiSnippets<'tcx>,
+}
+
 memoized::query_group! {
   pub struct BindingsGenerator<'tcx> {
       #[input]
@@ -157,6 +167,9 @@ memoized::query_group! {
       ///
       /// Implementation: common/code_gen_utils.rs?q=function:new+class:CommonTokens
       fn tokens(&self) -> &CommonTokens;
+
+      #[input]
+      fn codegen_functions(&self) -> CodegenFunctions;
 
       #[return_ref]
       /// Computes all specializations specified in the crate.
@@ -474,5 +487,37 @@ impl<'tcx> BindingsGenerator<'tcx> {
             crate_features.get(self.tcx().crate_name(krate).as_str())
         };
         features.copied().unwrap_or_else(|| self.default_features())
+    }
+
+    /// Generates a default constructor for an ADT if possible (i.e. if the `Default`
+    /// trait is implemented for the ADT), or a `= delete`d default constructor otherwise.
+    ///
+    /// Implementation: `generate_ctor::generate_default_ctor`.
+    pub fn generate_default_ctor(&self, core: &AdtCoreBindings<'tcx>) -> ApiSnippets<'tcx> {
+        (self.codegen_functions().generate_default_ctor)(self, core)
+    }
+
+    /// Generates the copy constructor and the copy-assignment operator for an ADT if
+    /// possible (i.e. if the `Clone` trait is implemented for the ADT), or `= delete`d
+    /// declarations otherwise.
+    ///
+    /// Implementation: `generate_ctor::generate_copy_ctor_and_assignment_operator`.
+    pub fn generate_copy_ctor_and_assignment_operator(
+        &self,
+        core: &AdtCoreBindings<'tcx>,
+    ) -> ApiSnippets<'tcx> {
+        (self.codegen_functions().generate_copy_ctor_and_assignment_operator)(self, core)
+    }
+
+    /// Generates the move constructor and the move-assignment operator for an ADT if possible
+    /// (depending on `needs_drop`, `is_unpin`, and implementations of `Default` and/or `Clone`
+    /// traits), or `= delete`d declarations otherwise.
+    ///
+    /// Implementation: `generate_ctor::generate_move_ctor_and_assignment_operator`.
+    pub fn generate_move_ctor_and_assignment_operator(
+        &self,
+        core: &AdtCoreBindings<'tcx>,
+    ) -> ApiSnippets<'tcx> {
+        (self.codegen_functions().generate_move_ctor_and_assignment_operator)(self, core)
     }
 }

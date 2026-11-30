@@ -28,9 +28,9 @@ use database::code_snippet::{
     RsSnippet, TemplateSpecialization,
 };
 use database::{
-    rename_clang_builtin_macros, CoreBindingsCommon, CrateOwnershipRank, CratePublicPaths,
-    ExportedPath, FullyQualifiedName, MergedPublicPaths, StaticMethodMode, TypeLocation,
-    UnqualifiedName,
+    rename_clang_builtin_macros, CodegenFunctions, CoreBindingsCommon, CrateOwnershipRank,
+    CratePublicPaths, ExportedPath, FullyQualifiedName, MergedPublicPaths, StaticMethodMode,
+    TypeLocation, UnqualifiedName,
 };
 pub use database::{
     BindingsGenerator, CopyCodegenStyle, CppTypeSpecialization, IncludeGuard, MoveCodegenStyle,
@@ -406,6 +406,13 @@ fn new_database_impl<'db>(
         ignore_symbols_from_files,
         rejected_template_specializations,
         CommonTokens::new(),
+        CodegenFunctions {
+            generate_default_ctor: generate_ctor::generate_default_ctor,
+            generate_copy_ctor_and_assignment_operator:
+                generate_ctor::generate_copy_ctor_and_assignment_operator,
+            generate_move_ctor_and_assignment_operator:
+                generate_ctor::generate_move_ctor_and_assignment_operator,
+        },
         specializations,
         generate_struct_and_union::ref_trait_impls_by_referent,
         source_crate_num,
