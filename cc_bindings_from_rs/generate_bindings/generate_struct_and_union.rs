@@ -21,19 +21,13 @@ use format_type::{
 use generate_comment::{
     capture_for_kythe, generate_deprecated_tag, generate_doc_comment, generate_must_use_tag,
 };
-use generate_ctor::{
-    generate_copy_ctor_and_assignment_operator, generate_default_ctor,
-    generate_move_ctor_and_assignment_operator,
-};
 use generate_enum::{
     anonymous_field_ident, int_literal_of_ty, scalar_value_to_string, scalar_value_to_tokens,
 };
-use generate_function::{
-    bool_constraint_template_prefix, cc_param_to_c_abi, format_variant_ctor_cc_name,
-    generate_thunk_call, Param, ThunkSelfParameter,
-};
 use generate_function_thunk::{
-    generate_ctor_thunk_call, generate_trait_thunks, trait_method_thunk_name, TraitThunks,
+    bool_constraint_template_prefix, cc_param_to_c_abi, format_variant_ctor_cc_name,
+    generate_ctor_thunk_call, generate_thunk_call, generate_trait_thunks, trait_method_thunk_name,
+    Param, ThunkSelfParameter, TraitThunks,
 };
 use generate_unsupported::{generate_unsupported_def_with_args, report_must_bind_error};
 
@@ -2120,7 +2114,7 @@ pub fn generate_adt<'tcx>(
     let is_aggregate = aggregate_result.is_ok();
 
     let default_ctor_snippets =
-        if is_aggregate { ApiSnippets::default() } else { generate_default_ctor(db, core) };
+        if is_aggregate { ApiSnippets::default() } else { db.generate_default_ctor(core) };
 
     let copy_ctor_and_assignment_snippets = if is_aggregate {
         if is_copy(tcx, core.common.self_ty) {
@@ -2137,7 +2131,7 @@ pub fn generate_adt<'tcx>(
             ApiSnippets::default()
         }
     } else {
-        generate_copy_ctor_and_assignment_operator(db, core)
+        db.generate_copy_ctor_and_assignment_operator(core)
     };
 
     let move_ctor_and_assignment_snippets = if is_aggregate {
@@ -2155,7 +2149,7 @@ pub fn generate_adt<'tcx>(
             ApiSnippets::default()
         }
     } else {
-        generate_move_ctor_and_assignment_operator(db, core)
+        db.generate_move_ctor_and_assignment_operator(core)
     };
 
     let relocating_ctor_snippets =
@@ -4416,7 +4410,7 @@ pub fn generate_const<'tcx>(
     def_id: DefId,
     generic_args: Option<GenericArgs<'tcx>>,
 ) -> Result<ApiSnippets<'tcx>> {
-    use get_generic_args::GenericClausesExt;
+    use query_compiler::GenericClausesExt;
     let tcx = db.tcx();
     if !tcx.generics_of(def_id).is_own_empty() {
         bail!("Generic constants are not supported");

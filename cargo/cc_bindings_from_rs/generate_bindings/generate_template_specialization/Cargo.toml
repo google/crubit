@@ -35,7 +35,6 @@ syn.workspace = true
 crubit_feature = { path = "../../../../cargo/common/crubit_feature"}
 flagset.workspace = true
 format_type = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/format_type", package = "cc_bindings_from_rs_format_type"}
-generate_ctor = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/generate_ctor", package = "cc_bindings_from_rs_generate_ctor"}
 generate_enum = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/generate_enum", package = "cc_bindings_from_rs_generate_enum"}
 generate_struct_and_union = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/generate_struct_and_union", package = "cc_bindings_from_rs_generate_struct_and_union"}
 generate_unsupported = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/generate_unsupported", package = "cc_bindings_from_rs_generate_unsupported"}

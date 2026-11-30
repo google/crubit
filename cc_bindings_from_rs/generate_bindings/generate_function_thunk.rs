@@ -9,22 +9,27 @@ extern crate rustc_hir;
 extern crate rustc_middle;
 extern crate rustc_span;
 use arc_anyhow::{Context, Result};
-use code_gen_utils::escape_non_identifier_chars;
-use code_gen_utils::make_rs_ident;
-use crubit_abi_type::CrubitAbiTypeToRustExprTokens;
+use code_gen_utils::{
+    escape_non_identifier_chars, expect_format_cc_ident, make_rs_ident, CcInclude,
+};
+use crubit_abi_type::{
+    CrubitAbiTypeToCppExprTokens, CrubitAbiTypeToCppTokens, CrubitAbiTypeToRustExprTokens,
+};
 use database::code_snippet::{CcPrerequisites, CcSnippet, CcSnippets, ExternCDecl, RsSnippet};
 use database::{AdtCoreBindings, BindingsGenerator, GenericArgs, TypeLocation};
 use error_report::{anyhow, bail, ensure};
 use format_type::CcType;
 use format_type::{
-    alias_ty_as_opaque_def_id, format_cc_ident, format_param_types_for_cc_thunk,
-    format_ty_for_closure_param_rs, is_bridged_type, replace_all_regions_with_static,
-    ty_as_alias_ty, BridgedType, CallableInfo, CallableKind,
+    alias_ty_as_opaque_def_id, cpp_layout_equivalent_type, format_cc_ident,
+    format_param_types_for_cc_thunk, format_top_level_ns_for_crate, format_ty_for_closure_param_rs,
+    is_bridged_type, replace_all_regions_with_static, should_wrap_in_movable, ty_as_alias_ty,
+    BridgedType, CallableInfo, CallableKind, CcParamTy,
 };
 use itertools::Itertools;
-use proc_macro2::{Ident, TokenStream};
+use proc_macro2::{Ident, Literal, TokenStream};
 use query_compiler::{
-    is_c_abi_compatible_by_value, liberate_and_deanonymize_late_bound_regions, normalize_ty,
+    as_ref_or_pinned_ref, get_layout, is_c_abi_compatible_by_value,
+    liberate_and_deanonymize_late_bound_regions, matches_qualified_name, normalize_ty,
     try_normalize, try_normalize_non_body,
 };
 use quote::format_ident;
@@ -1285,5 +1290,679 @@ pub fn thunk_qualifier(core: &AdtCoreBindings<'_>) -> TokenStream {
         quote! { ::__crubit_internal }
     } else {
         quote! { __crubit_internal }
+    }
+}
+
+/// Returns a vector of identifiers `{prefix}_{i}` for `i` in `[0, n)`.
+fn ident_for_each(prefix: &str, n: usize) -> Vec<Ident> {
+    (0..n).map(|i| expect_format_cc_ident(&format!("{prefix}_{i}"))).collect()
+}
+
+/// Returns a `static_assert` verifying that a `cpp_layout_equivalent` type has the same size and
+/// alignment in C++ as in Rust.
+fn check_cpp_layout_equivalent_type_layout<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+) -> Result<CcSnippet<'tcx>> {
+    let layout = get_layout(db.tcx(), ty)?;
+    let size = Literal::u64_unsuffixed(layout.size().bytes());
+    let align = Literal::u64_unsuffixed(layout.align().bytes());
+    let mut prereqs = CcPrerequisites::default();
+    let cpp_type_tokens = db.format_ty_for_cc(ty, TypeLocation::Other)?.into_tokens(&mut prereqs);
+    let tokens = quote! {
+        static_assert(
+            sizeof(#cpp_type_tokens) == #size && alignof(#cpp_type_tokens) == #align,
+            "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
+    };
+    Ok(CcSnippet { tokens, prereqs })
+}
+
+/// Converts a C++ value to a C-ABI-compatible type.
+///
+/// * `db` - the bindings generator
+/// * `cc_ident` - the name of the C++ lvalue.
+/// * `ty` - the Rust type of the parameter
+/// * `includes` - an output parameter used to store the set of C++ includes required
+/// * `statements` - an output parameter used to store the C++ statements performing the conversion
+///
+/// Returns a `TokenStream` containing an expression that evaluates to the
+/// C-ABI-compatible version of the type.
+pub fn cc_param_to_c_abi<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    cc_ident: Ident,
+    ty: Ty<'tcx>,
+    includes: &mut BTreeSet<CcInclude>,
+    statements: &mut TokenStream,
+) -> Result<TokenStream> {
+    let typing_env = ty::TypingEnv::fully_monomorphized();
+    Ok(match classify_param_abi(db, ty)? {
+        ParamAbi::Callable(info) => {
+            return cc_callable_param_to_c_abi(db, cc_ident, ty, &info, includes, statements);
+        }
+        ParamAbi::Value(ValueAbi::Bridged(bridged_type)) => match bridged_type {
+            BridgedType::ExternCFuncConverters { cpp_type, .. } => {
+                if let CcType::Pointer(_) = cpp_type {
+                    quote! { #cc_ident }
+                } else if !ty.needs_drop(db.tcx(), typing_env) {
+                    quote! { & #cc_ident }
+                } else {
+                    includes.insert(db.support_header("internal/slot.h"));
+                    let slot_name = expect_format_cc_ident(&format!("{cc_ident}_slot"));
+                    statements.extend(quote! {
+                        crubit::Slot #slot_name((::std::move(#cc_ident)));
+                    });
+                    quote! { #slot_name.Get() }
+                }
+            }
+            BridgedType::Option(crubit_abi_type) => {
+                // We're the library, and are about to send it over to Rust.
+                // We need to encode it into a buffer, then send that over.
+                includes.insert(db.support_header("bridge.h"));
+                includes.insert(code_gen_utils::CcInclude::utility());
+                let crubit_abi_type_tokens = CrubitAbiTypeToCppTokens(crubit_abi_type);
+                let crubit_abi_type_expr = CrubitAbiTypeToCppExprTokens(crubit_abi_type);
+
+                let buffer_name = expect_format_cc_ident(&format!("{cc_ident}_buffer"));
+                // Create a buffer, encode it into the buffer, and then make the buffer be
+                // what we sent to Rust across the C ABI.
+                statements.extend(quote! {
+                    unsigned char #buffer_name[#crubit_abi_type_tokens::kSize];
+                    ::crubit::internal::Encode<#crubit_abi_type_tokens>(#crubit_abi_type_expr, #buffer_name, ::std::move(#cc_ident));
+                });
+                quote! { #buffer_name }
+            }
+        },
+        ParamAbi::Value(ValueAbi::ByValue) => {
+            if let ty::TyKind::Adt(adt, _) = ty.kind()
+                && (matches_qualified_name(db, adt.did(), &["ctor", "RvalueReference"])
+                    || matches_qualified_name(db, adt.did(), &["ctor", "ByValue"]))
+            {
+                includes.insert(code_gen_utils::CcInclude::utility());
+                quote! { ::std::move(#cc_ident) }
+            } else {
+                quote! { #cc_ident }
+            }
+        }
+        ParamAbi::Value(ValueAbi::LegacyTuple(tuple_tys)) => {
+            let n = tuple_tys.len();
+            let c_abi_names = ident_for_each(&format!("{cc_ident}_cabi"), n);
+
+            // Create a statement defining a local for the C ABI representation of each tuple
+            // element. This is necessary in order to ensure that we have a
+            // non-temporary value to point to in the `result_name` array below.
+            //
+            // Locals of unknown type use `auto&&` in order to avoid changing the type of the
+            // expression.
+            for (i, c_abi_name) in c_abi_names.iter().enumerate() {
+                let tuple_element_name = expect_format_cc_ident(&format!("{cc_ident}_{i}"));
+                // Needed to avoid `proc_macro2` interpolating `1usize` instead of `1`.
+                let i_literal = Literal::usize_unsuffixed(i);
+                statements.extend(quote! {
+                    auto&& #tuple_element_name = ::std::get<#i_literal>(#cc_ident);
+                });
+                let converted_value = cc_param_to_c_abi(
+                    db,
+                    tuple_element_name.clone(),
+                    tuple_tys[i],
+                    includes,
+                    statements,
+                )?;
+                if matches!(tuple_tys[i].kind(), ty::TyKind::Tuple(_)) {
+                    // Elements which are arrays must be referenced again in order
+                    // to properly convert them to pointers.
+                    //
+                    // Note that `converted_value` here is a `result_name` array lvalue,
+                    // never a temporary, so it's fine to take its address in the RHS.
+                    statements.extend(quote! {
+                        auto* #c_abi_name = &#converted_value;
+                    });
+                } else {
+                    statements.extend(quote! {
+                        auto&& #c_abi_name = #converted_value;
+                    });
+                }
+            }
+            let result_name = expect_format_cc_ident(&format!("{cc_ident}_cabi"));
+            statements.extend(quote! {
+                void* #result_name[] = { #(&#c_abi_names),* };
+            });
+            quote! {
+                #result_name
+            }
+        }
+        ParamAbi::Value(ValueAbi::Array | ValueAbi::ByPointer) => {
+            if let Some((CcType::Other(_), _)) = cpp_layout_equivalent_type(db, ty)? {
+                let snippet = check_cpp_layout_equivalent_type_layout(db, ty)?;
+                includes.extend(snippet.prereqs.includes);
+                statements.extend(snippet.tokens);
+            }
+            if ty.ty_adt_def().is_some() && !db.is_cpp_move_constructible(ty) {
+                includes.insert(db.support_header("internal/slot.h"));
+                let slot_name = &expect_format_cc_ident(&format!("{cc_ident}_slot"));
+                let CcSnippet { tokens: cc_type, prereqs: ty_prereqs } =
+                    db.format_ty_for_cc(ty, TypeLocation::Other)?;
+                includes.extend(ty_prereqs.includes.iter().cloned());
+                statements.extend(quote! {
+                    crubit::Slot<#cc_type> #slot_name;
+                    ::std::move(#cc_ident).MoveToSlot(#slot_name);
+                });
+                quote! { #slot_name.Get() }
+            } else if !ty.needs_drop(db.tcx(), typing_env) {
+                // As an optimization, if the type is trivially destructible, we don't
+                // need to move it to a new NoDestructor location. We can directly copy the
+                // bytes.
+                quote! { & #cc_ident }
+            } else {
+                // The implementation will copy the bytes, we just need to leave the variable
+                // behind in a valid moved-from state.
+                // TODO(jeanpierreda): Ideally, the Rust code should C++-move instead of memcpy,
+                // allowing us to avoid one extra memcpy: we could move it directly into its
+                // target location, instead of moving to a temporary that we memcpy to its
+                // target location.
+                includes.insert(db.support_header("internal/slot.h"));
+                let slot_name = &expect_format_cc_ident(&format!("{cc_ident}_slot"));
+                statements.extend(quote! {
+                    crubit::Slot #slot_name((::std::move(#cc_ident)));
+                });
+                quote! { #slot_name.Get() }
+            }
+        }
+    })
+}
+
+/// Returns a `TokenStream` containing an expression that evaluates to the
+/// C-ABI-compatible version of a callable parameter.
+fn cc_callable_param_to_c_abi<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    cc_ident: Ident,
+    ty: Ty<'tcx>,
+    info: &CallableInfo<'tcx>,
+    includes: &mut BTreeSet<CcInclude>,
+    statements: &mut TokenStream,
+) -> Result<TokenStream> {
+    let is_ret_unit = info.return_ty.is_unit();
+    let is_ret_compat = is_c_abi_compatible_by_value(db, info.return_ty);
+    let all_params_compat =
+        info.param_tys.iter().all(|&p_ty| is_c_abi_compatible_by_value(db, p_ty));
+    let needs_trampoline = !is_ret_compat || !all_params_compat;
+
+    if !needs_trampoline {
+        return Ok(if info.kind.is_owning() {
+            includes.insert(db.support_header("rs/fn.h"));
+            includes.insert(code_gen_utils::CcInclude::utility());
+            quote! { ::std::move(#cc_ident).release_payload() }
+        } else {
+            includes.insert(db.support_header("rs/fn_ref.h"));
+            quote! { #cc_ident.payload() }
+        });
+    }
+
+    // When parameters or return values are not C-ABI compatible by value, we generate a
+    // C++ trampoline lambda that adapts the C++ signature to the C ABI expected by Rust's
+    // closure thunk: non-C-ABI parameters are passed as pointers (which we dereference
+    // and std::move), and non-C-ABI return values are passed via an out-pointer (which we
+    // placement-new into).
+    includes.insert(code_gen_utils::CcInclude::utility());
+    if !is_ret_compat {
+        includes.insert(code_gen_utils::CcInclude::from_path("<new>"));
+    }
+
+    let CcSnippet { tokens: fn_type, prereqs: fn_prereqs } = db.format_ty_for_cc(
+        ty,
+        TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
+    )?;
+    includes.extend(fn_prereqs.includes.iter().cloned());
+
+    let CcSnippet { tokens: ret_cc_type, prereqs } =
+        db.format_ty_for_cc(info.return_ty, TypeLocation::ClosureReturn)?;
+    includes.extend(prereqs.includes.iter().cloned());
+
+    let mut invoker_params = vec![quote! { void* __data }];
+    let mut fn_call_args = Vec::new();
+
+    for (i, &p_ty) in info.param_tys.iter().enumerate() {
+        let arg_name = expect_format_cc_ident(&format!("__arg_{i}"));
+        let CcSnippet { tokens: p_cc_tok, prereqs } =
+            db.format_ty_for_cc(p_ty, TypeLocation::Other)?;
+        includes.extend(prereqs.includes.iter().cloned());
+
+        if is_c_abi_compatible_by_value(db, p_ty) {
+            invoker_params.push(quote! { #p_cc_tok #arg_name });
+            fn_call_args.push(quote! { ::std::move(#arg_name) });
+        } else {
+            includes.insert(db.support_header("internal/slot.h"));
+            invoker_params.push(quote! { #p_cc_tok* #arg_name });
+            fn_call_args.push(quote! { ::crubit::UnsafeTakeValue(#arg_name) });
+        }
+    }
+
+    let fn_invocation = match info.kind {
+        CallableKind::FnOnceBox => {
+            quote! { ::std::move(*reinterpret_cast<#fn_type*>(__data))(#( #fn_call_args ),*) }
+        }
+        CallableKind::FnBox
+        | CallableKind::FnMutBox
+        | CallableKind::FnRef
+        | CallableKind::FnMutRef => {
+            quote! { (*reinterpret_cast<#fn_type*>(__data))(#( #fn_call_args ),*) }
+        }
+    };
+
+    let (trampoline_ret_ty, invoke_stmt) = if is_ret_compat {
+        (
+            ret_cc_type,
+            if is_ret_unit {
+                quote! { #fn_invocation; }
+            } else {
+                quote! { return #fn_invocation; }
+            },
+        )
+    } else {
+        invoker_params.push(quote! { void* __ret_ptr });
+        (&db.tokens().void, quote! { new (__ret_ptr) #ret_cc_type(#fn_invocation); })
+    };
+
+    let invoker_name = expect_format_cc_ident(&format!("__{cc_ident}_invoker"));
+    let payload_name = expect_format_cc_ident(&format!("__{cc_ident}_payload"));
+
+    if info.kind.is_owning() {
+        includes.insert(db.support_header("rs/fn.h"));
+        let heap_fn_name = expect_format_cc_ident(&format!("__{cc_ident}_heap_fn"));
+        let destroyer_name = expect_format_cc_ident(&format!("__{cc_ident}_destroyer"));
+
+        statements.extend(quote! {
+            auto* #heap_fn_name = new #fn_type(::std::move(#cc_ident));
+            auto #invoker_name = [](#( #invoker_params ),*) -> #trampoline_ret_ty {
+                #invoke_stmt
+            };
+            auto #destroyer_name = [](void* __data) noexcept {
+                delete reinterpret_cast<#fn_type*>(__data);
+            };
+            ::rs::internal::FnPayload #payload_name{
+                #heap_fn_name,
+                reinterpret_cast<void (*)()>(+#invoker_name),
+                +#destroyer_name,
+            };
+        });
+    } else {
+        includes.insert(db.support_header("rs/fn_ref.h"));
+
+        statements.extend(quote! {
+            auto #invoker_name = [](#( #invoker_params ),*) -> #trampoline_ret_ty {
+                #invoke_stmt
+            };
+            ::rs::internal::FnRefPayload #payload_name{
+                const_cast<void*>(reinterpret_cast<const void*>(&#cc_ident)),
+                reinterpret_cast<void (*)()>(+#invoker_name),
+            };
+        });
+    }
+
+    Ok(quote! { #payload_name })
+}
+
+struct ReturnConversion {
+    /// The name of a variable holding a pointer to storage of the C-ABI-compatible version of
+    /// the return type.
+    storage_name: Ident,
+    /// An expression that unpacks the return value from the storage location.
+    unpack_expr: TokenStream,
+}
+
+fn cc_return_value_from_c_abi<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ident: Ident,
+    ty: Ty<'tcx>,
+    prereqs: &mut CcPrerequisites<'tcx>,
+    storage_statements: &mut TokenStream,
+    location: TypeLocation,
+) -> Result<ReturnConversion> {
+    let storage_name = &expect_format_cc_ident(&format!("__{ident}_storage"));
+    match classify_value_abi(db, ty, /* is_constructor= */ false)? {
+        ValueAbi::Bridged(bridged_type) => match bridged_type {
+            BridgedType::ExternCFuncConverters { .. } => {
+                let cpp_type =
+                    db.format_ty_for_cc(ty, TypeLocation::FnReturn)?.into_tokens(prereqs);
+                prereqs.includes.insert(CcInclude::utility()); // for `std::move`
+                prereqs.includes.insert(db.support_header("internal/slot.h"));
+                let local_name = expect_format_cc_ident(&format!("__{ident}_ret_val_holder"));
+                storage_statements.extend(quote! {
+                    crubit::Slot<#cpp_type> #local_name;
+                    auto* #storage_name = #local_name.Get();
+                });
+                Ok(ReturnConversion {
+                    storage_name: storage_name.clone(),
+                    unpack_expr: quote! {
+                        ::std::move(#local_name).AssumeInitAndTakeValue()
+                    },
+                })
+            }
+            BridgedType::Option(crubit_abi_type) => {
+                // make the buffer space for it, then decode the buffer into a value
+                // ::crubit::internal::Decode<T>(buffer);
+                prereqs.includes.insert(db.support_header("bridge.h"));
+                let crubit_abi_type_tokens = CrubitAbiTypeToCppTokens(crubit_abi_type);
+                let crubit_abi_type_expr = CrubitAbiTypeToCppExprTokens(crubit_abi_type);
+                storage_statements.extend(quote! {
+                    unsigned char #storage_name[#crubit_abi_type_tokens::kSize];
+                });
+                Ok(ReturnConversion {
+                    storage_name: storage_name.clone(),
+                    unpack_expr: quote! {
+                        ::crubit::internal::Decode<#crubit_abi_type_tokens>(#crubit_abi_type_expr, #storage_name)
+                    },
+                })
+            }
+        },
+        ValueAbi::ByValue => {
+            let cc_type = db.format_ty_for_cc(ty, TypeLocation::Other)?.into_tokens(prereqs);
+            let local_name = &expect_format_cc_ident(&format!("__{ident}_ret_val_holder"));
+            storage_statements.extend(quote! {
+                #cc_type #local_name;
+                #cc_type* #storage_name = &#local_name;
+            });
+            Ok(ReturnConversion {
+                storage_name: storage_name.clone(),
+                unpack_expr: quote! { *#storage_name },
+            })
+        }
+        ValueAbi::LegacyTuple(tuple_tys) => {
+            let n = tuple_tys.len();
+            let mut storage_names = Vec::with_capacity(n);
+            let mut unpack_exprs = Vec::with_capacity(n);
+            for i in 0..n {
+                let tuple_element_ident = expect_format_cc_ident(&format!("{ident}_{i}"));
+                let ReturnConversion {
+                    storage_name: element_storage_name,
+                    unpack_expr: element_unpack_expr,
+                } = cc_return_value_from_c_abi(
+                    db,
+                    tuple_element_ident,
+                    tuple_tys[i],
+                    prereqs,
+                    storage_statements,
+                    TypeLocation::NestedBridgeable,
+                )?;
+                storage_names.push(element_storage_name);
+                unpack_exprs.push(element_unpack_expr);
+            }
+            storage_statements.extend(quote! {
+                void* #storage_name[] = { #(#storage_names),* };
+            });
+            Ok(ReturnConversion {
+                storage_name: storage_name.clone(),
+                unpack_expr: quote! { ::std::make_tuple(#(#unpack_exprs),*) },
+            })
+        }
+        ValueAbi::Array | ValueAbi::ByPointer => {
+            if let Some((CcType::Other(_), _)) = cpp_layout_equivalent_type(db, ty)? {
+                let snippet = check_cpp_layout_equivalent_type_layout(db, ty)?;
+                storage_statements.extend(snippet.into_tokens(prereqs));
+            }
+            let local_name = expect_format_cc_ident(&format!("__{ident}_ret_val_holder"));
+            let cc_type = db.format_ty_for_cc(ty, TypeLocation::Other)?.into_tokens(prereqs);
+            storage_statements.extend(quote! {
+                crubit::Slot<#cc_type> #local_name;
+                auto* #storage_name = #local_name.Get();
+            });
+            prereqs.includes.insert(CcInclude::utility()); // for `std::move`
+            prereqs.includes.insert(db.support_header("internal/slot.h"));
+            // Non-C++-movable ADTs (including `rs_std` template specializations) nested in a
+            // compound return value (e.g. a `std::tuple` element) are always wrapped in
+            // `::rs::Movable`; top-level ones only under the `movable_return_values` feature.
+            let wrap_in_movable = should_wrap_in_movable(db, ty, location);
+            let unpack_expr = if wrap_in_movable {
+                prereqs.includes.insert(db.support_header("movable.h"));
+                quote! {
+                    ::rs::Movable<#cc_type>::TakeFromSlot(::std::move(#local_name))
+                }
+            } else {
+                quote! {
+                    ::std::move(#local_name).AssumeInitAndTakeValue()
+                }
+            };
+            Ok(ReturnConversion { storage_name: storage_name.clone(), unpack_expr })
+        }
+    }
+}
+
+pub struct Param<'db, 'tcx> {
+    pub cc_name: Ident,
+    pub cpp_type: CcParamTy<'db, 'tcx>,
+    pub ty: Ty<'tcx>,
+}
+
+fn can_shared_refs_to_ty_alias_mut_refs<'tcx>(tcx: TyCtxt<'tcx>, target_ty: Ty<'tcx>) -> bool {
+    let is_zero_sized =
+        query_compiler::get_layout(tcx, target_ty).map(|layout| layout.is_zst()).unwrap_or(false);
+    if is_zero_sized {
+        return true;
+    }
+
+    // Shared references to types which contain `UnsafeCell` may alias with mutable references.
+    if !target_ty.is_freeze(tcx, ty::TypingEnv::fully_monomorphized()) {
+        return true;
+    }
+
+    false
+}
+
+#[derive(Default)]
+struct RefsToCheckForAliasing<'a, 'db, 'tcx> {
+    mutable: Vec<&'a Param<'db, 'tcx>>,
+    shared: Vec<&'a Param<'db, 'tcx>>,
+}
+
+/// Returns function parameters which need to be checked for possible illegal mutable aliasing.
+///
+/// Rust does not allow mutable references to alias with other references (shared or mutable).
+/// C++ does not have this requirement, so we insert checks in the generated bindings to ensure that
+/// this requirement is not violated.
+fn refs_to_check_for_aliasing<'tcx, 'db, 'a>(
+    db: &BindingsGenerator<'tcx>,
+    params: &'a [Param<'db, 'tcx>],
+) -> Option<RefsToCheckForAliasing<'a, 'db, 'tcx>> {
+    let tcx = db.tcx();
+    let mut refs = RefsToCheckForAliasing::default();
+    // TODO: b/351876244 - Apply this check to public reference fields of ADTs, not just top-level
+    // reference function parameters.
+    //
+    // TODO: b/351876244 - Apply this check to reference-like types such as
+    // `cpp_std::string_view` and `absl::Span`.
+    for param in params {
+        if matches!(format_type::get_callable_info(tcx, param.ty), Ok(Some(_))) {
+            continue;
+        }
+        if let Some((_region, target_ty, mutability)) = as_ref_or_pinned_ref(param.ty) {
+            if mutability.is_mut() {
+                refs.mutable.push(param);
+            } else if !can_shared_refs_to_ty_alias_mut_refs(tcx, target_ty) {
+                refs.shared.push(param);
+            }
+        }
+    }
+    if refs.mutable.is_empty() || (refs.shared.len() + refs.mutable.len() < 2) {
+        return None;
+    }
+    Some(refs)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Receiver {
+    SelfByCopy,
+    SelfByRef,
+}
+
+/// Information about our self parameter from our function signature that we need when generating a
+/// thunk for that function.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct ThunkSelfParameter {
+    pub is_trait_method: bool,
+    receiver: Option<Receiver>,
+}
+impl ThunkSelfParameter {
+    pub fn new(has_self: bool, by_copy: bool, is_trait_method: bool) -> Self {
+        Self {
+            is_trait_method,
+            receiver: has_self.then_some({
+                if by_copy {
+                    Receiver::SelfByCopy
+                } else {
+                    Receiver::SelfByRef
+                }
+            }),
+        }
+    }
+
+    // Inherent methods become methods on a class with access to `this` (unlike trait methods), so
+    // we handle them specially.
+    pub fn is_inherent_self_method(&self) -> bool {
+        self.receiver.is_some() && !self.is_trait_method
+    }
+
+    pub fn takes_self_by_copy(&self) -> bool {
+        self.receiver.is_some_and(|receiver| receiver == Receiver::SelfByCopy)
+    }
+}
+
+/// Generates the wrapping code to call a thunk and return its result.
+/// This can be checking parameter invariants or creating a slot to pass as an output pointer.
+pub fn generate_thunk_call<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    thunk_name: Ident,
+    rs_return_type: Ty<'tcx>,
+    self_param: ThunkSelfParameter,
+    params: &[Param<'_, 'tcx>],
+    is_async: bool,
+) -> Result<CcSnippet<'tcx>> {
+    let mut prereqs = CcPrerequisites::default();
+    let mut tokens = TokenStream::new();
+
+    let mut thunk_args = params
+        .iter()
+        .enumerate()
+        .map(|(i, Param { cc_name, ty, .. })| {
+            if i == 0 && self_param.is_inherent_self_method() {
+                if !self_param.takes_self_by_copy() && !db.is_cpp_move_constructible(*ty) {
+                    bail!("Can't pass `self` by value for an unmovable type without a move constructor.");
+                }
+                if self_param.takes_self_by_copy() {
+                    // Self-by-copy methods are `const` qualified. The Rust thunk does not
+                    // accept a const pointer, but we can just const_cast since underlying C++
+                    // object is not modified: Rust copies the object before passing it into
+                    // the by-value method.
+                    tokens.extend(quote! {
+                        auto& #cc_name = const_cast<
+                            ::std::remove_cvref_t<decltype(*this)>&>(*this);
+                    });
+                } else {
+                    tokens.extend(quote! { auto&& #cc_name = *this; });
+                }
+            }
+            cc_param_to_c_abi(
+                db,
+                cc_name.clone(),
+                *ty,
+                &mut prereqs.includes,
+                &mut tokens,
+            )
+        })
+        .collect::<Result<Vec<TokenStream>>>()?;
+
+    if let Some(refs_to_check) = refs_to_check_for_aliasing(db, params) {
+        let mut_cpp_tys = refs_to_check
+            .mutable
+            .iter()
+            .map(|param| (&param.cpp_type.snippet).into_tokens(&mut prereqs))
+            .collect::<Vec<_>>();
+        let mut_cpp_names = refs_to_check.mutable.iter().map(|param| &param.cc_name);
+        let shared_cpp_tys = refs_to_check
+            .shared
+            .iter()
+            .map(|param| (&param.cpp_type.snippet).into_tokens(&mut prereqs))
+            .collect::<Vec<_>>();
+        let shared_cpp_names = refs_to_check.shared.iter().map(|param| &param.cc_name);
+        prereqs.includes.insert(db.support_header("internal/check_no_mutable_aliasing.h"));
+        tokens.extend(quote! {
+            __NEWLINE__
+            crubit::internal::CheckNoMutableAliasing(
+                crubit::internal::AsMutPtrDatas<#( #mut_cpp_tys ),*>( #( #mut_cpp_names ),* ),
+                crubit::internal::AsPtrDatas<#( #shared_cpp_tys ),*>(
+                    #( #shared_cpp_names ),* )
+            );
+            __NEWLINE__
+        });
+    }
+
+    let qualifier = if self_param.is_trait_method {
+        // Trait implementations don't live alongside their callsite so we have to be more specific
+        // about namespaces when we invoke them.
+        let cpp_top_level_ns = format_top_level_ns_for_crate(db, db.source_crate_num())
+            .iter()
+            .map(|ns| db.format_cc_ident(*ns))
+            .collect::<Result<Vec<_>>>()?;
+        quote! { #(#cpp_top_level_ns)::* :: __crubit_internal }
+    } else {
+        quote! { __crubit_internal }
+    };
+
+    let return_body = if is_async {
+        let future_ty = format_dyn_erased_future_ty(db, rs_return_type, &mut prereqs)?;
+        let local_name = expect_format_cc_ident("__return_value_ret_val_holder");
+        prereqs.includes.insert(CcInclude::utility()); // for `std::move`
+        prereqs.includes.insert(db.support_header("internal/slot.h"));
+        thunk_args.push(quote! { #local_name.Get() });
+        quote! {
+            ::crubit::Slot<#future_ty> #local_name;
+            #qualifier::#thunk_name(#( #thunk_args ),*);
+            return ::std::move(#local_name).AssumeInitAndTakeValue();
+        }
+    } else if matches!(
+        classify_value_abi(db, rs_return_type, /* is_constructor= */ false)?,
+        ValueAbi::ByValue
+    ) {
+        // C++ compilers can emit diagnostics if a function marked [[noreturn]] looks like it
+        // might return. In this scenario, we just call the (also [[noreturn]]) thunk.
+        let return_expr = if rs_return_type.is_never() {
+            quote! {}
+        } else {
+            quote! {return}
+        };
+        quote! {
+            #return_expr #qualifier::#thunk_name(#( #thunk_args ),*);
+        }
+    } else {
+        let ReturnConversion { storage_name, unpack_expr } = cc_return_value_from_c_abi(
+            db,
+            expect_format_cc_ident("return_value"),
+            rs_return_type,
+            &mut prereqs,
+            &mut tokens,
+            TypeLocation::FnReturn,
+        )?;
+        thunk_args.push(quote! { #storage_name });
+        // We don't have to worry about the [[noreturn]] situation described above because all
+        // [[noreturn]] functions will take that branch.
+        quote! {
+            #qualifier::#thunk_name(#( #thunk_args ),*);
+            return #unpack_expr;
+        }
+    };
+
+    tokens.extend(return_body);
+    Ok(CcSnippet { prereqs, tokens })
+}
+
+pub fn format_variant_ctor_cc_name(variant_name: &str) -> String {
+    format!("Make{variant_name}")
+}
+
+/// Returns `template <typename __CrubitBoolT> requires(::std::is_same_v<__CrubitBoolT, bool>)`
+/// to prevent C++ standard conversions (e.g. from `const char*` or `int` to `bool`) from
+/// hijacking overload resolution on constructors and overloaded operators.
+pub fn bool_constraint_template_prefix() -> TokenStream {
+    quote! {
+        template <typename __CrubitBoolT>
+          requires(::std::is_same_v<__CrubitBoolT, bool>)
     }
 }

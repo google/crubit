@@ -27,10 +27,6 @@ use database::{
 };
 use error_report::ensure;
 use format_type::{format_with_cc_body, replace_all_regions_with_static};
-use generate_ctor::{
-    generate_copy_ctor_and_assignment_operator, generate_default_ctor,
-    generate_move_ctor_and_assignment_operator,
-};
 use generate_enum::{anonymous_field_ident, int_literal_of_ty};
 use generate_struct_and_union::{
     are_generics_enabled, generate_adt, generate_adt_core_for_ty, generate_associated_item,
@@ -976,10 +972,10 @@ fn specialize_tuple<'tcx>(
         rs_fully_qualified_name: rs_fully_qualified_name.clone(),
     });
 
-    let copy_ctor_and_assignment_snippets = generate_copy_ctor_and_assignment_operator(db, &core);
-    let move_ctor_and_assignment_snippets = generate_move_ctor_and_assignment_operator(db, &core);
+    let copy_ctor_and_assignment_snippets = db.generate_copy_ctor_and_assignment_operator(&core);
+    let move_ctor_and_assignment_snippets = db.generate_move_ctor_and_assignment_operator(&core);
     let relocating_ctor_snippets = generate_relocating_ctor(db, &core);
-    let default_ctor_snippets = generate_default_ctor(db, &core);
+    let default_ctor_snippets = db.generate_default_ctor(&core);
 
     let fields_snippets = generate_fields(
         db,
@@ -1210,7 +1206,7 @@ fn specialize_vec<'tcx>(
         }
     };
 
-    let copy_ctor_and_assignment_snippets = generate_copy_ctor_and_assignment_operator(db, &core);
+    let copy_ctor_and_assignment_snippets = db.generate_copy_ctor_and_assignment_operator(&core);
     let move_ctor_and_assignment_snippets = {
         let cc_struct_name = &core.common.cc_short_name;
         let main_api = CcSnippet::new(quote! {
@@ -1449,8 +1445,8 @@ fn specialize_result<'tcx>(
         rs_fully_qualified_name: rs_fully_qualified_name.clone(),
     });
 
-    let copy_ctor_and_assignment_snippets = generate_copy_ctor_and_assignment_operator(db, &core);
-    let move_ctor_and_assignment_snippets = generate_move_ctor_and_assignment_operator(db, &core);
+    let copy_ctor_and_assignment_snippets = db.generate_copy_ctor_and_assignment_operator(&core);
+    let move_ctor_and_assignment_snippets = db.generate_move_ctor_and_assignment_operator(&core);
     let relocating_ctor_snippets = generate_relocating_ctor(db, &core);
 
     let ApiSnippets { main_api, cc_details, rs_details } = [
@@ -1608,9 +1604,9 @@ fn specialize_option<'tcx>(
         rs_fully_qualified_name: rs_fully_qualified_name.clone(),
     });
 
-    let copy_ctor_and_assignment_snippets = generate_copy_ctor_and_assignment_operator(db, &core);
+    let copy_ctor_and_assignment_snippets = db.generate_copy_ctor_and_assignment_operator(&core);
 
-    let move_ctor_and_assignment_snippets = generate_move_ctor_and_assignment_operator(db, &core);
+    let move_ctor_and_assignment_snippets = db.generate_move_ctor_and_assignment_operator(&core);
 
     let relocating_ctor_snippets = generate_relocating_ctor(db, &core);
 

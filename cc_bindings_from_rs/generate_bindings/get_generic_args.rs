@@ -14,7 +14,9 @@ extern crate rustc_trait_selection;
 extern crate rustc_type_ir;
 use arc_anyhow::{anyhow, bail, ensure, Result};
 use database::{BindingsGenerator, GenericArgs};
-use query_compiler::{liberate_and_deanonymize_late_bound_regions, matches_qualified_name};
+use query_compiler::{
+    liberate_and_deanonymize_late_bound_regions, matches_qualified_name, GenericClausesExt,
+};
 use rustc_infer::infer::InferCtxt;
 use rustc_infer::traits::{Obligation, ObligationCause};
 #[cfg_accessible(rustc_middle::ty::TraitClause)]
@@ -40,24 +42,6 @@ type GenericClauses<'tcx> = ty::GenericPredicates<'tcx>;
 
 #[cfg_accessible(rustc_middle::ty::GenericClauses)]
 type GenericClauses<'tcx> = ty::GenericClauses<'tcx>;
-
-pub trait GenericClausesExt<'tcx> {
-    fn clauses(&self) -> &[(ty::Clause<'tcx>, rustc_span::Span)];
-}
-
-#[cfg_accessible(rustc_middle::ty::GenericPredicates)]
-impl<'tcx> GenericClausesExt<'tcx> for ty::GenericPredicates<'tcx> {
-    fn clauses(&self) -> &[(ty::Clause<'tcx>, rustc_span::Span)] {
-        self.predicates
-    }
-}
-
-#[cfg_accessible(rustc_middle::ty::GenericClauses)]
-impl<'tcx> GenericClausesExt<'tcx> for ty::GenericClauses<'tcx> {
-    fn clauses(&self) -> &[(ty::Clause<'tcx>, rustc_span::Span)] {
-        self.clauses
-    }
-}
 
 /// Implementation of `BindingsGenerator::get_generic_args`.
 pub fn get_generic_args<'tcx>(

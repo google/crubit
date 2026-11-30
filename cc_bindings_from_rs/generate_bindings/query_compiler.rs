@@ -46,6 +46,24 @@ rustversion::select! {
     }
 }
 
+pub trait GenericClausesExt<'tcx> {
+    fn clauses(&self) -> &[(ty::Clause<'tcx>, rustc_span::Span)];
+}
+
+#[cfg_accessible(rustc_middle::ty::GenericPredicates)]
+impl<'tcx> GenericClausesExt<'tcx> for ty::GenericPredicates<'tcx> {
+    fn clauses(&self) -> &[(ty::Clause<'tcx>, rustc_span::Span)] {
+        self.predicates
+    }
+}
+
+#[cfg_accessible(rustc_middle::ty::GenericClauses)]
+impl<'tcx> GenericClausesExt<'tcx> for ty::GenericClauses<'tcx> {
+    fn clauses(&self) -> &[(ty::Clause<'tcx>, rustc_span::Span)] {
+        self.clauses
+    }
+}
+
 /// Returns true if `did` is `core::ptr::NonNull`.
 pub fn is_std_ptr_non_null(tcx: TyCtxt<'_>, did: DefId) -> bool {
     rustversion::select! {
