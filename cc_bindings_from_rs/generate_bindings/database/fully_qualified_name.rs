@@ -169,7 +169,7 @@ impl FullyQualifiedName {
 ///
 /// This path is not necessarily semantically meaningful (i.e. it won't always have a corresponding
 /// scope and DefId), but is always valid to spell out in syntax.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ExportedPath {
     /// The definition that this path names.
     pub def_id: DefId,

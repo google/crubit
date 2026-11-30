@@ -414,6 +414,7 @@ fn new_database_impl<'db>(
         symbol_canonical_name,
         public_paths_by_def_id,
         all_public_paths_by_def_id,
+        cc_alias_names,
         def_id_by_symbol,
         format_cc_ident_symbol,
         format_top_level_ns_for_crate,
@@ -913,9 +914,25 @@ fn symbol_canonical_name(db: &BindingsGenerator<'_>, def_id: DefId) -> Result<Fu
     })
 }
 
+fn trait_has_generic_ty_args(tcx: TyCtxt<'_>, def_id: DefId) -> bool {
+    let generics = tcx.generics_of(def_id);
+    // Traits do not support const generics; skip the implicit `Self` type parameter when present.
+    generics
+        .own_params
+        .iter()
+        .filter(|param| matches!(param.kind, GenericParamDefKind::Type { .. }))
+        .nth(usize::from(generics.has_self))
+        .is_some()
+}
+
+/// Generates the C++ declaration that makes `def_id` available under another of its paths.
+///
+/// `using_name` is the Rust name of that path. `cc_alias_name` is the C++ name chosen for it; an
+/// alias of a function is named after `using_name` instead.
 fn generate_using<'tcx>(
     db: &BindingsGenerator<'tcx>,
     using_name: &Symbol,
+    cc_alias_name: Symbol,
     def_id: DefId,
 ) -> Result<CcSnippet<'tcx>> {
     let tcx = db.tcx();
@@ -963,8 +980,8 @@ fn generate_using<'tcx>(
                     ..
                 } = get_generic_adt_header(db, def_id)?;
                 let doc_comment = generate_doc_comment(db, def_id);
-                let using_name_ident =
-                    format_cc_ident(using_name.as_str()).context("Error formatting using name")?;
+                let using_name_ident = format_cc_ident(cc_alias_name.as_str())
+                    .context("Error formatting using name")?;
                 let deprecated_tag = generate_deprecated_tag(tcx, def_id);
                 let bracketed_alias_name = capture_for_kythe(db, &using_name_ident);
 
@@ -983,10 +1000,10 @@ fn generate_using<'tcx>(
                     tcx.param_env(def_id),
                     tcx.type_of(def_id).instantiate_identity(),
                 );
-                create_type_alias(db, def_id, using_name.as_str(), alias_type)?
+                create_type_alias(db, def_id, cc_alias_name.as_str(), alias_type)?
             }
         }
-        DefKind::TyAlias => generate_type_alias(db, def_id, using_name.as_str())?,
+        DefKind::TyAlias => generate_type_alias(db, def_id, cc_alias_name.as_str())?,
         DefKind::Trait => {
             if !db.supported_traits().contains(&def_id) {
                 bail!(
@@ -994,19 +1011,7 @@ fn generate_using<'tcx>(
                     tcx.def_path_str(def_id)
                 )
             }
-            let generics = tcx.generics_of(def_id);
-            // Traits do not support const generics.
-            let generic_ty_args_count = generics
-                .own_params
-                .iter()
-                .filter(|param| matches!(param.kind, GenericParamDefKind::Type { .. }))
-                .count();
-            let has_generic_ty_args = if generics.has_self {
-                generic_ty_args_count > 1
-            } else {
-                generic_ty_args_count > 0
-            };
-            if has_generic_ty_args {
+            if trait_has_generic_ty_args(tcx, def_id) {
                 bail!("Aliases to generic trait `{}` are not supported.", tcx.def_path_str(def_id))
             }
             let canonical_name = db.symbol_canonical_name(def_id).expect(
@@ -1015,7 +1020,7 @@ fn generate_using<'tcx>(
 
             let trait_name = canonical_name.format_for_cc(db)?;
             let using_name_ident =
-                format_cc_ident(using_name.as_str()).context("Error formatting using name")?;
+                format_cc_ident(cc_alias_name.as_str()).context("Error formatting using name")?;
             let mut prereqs = CcPrerequisites::default();
             prereqs.depend_on_def(db, def_id)?;
             let tokens = if using_name_ident == canonical_name.unqualified.cpp_name.as_str() {
@@ -1200,6 +1205,216 @@ fn generate_trait<'tcx>(
     Ok(ApiSnippets { main_api, ..Default::default() })
 }
 
+/// Picks the first valid C++ identifier derived from `base` that is not in `taken_names` and does
+/// not introduce a reserved double underscore (`__`, C++ `[lex.name]`).
+///
+/// Follows Crubit's C++ keyword-escaping convention (`Foo` -> `Foo_`) when `base` does not already
+/// end with `_`, then falls back to numbered suffixes (`Foo_1`, `Foo_2`, ...; or `Foo_1` directly
+/// when `base` already ends with `_`, avoiding `Foo__`).
+fn next_available_cc_alias_name(base: Symbol, taken_names: &HashSet<Symbol>) -> Symbol {
+    let base = base.as_str();
+    let (first, prefix) = if base.ends_with('_') {
+        (None, Cow::Borrowed(base))
+    } else {
+        let with_underscore = format!("{base}_");
+        (Some(with_underscore.clone()), Cow::Owned(with_underscore))
+    };
+    first
+        .into_iter()
+        .chain((1usize..).map(|index| format!("{prefix}{index}")))
+        .map(|candidate| Symbol::intern(&candidate))
+        .find(|candidate| {
+            !taken_names.contains(candidate)
+                && code_gen_utils::format_cc_ident(candidate.as_str()).is_ok()
+        })
+        .expect("usize space cannot be exhausted by items in a single module")
+}
+
+/// Whether `path` is the canonical path of its definition in the merged public paths table.
+///
+/// A path taken from a crate's own table compares equal to its merged copy, and paths of
+/// different crates differ in `krate`.
+fn is_canonical_path(db: &BindingsGenerator<'_>, path: &ExportedPath) -> bool {
+    db.all_public_paths_by_def_id().canonical(path.def_id) == Some(path)
+}
+
+/// Normalizes a Rust module name into its C++ namespace segment by renaming known Clang builtin
+/// macros (`unix` -> `rs_unix`, etc.) and escaping C++ reserved keywords (`int` -> `int_`).
+fn cc_namespace_segment(segment: Symbol) -> Rc<str> {
+    let renamed = rename_clang_builtin_macros(Rc::from(segment.as_str()));
+    match code_gen_utils::unkeyword_cpp_ident(&renamed) {
+        Cow::Borrowed(_) => renamed,
+        Cow::Owned(unkeyworded) => Rc::from(unkeyworded),
+    }
+}
+
+/// Returns `path`'s own C++ name and whether a `#[crubit_annotate::cpp_name]` attribute set it.
+fn path_cc_name(db: &BindingsGenerator<'_>, path: &ExportedPath) -> Result<(Symbol, bool)> {
+    let tcx = db.tcx();
+    if is_canonical_path(db, path) {
+        let cc_name = db.symbol_canonical_name(path.def_id)?.unqualified.cpp_name;
+        let has_explicit_cpp_name =
+            crubit_attr::get_attrs(tcx, path.def_id).unwrap().cpp_name.is_some();
+        return Ok((cc_name, has_explicit_cpp_name));
+    }
+    if let Some(alias_def_id) = path.type_alias_def_id
+        && let Some(cpp_name) = crubit_attr::get_attrs(tcx, alias_def_id).unwrap().cpp_name
+    {
+        return Ok((cpp_name, true));
+    }
+    let cc_name = Symbol::intern(code_gen_utils::unkeyword_cpp_ident(path.name.as_str()).as_ref());
+    Ok((cc_name, false))
+}
+
+/// Implementation of `BindingsGenerator::cc_alias_names`.
+///
+/// Rust separates types and values into distinct namespaces (allowing e.g. `pub type Foo = i32;`
+/// alongside `pub fn Foo()`), whereas C++ rejects a `using Foo = ...;` alias sharing a name with a
+/// function, variable, or namespace in the same declarative region. Colliding aliases are
+/// renamed (`Foo_`, `Foo_1`, ...). Only things that become C++ using aliases are renamed because
+/// they are the only items that cause a hard compiler error. A C++ struct and function that share a
+/// name do not cause a compilation error, instead shadowing each other.
+fn cc_alias_names(db: &BindingsGenerator<'_>) -> HashMap<ExportedPath, Result<Symbol>> {
+    let tcx = db.tcx();
+    let source_paths = db.public_paths_by_def_id(db.source_crate_num());
+    let mut paths_by_cc_namespace: BTreeMap<Vec<Rc<str>>, Vec<&ExportedPath>> = BTreeMap::new();
+    for def_id in source_paths.def_ids() {
+        for path in source_paths.canonical(def_id).into_iter().chain(source_paths.aliases(def_id)) {
+            let cc_namespace = path.path.iter().copied().map(cc_namespace_segment).collect();
+            paths_by_cc_namespace.entry(cc_namespace).or_default().push(path);
+        }
+    }
+    let mut cc_alias_names = HashMap::new();
+
+    for cc_namespace in paths_by_cc_namespace.into_values() {
+        // The C++ names of the namespace's declarations that cannot be renamed.
+        let mut taken_names = HashSet::new();
+        // The namespace's paths that C++ spells as `using` aliases, each with the C++ name it
+        // would like. Explicit aliases got that name from a `cpp_name` attribute.
+        let mut explicit_aliases = Vec::new();
+        let mut implicit_aliases = Vec::new();
+
+        for path in cc_namespace {
+            let (rs_name, def_id) = (path.name, path.def_id);
+            let kind = tcx.def_kind(def_id);
+            if kind == DefKind::Mod {
+                taken_names.insert(Symbol::intern(&cc_namespace_segment(rs_name)));
+                continue;
+            }
+            #[allow(clippy::unneeded_struct_pattern)]
+            if !matches!(
+                kind,
+                DefKind::Struct
+                    | DefKind::Enum
+                    | DefKind::Union
+                    | DefKind::Fn
+                    | DefKind::TyAlias
+                    | DefKind::Const { .. }
+                    | DefKind::Trait
+            ) || crubit_attr::get_attrs(tcx, def_id).unwrap().specializes_cpp_type
+                || (kind == DefKind::Trait && !db.supported_traits().contains(&def_id))
+                || db.symbol_canonical_name(def_id).is_err()
+            {
+                continue;
+            }
+
+            // A definition keeps its name unless it is itself a type alias. Of the other paths,
+            // those of types and traits become `using` aliases, and a re-exported function keeps
+            // its name.
+            let is_alias = if is_canonical_path(db, path) {
+                kind == DefKind::TyAlias
+            } else {
+                if rs_name.as_str().starts_with("__CrubitProject") {
+                    continue;
+                }
+                match kind {
+                    DefKind::Fn => false,
+                    DefKind::Struct | DefKind::Enum | DefKind::Union | DefKind::TyAlias => true,
+                    DefKind::Trait if !trait_has_generic_ty_args(tcx, def_id) => true,
+                    _ => continue,
+                }
+            };
+            let Ok((cc_name, has_explicit_cpp_name)) = path_cc_name(db, path) else {
+                continue;
+            };
+            if !is_alias {
+                taken_names.insert(cc_name);
+                continue;
+            }
+
+            if let Err(err) = code_gen_utils::format_cc_ident(cc_name.as_str())
+                .with_context(|| format!("Error formatting type alias name `{cc_name}`"))
+            {
+                cc_alias_names.insert(path.clone(), Err(err));
+            } else if has_explicit_cpp_name {
+                explicit_aliases.push((path, cc_name));
+            } else {
+                implicit_aliases.push((path, cc_name));
+            }
+        }
+
+        // `source_paths.def_ids()` iterates a `HashMap`, so the order inside each C++ namespace
+        // group is arbitrary; sorting both alias lists here makes the chosen names independent of
+        // that iteration order.
+        //
+        // An alias whose Rust spelling already equals its C++ name goes first, so that it keeps
+        // the name (a literal `int_` stays `int_` while the escaped `r#int` moves on to `int_1`).
+        // The aliases of one Rust module have distinct Rust names, and the aliases of the Rust
+        // modules that share the namespace are told apart by the module, which settles the rest
+        // of the order. Names are compared as strings: `Symbol`'s `Ord` follows the interner.
+        let by_name = |(lhs, lhs_cc): &(&ExportedPath, Symbol),
+                       (rhs, rhs_cc): &(&ExportedPath, Symbol)| {
+            (lhs.name != *lhs_cc)
+                .cmp(&(rhs.name != *rhs_cc))
+                .then_with(|| lhs.name.as_str().cmp(rhs.name.as_str()))
+                .then_with(|| {
+                    lhs.path.iter().map(Symbol::as_str).cmp(rhs.path.iter().map(Symbol::as_str))
+                })
+        };
+        implicit_aliases.sort_by(by_name);
+        explicit_aliases.sort_by(by_name);
+
+        // Pass 1: Every implicit alias whose preferred C++ name does not collide reserves its own
+        // name first, so neither explicit `cpp_name` errors nor renamed sibling aliases steal it.
+        let mut deferred_implicit = Vec::new();
+        for (path, cc_name) in implicit_aliases {
+            if !taken_names.insert(cc_name) {
+                deferred_implicit.push((path, cc_name));
+            }
+        }
+
+        // Pass 2: Explicit `cpp_name` aliases claim their requested names verbatim or error on
+        // collision; failed explicit aliases emit only a comment so they do not reserve a symbol.
+        for (path, cc_name) in explicit_aliases {
+            if !taken_names.insert(cc_name) {
+                let err = anyhow!(
+                    "Type alias `{}` has explicit `cpp_name` `{cc_name}` that collides \
+                     with another item in the same scope",
+                    path.name
+                );
+                cc_alias_names.insert(path.clone(), Err(err));
+            }
+        }
+
+        // Pass 3: Assign remaining colliding implicit aliases their next available C++ name.
+        for (path, cc_name) in deferred_implicit {
+            let cc_name = next_available_cc_alias_name(cc_name, &taken_names);
+            cc_alias_names.insert(path.clone(), Ok(cc_name));
+            taken_names.insert(cc_name);
+        }
+    }
+    cc_alias_names
+}
+
+/// The C++ name under which the bindings of the source crate declare `alias` as a `using` alias,
+/// or the reason they do not declare it.
+fn alias_cc_name(db: &BindingsGenerator<'_>, alias: &ExportedPath) -> Result<Symbol> {
+    match db.cc_alias_names().get(alias) {
+        Some(cc_alias_name) => cc_alias_name.clone(),
+        None => path_cc_name(db, alias).map(|(cc_name, _)| cc_name),
+    }
+}
+
 fn generate_type_alias<'tcx>(
     db: &BindingsGenerator<'tcx>,
     def_id: DefId,
@@ -1324,8 +1539,15 @@ fn generate_item_impl<'tcx>(
         DefKind::Fn => {
             db.generate_function(def_id, None, None, StaticMethodMode::Infer).cloned().map(Some)
         }
-        DefKind::TyAlias => generate_type_alias(db, def_id, tcx.item_name(def_id).as_str())
-            .map(|snippets| Some(snippets.into_main_api())),
+        DefKind::TyAlias => {
+            let canonical_path = db
+                .all_public_paths_by_def_id()
+                .canonical(def_id)
+                .expect("a definition that has a canonical name has a canonical path");
+            let cc_alias_name = alias_cc_name(db, canonical_path)?;
+            generate_type_alias(db, def_id, cc_alias_name.as_str())
+                .map(|snippets| Some(snippets.into_main_api()))
+        }
         #[allow(clippy::unneeded_struct_pattern)]
         DefKind::Const { .. } => generate_const(db, def_id, None).map(Some),
         DefKind::Trait => generate_trait(db, def_id).map(Some),
@@ -1863,7 +2085,8 @@ fn generate_crate<'tcx>(db: &BindingsGenerator<'tcx>) -> Result<GeneratedCrate<'
         // deterministic order, same as the main api definitions. This is important for caching and
         // testing.
         item.aliases.into_iter().for_each(|alias| {
-            let using_snippets = generate_using(db, &alias.name, def_id)
+            let using_snippets = alias_cc_name(db, alias)
+                .and_then(|cc_alias_name| generate_using(db, &alias.name, cc_alias_name, def_id))
                 .unwrap_or_else(|err| generate_unsupported_def(db, def_id, err));
             cc_details.push(CcDetails::new(
                 // `def_id` gets used for coalescing namespaces in
@@ -1883,7 +2106,7 @@ fn generate_crate<'tcx>(db: &BindingsGenerator<'tcx>) -> Result<GeneratedCrate<'
         if cpp_top_level_ns.len() >= 2
             && let Some(alias_name) = prelude_parent_ns_alias(db, def_id)
         {
-            let using_snippets = generate_using(db, &alias_name, def_id)
+            let using_snippets = generate_using(db, &alias_name, alias_name, def_id)
                 .unwrap_or_else(|err| generate_unsupported_def(db, def_id, err));
             let use_leading_colons = db
                 .crate_features(def_id.krate)
