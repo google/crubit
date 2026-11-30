@@ -22,25 +22,20 @@ rust_library(
     srcs = ["lib.rs"],
     edition = "2024",
     deps = [
-        ":avoid_colliding_types",
         ":format_type",
         ":generate_comment",
         ":generate_ctor",
-        ":generate_enum",
         ":generate_function",
-        ":generate_function_thunk",
         ":generate_struct_and_union",
         ":generate_template_specialization",
         ":generate_unsupported",
         ":get_generic_args",
         ":query_compiler",
         "//cc_bindings_from_rs:crubit_attr",
-        "//cc_bindings_from_rs:rustversion",
         "//cc_bindings_from_rs:toposort",
         "//cc_bindings_from_rs/generate_bindings/database",
         "//common:arc_anyhow",
         "//common:code_gen_utils",
-        "//common:crubit_abi_type",
         "//common:crubit_feature",
         "//common:dyn_format",
         "//common:error_report",
@@ -48,7 +43,6 @@ rust_library(
         "@crate_index//:itertools",  # v0_13
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
-        "@crate_index//:syn",  # v1
     ],
 )
 
@@ -57,22 +51,6 @@ rust_library(
     srcs = ["avoid_colliding_types.rs"],
     edition = "2024",
     deps = [
-        ":query_compiler",
-        "//cc_bindings_from_rs:crubit_attr",
-        "//cc_bindings_from_rs:rustversion",
-        "//cc_bindings_from_rs:toposort",
-        "//cc_bindings_from_rs/generate_bindings/database",
-        "//common:arc_anyhow",
-        "//common:code_gen_utils",
-        "//common:crubit_abi_type",
-        "//common:crubit_feature",
-        "//common:dyn_format",
-        "//common:error_report",
-        "@crate_index//:flagset",  # v0_4
-        "@crate_index//:itertools",  # v0_13
-        "@crate_index//:proc-macro2",
-        "@crate_index//:quote",  # v1
-        "@crate_index//:syn",  # v1
     ],
 )
 
@@ -84,15 +62,12 @@ rust_library(
         ":query_compiler",
         "//cc_bindings_from_rs:crubit_attr",
         "//cc_bindings_from_rs:rustversion",
-        "//cc_bindings_from_rs:toposort",
         "//cc_bindings_from_rs/generate_bindings/database",
         "//common:arc_anyhow",
         "//common:code_gen_utils",
         "//common:crubit_abi_type",
         "//common:crubit_feature",
-        "//common:dyn_format",
         "//common:error_report",
-        "@crate_index//:flagset",  # v0_4
         "@crate_index//:itertools",  # v0_13
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
@@ -105,22 +80,12 @@ rust_library(
     srcs = ["generate_comment.rs"],
     edition = "2024",
     deps = [
-        ":query_compiler",
         "//cc_bindings_from_rs:crubit_attr",
         "//cc_bindings_from_rs:rustversion",
-        "//cc_bindings_from_rs:toposort",
         "//cc_bindings_from_rs/generate_bindings/database",
-        "//common:arc_anyhow",
-        "//common:code_gen_utils",
-        "//common:crubit_abi_type",
-        "//common:crubit_feature",
-        "//common:dyn_format",
-        "//common:error_report",
-        "@crate_index//:flagset",  # v0_4
         "@crate_index//:itertools",  # v0_13
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
-        "@crate_index//:syn",  # v1
     ],
 )
 
@@ -130,21 +95,8 @@ rust_library(
     edition = "2024",
     deps = [
         ":query_compiler",
-        "//cc_bindings_from_rs:crubit_attr",
-        "//cc_bindings_from_rs:rustversion",
-        "//cc_bindings_from_rs:toposort",
         "//cc_bindings_from_rs/generate_bindings/database",
         "//common:arc_anyhow",
-        "//common:code_gen_utils",
-        "//common:crubit_abi_type",
-        "//common:crubit_feature",
-        "//common:dyn_format",
-        "//common:error_report",
-        "@crate_index//:flagset",  # v0_4
-        "@crate_index//:itertools",  # v0_13
-        "@crate_index//:proc-macro2",
-        "@crate_index//:quote",  # v1
-        "@crate_index//:syn",  # v1
     ],
 )
 
@@ -155,21 +107,15 @@ rust_library(
     deps = [
         ":format_type",
         ":query_compiler",
-        "//cc_bindings_from_rs:crubit_attr",
-        "//cc_bindings_from_rs:rustversion",
-        "//cc_bindings_from_rs:toposort",
         "//cc_bindings_from_rs/generate_bindings/database",
         "//common:arc_anyhow",
         "//common:code_gen_utils",
         "//common:crubit_abi_type",
         "//common:crubit_feature",
-        "//common:dyn_format",
         "//common:error_report",
-        "@crate_index//:flagset",  # v0_4
         "@crate_index//:itertools",  # v0_13
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
-        "@crate_index//:syn",  # v1
     ],
 )
 
@@ -181,20 +127,13 @@ rust_library(
         ":generate_function_thunk",
         ":query_compiler",
         "//cc_bindings_from_rs:crubit_attr",
-        "//cc_bindings_from_rs:rustversion",
-        "//cc_bindings_from_rs:toposort",
         "//cc_bindings_from_rs/generate_bindings/database",
         "//common:arc_anyhow",
         "//common:code_gen_utils",
-        "//common:crubit_abi_type",
-        "//common:crubit_feature",
-        "//common:dyn_format",
         "//common:error_report",
-        "@crate_index//:flagset",  # v0_4
         "@crate_index//:itertools",  # v0_13
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
-        "@crate_index//:syn",  # v1
     ],
 )
 
@@ -206,19 +145,12 @@ rust_library(
         ":format_type",
         ":generate_comment",
         ":query_compiler",
-        "//cc_bindings_from_rs:crubit_attr",
-        "//cc_bindings_from_rs:rustversion",
-        "//cc_bindings_from_rs:toposort",
         "//cc_bindings_from_rs/generate_bindings/database",
         "//common:arc_anyhow",
         "//common:code_gen_utils",
-        "//common:crubit_abi_type",
-        "//common:dyn_format",
         "//common:error_report",
-        "@crate_index//:itertools",  # v0_13
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
-        "@crate_index//:syn",  # v1
     ],
 )
 
@@ -228,22 +160,10 @@ rust_library(
     edition = "2024",
     deps = [
         ":generate_comment",
-        ":query_compiler",
-        "//cc_bindings_from_rs:crubit_attr",
-        "//cc_bindings_from_rs:rustversion",
-        "//cc_bindings_from_rs:toposort",
         "//cc_bindings_from_rs/generate_bindings/database",
         "//common:arc_anyhow",
-        "//common:code_gen_utils",
-        "//common:crubit_abi_type",
-        "//common:crubit_feature",
-        "//common:dyn_format",
         "//common:error_report",
-        "@crate_index//:flagset",  # v0_4
-        "@crate_index//:itertools",  # v0_13
-        "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
-        "@crate_index//:syn",  # v1
     ],
 )
 
@@ -257,21 +177,15 @@ rust_library(
         ":generate_function_thunk",
         ":get_generic_args",
         ":query_compiler",
-        "//cc_bindings_from_rs:crubit_attr",
         "//cc_bindings_from_rs:rustversion",
-        "//cc_bindings_from_rs:toposort",
         "//cc_bindings_from_rs/generate_bindings/database",
         "//common:arc_anyhow",
         "//common:code_gen_utils",
         "//common:crubit_abi_type",
-        "//common:crubit_feature",
-        "//common:dyn_format",
         "//common:error_report",
-        "@crate_index//:flagset",  # v0_4
         "@crate_index//:itertools",  # v0_13
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
-        "@crate_index//:syn",  # v1
     ],
 )
 
@@ -291,20 +205,14 @@ rust_library(
         ":get_generic_args",
         ":query_compiler",
         "//cc_bindings_from_rs:crubit_attr",
-        "//cc_bindings_from_rs:rustversion",
-        "//cc_bindings_from_rs:toposort",
         "//cc_bindings_from_rs/generate_bindings/database",
         "//common:arc_anyhow",
         "//common:code_gen_utils",
-        "//common:crubit_abi_type",
         "//common:crubit_feature",
-        "//common:dyn_format",
         "//common:error_report",
-        "@crate_index//:flagset",  # v0_4
         "@crate_index//:itertools",  # v0_13
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
-        "@crate_index//:syn",  # v1
     ],
 )
 
@@ -321,19 +229,13 @@ rust_library(
         ":query_compiler",
         "//cc_bindings_from_rs:crubit_attr",
         "//cc_bindings_from_rs:rustversion",
-        "//cc_bindings_from_rs:toposort",
         "//cc_bindings_from_rs/generate_bindings/database",
         "//common:arc_anyhow",
         "//common:code_gen_utils",
-        "//common:crubit_abi_type",
-        "//common:crubit_feature",
-        "//common:dyn_format",
         "//common:error_report",
-        "@crate_index//:flagset",  # v0_4
         "@crate_index//:itertools",  # v0_13
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
-        "@crate_index//:syn",  # v1
     ],
 )
 
@@ -360,7 +262,6 @@ crubit_rust_test(
     srcs = ["avoid_colliding_types_test.rs"],
     deps = [
         ":avoid_colliding_types",
-        ":generate_bindings",
         "//cc_bindings_from_rs:run_compiler_test_support",
     ],
 )
@@ -374,7 +275,6 @@ crubit_rust_test(
         ":generate_bindings",
         ":test_helpers",
         "//cc_bindings_from_rs:run_compiler_test_support",
-        "//cc_bindings_from_rs:rustversion",
         "//common:code_gen_utils",
         "//common:crubit_feature",
         "//common:error_report",

@@ -10,7 +10,6 @@
 extern crate rustc_abi;
 #[rustversion::since(2026-09-27)]
 extern crate rustc_attr_ir;
-extern crate rustc_driver;
 extern crate rustc_hir;
 extern crate rustc_infer;
 extern crate rustc_middle;

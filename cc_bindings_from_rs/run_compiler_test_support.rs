@@ -7,7 +7,6 @@
 #![feature(rustc_private)]
 #![allow(unexpected_cfgs)]
 
-extern crate rustc_driver;
 extern crate rustc_feature;
 extern crate rustc_interface;
 extern crate rustc_lint_defs;
