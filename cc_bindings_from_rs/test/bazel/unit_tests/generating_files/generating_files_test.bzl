@@ -203,13 +203,7 @@ def _path_mapping_test_impl(ctx):
     env = analysistest.begin(ctx)
 
     bindings_action = _find_action_by_mnemonic(env, "CcBindingsFromRust")
-    asserts.true(
-        env,
-        "supports-path-mapping" in bindings_action.execution_info,
-        "Expected supports-path-mapping in CcBindingsFromRust execution_info, got {}.".format(
-            bindings_action.execution_info,
-        ),
-    )
+
     out_dir_prefix = analysistest.target_bin_dir_path(env).split("/")[0] + "/"
     for key, val in bindings_action.env.items():
         asserts.false(

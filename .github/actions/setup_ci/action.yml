@@ -249,6 +249,10 @@ runs:
         {
           echo "build --color=yes"
           echo "build --show_timestamps"
+          # Strip configuration prefixes from action paths so actions that
+          # support path mapping (CppCompile, Rustc, CcBindingsFromRust) share
+          # cache hits across Crubit's configuration transitions.
+          echo "build --experimental_output_paths=strip"
         } >> "$HOME/.bazelrc"
 
         if [[ "$AUTHENTICATED" == "true" ]]; then
