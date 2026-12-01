@@ -154,8 +154,8 @@ cs/file:support/annotations.h symbol:CRUBIT_OVERRIDE_DISPLAY
 
 ## One-way map into `Hash`
 
-For a C++ class, struct, or union `T`, Crubit maps one-way the following C++
-signatures into the Rust trait `Hash`:
+By default: for a C++ class, struct, or union `T`, Crubit maps one-way the
+following C++ signatures into the Rust trait `Hash`:
 
 *   `template <typename H> H AbslHashValue(H, const T&)`
 *   `template <typename H> H AbslHashValue(H, T)`
@@ -170,11 +170,6 @@ This matches Rust's expectations: `Hash` output is
 [no guarantees about its implementations](https://doc.rust-lang.org/std/hash/trait.Hasher.html#:~:text=This%20trait%20provides%20no,possible%2C%20for%20example%2C%20that),
 and `HashMap` by default uses
 [a randomly seeded hasher](https://doc.rust-lang.org/std/collections/struct.HashMap.html#:~:text=The%20algorithm%20is%20randomly%20seeded).
-
-For now, this requires the `absl_hash_value` Crubit
-feature .
-This lets existing Crubit users migrate gradually, if they have manual `Hash`
-impls that conflict with the generated impls.
 
 Known issues:
 

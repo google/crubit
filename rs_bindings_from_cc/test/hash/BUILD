@@ -10,7 +10,7 @@ licenses(["notice"])
 cc_library(
     name = "absl_hashables",
     hdrs = ["absl_hashables.h"],
-    aspect_hints = ["//features:absl_hash_value"],
+    aspect_hints = ["//features:supported"],
     deps = ["//support:annotations"],
 )
 
