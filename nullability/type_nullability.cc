@@ -789,6 +789,7 @@ class NullabilityWalker : public TypeAndMaybeLocVisitor<Impl> {
   void visitTemplateSpecializationType(
       const TemplateSpecializationType *absl_nonnull TST,
       std::optional<TemplateSpecializationTypeLoc> L) {
+    const TemplateContext* OuterContext = CurrentTemplateContext;
     std::vector<TemplateContext> BoundTemplateArgs =
         getBoundTemplateArgsFromQualifiedType(
             TST, L ? std::optional<NestedNameSpecifierLoc>(L->getQualifierLoc())
@@ -816,7 +817,7 @@ class NullabilityWalker : public TypeAndMaybeLocVisitor<Impl> {
           /*Args=*/TST->template_arguments(),
           /*ArgsFile=*/File,
           /*Extends=*/CurrentTemplateContext,
-          /*ArgContext=*/CurrentTemplateContext,
+          /*ArgContext=*/OuterContext,
           /*ArgLocs=*/std::nullopt,
       };
       if (L) {
@@ -846,6 +847,9 @@ class NullabilityWalker : public TypeAndMaybeLocVisitor<Impl> {
       ignoreUnexpectedNullability();
     }
     visit(CRD->getDeclContext());
+    // Qualifier template arguments only apply to the enclosing DeclContext, not
+    // to this specialization's own template argument list.
+    Restore.reset();
 
     ArrayRef<TemplateArgument> TSTArgs = TST->template_arguments();
     if (L && TSTArgs.size() != L->getNumArgs()) {
@@ -886,8 +890,13 @@ class NullabilityWalker : public TypeAndMaybeLocVisitor<Impl> {
       unsigned Index = T->getIndex();
       // Valid because pack must be the last param in non-function templates.
       // TODO: if we support function templates, we need to be smarter here.
-      if (auto PackIndex = T->getPackIndex())
+      if (auto PackIndex = T->getPackIndex()) {
+        if (Index >= Ctx->Args->size() ||
+            *PackIndex >= Ctx->Args->size() - Index) {
+          break;
+        }
         Index = Ctx->Args->size() - 1 - *PackIndex;
+      }
 
       // TODO(b/281474380): `Args` may be too short if `Index` refers to an
       // arg that was defaulted.  We eventually want to populate
@@ -902,12 +911,16 @@ class NullabilityWalker : public TypeAndMaybeLocVisitor<Impl> {
         // When we start to walk a sugared TemplateArgument (in place of T),
         // we must do so in the template instantiation context where the
         // argument was written.
-        llvm::SaveAndRestore OriginalContext(
-            CurrentTemplateContext, CurrentTemplateContext->ArgContext);
+        llvm::SaveAndRestore OriginalContext(CurrentTemplateContext,
+                                             Ctx->ArgContext);
         llvm::SaveAndRestore SwitchFile(File, Ctx->ArgsFile);
 
         return visit(Arg, ArgLoc);
       }
+      // `Ctx` is the innermost matching context for `T->getAssociatedDecl()`.
+      // If `Index` is out of bounds (e.g. a defaulted argument), do not fall
+      // through to an outer instantiation of the same template.
+      break;
     }
     // Our top-level type references an unbound type param.
     // Our original input was the underlying type of an  instantiation, we

@@ -808,6 +808,120 @@ TEST_F(GetTypeNullabilityTest,
       IsEmpty());
 }
 
+TEST_F(GetTypeNullabilityTest, NestedAliasTemplatePackThroughQualifiedMember) {
+  // Regression test for b/591677426: resugaring parameter packs across nested
+  // variadic alias templates invoked through qualified member aliases must
+  // restore `Ctx->ArgContext` rather than leaking an inner pack context.
+  Preamble = R"cpp(
+    template <class...>
+    struct Box {
+      template <class Fn, class... Args>
+      using Call = typename Fn::template f<Args...>;
+      template <class T>
+      using Id = T;
+    };
+
+    template <class Fn, class... Args>
+    using Invoke = typename Box<Args...>::template Call<Fn, Args...>;
+
+    template <class... Ts>
+    struct Tuple {};
+
+    struct MkTuple {
+      template <class... Args>
+      using f = Tuple<Args...>;
+    };
+
+    struct IdFn {
+      template <class T>
+      using f = typename Box<T>::template Id<typename Box<T>::template Id<T>>;
+    };
+
+    struct Map {
+      template <class... Args>
+      using f = Invoke<MkTuple, Invoke<IdFn, Args>...>;
+    };
+  )cpp";
+  EXPECT_THAT(nullVec("Invoke<Map, int* _Nullable, int* _Nonnull, int*>"),
+              ElementsAre(NullabilityKind::Nullable, NullabilityKind::NonNull,
+                          NullabilityKind::Unspecified));
+}
+
+TEST_F(GetTypeNullabilityTest, NestedAliasTemplateWithDefaultArgDoesNotCycle) {
+  // Non-pack crash repro for b/591677426: nested alias template with a
+  // defaulted argument invoked through qualified member aliases.
+  Preamble = R"cpp(
+    template <class>
+    struct Box {
+      template <class T>
+      using Id = T;
+    };
+
+    template <class A, class B = A>
+    using PickSecondIfAvailable =
+        typename Box<A>::template Id<typename Box<A>::template Id<B>>;
+  )cpp";
+  // The outer `PickSecondIfAvailable` selects its second argument (the inner
+  // `PickSecondIfAvailable<T>`), whose `B` defaults to `A` (`T`). Resugaring
+  // the inner `B` must not fall back to the outer `PickSecondIfAvailable`'s
+  // second argument (the inner alias itself), which would infinite-loop.
+  EXPECT_THAT(nullVec("PickSecondIfAvailable<int* _Nonnull, "
+                      "PickSecondIfAvailable<int* _Nullable>>"),
+              ElementsAre(NullabilityKind::Nullable));
+  EXPECT_THAT(nullVec("PickSecondIfAvailable<int* _Nullable, "
+                      "PickSecondIfAvailable<int* _Nonnull>>"),
+              ElementsAre(NullabilityKind::NonNull));
+}
+
+TEST_F(GetTypeNullabilityTest,
+       NestedAliasTemplateDefaultArgDoesNotLeakOuterArg) {
+  Preamble = R"cpp(
+    template <class F, class A, class B = A>
+    using Call = typename F::template f<A, B>;
+
+    struct Second {
+      template <class A, class B>
+      using f = B;
+    };
+
+    struct Outer {
+      template <class A, class B>
+      using f = Call<Second, A>;
+    };
+  )cpp";
+  // The inner `Call<Second, A>` defaults `B` to `A`, so it must not fall
+  // through to the outer `Call`'s `B`.
+  EXPECT_THAT(nullVec("Call<Outer, int* _Nullable, int* _Nonnull>"),
+              ElementsAre(NullabilityKind::Nullable));
+  EXPECT_THAT(nullVec("Call<Outer, int* _Nonnull, int* _Nullable>"),
+              ElementsAre(NullabilityKind::NonNull));
+}
+
+TEST_F(GetTypeNullabilityTest,
+       QualifiedMemberTemplateArgsUseOuterTemplateContext) {
+  Preamble = R"cpp(
+    template <class T>
+    struct Outer {
+      template <class U>
+      using InnerAlias = U;
+      template <class U>
+      struct InnerClass {};
+
+      template <class Other>
+      struct Nested {
+        using AliasTarget = typename Outer<Other>::template InnerAlias<T>;
+        using ClassTarget = typename Outer<Other>::template InnerClass<T>;
+      };
+    };
+  )cpp";
+  EXPECT_THAT(
+      nullVec("Outer<int* _Nullable>::Nested<int* _Nonnull>::AliasTarget"),
+      ElementsAre(NullabilityKind::Nullable));
+  EXPECT_THAT(
+      nullVec("Outer<int* _Nullable>::Nested<int* _Nonnull>::ClassTarget"),
+      ElementsAre(NullabilityKind::NonNull, NullabilityKind::Nullable));
+}
+
 TEST(IsUnknownValidOnTest, All) {
   std::string Preamble = R"cpp(
     namespace std {
