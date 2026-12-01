@@ -139,9 +139,10 @@ flagset::flags! {
         /// expressions, e.g. `#define FOO 4` or `#define BAR (FOO + 3)`.
         MacroConstants,
 
-        /// When an operator binding depends on a related operator (e.g. `operator<=>` and
-        /// `operator!=` depend on `operator==`), find the related operator even if the names of
-        /// their C++ parameters differ. Only affects rust_api_from_cpp.
+        /// No-op: Crubit always ignores parameter-name-derived lifetimes during operator lookup on
+        /// `supported` targets (e.g. `operator<=>` and `operator!=` finding `operator==` even if
+        /// their C++ parameter names differ). Only affects rust_api_from_cpp.
+        // TODO: Remove once Bazel and GN files no longer use this feature name.
         ParamNameInsensitiveOperatorLookup,
 
         /// Emit `rs::Option<T const&>` / `rs::Option<T&>` (like C++26 `std::optional<T&>`) instead
