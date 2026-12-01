@@ -2258,7 +2258,24 @@ pub fn generate_adt<'tcx>(
         .collect();
 
     // Enums with per-variant bindings construct variants with `V::Make` instead of `MakeV`.
-    let enum_layout = generate_enum::analyze_enum(db, core, &member_function_names);
+    // `#[repr(C)]` enums keep their public `tag` and union of per-variant structs unless their
+    // defining crate enables `repr_c_enum_api_v2` (b/489126000).
+    let repr_c_enum_crate = core
+        .common
+        .self_ty
+        .ty_adt_def()
+        .filter(|adt_def| adt_def.is_enum() && adt_def.repr().c())
+        .map(|adt_def| {
+            db.symbol_canonical_name(adt_def.did())
+                .map_or(adt_def.did().krate, |name| name.krate_num)
+        });
+    let enum_layout = if let Some(krate) = repr_c_enum_crate
+        && !db.crate_features(krate).contains(crubit_feature::CrubitFeature::ReprCEnumApiV2)
+    {
+        Ok(None)
+    } else {
+        generate_enum::analyze_enum(db, core, &member_function_names)
+    };
     let is_enum_api_v2 = matches!(enum_layout, Ok(Some(_)));
     let adt_based_ctors = if is_aggregate || is_enum_api_v2 {
         ApiSnippets::default()

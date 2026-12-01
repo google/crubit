@@ -187,11 +187,11 @@ struct EnumField<'db, 'tcx> {
     attributes: Vec<TokenStream>,
 }
 
-/// Returns `Ok(None)` if `core` is not an enum, or is a `#[repr(C)]` enum, which keeps its own
-/// bindings.
+/// Returns `Ok(None)` if `core` is not an enum.
 ///
 /// Otherwise, returns the enum's layout, or the reason it can't get per-variant bindings and
-/// falls back to an opaque blob of bytes.
+/// falls back to its older bindings: an opaque blob of bytes, or, for `#[repr(C)]` enums, a public
+/// `tag` and a union of per-variant structs.
 ///
 /// `member_function_names` are the names of the enum's members so far, which variant names must
 /// not collide with.
@@ -203,7 +203,7 @@ pub fn analyze_enum<'db, 'tcx>(
     let TyKind::Adt(adt_def, generic_args) = core.common.self_ty.kind() else {
         return Ok(None);
     };
-    if !adt_def.is_enum() || adt_def.repr().c() {
+    if !adt_def.is_enum() {
         return Ok(None);
     }
     let (adt_def, generic_args) = (*adt_def, *generic_args);
