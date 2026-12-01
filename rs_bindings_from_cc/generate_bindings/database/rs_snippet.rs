@@ -2502,7 +2502,7 @@ impl RsTypeKind {
                     }
                 }
                 RsTypeKind::IncompleteRecord { .. } => require_any_feature(
-                    <flagset::FlagSet<CrubitFeature>>::from(CrubitFeature::ForwardDeclarations),
+                    <flagset::FlagSet<CrubitFeature>>::from(CrubitFeature::Supported),
                     &|| error_report::anyhow!("forward declared types are not yet supported"),
                 ),
                 // Here, we can very carefully be non-recursive into the _structure_ of the type.

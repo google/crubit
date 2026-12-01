@@ -16,8 +16,8 @@ flagset::flags! {
     pub enum CrubitFeature : u64 {
         Supported,
 
-        /// Enable support for forward-declared types: b/489120100
-        /// We intend for this feature to be turned on by default.
+        /// No-op: Crubit always supports forward-declared types when `supported` is enabled.
+        // TODO(b/489120100): Remove once Bazel and GN files no longer use this feature name.
         ForwardDeclarations,
 
         /// Enable support for types, but not necessarily functions.

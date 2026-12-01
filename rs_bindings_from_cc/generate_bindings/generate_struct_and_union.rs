@@ -1189,7 +1189,7 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
             vec![]
         };
     let incomplete_definition = if crubit_features
-        .contains(crubit_feature::CrubitFeature::ForwardDeclarations)
+        .contains(crubit_feature::CrubitFeature::Supported)
     {
         Some(quote! {
             forward_declare::unsafe_define!(forward_declare::symbol!(#fully_qualified_cc_name), #qualified_ident #stubbed_lifetime_params);

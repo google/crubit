@@ -3505,3 +3505,50 @@ fn test_c_array_feature_gating() -> Result<()> {
 
     Ok(())
 }
+
+#[gtest]
+fn test_forward_declare_feature_is_noop() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        struct ForwardDeclared;
+        struct Complete {
+            int x;
+        };
+        void TakePtr(ForwardDeclared* p);
+        "#,
+    )?;
+
+    // 1. With `Supported` (without `ForwardDeclarations`), forward declarations, pointer uses,
+    // and `unsafe_define!` on complete records are enabled.
+    let mut ir_supported = make_test_ir(&proto)?;
+    enable_supported(&mut ir_supported);
+    let rs_api_supported = generate_bindings_tokens_for_test(ir_supported)?.rs_api;
+    assert_rs_matches!(
+        rs_api_supported,
+        quote! {
+            forward_declare::forward_declare!(pub ForwardDeclared = forward_declare::symbol!("ForwardDeclared"));
+        }
+    );
+    assert_rs_matches!(
+        rs_api_supported,
+        quote! {
+            forward_declare::unsafe_define!(forward_declare::symbol!("Complete"), crate::Complete);
+        }
+    );
+    assert_rs_matches!(
+        rs_api_supported,
+        quote! { pub unsafe fn TakePtr(p: *mut crate::ForwardDeclared) }
+    );
+
+    // 2. With `Types | ForwardDeclarations` (without `Supported`), the `ForwardDeclarations`
+    // feature flag is inert and does not enable forward declarations or `unsafe_define!`.
+    let mut ir_types = make_test_ir(&proto)?;
+    *ir_types.target_crubit_features_mut(&ir_types.current_target().clone()) =
+        crubit_feature::CrubitFeature::Types | crubit_feature::CrubitFeature::ForwardDeclarations;
+    let rs_api_types = generate_bindings_tokens_for_test(ir_types)?.rs_api;
+    assert_rs_matches!(rs_api_types, quote! { pub struct Complete { ... } });
+    assert_rs_not_matches!(rs_api_types, quote! { forward_declare });
+    assert_rs_not_matches!(rs_api_types, quote! { pub unsafe fn TakePtr });
+
+    Ok(())
+}
