@@ -11,8 +11,6 @@
 #include "support/lifetime_annotations.h"
 #include "support/rs/dyn_callable.h"
 
-#pragma clang lifetime_elision
-
 namespace crubit {
 
 inline leaf_rs_lib::LeafRsType Wrap(unsigned char x) {
