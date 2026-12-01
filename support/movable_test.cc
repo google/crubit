@@ -301,6 +301,20 @@ TEST(MovableTest, ImplicitConversionOfCppMovable) {
   EXPECT_TRUE(m.valueless_after_move());  // NOLINT(bugprone-use-after-move)
 }
 
+TEST(MovableTest, DerefOverloadsOnLiveValue) {
+  rs::Movable<CppMovable> m(std::in_place, 42);
+  EXPECT_EQ((*m).value, 42);
+  EXPECT_EQ((*std::as_const(m)).value, 42);
+  EXPECT_EQ(m->value, 42);
+  EXPECT_EQ(std::as_const(m)->value, 42);
+  EXPECT_EQ((*std::move(std::as_const(m))).value, 42);
+  // `operator*() &&` returns `T&&` without leaving the `Movable` valueless.
+  CppMovable moved_inner = *std::move(m);
+  EXPECT_EQ(moved_inner.value, 42);
+  EXPECT_FALSE(m.valueless_after_move());  // NOLINT(bugprone-use-after-move)
+  EXPECT_EQ(m->value, -1);                 // NOLINT(bugprone-use-after-move)
+}
+
 TEST(MovableDeathTest, ImplicitConversionOfValuelessAborts) {
   rs::Movable<CppMovable> m(std::in_place, 42);
   CppMovable v = std::move(m);
@@ -309,6 +323,57 @@ TEST(MovableDeathTest, ImplicitConversionOfValuelessAborts) {
       {
         CppMovable again = std::move(m);  // NOLINT(bugprone-use-after-move)
         (void)again;
+      },
+      "valueless");
+}
+
+TEST(MovableDeathTest, MoveToSlotOfValuelessAborts) {
+  rs::Movable<RustMovable> m = MakeRustMovable(42);
+  crubit::Slot<RustMovable> slot1;
+  std::move(m).MoveToSlot(slot1);
+  rs::Movable<RustMovable> owner =
+      rs::Movable<RustMovable>::TakeFromSlot(std::move(slot1));
+  EXPECT_EQ(owner->value, 42);
+  EXPECT_DEATH(
+      {
+        crubit::Slot<RustMovable> slot2;
+        std::move(m).MoveToSlot(slot2);  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+}
+
+TEST(MovableDeathTest, DerefOfValuelessAborts) {
+  rs::Movable<CppMovable> m(std::in_place, 42);
+  CppMovable unwrapped = std::move(m);
+  EXPECT_EQ(unwrapped.value, 42);
+  EXPECT_DEATH(
+      {
+        (void)*m;  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+  EXPECT_DEATH(
+      {
+        (void)*std::as_const(m);  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+  EXPECT_DEATH(
+      {
+        (void)*std::move(m);  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+  EXPECT_DEATH(
+      {
+        (void)*std::move(std::as_const(m));  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+  EXPECT_DEATH(
+      {
+        (void)m->value;  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+  EXPECT_DEATH(
+      {
+        (void)std::as_const(m)->value;  // NOLINT(bugprone-use-after-move)
       },
       "valueless");
 }
