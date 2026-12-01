@@ -3,15 +3,31 @@
 # Exceptions. See /LICENSE for license information.
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
+# Usage: golden_test.sh [--no-license-header] [--platform DIR] [--tier TIER]
+#            (GOLDEN_FILE GENERATED_FILE)...
+#
+# Checks that each golden file has the contents of the generated file, with
+# the license header prepended unless --no-license-header is passed.
+
+# Prints the contents that the golden file of the generated file $1 should have.
 prepend_license() {
-  cat common/LICENSE_HEADER "$1"
+  if [[ -n "$NO_LICENSE_HEADER" ]]; then
+    cat "$1"
+  else
+    cat common/LICENSE_HEADER "$1"
+  fi
 }
 
+NO_LICENSE_HEADER=""
 # Optional platform directory (e.g. android_arm64-v8a) and ABI tier (e.g. android_32) for multi-platform tests.
 PLATFORM_DIR=""
 ABI_TIER=""
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
+    --no-license-header)
+      NO_LICENSE_HEADER=1
+      shift 1
+      ;;
     --platform)
       [[ "$#" -ge 2 ]] && PLATFORM_DIR="$2" && shift 2 || shift 1
       ;;
