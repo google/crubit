@@ -2644,6 +2644,16 @@ pub fn generate_function(
                             } else {
                                 Ok(quote! { self })
                             }
+                        } else if i == 0
+                            && let Some(upcast_this) = maybe_upcast_this_to_base(
+                                &func,
+                                &impl_kind,
+                                derived_record.as_deref(),
+                                &param_types,
+                                &quote! { #ident },
+                            )
+                        {
+                            Ok(upcast_this)
                         } else {
                             Ok(quote! { #ident })
                         }
@@ -3676,22 +3686,16 @@ fn function_signature(
             }
             ImplKind::Trait { impl_for: ImplFor::Type(_), .. } => unreachable!(),
         }
-    } else if derived_record.is_some()
-        && func.is_instance_method()
-        && !thunk_args.is_empty()
-        && thunk_args[0].to_string() == "__this"
+    } else if let Some(arg_this) = thunk_args.first()
+        && let Some(upcast_this) = maybe_upcast_this_to_base(
+            &func,
+            impl_kind,
+            derived_record.as_deref(),
+            param_types,
+            arg_this,
+        )
     {
-        let arg_this = thunk_args[0].clone();
-        thunk_args[0] = if param_types.first().is_some_and(|t| t.is_pointer()) {
-            // SAFETY: `func` is an instance method whose `this` is a raw pointer, so the generated
-            // method is an `unsafe fn` (unless the C++ function is annotated
-            // `CRUBIT_UNSAFE_MARK_SAFE`, which asserts the same thing) whose `# Safety` section
-            // requires the caller to pass a valid pointer to an initialized `Derived`. That
-            // satisfies the safety contract of `raw_upcast`.
-            quote! { unsafe { oops::RawUpcast::<_>::raw_upcast(#arg_this) } }
-        } else {
-            quote! { oops::Upcast::<_>::upcast(#arg_this) }
-        };
+        thunk_args[0] = upcast_this;
     } else if matches!(func.cc_name(), ir::UnqualifiedIdentifier::ConversionOperator)
         && !thunk_args.is_empty()
         && matches!(param_types.first(), Some(RsTypeKind::Record { .. }))
@@ -4110,6 +4114,49 @@ pub fn adjust_signature_for_indexing_traits(
 /// information please see the corresponding doc comment in `db.rs`.
 pub fn mangled_name_counts(db: &BindingsGenerator<'_>) -> HashMap<Rc<str>, usize> {
     db.ir().functions().map(|f| Rc::from(f.mangled_name())).counts()
+}
+
+/// If `arg_this` is the `__this` receiver of an inherited instance method, returns the expression
+/// upcasting it from `derived_record` to its base record; otherwise returns `None`.
+fn maybe_upcast_this_to_base(
+    func: &Func,
+    impl_kind: &ImplKind,
+    derived_record: Option<&Record>,
+    param_types: &[RsTypeKind],
+    arg_this: &TokenStream,
+) -> Option<TokenStream> {
+    let derived_record = derived_record?;
+    if func.cc_name().is_constructor() || !func.is_instance_method() {
+        return None;
+    }
+    let (ImplKind::Struct { record, .. } | ImplKind::Trait { record, .. }) = impl_kind else {
+        return None;
+    };
+    let this_param_type = param_types.first()?;
+    if arg_this.to_string() != "__this" {
+        return None;
+    }
+    if !this_param_type.is_pointer() {
+        return Some(quote! { oops::Upcast::<_>::upcast(#arg_this) });
+    }
+    assert!(
+        impl_kind.is_unsafe() || func.safety_annotation() == SafetyAnnotation::DisableUnsafe,
+        "raw-pointer `this` upcast requires an `unsafe fn` or `CRUBIT_UNSAFE_MARK_SAFE`: {func:?}",
+    );
+    // SAFETY: `func` is an instance method (not a constructor) whose `this` is a raw pointer,
+    // so the generated method is an `unsafe fn` (unless the C++ function is annotated
+    // `CRUBIT_UNSAFE_MARK_SAFE`, which asserts the same thing) whose `# Safety` section
+    // requires the caller to pass a valid pointer to an initialized `Derived`. That
+    // satisfies the safety contract of `raw_upcast` / `virtual_upcast`.
+    let use_virtual_upcast = derived_record
+        .unambiguous_public_bases()
+        .iter()
+        .any(|x| x.base_record_id() == record.id() && x.offset().is_none());
+    if use_virtual_upcast {
+        Some(quote! { unsafe { oops::VirtualUpcast::<_>::virtual_upcast(#arg_this) } })
+    } else {
+        Some(quote! { unsafe { oops::RawUpcast::<_>::raw_upcast(#arg_this) } })
+    }
 }
 
 fn upcast_self_to_base(

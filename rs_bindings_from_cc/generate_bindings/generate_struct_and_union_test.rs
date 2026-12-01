@@ -1957,7 +1957,11 @@ fn test_derived_class_inherits_unambiguous_public_functions_bases() -> Result<()
                 ...
                 #[inline(always)]
                 pub unsafe fn NonColliding(__this: *mut Self) {
-                    unsafe { self::derived::NonColliding(__this) }
+                    unsafe {
+                        self::derived::NonColliding(unsafe {
+                            oops::RawUpcast::<_>::raw_upcast(__this)
+                        })
+                    }
                 }
             }
             ...

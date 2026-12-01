@@ -5486,6 +5486,78 @@ fn test_derived_class_from_unnameable_template_preserves_mod() -> Result<()> {
 }
 
 #[gtest]
+fn test_inherited_method_with_raw_pointer_this() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc(
+        r#"
+        struct Base {
+            void Method() {}
+        };
+        struct Derived : public Base {};
+        struct VirtualDerived : public virtual Base {};
+        "#,
+    )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl Derived {
+                ...
+                #[inline(always)]
+                pub unsafe fn Method(__this: *mut Self) {
+                    unsafe {
+                        self::derived::Method(unsafe { oops::RawUpcast::<_>::raw_upcast(__this) })
+                    }
+                }
+            }
+            ...
+            impl VirtualDerived {
+                ...
+                #[inline(always)]
+                pub unsafe fn Method(__this: *mut Self) {
+                    unsafe {
+                        self::virtual_derived::Method(unsafe {
+                            oops::VirtualUpcast::<_>::virtual_upcast(__this)
+                        })
+                    }
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_renamed_non_unpin_constructor_not_inherited() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc(
+        r#"
+        struct Base {
+            [[clang::annotate("crubit_rust_name", "renamed_ctor")]]
+            Base();
+            Base(const Base&);
+        };
+        struct Derived : public Base {};
+        struct VirtualDerived : public virtual Base {};
+        "#,
+    )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl Base {
+                ...
+                #[inline(always)]
+                pub fn renamed_ctor(__this: *mut Self) {
+                    unsafe { self::base::renamed_ctor(__this) }
+                }
+            }
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { impl Derived { ... pub fn renamed_ctor ... } });
+    assert_rs_not_matches!(rs_api, quote! { impl VirtualDerived { ... pub fn renamed_ctor ... } });
+    assert_rs_not_matches!(rs_api, quote! { raw_upcast });
+    assert_rs_not_matches!(rs_api, quote! { virtual_upcast });
+    Ok(())
+}
+
+#[gtest]
 fn test_unnameable_template_instantiation_inherited_method_with_inline_cpp() -> Result<()> {
     let mut proto = multiplatform_ir_testing::ir_proto_from_cc_with_inline_cpp(
         r#"

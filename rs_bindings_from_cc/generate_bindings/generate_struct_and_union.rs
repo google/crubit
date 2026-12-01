@@ -211,7 +211,15 @@ fn collect_unqualified_member_functions_from_all_bases(
                     if upcast_blocker(record, base_record).is_some() {
                         return vec![];
                     }
-                    db.collect_unqualified_member_functions(base_record.clone()).to_vec()
+                    // Constructors and destructors are not inherited as methods in C++ (even if
+                    // renamed to an identifier via `CRUBIT_RUST_NAME`).
+                    db.collect_unqualified_member_functions(base_record.clone())
+                        .iter()
+                        .filter(|func| {
+                            !func.cc_name().is_constructor() && !func.cc_name().is_destructor()
+                        })
+                        .cloned()
+                        .collect()
                 }
                 _ => vec![],
             }
