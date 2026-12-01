@@ -94,23 +94,26 @@ class CRUBIT_INTERNAL_RUST_TYPE("::alloc::boxed::Box<str>")
     }
   }
 
-  const char* crubit_nullable data() const noexcept {
+  const char* crubit_nullable data() const noexcept CRUBIT_LIFETIME_BOUND {
     return size_ > 0 ? ptr_ : nullptr;
   }
   size_t size() const noexcept { return size_; }
   bool empty() const noexcept { return size_ == 0; }
 
-  StrRef as_str() const noexcept {
-    return StrRef::FromUtf8Unchecked(
-        ::std::string_view(data() ? data() : "", size()));
+  StrRef as_str() const noexcept CRUBIT_LIFETIME_BOUND {
+    return StrRef::FromUtf8Unchecked(::std::string_view(data(), size()));
   }
 
   // NOLINTNEXTLINE(google-explicit-constructor)
-  operator StrRef() const noexcept { return as_str(); }
+  operator StrRef() const noexcept CRUBIT_LIFETIME_BOUND { return as_str(); }
+
+  ::std::string_view to_string_view() const noexcept CRUBIT_LIFETIME_BOUND {
+    return ::std::string_view(data(), size());
+  }
 
   // NOLINTNEXTLINE(google-explicit-constructor)
-  operator ::std::string_view() const noexcept {
-    return ::std::string_view(data() ? data() : "", size());
+  operator ::std::string_view() const noexcept CRUBIT_LIFETIME_BOUND {
+    return to_string_view();
   }
 
  private:

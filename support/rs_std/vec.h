@@ -17,12 +17,14 @@
 #include <iterator>
 #include <memory>
 #include <ranges>  // NOLINT(build/c++20)
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
 #include "support/internal/check.h"
 #include "support/internal/cpp_config.h"
+#include "support/annotations_internal.h"
 
 extern "C" {
 void* crubit_alloc(std::size_t size, std::size_t align) noexcept;
@@ -123,7 +125,7 @@ class VecBase {
     init_empty();
     if (count > 0) {
       reserve(count);
-      ::std::uninitialized_fill_n(data(), count, value);
+      ::std::uninitialized_fill_n(raw_data(), count, value);
       set_len(count);
     }
   }
@@ -140,16 +142,31 @@ class VecBase {
     append_iterator_range(first, last);
   }
 
-  // Returns a pointer to the contiguous element buffer, or a dangling pointer
-  // if empty.
-  T* data() noexcept {
-    return ::std::bit_cast<T*>(*reinterpret_cast<const ::std::uintptr_t*>(
-        &derived().storage_[Vec<T>::kPtrOffset]));
+  // Returns a pointer to the contiguous element buffer, or `nullptr` if empty.
+  T* data() noexcept CRUBIT_LIFETIME_BOUND {
+    return empty() ? nullptr : raw_data();
   }
 
-  const T* data() const noexcept {
-    return ::std::bit_cast<const T*>(*reinterpret_cast<const ::std::uintptr_t*>(
-        &derived().storage_[Vec<T>::kPtrOffset]));
+  const T* data() const noexcept CRUBIT_LIFETIME_BOUND {
+    return empty() ? nullptr : raw_data();
+  }
+
+  // Returns a non-owning view of the bytes in this vector as a
+  // `std::string_view`. Empty vectors return `{nullptr, 0}`, matching `data()`
+  // and `rs::StrRef::to_string_view()`.
+  ::std::string_view to_string_view() const noexcept CRUBIT_LIFETIME_BOUND
+    requires(::std::is_same_v<T, ::std::uint8_t> || ::std::is_same_v<T, char>)
+  {
+    return ::std::string_view(reinterpret_cast<const char*>(data()), size());
+  }
+
+  // Style waiver for implicit conversions granted in cl/662479273 and
+  // cl/825200658.
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  operator ::std::string_view() const noexcept CRUBIT_LIFETIME_BOUND
+    requires(::std::is_same_v<T, ::std::uint8_t> || ::std::is_same_v<T, char>)
+  {
+    return to_string_view();
   }
 
   // Returns the number of elements in the vector.
@@ -178,31 +195,31 @@ class VecBase {
   // size().
   T& operator[](::std::size_t index) noexcept {
     CRUBIT_CHECK(index < size());
-    return data()[index];
+    return raw_data()[index];
   }
   const T& operator[](::std::size_t index) const noexcept {
     CRUBIT_CHECK(index < size());
-    return data()[index];
+    return raw_data()[index];
   }
 
   // Returns a reference to the first element. Panics if the vector is empty.
   T& front() noexcept {
     CRUBIT_CHECK(!empty());
-    return *data();
+    return *raw_data();
   }
   const T& front() const noexcept {
     CRUBIT_CHECK(!empty());
-    return *data();
+    return *raw_data();
   }
 
   // Returns a reference to the last element. Panics if the vector is empty.
   T& back() noexcept {
     CRUBIT_CHECK(!empty());
-    return *(data() + size() - 1);
+    return *(raw_data() + size() - 1);
   }
   const T& back() const noexcept {
     CRUBIT_CHECK(!empty());
-    return *(data() + size() - 1);
+    return *(raw_data() + size() - 1);
   }
 
   // Standard iterator accessors providing contiguous, random-access traversal.
@@ -251,7 +268,7 @@ class VecBase {
     // `new_cap <= max_size()`, so `new_cap * sizeof(T)` cannot wrap and is a
     // valid Rust allocation size.
     ::std::size_t old_cap = capacity();
-    T* old_ptr = data();
+    T* old_ptr = raw_data();
     T* new_ptr;
     if (old_cap == 0) {
       new_ptr =
@@ -282,7 +299,7 @@ class VecBase {
   template <typename... Args>
   T& emplace_back(Args&&... args) {
     reserve_additional_capacity(1);
-    T* target = data() + size();
+    T* target = raw_data() + size();
     ::std::construct_at(target, ::std::forward<Args>(args)...);
     set_len(size() + 1);
     return *target;
@@ -294,10 +311,10 @@ class VecBase {
     CRUBIT_CHECK(index <= size());
     reserve_additional_capacity(1);
     if (index < size()) {
-      ::std::memmove(data() + index + 1, data() + index,
+      ::std::memmove(raw_data() + index + 1, raw_data() + index,
                      (size() - index) * sizeof(T));
     }
-    ::std::construct_at(data() + index, value);
+    ::std::construct_at(raw_data() + index, value);
     set_len(size() + 1);
   }
 
@@ -305,10 +322,10 @@ class VecBase {
     CRUBIT_CHECK(index <= size());
     reserve_additional_capacity(1);
     if (index < size()) {
-      ::std::memmove(data() + index + 1, data() + index,
+      ::std::memmove(raw_data() + index + 1, raw_data() + index,
                      (size() - index) * sizeof(T));
     }
-    ::std::construct_at(data() + index, ::std::move(value));
+    ::std::construct_at(raw_data() + index, ::std::move(value));
     set_len(size() + 1);
   }
 
@@ -392,12 +409,14 @@ class VecBase {
       if constexpr (::std::is_assignable_v<T&,
                                            ::std::iter_reference_t<InputIt>>) {
         const size_type old_size = size();
-        T* dst = data();
+        T* dst = raw_data();
         if (count <= old_size) {
           for (size_type i = 0; i < count; ++i, ++first, ++dst) {
             *dst = *first;
           }
-          ::std::destroy(data() + count, data() + old_size);
+          if (count < old_size) {
+            ::std::destroy(raw_data() + count, raw_data() + old_size);
+          }
         } else {
           for (size_type i = 0; i < old_size; ++i, ++first, ++dst) {
             *dst = *first;
@@ -416,12 +435,14 @@ class VecBase {
                                            ::std::iter_reference_t<InputIt>>) {
         const size_type old_size = size();
         size_type i = 0;
-        T* dst = data();
+        T* dst = raw_data();
         for (; first != last && i < old_size; ++first, ++dst, ++i) {
           *dst = *first;
         }
         if (first == last) {
-          ::std::destroy(data() + i, data() + old_size);
+          if (i < old_size) {
+            ::std::destroy(raw_data() + i, raw_data() + old_size);
+          }
           set_len(i);
           return;
         }
@@ -447,11 +468,11 @@ class VecBase {
   {
     const size_type old_size = size();
     if (count < old_size) {
-      ::std::destroy(data() + count, data() + old_size);
+      ::std::destroy(raw_data() + count, raw_data() + old_size);
       set_len(count);
     } else if (count > old_size) {
       reserve(count);
-      ::std::uninitialized_value_construct_n(data() + old_size,
+      ::std::uninitialized_value_construct_n(raw_data() + old_size,
                                              count - old_size);
       set_len(count);
     }
@@ -470,16 +491,18 @@ class VecBase {
   {
     const size_type old_size = size();
     if (count < old_size) {
-      ::std::destroy(data() + count, data() + old_size);
+      ::std::destroy(raw_data() + count, raw_data() + old_size);
       set_len(count);
     } else if (count > old_size) {
       if (count > capacity() && aliases_element(value)) {
         T copy(value);
         reserve(count);
-        ::std::uninitialized_fill_n(data() + old_size, count - old_size, copy);
+        ::std::uninitialized_fill_n(raw_data() + old_size, count - old_size,
+                                    copy);
       } else {
         reserve(count);
-        ::std::uninitialized_fill_n(data() + old_size, count - old_size, value);
+        ::std::uninitialized_fill_n(raw_data() + old_size, count - old_size,
+                                    value);
       }
       set_len(count);
     }
@@ -487,14 +510,16 @@ class VecBase {
 
   // Destroys all elements in the vector without freeing the allocated buffer.
   void clear() noexcept {
-    ::std::destroy(data(), data() + size());
-    set_len(0);
+    if (!empty()) {
+      ::std::destroy(raw_data(), raw_data() + size());
+      set_len(0);
+    }
   }
 
   // Removes and destroys the last element. Panics if the vector is empty.
   void pop_back() noexcept {
     CRUBIT_CHECK(!empty());
-    ::std::destroy_at(data() + size() - 1);
+    ::std::destroy_at(raw_data() + size() - 1);
     set_len(size() - 1);
   }
 
@@ -509,9 +534,11 @@ class VecBase {
   // Destroys all elements, deallocates the underlying buffer, and reinitializes
   // the vector to the empty state (`ptr = alignof(T), len = 0, cap = 0`).
   void destroy() noexcept {
-    ::std::destroy(data(), data() + size());
+    if (!empty()) {
+      ::std::destroy(raw_data(), raw_data() + size());
+    }
     if (capacity() > 0) {
-      crubit_dealloc(data(), capacity() * sizeof(T), alignof(T));
+      crubit_dealloc(raw_data(), capacity() * sizeof(T), alignof(T));
     }
     init_empty();
   }
@@ -539,11 +566,22 @@ class VecBase {
   Vec<T>& derived() { return *static_cast<Vec<T>*>(this); }
   const Vec<T>& derived() const { return *static_cast<const Vec<T>*>(this); }
 
+  // Returns the raw Rust buffer pointer (which may be `alignof(T)` when
+  // `capacity() == 0`, or the heap allocation even when `size() == 0`).
+  T* raw_data() noexcept {
+    return ::std::bit_cast<T*>(*reinterpret_cast<const ::std::uintptr_t*>(
+        &derived().storage_[Vec<T>::kPtrOffset]));
+  }
+  const T* raw_data() const noexcept {
+    return ::std::bit_cast<const T*>(*reinterpret_cast<const ::std::uintptr_t*>(
+        &derived().storage_[Vec<T>::kPtrOffset]));
+  }
+
   bool aliases_element(const T& value) const noexcept {
     if (empty()) return false;
     const T* ptr = ::std::addressof(value);
-    return !::std::less<const T*>{}(ptr, data()) &&
-           ::std::less<const T*>{}(ptr, data() + size());
+    return !::std::less<const T*>{}(ptr, raw_data()) &&
+           ::std::less<const T*>{}(ptr, raw_data() + size());
   }
 
   void assign_fill_non_aliasing(size_type count, const T& value) {
@@ -554,23 +592,24 @@ class VecBase {
     if (count > capacity()) {
       destroy();
       reserve(count);
-      ::std::uninitialized_fill_n(data(), count, value);
+      ::std::uninitialized_fill_n(raw_data(), count, value);
       set_len(count);
       return;
     }
     if constexpr (::std::is_copy_assignable_v<T>) {
       const size_type old_size = size();
       if (count <= old_size) {
-        ::std::fill_n(data(), count, value);
-        ::std::destroy(data() + count, data() + old_size);
+        ::std::fill_n(raw_data(), count, value);
+        ::std::destroy(raw_data() + count, raw_data() + old_size);
       } else {
-        ::std::fill_n(data(), old_size, value);
-        ::std::uninitialized_fill_n(data() + old_size, count - old_size, value);
+        ::std::fill_n(raw_data(), old_size, value);
+        ::std::uninitialized_fill_n(raw_data() + old_size, count - old_size,
+                                    value);
       }
       set_len(count);
     } else {
       clear();
-      ::std::uninitialized_fill_n(data(), count, value);
+      ::std::uninitialized_fill_n(raw_data(), count, value);
       set_len(count);
     }
   }
@@ -597,12 +636,12 @@ class VecBase {
                       ::std::remove_const_t<::std::remove_reference_t<
                           ::std::iter_reference_t<It>>>,
                       T>) {
-      ::std::memcpy(data() + size(), ::std::to_address(first),
+      ::std::memcpy(raw_data() + size(), ::std::to_address(first),
                     count * sizeof(T));
       set_len(size() + count);
     } else {
       size_type current_len = size();
-      T* base = data();
+      T* base = raw_data();
       for (; first != last; ++first, ++current_len) {
         ::std::construct_at(base + current_len, *first);
       }

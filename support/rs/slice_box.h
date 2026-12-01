@@ -11,6 +11,7 @@
 #include <memory>
 #include <new>
 #include <span>
+#include <string_view>
 #include <type_traits>
 
 #include "support/internal/check.h"
@@ -96,42 +97,71 @@ class CRUBIT_INTERNAL_RUST_TYPE("::alloc::boxed::Box<[{}]>",
     }
   }
 
-  T* crubit_nullable data() noexcept { return size_ > 0 ? ptr_ : nullptr; }
-  const T* crubit_nullable data() const noexcept {
+  T* crubit_nullable data() noexcept CRUBIT_LIFETIME_BOUND {
+    return size_ > 0 ? ptr_ : nullptr;
+  }
+  const T* crubit_nullable data() const noexcept CRUBIT_LIFETIME_BOUND {
     return size_ > 0 ? ptr_ : nullptr;
   }
 
   size_t size() const noexcept { return size_; }
   bool empty() const noexcept { return size_ == 0; }
 
-  T& operator[](size_t index) noexcept {
+  T& operator[](size_t index) noexcept CRUBIT_LIFETIME_BOUND {
     CRUBIT_CHECK(index < size_);
     return ptr_[index];
   }
-  const T& operator[](size_t index) const noexcept {
+  const T& operator[](size_t index) const noexcept CRUBIT_LIFETIME_BOUND {
     CRUBIT_CHECK(index < size_);
     return ptr_[index];
   }
 
-  T* crubit_nullable begin() noexcept { return data(); }
-  T* crubit_nullable end() noexcept { return data() + size(); }
-  const T* crubit_nullable begin() const noexcept { return data(); }
-  const T* crubit_nullable end() const noexcept { return data() + size(); }
+  T* crubit_nullable begin() noexcept CRUBIT_LIFETIME_BOUND { return data(); }
+  T* crubit_nullable end() noexcept CRUBIT_LIFETIME_BOUND {
+    return data() + size();
+  }
+  const T* crubit_nullable begin() const noexcept CRUBIT_LIFETIME_BOUND {
+    return data();
+  }
+  const T* crubit_nullable end() const noexcept CRUBIT_LIFETIME_BOUND {
+    return data() + size();
+  }
 
-  SliceRef<T> as_slice() noexcept { return SliceRef<T>(data(), size()); }
-  SliceRef<const T> as_slice() const noexcept {
+  SliceRef<T> as_slice() noexcept CRUBIT_LIFETIME_BOUND {
+    return SliceRef<T>(data(), size());
+  }
+  SliceRef<const T> as_slice() const noexcept CRUBIT_LIFETIME_BOUND {
     return SliceRef<const T>(data(), size());
   }
 
   // NOLINTNEXTLINE(google-explicit-constructor)
-  operator SliceRef<const T>() const noexcept { return as_slice(); }
+  operator SliceRef<const T>() const noexcept CRUBIT_LIFETIME_BOUND {
+    return as_slice();
+  }
 
   // NOLINTNEXTLINE(google-explicit-constructor)
-  operator ::std::span<T>() noexcept { return ::std::span<T>(data(), size()); }
+  operator ::std::span<T>() noexcept CRUBIT_LIFETIME_BOUND {
+    return ::std::span<T>(data(), size());
+  }
 
   // NOLINTNEXTLINE(google-explicit-constructor)
-  operator ::std::span<const T>() const noexcept {
+  operator ::std::span<const T>() const noexcept CRUBIT_LIFETIME_BOUND {
     return ::std::span<const T>(data(), size());
+  }
+
+  ::std::string_view to_string_view() const noexcept CRUBIT_LIFETIME_BOUND
+    requires(::std::is_same_v<T, ::std::uint8_t> || ::std::is_same_v<T, char>)
+  {
+    return ::std::string_view(reinterpret_cast<const char*>(data()), size());
+  }
+
+  // Style waiver for implicit conversions granted in cl/662479273 and
+  // cl/825200658.
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  operator ::std::string_view() const noexcept CRUBIT_LIFETIME_BOUND
+    requires(::std::is_same_v<T, ::std::uint8_t> || ::std::is_same_v<T, char>)
+  {
+    return to_string_view();
   }
 
  private:

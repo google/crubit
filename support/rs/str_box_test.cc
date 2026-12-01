@@ -39,6 +39,12 @@ TEST(StrBoxTest, Empty) {
   EXPECT_TRUE(b.empty());
   EXPECT_EQ(b.size(), 0);
   EXPECT_EQ(b.data(), nullptr);
+  EXPECT_EQ(b.to_string_view(), "");
+  EXPECT_EQ(b.to_string_view().data(), nullptr);
+  EXPECT_EQ(::std::string_view(b), "");
+  EXPECT_EQ(::std::string_view(b).data(), nullptr);
+  EXPECT_EQ(b.as_str(), "");
+  EXPECT_EQ(b.as_str().data(), nullptr);
 }
 
 TEST(StrBoxTest, ConstevalCheckedConstructor) {
@@ -99,6 +105,7 @@ TEST(StrBoxTest, AsStr) {
 
   ::std::string_view sv = b;
   EXPECT_EQ(sv, "hello");
+  EXPECT_EQ(b.to_string_view(), "hello");
 }
 
 }  // namespace

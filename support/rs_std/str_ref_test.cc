@@ -219,4 +219,13 @@ TEST(StrTest, RoundTripValidUtf8Strings) {
   }
 }
 
+TEST(StrTest, CompareWithByteSliceRef) {
+  constexpr StrRef kStr = "hello";
+  const rs::SliceRef<const uint8_t> byte_slice = "hello";
+  EXPECT_TRUE(kStr == byte_slice);
+  EXPECT_TRUE(byte_slice == kStr);
+  EXPECT_FALSE(kStr != byte_slice);
+  EXPECT_FALSE(byte_slice != kStr);
+}
+
 }  // namespace
