@@ -602,6 +602,62 @@ fn unrepresented_subobjects(
     (!reasons.is_empty()).then_some(reasons)
 }
 
+/// Lists the parts of `record` that Crubit wraps in `Cell`, which make it `!Sync` even when every
+/// C++ subobject is represented as a Rust field.
+///
+/// Returns markdown bullets, each on a new line, to follow "Cannot infer `Sync` because:". Returns
+/// `None` if nothing is wrapped in `Cell`.
+fn interior_mutability(
+    record: &Record,
+    head_padding: Option<usize>,
+    field_definitions: &[FieldDefinition],
+) -> Option<String> {
+    use std::fmt::Write as _;
+    let mut reasons = String::new();
+
+    // Records that aren't trivially copyable store the bytes Crubit doesn't model (including a
+    // zero-length `__non_field_data`) in `Cell`, because they might hide `mutable` C++ state
+    // (b/481405536).
+    let has_cell_bytes = !record.should_derive_copy()
+        && (head_padding.is_some()
+            || field_definitions.iter().any(|field_def| match field_def {
+                FieldDefinition::Bitfield { .. } => true,
+                FieldDefinition::Field { padding, field_type, .. } => {
+                    padding.is_some() || matches!(field_type, FieldType::Erased(_))
+                }
+            }));
+    if has_cell_bytes {
+        reasons.push_str(
+            "\n* the type isn't trivially copyable, so C++ data that isn't represented as a Rust \
+             field is stored in `Cell`s, in case it holds `mutable` state",
+        );
+    }
+
+    let mutable_fields: Vec<String> = field_definitions
+        .iter()
+        .filter_map(|field_def| match field_def {
+            FieldDefinition::Field {
+                ident,
+                field_type: FieldType::Type { needs_cell: true, .. },
+                ..
+            } => Some(ident.to_string().trim_start_matches("r#").to_string()),
+            _ => None,
+        })
+        .collect();
+    match mutable_fields.as_slice() {
+        [] => {}
+        [field] => write!(reasons, "\n* field `{field}` is `mutable`, so it is a `Cell`").unwrap(),
+        fields => write!(
+            reasons,
+            "\n* fields {} are `mutable`, so they are `Cell`s",
+            fields.iter().format_with(", ", |field, f| f(&format_args!("`{field}`")))
+        )
+        .unwrap(),
+    }
+
+    (!reasons.is_empty()).then_some(reasons)
+}
+
 /// Returns the `Send` or `Sync` impl to emit for a record, given the polarity from its C++
 /// annotations.
 ///
@@ -855,6 +911,12 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
     let head_padding =
         if head_padding_bytes > 0 || !allow_direct_init { Some(head_padding_bytes) } else { None };
     let unrepresented = unrepresented_subobjects(&record, head_padding_bytes, &field_definitions);
+    // `Cell`s make the record `!Sync` but not `!Send`. They're only worth documenting when nothing
+    // else already prevents `Sync` from being inferred. The resulting `impl !Sync` doesn't change
+    // what rustc infers; it's emitted so that the reason shows up in the generated docs.
+    let sync_unrepresented = unrepresented
+        .clone()
+        .or_else(|| interior_mutability(&record, head_padding, &field_definitions));
 
     api_snippets.cc_details.push(cc_struct_layout_assertion(db, &record)?);
 
@@ -1219,7 +1281,7 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
             &record,
             "Sync",
             record.trait_derives().sync,
-            unrepresented.as_deref(),
+            sync_unrepresented.as_deref(),
         ),
         cxx_impl,
         incomplete_definition,

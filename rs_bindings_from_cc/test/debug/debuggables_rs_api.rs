@@ -78,6 +78,9 @@ impl Default for OptOut {
 pub struct NonCopy {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for NonCopy {}
 unsafe impl ::cxx::ExternType for NonCopy {
     type Id = ::cxx::type_id!("NonCopy");
     type Kind = ::cxx::kind::Trivial;
@@ -137,6 +140,9 @@ pub struct HasMutableFields {
     pub i: ::core::cell::Cell<::ffi_11::c_int>,
     pub non_copy: ::core::cell::Cell<crate::NonCopy>,
 }
+/// Cannot infer `Sync` because:
+/// * fields `i`, `non_copy` are `mutable`, so they are `Cell`s
+impl !Sync for HasMutableFields {}
 unsafe impl ::cxx::ExternType for HasMutableFields {
     type Id = ::cxx::type_id!("HasMutableFields");
     type Kind = ::cxx::kind::Trivial;

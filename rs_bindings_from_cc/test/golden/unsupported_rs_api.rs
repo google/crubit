@@ -55,6 +55,9 @@ pub struct NontrivialCustomType {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 0],
     pub i: ::ffi_11::c_int,
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for NontrivialCustomType {}
 unsafe impl ::cxx::ExternType for NontrivialCustomType {
     type Id = ::cxx::type_id!("NontrivialCustomType");
     type Kind = ::cxx::kind::Opaque;

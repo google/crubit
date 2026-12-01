@@ -25,6 +25,9 @@ pub struct StructWithUserProvidedConstructors {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 0],
     pub int_field: ::ffi_11::c_int,
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for StructWithUserProvidedConstructors {}
 unsafe impl ::cxx::ExternType for StructWithUserProvidedConstructors {
     type Id = ::cxx::type_id!("StructWithUserProvidedConstructors");
     type Kind = ::cxx::kind::Trivial;
@@ -332,6 +335,9 @@ pub struct StructWithInlineConstructors {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 0],
     pub int_field: ::ffi_11::c_int,
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for StructWithInlineConstructors {}
 unsafe impl ::cxx::ExternType for StructWithInlineConstructors {
     type Id = ::cxx::type_id!("StructWithInlineConstructors");
     type Kind = ::cxx::kind::Trivial;
@@ -413,6 +419,9 @@ pub struct StructWithDeletedConstructors {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 0],
     pub int_field: ::ffi_11::c_int,
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for StructWithDeletedConstructors {}
 unsafe impl ::cxx::ExternType for StructWithDeletedConstructors {
     type Id = ::cxx::type_id!("StructWithDeletedConstructors");
     type Kind = ::cxx::kind::Opaque;
@@ -509,6 +518,9 @@ pub struct NonTrivialStructWithConstructors {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 0],
     pub int_field: ::ffi_11::c_int,
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for NonTrivialStructWithConstructors {}
 unsafe impl ::cxx::ExternType for NonTrivialStructWithConstructors {
     type Id = ::cxx::type_id!("NonTrivialStructWithConstructors");
     type Kind = ::cxx::kind::Opaque;

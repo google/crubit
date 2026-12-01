@@ -30,6 +30,9 @@ pub struct Nontrivial {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 0],
     pub field: ::ffi_11::c_int,
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for Nontrivial {}
 unsafe impl ::cxx::ExternType for Nontrivial {
     type Id = ::cxx::type_id!("Nontrivial");
     type Kind = ::cxx::kind::Opaque;
@@ -347,6 +350,9 @@ pub struct NontrivialInline {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 0],
     pub field: ::ffi_11::c_int,
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for NontrivialInline {}
 unsafe impl ::cxx::ExternType for NontrivialInline {
     type Id = ::cxx::type_id!("NontrivialInline");
     type Kind = ::cxx::kind::Opaque;
@@ -647,6 +653,9 @@ pub struct NontrivialUnpin {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 0],
     pub field: ::ffi_11::c_int,
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for NontrivialUnpin {}
 unsafe impl ::cxx::ExternType for NontrivialUnpin {
     type Id = ::cxx::type_id!("NontrivialUnpin");
     type Kind = ::cxx::kind::Trivial;
@@ -1009,6 +1018,9 @@ where
 pub struct Nonmovable {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for Nonmovable {}
 unsafe impl ::cxx::ExternType for Nonmovable {
     type Id = ::cxx::type_id!("Nonmovable");
     type Kind = ::cxx::kind::Opaque;

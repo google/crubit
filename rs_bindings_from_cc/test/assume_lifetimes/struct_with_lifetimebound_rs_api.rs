@@ -148,6 +148,9 @@ pub mod struct_with_lifetimebound_ref_member_function {
 pub struct DropClassWithLifetimeboundMemberFunction {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for DropClassWithLifetimeboundMemberFunction {}
 unsafe impl ::cxx::ExternType for DropClassWithLifetimeboundMemberFunction {
     type Id = ::cxx::type_id!("DropClassWithLifetimeboundMemberFunction");
     type Kind = ::cxx::kind::Opaque;
@@ -250,6 +253,9 @@ pub mod drop_class_with_lifetimebound_member_function {
 pub struct DropClassWithLifetimeboundRefMemberFunction {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for DropClassWithLifetimeboundRefMemberFunction {}
 unsafe impl ::cxx::ExternType for DropClassWithLifetimeboundRefMemberFunction {
     type Id = ::cxx::type_id!("DropClassWithLifetimeboundRefMemberFunction");
     type Kind = ::cxx::kind::Opaque;
@@ -429,6 +435,9 @@ impl<'s> ::ctor::CtorNew<&'s crate::PlainStruct> for StructWithLifetimeboundRefC
 pub struct DropStructWithLifetimeboundCtor {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for DropStructWithLifetimeboundCtor {}
 unsafe impl ::cxx::ExternType for DropStructWithLifetimeboundCtor {
     type Id = ::cxx::type_id!("DropStructWithLifetimeboundCtor");
     type Kind = ::cxx::kind::Opaque;
@@ -517,6 +526,9 @@ impl ::ctor::PinnedDrop for DropStructWithLifetimeboundCtor {
 pub struct DropStructWithLifetimeboundRefCtor {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for DropStructWithLifetimeboundRefCtor {}
 unsafe impl ::cxx::ExternType for DropStructWithLifetimeboundRefCtor {
     type Id = ::cxx::type_id!("DropStructWithLifetimeboundRefCtor");
     type Kind = ::cxx::kind::Opaque;
@@ -601,6 +613,9 @@ impl ::ctor::PinnedDrop for DropStructWithLifetimeboundRefCtor {
 pub struct DropStructWithRefCtorAndRefMemberFunction {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for DropStructWithRefCtorAndRefMemberFunction {}
 unsafe impl ::cxx::ExternType for DropStructWithRefCtorAndRefMemberFunction {
     type Id = ::cxx::type_id!("DropStructWithRefCtorAndRefMemberFunction");
     type Kind = ::cxx::kind::Opaque;
@@ -707,6 +722,9 @@ pub mod drop_struct_with_ref_ctor_and_ref_member_function {
 pub struct DropStructWithCtorAndMemberFunction {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for DropStructWithCtorAndMemberFunction {}
 unsafe impl ::cxx::ExternType for DropStructWithCtorAndMemberFunction {
     type Id = ::cxx::type_id!("DropStructWithCtorAndMemberFunction");
     type Kind = ::cxx::kind::Opaque;
@@ -815,6 +833,9 @@ pub mod drop_struct_with_ctor_and_member_function {
 pub struct DropStructWithCtorAndRefMemberFunction {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for DropStructWithCtorAndRefMemberFunction {}
 unsafe impl ::cxx::ExternType for DropStructWithCtorAndRefMemberFunction {
     type Id = ::cxx::type_id!("DropStructWithCtorAndRefMemberFunction");
     type Kind = ::cxx::kind::Opaque;
@@ -920,6 +941,9 @@ pub mod drop_struct_with_ctor_and_ref_member_function {
 pub struct DropStructWithRefCtorAndMemberFunction {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for DropStructWithRefCtorAndMemberFunction {}
 unsafe impl ::cxx::ExternType for DropStructWithRefCtorAndMemberFunction {
     type Id = ::cxx::type_id!("DropStructWithRefCtorAndMemberFunction");
     type Kind = ::cxx::kind::Opaque;
@@ -1033,6 +1057,9 @@ pub mod drop_struct_with_ref_ctor_and_member_function {
 pub struct Impossible {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for Impossible {}
 unsafe impl ::cxx::ExternType for Impossible {
     type Id = ::cxx::type_id!("Impossible");
     type Kind = ::cxx::kind::Opaque;

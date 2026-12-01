@@ -2654,6 +2654,51 @@ fn test_send_sync_documents_multiple_reasons() -> Result<()> {
 }
 
 #[gtest]
+fn test_send_sync_documents_cell_storage_of_non_copy_records() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct NonCopy final {
+          NonCopy();
+          ~NonCopy();
+          int field;
+        };
+    "#,
+    )?
+    .rs_api;
+    // `Send` is still inferred, but the `Cell` storage makes the record `!Sync`.
+    assert_rs_not_matches!(rs_api, quote! { impl !Send for NonCopy {} });
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            #[doc = " Cannot infer `Sync` because:\n * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state"]
+            impl !Sync for NonCopy {}
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_send_sync_documents_mutable_fields() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct HasMutableField final {
+          mutable int counter;
+        };
+    "#,
+    )?
+    .rs_api;
+    assert_rs_not_matches!(rs_api, quote! { impl !Send for HasMutableField {} });
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            #[doc = " Cannot infer `Sync` because:\n * field `counter` is `mutable`, so it is a `Cell`"]
+            impl !Sync for HasMutableField {}
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
 fn test_send_sync_honors_explicit_annotations() -> Result<()> {
     let proto = ir_proto_from_cc(
         r#"

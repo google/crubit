@@ -51,6 +51,9 @@ pub struct DstLocalNonMovable {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 0],
     pub val: ::ffi_11::c_int,
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for DstLocalNonMovable {}
 unsafe impl ::cxx::ExternType for DstLocalNonMovable {
     type Id = ::cxx::type_id!("DstLocalNonMovable");
     type Kind = ::cxx::kind::Opaque;

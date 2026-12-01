@@ -52,6 +52,9 @@ pub mod crubit {
         pub struct NoDestructor {
             __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
         }
+        /// Cannot infer `Sync` because:
+        /// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+        impl !Sync for NoDestructor {}
         unsafe impl ::cxx::ExternType for NoDestructor {
             type Id = ::cxx::type_id!("crubit :: test :: NoDestructor");
             type Kind = ::cxx::kind::Opaque;

@@ -94,6 +94,9 @@ pub mod s {
 pub struct TriviallyCopyableButNontriviallyDestructible {
     __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
 }
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for TriviallyCopyableButNontriviallyDestructible {}
 unsafe impl ::cxx::ExternType for TriviallyCopyableButNontriviallyDestructible {
     type Id = ::cxx::type_id!("TriviallyCopyableButNontriviallyDestructible");
     type Kind = ::cxx::kind::Opaque;
