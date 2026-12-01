@@ -297,18 +297,37 @@ fn test_project() {
 #[gtest]
 fn test_from_arc() {
     let a = Arc::new(42);
-    let sp = shared_ptr::from_arc(a);
+    // SAFETY: The returned `shared_ptr<i32>` is only read or passed to `std::shared_ptr<const int>`
+    // and is never mutated.
+    let sp = unsafe { shared_ptr::from_arc(Arc::clone(&a)) };
+    expect_eq!(Arc::strong_count(&a), 2);
     expect_eq!(*shared_ptr::try_as_ref(&sp).unwrap(), 42);
     expect_eq!(shared_ptr::use_count(&sp), 1);
 
     let sp_clone = sp.clone();
+    expect_eq!(Arc::strong_count(&a), 2);
     expect_eq!(shared_ptr::use_count(&sp), 2);
     expect_eq!(shared_ptr::use_count(&sp_clone), 2);
     expect_eq!(*shared_ptr::try_as_ref(&sp_clone).unwrap(), 42);
 
-    drop(sp);
+    test_helpers::shared_ptr_test::destroy_shared_ptr_const(sp);
+    expect_eq!(Arc::strong_count(&a), 2);
     expect_eq!(shared_ptr::use_count(&sp_clone), 1);
     expect_eq!(*shared_ptr::try_as_ref(&sp_clone).unwrap(), 42);
+
+    drop(sp_clone);
+    expect_eq!(Arc::strong_count(&a), 1);
+}
+
+#[gtest]
+fn test_from_arc_not_implemented() {
+    // Compile-time guard: fails to compile if `shared_ptr<i32>: From<Arc<i32>>` is implemented.
+    trait NotFromArc<A> {
+        fn check() {}
+    }
+    impl<T: ?Sized> NotFromArc<()> for T {}
+    impl<T: ?Sized + From<Arc<i32>>> NotFromArc<u8> for T {}
+    let _ = <shared_ptr<i32> as NotFromArc<_>>::check;
 }
 
 #[gtest]

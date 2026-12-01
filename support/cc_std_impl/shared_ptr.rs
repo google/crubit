@@ -230,11 +230,28 @@ impl<T: Sized> shared_ptr<T> {
     ///
     /// Also note that the returned `shared_ptr<T>` and all clones of it will only count towards
     /// one `Arc::strong_count`.
-    pub fn from_arc(arc: Arc<T>) -> Self {
-        // SAFETY: The projection `&Arc<T>` -> `&T` doesn't erase any lifetimes, meaning that
-        // whenever the returned `shared_ptr<T>` is dropped, the underlying `Arc<T>` that it points
-        // into will still be valid as well.
-        unsafe { shared_ptr::project_unchecked(shared_ptr::new(arc), |a| &**a) }
+    ///
+    /// # Safety
+    ///
+    /// `shared_ptr<T>` bridges to C++ `std::shared_ptr<T>` (non-`const` `T`) with its own control
+    /// block (`use_count() == 1` independent of `Arc::strong_count`). Because `Arc<T>` allows
+    /// shared `&T` references in Rust, the caller must ensure that the pointee is never mutated
+    /// through the returned `shared_ptr<T>` outside an [`UnsafeCell`](core::cell::UnsafeCell)
+    /// (for example, by only passing it to C++ APIs taking `std::shared_ptr<const T>` or wrapping
+    /// a `CRUBIT_THREAD_SAFE` / interior-mutable `T` whose mutations are properly synchronized with
+    /// all other `Arc<T>` owners).
+    pub unsafe fn from_arc(arc: Arc<T>) -> Self {
+        let ptr = Arc::into_raw(arc);
+        // Manage deallocation via a `DropGuard` over `Arc::into_raw` instead of routing through
+        // `project_unchecked` (`&T`) so interior-mutable (`UnsafeCell`) bytes retain write
+        // provenance without creating a temporary `&T`.
+        let delete_on_drop = shared_ptr::new(DropGuard::new(ptr, |p| {
+            // SAFETY: `p` came from `Arc::into_raw` above, and `SharedInner::deleter` runs this
+            // guard's destructor exactly once when the last strong reference is released.
+            unsafe { drop(Arc::from_raw(p)) };
+        }));
+        let (_, cntrl) = shared_ptr::into_raw_parts(delete_on_drop);
+        shared_ptr { ptr, cntrl }
     }
 
     /// Creates a new `shared_ptr` taking ownership of an existing `unique_ptr<T>`.
@@ -393,12 +410,6 @@ impl<T> From<Box<T>> for shared_ptr<T> {
 impl<T> From<Pin<Box<T>>> for shared_ptr<T> {
     fn from(value: Pin<Box<T>>) -> Self {
         shared_ptr::from_pinned_box(value)
-    }
-}
-
-impl<T> From<Arc<T>> for shared_ptr<T> {
-    fn from(value: Arc<T>) -> Self {
-        shared_ptr::from_arc(value)
     }
 }
 
