@@ -563,6 +563,58 @@ fn test_struct_with_multiple_unused_lifetime_params() -> Result<()> {
 }
 
 #[gtest]
+fn test_upcast_with_lifetime_params() -> Result<()> {
+    let cc_src = with_lifetime_macros(
+        r#"
+        struct Base {
+          virtual ~Base() {}
+          void Method() const {}
+        };
+        struct LIFETIME_PARAMS("a") Derived : public Base {
+          const int* $a ptr;
+        };
+        struct LIFETIME_PARAMS("a") VirtualDerived : public virtual Base {
+          const int* $a ptr;
+        };
+        struct LIFETIME_PARAMS("a") BaseWithLifetime {
+          const int* $a ptr;
+        };
+        struct DerivedFromBaseWithLifetime : public BaseWithLifetime {};
+    "#,
+    );
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(&cc_src)?.rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            unsafe impl<'a> oops::Inherits<crate::Base> for crate::Derived<'a> {
+                unsafe fn upcast_ptr(derived: *const Self) -> *const crate::Base {
+                    ...
+                }
+            }
+            unsafe impl<'a> oops::InheritsPinned<crate::Base> for crate::Derived<'a> {}
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            unsafe impl<'a> oops::InheritsVirtual<crate::Base> for crate::VirtualDerived<'a> {
+                unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const crate::Base {
+                    ...
+                }
+            }
+        }
+    );
+    assert_rs_not_matches!(
+        rs_api,
+        quote! {
+            unsafe impl oops::Inherits<crate::BaseWithLifetime<'static>> for crate::DerivedFromBaseWithLifetime
+        }
+    );
+    rs_tokens_to_formatted_string_for_tests(rs_api)?;
+    Ok(())
+}
+
+#[gtest]
 fn test_struct_with_unnamed_struct_and_union_members() -> Result<()> {
     // This test input causes `field_decl->getName()` to return an empty string.
     // See also:

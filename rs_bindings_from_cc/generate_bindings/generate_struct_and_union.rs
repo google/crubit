@@ -208,7 +208,7 @@ fn collect_unqualified_member_functions_from_all_bases(
             match item {
                 Item::Record(base_record) => {
                     // Inherited methods are forwarded by upcasting `self`.
-                    if upcast_blocker(record, base_record).is_some() {
+                    if upcast_blocker(db, record, base_record).is_some() {
                         return vec![];
                     }
                     // Constructors and destructors are not inherited as methods in C++ (even if
@@ -227,9 +227,25 @@ fn collect_unqualified_member_functions_from_all_bases(
         .collect()
 }
 
+fn has_lifetime_params(db: &BindingsGenerator, record: &FfiRc<Record>) -> bool {
+    let mut features = db.ir().target_crubit_features(record.as_ref().owning_target());
+    if let Some(defining_target) = db.defining_target(record.id()) {
+        features |= db.ir().target_crubit_features(&defining_target);
+    }
+    if !features.contains(crubit_feature::CrubitFeature::AssumeLifetimes) {
+        return false;
+    }
+    db.lifetime_defaults_transform_record(record.clone())
+        .is_ok_and(|r| !r.lifetime_inputs().is_empty())
+}
+
 /// Returns why a reference to `record` can't be upcast to a reference to its base class
 /// `base_record`, or `None` if it can.
-fn upcast_blocker(record: &Record, base_record: &Record) -> Option<String> {
+fn upcast_blocker(
+    db: &BindingsGenerator,
+    record: &Record,
+    base_record: &FfiRc<Record>,
+) -> Option<String> {
     if record.is_packed() {
         return Some(format!(
             "'{}' cannot be upcasted to '{}' because '{}' is packed, so its base class subobjects \
@@ -250,6 +266,14 @@ fn upcast_blocker(record: &Record, base_record: &Record) -> Option<String> {
             base_record.cc_name(),
             base_record.cc_name(),
             record.cc_name(),
+        ));
+    }
+    if has_lifetime_params(db, base_record) {
+        return Some(format!(
+            "'{}' cannot be upcasted to '{}' because '{}' has lifetime parameters.",
+            record.cc_name(),
+            base_record.cc_name(),
+            base_record.cc_name(),
         ));
     }
     None
@@ -1005,9 +1029,15 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
         lifetime_params =
             record.lifetime_inputs().iter().map(|id| make_rs_lifetime_ident(id)).collect();
     }
+    let type_param_tokens = if lifetime_params.is_empty() {
+        quote! {}
+    } else {
+        quote! { < #( #lifetime_params ),* > }
+    };
     let mut upcastable_bases = vec![];
     if crubit_features.contains(crubit_feature::CrubitFeature::OoCasting) {
-        let implementation: UpcastImplementation = cc_struct_upcast_impl(db, &record, ir)?;
+        let implementation: UpcastImplementation =
+            cc_struct_upcast_impl(db, &record, ir, &qualified_ident, &type_param_tokens)?;
         upcast_impls = implementation.upcast_impls;
         upcastable_bases = implementation.upcastable_bases;
         api_snippets.thunks.extend(implementation.thunks);
@@ -1543,12 +1573,18 @@ fn cc_struct_upcast_impl(
     db: &BindingsGenerator,
     record: &FfiRc<Record>,
     ir: &IR,
+    qualified_ident: &TokenStream,
+    type_param_tokens: &TokenStream,
 ) -> Result<UpcastImplementation> {
     let mut thunks = vec![];
     let mut thunk_impls = vec![];
     let mut upcast_impls = vec![];
     let mut upcastable_bases = vec![];
-    let derived_name = db.rs_type_kind(record.as_ref().into())?.to_token_stream(db);
+    let derived_name = if type_param_tokens.is_empty() {
+        db.rs_type_kind(record.as_ref().into())?.to_token_stream(db)
+    } else {
+        quote! { #qualified_ident #type_param_tokens }
+    };
     for base in record.unambiguous_public_bases() {
         let base_record: &FfiRc<Record> =
             db.find_decl(base.base_record_id()).with_context(|| {
@@ -1570,7 +1606,7 @@ fn cc_struct_upcast_impl(
             // The base class isn't directly represented in Rust, so we can't upcast to it.
             continue;
         }
-        if let Some(reason) = upcast_blocker(record, base_record) {
+        if let Some(reason) = upcast_blocker(db, record, base_record) {
             upcast_impls.push(Err(reason));
             continue;
         }
@@ -1594,6 +1630,7 @@ fn cc_struct_upcast_impl(
 
             thunks.push(Thunk::Upcast {
                 cast_fn_name: cast_fn_name.clone(),
+                type_param_tokens: type_param_tokens.clone(),
                 derived_name: derived_name.clone(),
                 base_name: base_name.clone(),
             });

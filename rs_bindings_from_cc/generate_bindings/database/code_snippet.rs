@@ -901,7 +901,7 @@ pub fn generated_items_to_tokens<'db>(
                                             // generated with `#[recursively_pinned]`: they are `!Unpin`, and safe code cannot
                                             // create them by value. `#derived_name` is a C++ class whose destructor destroys
                                             // its `#base_name` subobject in place, so it stays pinned until it is destroyed.
-                                            unsafe impl oops::InheritsPinned<#base_name> for #derived_name {}
+                                            unsafe impl #type_param_tokens oops::InheritsPinned<#base_name> for #derived_name {}
                                             __NEWLINE__
                                             __NEWLINE__
                                         }
@@ -912,7 +912,7 @@ pub fn generated_items_to_tokens<'db>(
                                         // `upcast_blocker` only allows this impl if `#derived_name` represents its base class
                                         // subobjects as `Cell`s (it isn't `Copy`), or if `#base_name` has no `UnsafeCell`s
                                         // (it is `Copy`). Together, this upholds the safety contract of `Inherits`.
-                                        unsafe impl oops::Inherits<#base_name> for #derived_name {
+                                        unsafe impl #type_param_tokens oops::Inherits<#base_name> for #derived_name {
                                             unsafe fn upcast_ptr(derived: *const Self) -> *const #base_name {
                                                 // SAFETY: `derived` is pointing to a valid `Self`. `#offset` is computed by
                                                 // Crubit to be the offset of `Base` inside `Self`, so `count * size_of::<u8>()`
@@ -938,7 +938,7 @@ pub fn generated_items_to_tokens<'db>(
                                         // SAFETY: `#base_name` is an unambiguous, public virtual base class of `#derived_name`.
                                         // `upcast_ptr_to_virtual_base` delegates to a C++ thunk performing `static_cast`,
                                         // upholding the safety contract of `InheritsVirtual`.
-                                        unsafe impl oops::InheritsVirtual<#base_name> for #derived_name {
+                                        unsafe impl #type_param_tokens oops::InheritsVirtual<#base_name> for #derived_name {
                                             unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const #base_name {
                                                 // SAFETY: Conversion of derived to base is safe, as we are calling C++ function
                                                 // to convert `*derived` to `*base`, which does implicit `static_cast`.
@@ -1817,7 +1817,12 @@ impl ToTokens for AssertableTrait {
 #[derive(Clone, Debug)]
 pub enum Thunk {
     /// Generates a thunk for upcasting from a derived type to a base type.
-    Upcast { cast_fn_name: Ident, derived_name: TokenStream, base_name: TokenStream },
+    Upcast {
+        cast_fn_name: Ident,
+        type_param_tokens: TokenStream,
+        derived_name: TokenStream,
+        base_name: TokenStream,
+    },
     /// Generates a thunk for formatting in C++.
     Fmt { fmt_fn_name: Ident, param_type: TokenStream },
     /// Generates a thunk for hashing in C++.
@@ -1847,9 +1852,9 @@ impl Thunk {
 impl ToTokens for Thunk {
     fn to_tokens(&self, tokens: &mut TokenStream) {
         match self {
-            Thunk::Upcast { cast_fn_name, derived_name, base_name } => {
+            Thunk::Upcast { cast_fn_name, type_param_tokens, derived_name, base_name } => {
                 quote! {
-                    pub fn #cast_fn_name(from: *const #derived_name) -> *const #base_name;
+                    pub fn #cast_fn_name #type_param_tokens(from: *const #derived_name) -> *const #base_name;
                 }
                 .to_tokens(tokens);
             }
