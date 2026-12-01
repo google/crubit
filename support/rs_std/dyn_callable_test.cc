@@ -17,6 +17,13 @@ static_assert(!std::is_copy_constructible_v<rs_std::DynCallable<void()>>);
 static_assert(!std::is_copy_assignable_v<rs_std::DynCallable<void()>>);
 static_assert(std::is_move_constructible_v<rs_std::DynCallable<void()>>);
 static_assert(std::is_move_assignable_v<rs_std::DynCallable<void()>>);
+static_assert(std::is_nothrow_move_constructible_v<rs::DynCallable<void()>>);
+static_assert(std::is_nothrow_move_assignable_v<rs::DynCallable<void()>>);
+static_assert(
+    std::is_nothrow_move_constructible_v<rs::DynCallable<void() const>>);
+static_assert(std::is_nothrow_move_assignable_v<rs::DynCallable<void() const>>);
+static_assert(std::is_nothrow_move_constructible_v<rs::DynCallable<void() &&>>);
+static_assert(std::is_nothrow_move_assignable_v<rs::DynCallable<void() &&>>);
 static_assert(std::is_destructible_v<rs_std::DynCallable<void()>>);
 
 using Fn = rs_std::DynCallable<void() const>;
@@ -48,6 +55,13 @@ TEST(DynCallableTest, Move) {
   rs_std::DynCallable<void()> empty;
   rs_std::DynCallable<void()> empty_copy(std::move(empty));
   EXPECT_FALSE(empty_copy);
+}
+
+TEST(DynCallableTest, SelfMoveAssignEmpty) {
+  rs::DynCallable<void()> empty;
+  rs::DynCallable<void()>& alias = empty;
+  empty = std::move(alias);
+  EXPECT_FALSE(empty);
 }
 
 TEST(DynCallableTest, CheckThatInternalDetailsAreReused) {
