@@ -9,8 +9,8 @@ use database::rs_snippet::{
     interpolate_spelled_rust_type, interpolate_spelled_rust_type_with_lifetimes, Mutability,
     RsTypeKind,
 };
-use googletest::matchers::{contains_substring, not};
-use googletest::{expect_eq, expect_that, gtest};
+use googletest::matchers::{all, contains_substring, not};
+use googletest::{expect_death, expect_eq, expect_that, gtest};
 use ir::{BazelLabel, IR};
 use ir_matchers::assert_ir_matches;
 use ir_testing::{make_test_ir, make_test_ir_dependency, retrieve_func, DEPENDENCY_TARGET};
@@ -51,6 +51,35 @@ fn test_disable_thread_safety_warnings() -> Result<()> {
     Ok(())
 }
 
+/// Generated headers are passed to Crubit by their `bazel-out/<config>/bin/` execroot path, but
+/// the `#include` in `rs_api_impl` must be workspace-relative to work under Bazel path mapping.
+#[gtest]
+fn test_rs_api_impl_includes_public_headers_without_output_dir_prefix() -> Result<()> {
+    let mut proto = ir_proto_from_cc("inline void foo() {}")?;
+    proto.set_public_headers(
+        [
+            "bazel-out/k8-fastbuild/bin/foo/bar/generated.h",
+            "bazel-out/k8-opt-exec-ST-abc123/genfiles/foo/bar/generated_too.h",
+            "foo/bar/source.h",
+            "bazel-out/not/an/output_dir.h",
+        ]
+        .into_iter()
+        .map(ir::HeaderName::from_str)
+        .collect(),
+    );
+    let rs_api_impl = generate_bindings_tokens_for_test(make_test_ir(&proto)?)?.rs_api_impl;
+    assert_cc_matches!(
+        rs_api_impl,
+        quote! {
+            __HASH_TOKEN__ include "foo/bar/generated.h"
+            __HASH_TOKEN__ include "foo/bar/generated_too.h"
+            __HASH_TOKEN__ include "foo/bar/source.h"
+            __HASH_TOKEN__ include "bazel-out/not/an/output_dir.h"
+        }
+    );
+    Ok(())
+}
+
 #[gtest]
 fn test_func_ptr_where_params_are_primitive_types() -> Result<()> {
     let BindingsTokens { rs_api, rs_api_impl } =
@@ -80,9 +109,6 @@ fn test_func_ptr_where_params_are_primitive_types() -> Result<()> {
     );
     // Verify that no C++ thunk got generated.
     assert_cc_not_matches!(rs_api_impl, quote! { return get_ptr_to_func(); });
-
-    // TODO(b/217419782): Add another test for more exotic calling conventions /
-    // abis.
 
     Ok(())
 }
@@ -180,22 +206,10 @@ fn test_func_ptr_where_params_are_raw_ptrs() -> Result<()> {
     // Verify that no C++ thunk got generated.
     assert_cc_not_matches!(rs_api_impl, quote! { return get_ptr_to_func(); });
 
-    // TODO(b/217419782): Add another test where params (and the return
-    // type) are references with lifetimes.  Something like this:
-    //     #pragma clang lifetime_elision
-    //     const int& (*get_ptr_to_func())(const int&, const int&); "#)?;
-    // 1) Need to investigate why this fails - seeing raw pointers in Rust seems to indicate that no
-    //    lifetimes are present at the `importer.cc` level. Maybe lifetime elision doesn't support
-    //    this scenario? Unclear how to explicitly apply [[clang::annotate("lifetimes", "a, b ->
-    //    a")]] to the _inner_ function.
-    // 2) It is important to have 2 reference parameters, so see if the problem of passing
-    //    `lifetimes` by value would have been caught - see:
-    //    cl/428079010/depot/rs_bindings_from_cc/
-    // importer.cc?version=s6#823
-
-    // TODO(b/217419782): Decide what to do if the C++ pointer is *not*
-    // annotated with a lifetime - emit `unsafe fn(...) -> ...` in that
-    // case?
+    // Note: `#pragma clang lifetime_elision` does not elide lifetimes inside nested returned
+    // function pointer types (such as `const int& (*get_ptr_to_func())(const int&, const int&)`),
+    // so unannotated references in returned function pointers also decay to raw pointers (`unsafe
+    // extern "C" fn`).
 
     Ok(())
 }
@@ -697,6 +711,25 @@ fn test_find_decl_error_names_item_instead_of_address() -> Result<()> {
     let message = format!("{err:#}");
     expect_that!(message, contains_substring("`SomeStruct` doesn't refer to a"));
     expect_that!(message, not(contains_substring("ItemId")));
+    Ok(())
+}
+
+#[gtest]
+fn test_find_untyped_decl_panic_does_not_dump_ir() -> Result<()> {
+    let proto = ir_proto_from_cc("struct SomeStruct {};")?;
+    let ir = make_test_ir(&proto)?;
+    let db_factory = TestDbFactory::new(ir);
+    let db = db_factory.make_db();
+    let missing_id = ir::ItemId::new_for_testing(999_999);
+
+    expect_death!(
+        db.find_untyped_decl(missing_id),
+        all!(
+            contains_substring("Couldn't find decl_id"),
+            not(contains_substring("SomeStruct")),
+            not(contains_substring("TreeIR")),
+        )
+    );
     Ok(())
 }
 
@@ -3271,5 +3304,60 @@ fn test_generate_bindings_constant_with_failed_type() -> Result<()> {
     )?;
     assert_rs_not_matches!(rs_api.rs_api, quote! { pub const kMyConst });
     assert_rs_not_matches!(rs_api.rs_api, quote! { Incomplete });
+    Ok(())
+}
+
+#[gtest]
+fn test_extern_crate_alloc_emitted_for_tokenized_existing_rust_type() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct [[clang::annotate("crubit_internal_rust_type", ":: alloc :: vec :: Vec < u8 >")]] VecU8 {
+          void* ptr;
+          unsigned long cap;
+          unsigned long len;
+        };
+        void UseVec(VecU8& v);
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { extern crate alloc; });
+    Ok(())
+}
+
+#[gtest]
+fn test_extern_crate_alloc_emitted_for_nested_alloc_existing_rust_type() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct [[clang::annotate("crubit_internal_rust_type", ":: core :: option :: Option < :: alloc :: string :: String >")]] OptString {
+          void* ptr;
+          unsigned long cap;
+          unsigned long len;
+        };
+        void UseOptString(OptString& s);
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { extern crate alloc; });
+    Ok(())
+}
+
+#[gtest]
+fn test_extern_crate_alloc_not_emitted_for_non_alloc_crates() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct [[clang::annotate("crubit_internal_rust_type", "::my_alloc::Foo")]] MyAllocFoo {
+          int x;
+        };
+        struct [[clang::annotate("crubit_internal_rust_type", "::alloc_utils::Bar")]] AllocUtilsBar {
+          int x;
+        };
+        struct [[clang::annotate("crubit_internal_rust_type", "alloc::Baz")]] RelativeAllocBaz {
+          int x;
+        };
+        void UseTypes(MyAllocFoo a, AllocUtilsBar b, RelativeAllocBaz c);
+        "#,
+    )?
+    .rs_api;
+    assert_rs_not_matches!(rs_api, quote! { extern crate alloc; });
     Ok(())
 }

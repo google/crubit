@@ -911,6 +911,20 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
     // Computed before `record` is shadowed by its lifetime-transformed copy, so that it agrees
     // with `type_has_repr_align`, which sees the untransformed record.
     let has_repr_align = record_has_repr_align(db, &record);
+    // A reserved name (`$solo`, ...) in the record's lifetime parameters or field types is ignored
+    // as if absent; warn, and record it.
+    let reserved_name_warnings: Vec<String> = if assume_lifetimes {
+        lifetime_defaults_transform::strip_reserved_from_record(&record)
+            .reserved_names
+            .iter()
+            .map(|name| lifetime_defaults_transform::reserved_lifetime_name_warning(name))
+            .collect()
+    } else {
+        vec![]
+    };
+    if !reserved_name_warnings.is_empty() {
+        db.errors().add_category(error_report::Category::ReservedLifetimeName);
+    }
     let record = if assume_lifetimes {
         db.lifetime_defaults_transform_record(record.clone())?
     } else {
@@ -946,11 +960,7 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
         quote! { < #( #stubs ),* > }
     };
     let display_impl = if record.detected_formatter() {
-        let fmt_fn_name = make_rs_ident(&format!(
-            "__crubit_fmt__{type_name}_{odr_suffix}",
-            type_name = record.mangled_cc_name(),
-            odr_suffix = record.as_ref().owning_target().convert_to_cc_identifier(),
-        ));
+        let fmt_fn_name = record_thunk_ident(&record, "fmt");
         let thunk =
             Thunk::Fmt { fmt_fn_name: fmt_fn_name.clone(), param_type: qualified_ident.clone() };
         api_snippets.thunks.push(thunk);
@@ -959,6 +969,28 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
             param_type: cpp_type_name_for_record(&record, db)?,
         });
         Some(DisplayImpl { type_name: quote! { #ident #stubbed_lifetime_params }, fmt_fn_name })
+    } else {
+        None
+    };
+    let hash_impl = if record.detected_hasher() == DetectedHasher::AbslHashValue
+        && crubit_features.contains(crubit_feature::CrubitFeature::AbslHashValue)
+    {
+        let hash_fn_name = record_thunk_ident(&record, "hash");
+        api_snippets.thunks.push(Thunk::Hash {
+            hash_fn_name: hash_fn_name.clone(),
+            param_type: qualified_ident.clone(),
+        });
+        api_snippets.cc_details.push(ThunkImpl::Hash {
+            hash_fn_name: hash_fn_name.clone(),
+            param_type: cpp_type_name_for_record(&record, db)?,
+        });
+        Some(quote! {
+            impl ::core::hash::Hash for #ident #stubbed_lifetime_params {
+                fn hash<H: ::core::hash::Hasher>(&self, state: &mut H) {
+                    state.write_u64(unsafe { #crate_root_path::detail::#hash_fn_name(self) });
+                }
+            }
+        })
     } else {
         None
     };
@@ -995,9 +1027,7 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
                         }
                     } else {
                         quote! {
-                            // SAFETY: Calling `upcast` on self is safe, as self is a valid reference to `Derived`, and dereferenced to a
-                            // `Derived` object.
-                            unsafe { ::oops::Upcast::<&#base_name>::upcast(self) }
+                            ::oops::Upcast::<&#base_name>::upcast(self)
                         }
                     },
                 });
@@ -1124,6 +1154,7 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
     let full_doc_opt = if full_doc.is_empty() { None } else { Some(full_doc.as_str()) };
 
     let record_tokens = database::code_snippet::Record {
+        warning_comments: reserved_name_warnings,
         doc_comment_attr: generate_doc_comment(
             full_doc_opt,
             record_safety.as_deref(),
@@ -1186,6 +1217,7 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
         incomplete_definition,
         upcast_impls,
         display_impl,
+        hash_impl,
         debug_impl,
         no_unique_address_accessors,
         items,
@@ -1476,7 +1508,10 @@ fn cc_struct_upcast_impl(
         let body = if let Some(offset) = base.offset() {
             upcastable_bases
                 .push(UpcastableBase { record: base_record.clone(), needs_virtual_upcast: false });
-            UpcastImplBody::PointerOffset { offset, base_is_unpin: base_record.is_unpin() }
+            UpcastImplBody::PointerOffset {
+                offset,
+                impl_inherits_pinned: !base_record.is_unpin() && !record.is_unpin(),
+            }
         } else {
             let cast_fn_name = make_rs_ident(&format!(
                 "__crubit_dynamic_upcast__{derived}__to__{base}_{odr_suffix}",
@@ -1516,6 +1551,16 @@ fn cc_struct_upcast_impl(
     Ok(UpcastImplementation { upcast_impls, thunks, thunk_impls, upcastable_bases })
 }
 
+/// Returns the name of a `kind` thunk (e.g. `"fmt"`) for `record`. The name includes the owning
+/// target, so that the thunks of different targets don't collide (ODR).
+fn record_thunk_ident(record: &Record, kind: &str) -> Ident {
+    make_rs_ident(&format!(
+        "__crubit_{kind}__{}_{}",
+        record.mangled_cc_name(),
+        record.owning_target().convert_to_cc_identifier(),
+    ))
+}
+
 fn cc_struct_operator_delete_impl(
     db: &BindingsGenerator,
     record: &FfiRc<Record>,
@@ -1524,11 +1569,7 @@ fn cc_struct_operator_delete_impl(
     let crate_root_path = ir.crate_root_path_tokens();
     let record_type = db.rs_type_kind(record.as_ref().into())?.to_token_stream(db);
 
-    let thunk_ident = make_rs_ident(&format!(
-        "__crubit_operator_delete__{}_{}",
-        record.mangled_cc_name(),
-        record.as_ref().owning_target().convert_to_cc_identifier(),
-    ));
+    let thunk_ident = record_thunk_ident(record, "operator_delete");
 
     let thunk = Thunk::Function {
         mangled_name: None,

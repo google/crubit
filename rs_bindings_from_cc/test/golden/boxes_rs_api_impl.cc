@@ -648,14 +648,14 @@ static_assert(alignof(class std::span<const struct test::NonTrivial,
                                       18446744073709551615UL>) == 8);
 
 extern "C" void
-__rust_thunk__a2602314__ZNSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EEC1Ev(
+__rust_thunk__b5e5cd61__ZNSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EEC1Ev(
     class std::span<const struct test::NonTrivial, 18446744073709551615UL>*
         __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__6ddb9499__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE5firstEm(
+__rust_thunk__92e6ec98__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE5firstEm(
     class std::span<const struct test::NonTrivial, 18446744073709551615UL>*
         __return,
     class std::span<const struct test::NonTrivial,
@@ -671,7 +671,7 @@ static_assert(
     ::std::span<const struct test::NonTrivial, 18446744073709551615UL>::first);
 
 extern "C" void
-__rust_thunk__70f2e79a__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE4lastEm(
+__rust_thunk__f6ad662d__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE4lastEm(
     class std::span<const struct test::NonTrivial, 18446744073709551615UL>*
         __return,
     class std::span<const struct test::NonTrivial,
@@ -687,7 +687,7 @@ static_assert(
     ::std::span<const struct test::NonTrivial, 18446744073709551615UL>::last);
 
 extern "C" void
-__rust_thunk__0b402a5e__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE7subspanEmm(
+__rust_thunk__b8253930__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE7subspanEmm(
     class std::span<const struct test::NonTrivial, 18446744073709551615UL>*
         __return,
     class std::span<const struct test::NonTrivial,
@@ -704,7 +704,7 @@ static_assert(
                 18446744073709551615UL>::subspan);
 
 extern "C" size_t
-__rust_thunk__abf5a514__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE4sizeEv(
+__rust_thunk__003d5070__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE4sizeEv(
     class std::span<const struct test::NonTrivial,
                     18446744073709551615UL> const* __this) {
   return __this->size();
@@ -717,7 +717,7 @@ static_assert(
     ::std::span<const struct test::NonTrivial, 18446744073709551615UL>::size);
 
 extern "C" size_t
-__rust_thunk__db8aea99__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE10size_bytesEv(
+__rust_thunk__e305d75a__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE10size_bytesEv(
     class std::span<const struct test::NonTrivial,
                     18446744073709551615UL> const* __this) {
   return __this->size_bytes();
@@ -729,7 +729,7 @@ static_assert((size_t (::std::span<const struct test::NonTrivial,
                           18446744073709551615UL>::size_bytes);
 
 extern "C" bool
-__rust_thunk__adeb3748__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE5emptyEv(
+__rust_thunk__04de234c__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE5emptyEv(
     class std::span<const struct test::NonTrivial,
                     18446744073709551615UL> const* __this) {
   return __this->empty();
@@ -742,7 +742,7 @@ static_assert(
     ::std::span<const struct test::NonTrivial, 18446744073709551615UL>::empty);
 
 extern "C" struct test::NonTrivial const*
-__rust_thunk__863bfd93__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EEixEm(
+__rust_thunk__0f6b77dd__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EEixEm(
     class std::span<const struct test::NonTrivial,
                     18446744073709551615UL> const* __this,
     size_t __idx) {
@@ -756,7 +756,7 @@ static_assert((struct test::NonTrivial const& (
                           18446744073709551615UL>::operator[]);
 
 extern "C" struct test::NonTrivial const*
-__rust_thunk__0eff2f4e__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE5frontEv(
+__rust_thunk__2a830156__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE5frontEv(
     class std::span<const struct test::NonTrivial,
                     18446744073709551615UL> const* __this) {
   return std::addressof(__this->front());
@@ -769,7 +769,7 @@ static_assert(
     ::std::span<const struct test::NonTrivial, 18446744073709551615UL>::front);
 
 extern "C" struct test::NonTrivial const*
-__rust_thunk__0b709465__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE4backEv(
+__rust_thunk__adeb3748__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE4backEv(
     class std::span<const struct test::NonTrivial,
                     18446744073709551615UL> const* __this) {
   return std::addressof(__this->back());
@@ -782,7 +782,7 @@ static_assert(
     ::std::span<const struct test::NonTrivial, 18446744073709551615UL>::back);
 
 extern "C" struct test::NonTrivial const*
-__rust_thunk__c9d70a3c__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE4dataEv(
+__rust_thunk__fb2bcc98__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE4dataEv(
     class std::span<const struct test::NonTrivial,
                     18446744073709551615UL> const* __this) {
   return __this->data();
@@ -795,7 +795,7 @@ static_assert(
     ::std::span<const struct test::NonTrivial, 18446744073709551615UL>::data);
 
 extern "C" void
-__rust_thunk__c3b9de9e__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE5beginEv(
+__rust_thunk__5370d84b__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE5beginEv(
     class std::__wrap_iter<const struct test::NonTrivial*>* __return,
     class std::span<const struct test::NonTrivial,
                     18446744073709551615UL> const* __this) {
@@ -809,7 +809,7 @@ static_assert(
     ::std::span<const struct test::NonTrivial, 18446744073709551615UL>::begin);
 
 extern "C" void
-__rust_thunk__c0096ae4__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE3endEv(
+__rust_thunk__0eff2f4e__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE3endEv(
     class std::__wrap_iter<const struct test::NonTrivial*>* __return,
     class std::span<const struct test::NonTrivial,
                     18446744073709551615UL> const* __this) {
@@ -823,7 +823,7 @@ static_assert(
     ::std::span<const struct test::NonTrivial, 18446744073709551615UL>::end);
 
 extern "C" void
-__rust_thunk__30ed2d1f__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE6rbeginEv(
+__rust_thunk__1ae9092d__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE6rbeginEv(
     class std::reverse_iterator<
         class std::__wrap_iter<const struct test::NonTrivial*>>* __return,
     class std::span<const struct test::NonTrivial,
@@ -839,7 +839,7 @@ static_assert(
     ::std::span<const struct test::NonTrivial, 18446744073709551615UL>::rbegin);
 
 extern "C" void
-__rust_thunk__bd3e0276__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE4rendEv(
+__rust_thunk__1f55ce92__ZNKSt3__u4spanIKN4test10NonTrivialELm18446744073709551615EE4rendEv(
     class std::reverse_iterator<
         class std::__wrap_iter<const struct test::NonTrivial*>>* __return,
     class std::span<const struct test::NonTrivial,
@@ -859,13 +859,13 @@ static_assert(
 static_assert(alignof(class std::span<const int, 18446744073709551615UL>) == 8);
 
 extern "C" void
-__rust_thunk__a2602314__ZNSt3__u4spanIKiLm18446744073709551615EEC1Ev(
+__rust_thunk__b5e5cd61__ZNSt3__u4spanIKiLm18446744073709551615EEC1Ev(
     class std::span<const int, 18446744073709551615UL>* __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__6ddb9499__ZNKSt3__u4spanIKiLm18446744073709551615EE5firstEm(
+__rust_thunk__92e6ec98__ZNKSt3__u4spanIKiLm18446744073709551615EE5firstEm(
     class std::span<const int, 18446744073709551615UL>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this,
     size_t __count) {
@@ -878,7 +878,7 @@ static_assert((class std::span<const int, 18446744073709551615UL> (
               ::std::span<const int, 18446744073709551615UL>::first);
 
 extern "C" void
-__rust_thunk__70f2e79a__ZNKSt3__u4spanIKiLm18446744073709551615EE4lastEm(
+__rust_thunk__f6ad662d__ZNKSt3__u4spanIKiLm18446744073709551615EE4lastEm(
     class std::span<const int, 18446744073709551615UL>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this,
     size_t __count) {
@@ -891,7 +891,7 @@ static_assert((class std::span<const int, 18446744073709551615UL> (
               ::std::span<const int, 18446744073709551615UL>::last);
 
 extern "C" void
-__rust_thunk__0b402a5e__ZNKSt3__u4spanIKiLm18446744073709551615EE7subspanEmm(
+__rust_thunk__b8253930__ZNKSt3__u4spanIKiLm18446744073709551615EE7subspanEmm(
     class std::span<const int, 18446744073709551615UL>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this,
     size_t __offset, size_t __count) {
@@ -905,7 +905,7 @@ static_assert((class std::span<const int, 18446744073709551615UL> (
               ::std::span<const int, 18446744073709551615UL>::subspan);
 
 extern "C" size_t
-__rust_thunk__abf5a514__ZNKSt3__u4spanIKiLm18446744073709551615EE4sizeEv(
+__rust_thunk__003d5070__ZNKSt3__u4spanIKiLm18446744073709551615EE4sizeEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return __this->size();
 }
@@ -915,7 +915,7 @@ static_assert((size_t (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::size);
 
 extern "C" size_t
-__rust_thunk__db8aea99__ZNKSt3__u4spanIKiLm18446744073709551615EE10size_bytesEv(
+__rust_thunk__e305d75a__ZNKSt3__u4spanIKiLm18446744073709551615EE10size_bytesEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return __this->size_bytes();
 }
@@ -925,7 +925,7 @@ static_assert((size_t (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::size_bytes);
 
 extern "C" bool
-__rust_thunk__adeb3748__ZNKSt3__u4spanIKiLm18446744073709551615EE5emptyEv(
+__rust_thunk__04de234c__ZNKSt3__u4spanIKiLm18446744073709551615EE5emptyEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return __this->empty();
 }
@@ -935,7 +935,7 @@ static_assert((bool (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::empty);
 
 extern "C" int const*
-__rust_thunk__863bfd93__ZNKSt3__u4spanIKiLm18446744073709551615EEixEm(
+__rust_thunk__0f6b77dd__ZNKSt3__u4spanIKiLm18446744073709551615EEixEm(
     class std::span<const int, 18446744073709551615UL> const* __this,
     size_t __idx) {
   return std::addressof(__this->operator[](__idx));
@@ -946,7 +946,7 @@ static_assert((int const& (::std::span<const int, 18446744073709551615UL>::*)(
               ::std::span<const int, 18446744073709551615UL>::operator[]);
 
 extern "C" int const*
-__rust_thunk__0eff2f4e__ZNKSt3__u4spanIKiLm18446744073709551615EE5frontEv(
+__rust_thunk__2a830156__ZNKSt3__u4spanIKiLm18446744073709551615EE5frontEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return std::addressof(__this->front());
 }
@@ -956,7 +956,7 @@ static_assert((int const& (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::front);
 
 extern "C" int const*
-__rust_thunk__0b709465__ZNKSt3__u4spanIKiLm18446744073709551615EE4backEv(
+__rust_thunk__adeb3748__ZNKSt3__u4spanIKiLm18446744073709551615EE4backEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return std::addressof(__this->back());
 }
@@ -966,7 +966,7 @@ static_assert((int const& (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::back);
 
 extern "C" int const*
-__rust_thunk__c9d70a3c__ZNKSt3__u4spanIKiLm18446744073709551615EE4dataEv(
+__rust_thunk__fb2bcc98__ZNKSt3__u4spanIKiLm18446744073709551615EE4dataEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return __this->data();
 }
@@ -976,7 +976,7 @@ static_assert((int const* (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::data);
 
 extern "C" void
-__rust_thunk__c3b9de9e__ZNKSt3__u4spanIKiLm18446744073709551615EE5beginEv(
+__rust_thunk__5370d84b__ZNKSt3__u4spanIKiLm18446744073709551615EE5beginEv(
     class std::__wrap_iter<const int*>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->begin());
@@ -987,7 +987,7 @@ static_assert((class std::__wrap_iter<const int*> (
               ::std::span<const int, 18446744073709551615UL>::begin);
 
 extern "C" void
-__rust_thunk__c0096ae4__ZNKSt3__u4spanIKiLm18446744073709551615EE3endEv(
+__rust_thunk__0eff2f4e__ZNKSt3__u4spanIKiLm18446744073709551615EE3endEv(
     class std::__wrap_iter<const int*>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->end());
@@ -998,7 +998,7 @@ static_assert((class std::__wrap_iter<const int*> (
               ::std::span<const int, 18446744073709551615UL>::end);
 
 extern "C" void
-__rust_thunk__30ed2d1f__ZNKSt3__u4spanIKiLm18446744073709551615EE6rbeginEv(
+__rust_thunk__1ae9092d__ZNKSt3__u4spanIKiLm18446744073709551615EE6rbeginEv(
     class std::reverse_iterator<class std::__wrap_iter<const int*>>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->rbegin());
@@ -1009,7 +1009,7 @@ static_assert((class std::reverse_iterator<class std::__wrap_iter<const int*>> (
               ::std::span<const int, 18446744073709551615UL>::rbegin);
 
 extern "C" void
-__rust_thunk__bd3e0276__ZNKSt3__u4spanIKiLm18446744073709551615EE4rendEv(
+__rust_thunk__1f55ce92__ZNKSt3__u4spanIKiLm18446744073709551615EE4rendEv(
     class std::reverse_iterator<class std::__wrap_iter<const int*>>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->rend());
@@ -1026,13 +1026,13 @@ static_assert(
     8);
 
 extern "C" void
-__rust_thunk__a2602314__ZNSt3__u4spanIN4test10NonTrivialELm18446744073709551615EEC1Ev(
+__rust_thunk__b5e5cd61__ZNSt3__u4spanIN4test10NonTrivialELm18446744073709551615EEC1Ev(
     class std::span<struct test::NonTrivial, 18446744073709551615UL>* __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__6ddb9499__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE5firstEm(
+__rust_thunk__92e6ec98__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE5firstEm(
     class std::span<struct test::NonTrivial, 18446744073709551615UL>* __return,
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
         __this,
@@ -1047,7 +1047,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::first);
 
 extern "C" void
-__rust_thunk__70f2e79a__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE4lastEm(
+__rust_thunk__f6ad662d__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE4lastEm(
     class std::span<struct test::NonTrivial, 18446744073709551615UL>* __return,
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
         __this,
@@ -1062,7 +1062,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::last);
 
 extern "C" void
-__rust_thunk__0b402a5e__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE7subspanEmm(
+__rust_thunk__b8253930__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE7subspanEmm(
     class std::span<struct test::NonTrivial, 18446744073709551615UL>* __return,
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
         __this,
@@ -1078,7 +1078,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::subspan);
 
 extern "C" size_t
-__rust_thunk__abf5a514__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE4sizeEv(
+__rust_thunk__003d5070__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE4sizeEv(
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
         __this) {
   return __this->size();
@@ -1090,7 +1090,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::size);
 
 extern "C" size_t
-__rust_thunk__db8aea99__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE10size_bytesEv(
+__rust_thunk__e305d75a__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE10size_bytesEv(
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
         __this) {
   return __this->size_bytes();
@@ -1102,7 +1102,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::size_bytes);
 
 extern "C" bool
-__rust_thunk__adeb3748__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE5emptyEv(
+__rust_thunk__04de234c__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE5emptyEv(
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
         __this) {
   return __this->empty();
@@ -1114,7 +1114,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::empty);
 
 extern "C" struct test::NonTrivial*
-__rust_thunk__0eff2f4e__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE5frontEv(
+__rust_thunk__2a830156__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE5frontEv(
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
         __this) {
   return std::addressof(__this->front());
@@ -1127,7 +1127,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::front);
 
 extern "C" struct test::NonTrivial*
-__rust_thunk__0b709465__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE4backEv(
+__rust_thunk__adeb3748__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE4backEv(
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
         __this) {
   return std::addressof(__this->back());
@@ -1140,7 +1140,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::back);
 
 extern "C" struct test::NonTrivial*
-__rust_thunk__c9d70a3c__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE4dataEv(
+__rust_thunk__fb2bcc98__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE4dataEv(
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
         __this) {
   return __this->data();
@@ -1153,7 +1153,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::data);
 
 extern "C" void
-__rust_thunk__c3b9de9e__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE5beginEv(
+__rust_thunk__5370d84b__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE5beginEv(
     class std::__wrap_iter<struct test::NonTrivial*>* __return,
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
         __this) {
@@ -1167,7 +1167,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::begin);
 
 extern "C" void
-__rust_thunk__c0096ae4__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE3endEv(
+__rust_thunk__0eff2f4e__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE3endEv(
     class std::__wrap_iter<struct test::NonTrivial*>* __return,
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
         __this) {
@@ -1181,7 +1181,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::end);
 
 extern "C" void
-__rust_thunk__30ed2d1f__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE6rbeginEv(
+__rust_thunk__1ae9092d__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE6rbeginEv(
     class std::reverse_iterator<
         class std::__wrap_iter<struct test::NonTrivial*>>* __return,
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
@@ -1197,7 +1197,7 @@ static_assert(
     ::std::span<struct test::NonTrivial, 18446744073709551615UL>::rbegin);
 
 extern "C" void
-__rust_thunk__bd3e0276__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE4rendEv(
+__rust_thunk__1f55ce92__ZNKSt3__u4spanIN4test10NonTrivialELm18446744073709551615EE4rendEv(
     class std::reverse_iterator<
         class std::__wrap_iter<struct test::NonTrivial*>>* __return,
     class std::span<struct test::NonTrivial, 18446744073709551615UL> const*
@@ -1217,13 +1217,13 @@ static_assert(CRUBIT_SIZEOF(class std::span<int, 18446744073709551615UL>) ==
 static_assert(alignof(class std::span<int, 18446744073709551615UL>) == 8);
 
 extern "C" void
-__rust_thunk__a2602314__ZNSt3__u4spanIiLm18446744073709551615EEC1Ev(
+__rust_thunk__b5e5cd61__ZNSt3__u4spanIiLm18446744073709551615EEC1Ev(
     class std::span<int, 18446744073709551615UL>* __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__6ddb9499__ZNKSt3__u4spanIiLm18446744073709551615EE5firstEm(
+__rust_thunk__92e6ec98__ZNKSt3__u4spanIiLm18446744073709551615EE5firstEm(
     class std::span<int, 18446744073709551615UL>* __return,
     class std::span<int, 18446744073709551615UL> const* __this,
     size_t __count) {
@@ -1235,7 +1235,7 @@ static_assert((class std::span<int, 18446744073709551615UL> (
               ::std::span<int, 18446744073709551615UL>::first);
 
 extern "C" void
-__rust_thunk__70f2e79a__ZNKSt3__u4spanIiLm18446744073709551615EE4lastEm(
+__rust_thunk__f6ad662d__ZNKSt3__u4spanIiLm18446744073709551615EE4lastEm(
     class std::span<int, 18446744073709551615UL>* __return,
     class std::span<int, 18446744073709551615UL> const* __this,
     size_t __count) {
@@ -1247,7 +1247,7 @@ static_assert((class std::span<int, 18446744073709551615UL> (
               ::std::span<int, 18446744073709551615UL>::last);
 
 extern "C" void
-__rust_thunk__0b402a5e__ZNKSt3__u4spanIiLm18446744073709551615EE7subspanEmm(
+__rust_thunk__b8253930__ZNKSt3__u4spanIiLm18446744073709551615EE7subspanEmm(
     class std::span<int, 18446744073709551615UL>* __return,
     class std::span<int, 18446744073709551615UL> const* __this, size_t __offset,
     size_t __count) {
@@ -1260,7 +1260,7 @@ static_assert((class std::span<int, 18446744073709551615UL> (
               ::std::span<int, 18446744073709551615UL>::subspan);
 
 extern "C" size_t
-__rust_thunk__abf5a514__ZNKSt3__u4spanIiLm18446744073709551615EE4sizeEv(
+__rust_thunk__003d5070__ZNKSt3__u4spanIiLm18446744073709551615EE4sizeEv(
     class std::span<int, 18446744073709551615UL> const* __this) {
   return __this->size();
 }
@@ -1269,7 +1269,7 @@ static_assert((size_t (::std::span<int, 18446744073709551615UL>::*)() const) &
               ::std::span<int, 18446744073709551615UL>::size);
 
 extern "C" size_t
-__rust_thunk__db8aea99__ZNKSt3__u4spanIiLm18446744073709551615EE10size_bytesEv(
+__rust_thunk__e305d75a__ZNKSt3__u4spanIiLm18446744073709551615EE10size_bytesEv(
     class std::span<int, 18446744073709551615UL> const* __this) {
   return __this->size_bytes();
 }
@@ -1278,7 +1278,7 @@ static_assert((size_t (::std::span<int, 18446744073709551615UL>::*)() const) &
               ::std::span<int, 18446744073709551615UL>::size_bytes);
 
 extern "C" bool
-__rust_thunk__adeb3748__ZNKSt3__u4spanIiLm18446744073709551615EE5emptyEv(
+__rust_thunk__04de234c__ZNKSt3__u4spanIiLm18446744073709551615EE5emptyEv(
     class std::span<int, 18446744073709551615UL> const* __this) {
   return __this->empty();
 }
@@ -1287,7 +1287,7 @@ static_assert((bool (::std::span<int, 18446744073709551615UL>::*)() const) &
               ::std::span<int, 18446744073709551615UL>::empty);
 
 extern "C" int*
-__rust_thunk__0eff2f4e__ZNKSt3__u4spanIiLm18446744073709551615EE5frontEv(
+__rust_thunk__2a830156__ZNKSt3__u4spanIiLm18446744073709551615EE5frontEv(
     class std::span<int, 18446744073709551615UL> const* __this) {
   return std::addressof(__this->front());
 }
@@ -1296,7 +1296,7 @@ static_assert((int& (::std::span<int, 18446744073709551615UL>::*)() const) &
               ::std::span<int, 18446744073709551615UL>::front);
 
 extern "C" int*
-__rust_thunk__0b709465__ZNKSt3__u4spanIiLm18446744073709551615EE4backEv(
+__rust_thunk__adeb3748__ZNKSt3__u4spanIiLm18446744073709551615EE4backEv(
     class std::span<int, 18446744073709551615UL> const* __this) {
   return std::addressof(__this->back());
 }
@@ -1305,7 +1305,7 @@ static_assert((int& (::std::span<int, 18446744073709551615UL>::*)() const) &
               ::std::span<int, 18446744073709551615UL>::back);
 
 extern "C" int*
-__rust_thunk__c9d70a3c__ZNKSt3__u4spanIiLm18446744073709551615EE4dataEv(
+__rust_thunk__fb2bcc98__ZNKSt3__u4spanIiLm18446744073709551615EE4dataEv(
     class std::span<int, 18446744073709551615UL> const* __this) {
   return __this->data();
 }
@@ -1314,7 +1314,7 @@ static_assert((int* (::std::span<int, 18446744073709551615UL>::*)() const) &
               ::std::span<int, 18446744073709551615UL>::data);
 
 extern "C" void
-__rust_thunk__c3b9de9e__ZNKSt3__u4spanIiLm18446744073709551615EE5beginEv(
+__rust_thunk__5370d84b__ZNKSt3__u4spanIiLm18446744073709551615EE5beginEv(
     class std::__wrap_iter<int*>* __return,
     class std::span<int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->begin());
@@ -1325,7 +1325,7 @@ static_assert((class std::__wrap_iter<int*> (
               ::std::span<int, 18446744073709551615UL>::begin);
 
 extern "C" void
-__rust_thunk__c0096ae4__ZNKSt3__u4spanIiLm18446744073709551615EE3endEv(
+__rust_thunk__0eff2f4e__ZNKSt3__u4spanIiLm18446744073709551615EE3endEv(
     class std::__wrap_iter<int*>* __return,
     class std::span<int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->end());
@@ -1336,7 +1336,7 @@ static_assert((class std::__wrap_iter<int*> (
               ::std::span<int, 18446744073709551615UL>::end);
 
 extern "C" void
-__rust_thunk__30ed2d1f__ZNKSt3__u4spanIiLm18446744073709551615EE6rbeginEv(
+__rust_thunk__1ae9092d__ZNKSt3__u4spanIiLm18446744073709551615EE6rbeginEv(
     class std::reverse_iterator<class std::__wrap_iter<int*>>* __return,
     class std::span<int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->rbegin());
@@ -1347,7 +1347,7 @@ static_assert((class std::reverse_iterator<class std::__wrap_iter<int*>> (
               ::std::span<int, 18446744073709551615UL>::rbegin);
 
 extern "C" void
-__rust_thunk__bd3e0276__ZNKSt3__u4spanIiLm18446744073709551615EE4rendEv(
+__rust_thunk__1f55ce92__ZNKSt3__u4spanIiLm18446744073709551615EE4rendEv(
     class std::reverse_iterator<class std::__wrap_iter<int*>>* __return,
     class std::span<int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->rend());

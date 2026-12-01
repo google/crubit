@@ -34,80 +34,50 @@
 
 use core::pin::Pin;
 
-/// Trait for upcasting a Derived class to its non-virtual Base class.
+/// Trait for upcasting a reference to a Derived class to a reference to its non-virtual Base
+/// class.
 ///
-/// TODO(b/216195042): Make `upcast` safe and remove the raw pointer impls, which are replaced by
-/// `RawUpcast`, once no generated or handwritten code calls `Upcast` on raw pointers.
-///
-/// # Safety
-///
-/// Implementations of `Upcast` must guarantee that they fulfill the safety promises of `upcast`.
-pub unsafe trait Upcast<Target> {
-    /// Upcasts `self` to the target `Base` type.
-    ///
-    /// # Safety
-    ///
-    /// If `self` is a raw pointer, `self` must be a valid, dereferenceable pointer to an
-    /// initialized object of the derived class.
-    ///
-    /// # Safety promises
-    ///
-    /// If `self` is a valid pointer or reference, the returned target will be a valid, properly
-    /// aligned, and dereferenceable pointer or reference to the `Target` base subobject within
-    /// `self`, with the same lifetime as of `self`.
-    unsafe fn upcast(self) -> Target;
-}
-
-/// Upcast `*const` -> `*const`.
-///
-/// # Safety
-///
-/// Implementing upcast for converting `Derived` ptr to `Base` ptr is safe, because for a valid
-/// Derived pointer, Inherits promises to return a valid base object inside Derived.
-unsafe impl<Derived, Base> Upcast<*const Base> for *const Derived
-where
-    Derived: Inherits<Base>,
-{
-    unsafe fn upcast(self: *const Derived) -> *const Base {
-        // SAFETY: By the safety contract of `Upcast::upcast`, `self` is a valid,
-        // dereferenceable pointer to a `Derived` object, which satisfies the safety
-        // contract of `Derived::upcast_ptr`.
-        unsafe { Derived::upcast_ptr(self) }
-    }
-}
-
-/// Upcast `*mut` -> `*mut`.
-///
-/// # Safety
-///
-/// Implementing upcast for converting `Derived` ptr to `Base` ptr is safe, because for a valid
-/// Derived pointer, Inherits promises to return a valid base object inside Derived.
-unsafe impl<Derived, Base> Upcast<*mut Base> for *mut Derived
-where
-    Derived: Inherits<Base>,
-{
-    unsafe fn upcast(self: *mut Derived) -> *mut Base {
-        // SAFETY: By the safety contract of `Upcast::upcast`, `self` is a valid,
-        // dereferenceable pointer to a `Derived` object, which satisfies the safety
-        // contract of `Derived::upcast_ptr_mut`.
-        unsafe { Derived::upcast_ptr_mut(self) }
-    }
+/// To upcast a raw pointer, use `RawUpcast`.
+pub trait Upcast<Target> {
+    /// Upcasts `self` to a reference to the `Base` subobject within `*self`.
+    fn upcast(self) -> Target;
 }
 
 /// Upcast `&` -> `&`.
-///
-/// # Safety
-///
-/// Implementing upcast for converting `Derived` ptr to `Base` ptr is safe, because for a valid
-/// Derived reference, Inherits promises to return a valid base object inside Derived.
-unsafe impl<'a, Derived, Base> Upcast<&'a Base> for &'a Derived
+impl<'a, Derived, Base> Upcast<&'a Base> for &'a Derived
 where
     Derived: Inherits<Base>,
 {
-    unsafe fn upcast(self: &'a Derived) -> &'a Base {
-        // SAFETY: By the safety contract of `Upcast::upcast`, `self` is a valid reference
-        // to a `Derived` object, which satisfies the safety contract of `Derived::upcast_ptr`.
+    fn upcast(self: &'a Derived) -> &'a Base {
+        // SAFETY: `self` is a valid reference to a `Derived` object, which satisfies the safety
+        // contract of `Derived::upcast_ptr`. By its safety promises, the result is a valid pointer
+        // to the initialized `Base` subobject within `*self`, which lives as long as `*self`. By
+        // the safety contract of `Inherits`, any bytes of it that `Base` allows to be mutated
+        // through a `&Base` are inside an `UnsafeCell` in `Derived`, so the shared borrow of
+        // `*self` allows that too.
         unsafe { &*Derived::upcast_ptr(self as *const Derived) }
+    }
+}
+
+/// Upcast `Pin<&mut>` -> `Pin<&mut>`.
+///
+/// Safe code cannot then overwrite the whole base subobject; see `InheritsPinned`.
+impl<'a, Derived, Base> Upcast<Pin<&'a mut Base>> for Pin<&'a mut Derived>
+where
+    Derived: InheritsPinned<Base>,
+{
+    fn upcast(self: Pin<&'a mut Derived>) -> Pin<&'a mut Base> {
+        // SAFETY: `get_unchecked_mut` is only used to compute the address of the `Base` subobject,
+        // which is not moved. `self` is a valid reference to a `Derived` object, which satisfies
+        // the safety contract of `Derived::upcast_ptr_mut`; by its safety promises, the result is a
+        // valid pointer to the `Base` subobject within `*self`. By the safety contract of
+        // `InheritsPinned`, `Derived` is `!Unpin` and keeps its `Base` subobject pinned until it is
+        // destroyed, so the `Base` subobject stays pinned until it is dropped, not just for `'a`.
+        unsafe {
+            Pin::new_unchecked(&mut *Derived::upcast_ptr_mut(
+                self.get_unchecked_mut() as *mut Derived
+            ))
+        }
     }
 }
 
@@ -159,39 +129,22 @@ where
     }
 }
 
-/// Upcast `Pin<&mut>` -> `Pin<&mut>`.
+/// `Derived: Inherits<Base>` means that `Base` is a non-virtual base class of `Derived`, so a
+/// `Derived` can be upcast to `Base`.
 ///
-/// # Safety
-///
-/// Implementing upcast for converting `Pin<&mut Derived>` to `Pin<&mut Base>` is safe,
-/// because for a valid pinned Derived reference, Inherits promises to return a valid base
-/// object inside Derived. Since the base subobject lives inside the pinned derived object,
-/// the pointer to the base object remains valid and pinned for the same lifetime.
-///
-/// Safe code cannot then overwrite the whole base subobject; see `InheritsPinned`.
-unsafe impl<'a, Derived, Base> Upcast<Pin<&'a mut Base>> for Pin<&'a mut Derived>
-where
-    Derived: InheritsPinned<Base>,
-{
-    unsafe fn upcast(self: Pin<&'a mut Derived>) -> Pin<&'a mut Base> {
-        // SAFETY: By the safety contract of `Upcast::upcast`, `self` is a valid pinned reference
-        // to a `Derived` object. `Derived::upcast_ptr_mut` returns a valid pointer to the `Base`
-        // subobject, which remains pinned because the `Derived` object is pinned.
-        unsafe {
-            Pin::new_unchecked(&mut *Derived::upcast_ptr_mut(
-                self.get_unchecked_mut() as *mut Derived
-            ))
-        }
-    }
-}
-
-/// Upcast a raw pointer. `Derived : Inherits<Base>` means that `Derived` can
-/// be upcast to `Base`.
+/// This trait describes how to find the `Base` subobject. To upcast, use `Upcast` for references
+/// and `RawUpcast` for raw pointers, which are implemented in terms of this trait.
 ///
 /// # Safety
 ///
 /// Implementations must uphold the safety contract and safety promises requirement mentioned
-/// on associated methods of this trait.
+/// on associated methods of this trait. In addition, since `Upcast` safely turns a `&Self` into a
+/// `&Base`:
+///
+/// * The `Base` subobject of a valid `Self` must be a valid, initialized `Base`.
+/// * Every byte of the `Base` subobject that is inside an `UnsafeCell` in `Base` must also be
+///   inside an `UnsafeCell` in `Self`. Otherwise, mutating it through a `&Base` created from a
+///   `&Self` is UB.
 pub unsafe trait Inherits<Base> {
     /// Upcast a `const` pointer.
     ///
@@ -202,7 +155,8 @@ pub unsafe trait Inherits<Base> {
     /// # Safety promises
     ///
     /// - If `derived` is a valid, dereferenceable pointer to a `Self`, this returns a valid,
-    ///   properly aligned, and dereferenceable pointer to the `Base` subobject within `derived`.
+    ///   properly aligned, and dereferenceable pointer to the initialized `Base` subobject within
+    ///   `derived`.
     unsafe fn upcast_ptr(derived: *const Self) -> *const Base;
 
     /// Upcast a `mut` pointer.
@@ -241,9 +195,14 @@ unsafe impl<T> Inherits<T> for T {
 /// * Calling C++ methods, including `operator=` via `ctor::Assign`: C++ only writes the base's own
 ///   fields. (The Rust-side `Assign` impls require `Unpin`.)
 ///
+/// `Pin<&mut Base>` also promises that the `Base` subobject stays pinned until it is dropped, so
+/// `Self` must not be movable either.
+///
 /// # Safety
 ///
-/// `Base` must not implement `Unpin`, and safe code must not be able to create a `Base` by value.
+/// * `Base` must not implement `Unpin`, and safe code must not be able to create a `Base` by value.
+/// * `Self` must not implement `Unpin`, and must keep its `Base` subobject pinned until the `Base`
+///   subobject is destroyed (as a C++ derived class does: its destructor destroys its bases).
 pub unsafe trait InheritsPinned<Base>: Inherits<Base> {}
 
 /// Trait for upcasting a Derived class pointer to its virtual Base class.
@@ -294,11 +253,11 @@ where
     }
 }
 
-/// Unsafely upcast a raw pointer to its virtual base class. `Derived : InheritsVirtual<Base>`
-/// means that `Derived` can be upcast to `Base`.
+/// `Derived: InheritsVirtual<Base>` means that `Base` is a virtual base class of `Derived`, so a
+/// `Derived` can be upcast to `Base`.
 ///
-/// To upcast in safe code, use the `VirtualUpcast` trait. `InheritsVirtual` is used for
-/// unsafe pointer upcasts, and to implement upcasting.
+/// This trait describes how to find the `Base` subobject. To upcast, use `VirtualUpcast`, which is
+/// implemented in terms of this trait.
 ///
 /// # Safety
 ///
@@ -371,10 +330,7 @@ mod test {
             }
         }
         let mut derived = Derived::default();
-        // SAFETY: `derived` is a valid pointer to a `Derived` value.
-        assert_eq!(ptr_location(&derived.base), unsafe {
-            ptr_location::<&Base>((&derived).upcast())
-        });
+        assert_eq!(ptr_location(&derived.base), ptr_location::<&Base>((&derived).upcast()));
 
         let _: *const Base = unsafe { Derived::upcast_ptr(&derived) };
         let _: *mut Base = unsafe { Derived::upcast_ptr_mut(&mut derived) };
@@ -402,12 +358,12 @@ mod test {
         struct Base(i32);
         impl !Unpin for Base {}
 
+        // `Derived` is `!Unpin` because its `Base` field is.
         #[derive(Default)]
         struct Derived {
             _other_field: u32,
             base: Base,
         }
-        impl Unpin for Derived {}
 
         unsafe impl Inherits<Base> for Derived {
             unsafe fn upcast_ptr(derived: *const Self) -> *const Base {
@@ -415,26 +371,22 @@ mod test {
                 unsafe { &(*derived).base }
             }
         }
-        // SAFETY: `Base` is `!Unpin`.
+        // SAFETY: `Base` and `Derived` are `!Unpin`, `Base` can't be created by value outside this
+        // test, and `Derived` structurally pins its `base` field.
         unsafe impl InheritsPinned<Base> for Derived {}
-        let mut derived = Derived::default();
-        // SAFETY: `derived` is a valid pointer to a `Derived` value.
-        assert_eq!(ptr_location(&derived.base), unsafe {
-            ptr_location::<&Base>((&derived).upcast())
-        });
+        let mut derived = core::pin::pin!(Derived::default());
+        assert_eq!(ptr_location(&derived.base), ptr_location::<&Base>((&*derived).upcast()));
 
-        let _: *const Base = unsafe { Derived::upcast_ptr(&derived) };
-        let _: *mut Base = unsafe { Derived::upcast_ptr_mut(&mut derived) };
+        let _: *const Base = unsafe { Derived::upcast_ptr(&*derived) };
         // let _: &mut Base = (&mut derived).upcast(); // does not compile (no `&mut` impl)
-        // let _: Pin<&mut Base> = (&mut derived).upcast(); // does not compile (needs Pin<&mut
-        // Derived>)
-        unsafe {
-            let _: Pin<&mut Base> = Pin::new(&mut derived).upcast();
-        }
+        let _: Pin<&mut Base> = derived.as_mut().upcast();
 
         // This write must not be UB:
         {
-            let base: *mut Base = unsafe { Derived::upcast_ptr_mut(&mut derived) };
+            // SAFETY: `get_unchecked_mut` is only used to compute the address of the `Base`
+            // subobject, which is not moved.
+            let derived_ptr: *mut Derived = unsafe { derived.as_mut().get_unchecked_mut() };
+            let base: *mut Base = unsafe { Derived::upcast_ptr_mut(derived_ptr) };
             // SAFETY: `base` is a valid pointer to a `Base` value.
             unsafe { (*base).0 = 42 };
         }

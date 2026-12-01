@@ -7,9 +7,9 @@
 
 #include <utility>
 
-#include "absl/functional/any_invocable.h"
 #include "common/test/bidirectional_deps/leaf_rs_lib.h"
 #include "support/lifetime_annotations.h"
+#include "support/rs/dyn_callable.h"
 
 #pragma clang lifetime_elision
 
@@ -63,6 +63,19 @@ inline leaf_rs_lib::StaticLeafRsLifetime MakeStaticLifetimeAlias() {
   return leaf_rs_lib::static_lifetime();
 }
 
+// `LeafRsSolo<'solo>`: the name of its lifetime parameter is reserved in C++
+// (`$solo`), but a Rust type's own parameters are not C++ annotations, so it
+// binds like `LeafRsLifetime`, with no reserved-name warning.
+inline leaf_rs_lib::LeafRsSolo $a WrapSolo(const unsigned char& $a x) {
+  return leaf_rs_lib::wrap_solo(&x);
+}
+inline leaf_rs_lib::LeafRsSolo WrapSoloElided(const unsigned char& x) {
+  return leaf_rs_lib::wrap_solo(&x);
+}
+inline unsigned char UnwrapSolo(leaf_rs_lib::LeafRsSolo x) {
+  return leaf_rs_lib::unwrap_solo(std::move(x));
+}
+
 // `LeafRsBounded<'a, 'b: 'a, 'c>` has three lifetime parameters, two of them
 // related by an outlives bound. C++ cannot state the bound; the Rust signatures
 // below must still satisfy it.
@@ -103,7 +116,7 @@ inline unsigned char UnwrapStaticBound(leaf_rs_lib::LeafRsStaticBound x) {
 // lives for the call, so the Rust parameter type takes any lifetime
 // (`dyn Fn(LeafRsLifetime<'_>)`) rather than being wrapped in `Unsafe`.
 inline unsigned char CallWithLifetime(
-    absl::AnyInvocable<unsigned char(leaf_rs_lib::LeafRsLifetime) const> f) {
+    rs::DynCallable<unsigned char(leaf_rs_lib::LeafRsLifetime) const> f) {
   const unsigned char x = 7;
   return f(leaf_rs_lib::wrap_lifetime(&x));
 }

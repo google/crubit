@@ -279,7 +279,7 @@ pub fn generate_function_thunk(
 
     let thunk_ident = thunk_ident(db, func);
 
-    let generic_params = format_generic_params(&lifetimes, std::iter::empty::<syn::Ident>());
+    let generic_params = format_generic_params(&lifetimes, &[]);
     let param_idents =
         out_param_ident.as_ref().into_iter().chain(param_idents).cloned().collect_vec();
     let param_types = out_param
@@ -708,6 +708,7 @@ pub fn generate_cc_thunk_parts(
                             RsTypeKind::ExistingRustType { existing_rust_type, .. }
                                 if !existing_rust_type.is_trivially_copyable()
                         ) {
+                            needs_slot_header = true;
                             quote! {
                                 std::move(*reinterpret_cast<::crubit::Slot<#cpp_type>*>(#ffi_ident))
                                     .AssumeInitAndTakeValue()
@@ -841,6 +842,7 @@ pub fn generate_cc_thunk_parts(
                                 RsTypeKind::ExistingRustType { existing_rust_type, .. }
                                     if !existing_rust_type.is_trivially_copyable()
                             ) {
+                                needs_slot_header = true;
                                 let cpp_type = cpp_type_name::format_cpp_type(&rs_type_kind, db)?;
                                 Ok(quote! {
                                     std::move(*reinterpret_cast<::crubit::Slot<#cpp_type>*>(#ident))

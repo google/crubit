@@ -1101,32 +1101,14 @@ fn format_ty_for_cc_impl<'tcx>(
         ty::TyKind::Float(ty::FloatTy::F32) => keyword(db.tokens().float.clone()),
         ty::TyKind::Float(ty::FloatTy::F64) => keyword(db.tokens().double.clone()),
 
-        // ABI compatibility and other details are described in the doc comments in
-        // `crubit/support/rs_std/char.h` and `crubit/support/rs_std/char_test.cc` (search for
-        // "Layout tests").
-        ty::TyKind::Char => {
-            // Asserting that the target architecture meets the assumption from Crubit's
-            // `rust_builtin_type_abi_assumptions.md` - we assume that Rust's `char` has the
-            // same ABI as `u32`.
-            let layout = tcx
-                .layout_of(ty::TypingEnv::fully_monomorphized().as_query_input(ty))
-                .expect("`layout_of` is expected to succeed for the builtin `char` type")
-                .layout;
-            assert_eq!(4, layout.align().bytes());
-            assert_eq!(4, layout.size().bytes());
-            assert!(matches!(
-                layout.backend_repr(),
-                BackendRepr::Scalar(Scalar::Initialized {
-                    value: Primitive::Int(Integer::I32, /* signedness = */ false),
-                    ..
-                })
-            ));
-
-            FormattedCcType::non_pointer(CcSnippet::with_include(
-                quote! { ::rs::char_ },
-                db.support_header("rs/char.h"),
-            ))
-        }
+        // https://doc.rust-lang.org/std/primitive.char.html#validity-and-layout guarantees that
+        // `char` has the same size, alignment, and function call ABI as `u32` on all platforms.
+        // Layout compatibility with `rs::char_` is described in `crubit/support/rs_std/char.h`
+        // and verified in `crubit/support/rs_std/char_test.cc`.
+        ty::TyKind::Char => FormattedCcType::non_pointer(CcSnippet::with_include(
+            quote! { ::rs::char_ },
+            db.support_header("rs/char.h"),
+        )),
 
         // https://rust-lang.github.io/unsafe-code-guidelines/layout/scalars.html#isize-and-usize
         // documents that "Rust's signed and unsigned fixed-width integer types {i,u}{8,16,32,64}
@@ -1319,15 +1301,11 @@ fn format_ty_for_cc_impl<'tcx>(
                     }
                 };
 
-                // Under `nonnull_smart_pointers`, a bare smart pointer is non-null, and
-                // `Nullable<Ptr>` is the spelling for one that may be null. Bridged raw C++
-                // pointers (`CcType::Pointer`) may be null unless explicitly wrapped.
+                // A bare smart pointer is non-null, and `Nullable<Ptr>` is the spelling for one
+                // that may be null. Bridged raw C++ pointers (`CcType::Pointer`) may be null
+                // unless explicitly wrapped.
                 if apply_default_nullability {
-                    if db
-                        .crate_features(db.source_crate_num())
-                        .contains(CrubitFeature::NonnullSmartPointers)
-                        && is_smart_pointer(db, ty)?
-                    {
+                    if is_smart_pointer(db, ty)? {
                         prereqs
                             .includes
                             .insert(db.support_header("annotations_internal.h"));
@@ -2421,22 +2399,6 @@ pub fn cpp_layout_equivalent_type<'tcx>(
     let attrs = crubit_attr::get_attrs(db.tcx(), adt.did())
         .unwrap_or_else(|e| panic!("Invalid attrs for {ty}: {e}"));
 
-    // `cpp_std::NonNull<Ptr>` (**not** `core::ptr::NonNull<T>`) is spelled `Ptr crubit_nonnull`.
-    // Gate that on `nonnull_smart_pointers`, which is also what makes a bare `Ptr` mean non-null
-    // (spelled `Ptr crubit_nonnull`) in both directions. Without the feature, treat `NonNull` as
-    // unmapped, which is how it behaved before it was annotated. `NonNull` is being removed
-    // (crubit.rs-nullable); new code should use a bare `Ptr` instead.
-    //
-    // `Nullable<Ptr>` (spelled `Ptr crubit_nullable`) is not gated: it means the same thing as an
-    // unannotated C++ smart pointer, so mapping it is correct with or without the feature.
-    if attrs.cpp_type.is_some_and(|cpp_type| cpp_type.as_str().contains("crubit_nonnull"))
-        && !db
-            .crate_features(db.source_crate_num())
-            .contains(crubit_feature::CrubitFeature::NonnullSmartPointers)
-    {
-        return Ok(None);
-    }
-
     let Some(CppLayoutEquivalentAttrs { include_paths, cpp_type }) =
         attrs.get_cpp_layout_equivalent_attrs(db.crubit_support_path_format())?
     else {
@@ -2658,8 +2620,8 @@ pub fn evaluate_const_as_u64<'tcx>(tcx: ty::TyCtxt<'tcx>, cst: ty::Const<'tcx>) 
 
 pub fn check_fn_sig(sig: &ty::FnSig) -> Result<()> {
     if sig.c_variadic() {
-        // TODO(b/254097223): Add support for variadic functions.
-        bail!("C variadic functions are not supported (b/254097223)");
+        // TODO(b/254097940): Add support for variadic functions.
+        bail!("C variadic functions are not supported (b/254097940)");
     }
 
     Ok(())

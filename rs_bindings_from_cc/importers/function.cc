@@ -172,9 +172,9 @@ void CollectUnsafeAttr(const clang::Decl& decl, Errors& errors, bool is_safe,
   }
   if (is_safe) {
     errors.Add(
-        FormattedError::Substitute("Function is annotated with both `$0` and "
-                                   "`CRUBIT_OVERRIDE_UNSAFE(false)`",
-                                   attrs.begin()->getSpelling()));
+        FormattedError::Formatv("Function is annotated with both `{0}` and "
+                                "`CRUBIT_OVERRIDE_UNSAFE(false)`",
+                                attrs.begin()->getSpelling()));
     return;
   }
   safety = SafetyAnnotation::SAFETY_ANNOTATION_UNSAFE;
@@ -818,8 +818,8 @@ std::unique_ptr<crubit::ffi::Item> FunctionDeclImporter::Import(
     std::vector<std::string> field_names;
     CollectExplicitInitFieldNames(*constructor_decl->getParent(), "",
                                   field_names);
-    return unsupported(FormattedError::Substitute(
-        "Cannot be default-constructed: fields $0 require explicit "
+    return unsupported(FormattedError::Formatv(
+        "Cannot be default-constructed: fields {0} require explicit "
         "initialization.",
         [&]() {
           std::string out;
@@ -1128,6 +1128,19 @@ std::unique_ptr<crubit::ffi::Item> FunctionDeclImporter::Import(
         }
       }
     }
+    // `[[clang::noescape]]` is recorded as a fact, independently of
+    // `assume_lifetimes`. Only attributes written in the source count.
+    // Nothing reads it yet: the attribute is still also reported in
+    // `unknown_attr` above.
+    if (crubit::HasAttr<clang::NoEscapeAttr>(param)) {
+      for (const clang::NoEscapeAttr* attr :
+           param->specific_attrs<clang::NoEscapeAttr>()) {
+        if (!attr->isImplicit()) {
+          proto_param.set_clang_noescape(true);
+          break;
+        }
+      }
+    }
     params.push_back(std::move(proto_param));
   }
 
@@ -1297,6 +1310,7 @@ std::unique_ptr<crubit::ffi::Item> FunctionDeclImporter::Import(
                    clang::isa<clang::ReinitializesAttr>(attr) ||
                    clang::isa<clang::UnusedAttr>(attr) ||
                    clang::isa<clang::AlwaysInlineAttr>(attr) ||
+                   clang::isa<clang::NoInlineAttr>(attr) ||
                    clang::isa<clang::AssertCapabilityAttr>(attr) ||
                    clang::isa<clang::AcquireCapabilityAttr>(attr) ||
                    clang::isa<clang::TryAcquireCapabilityAttr>(attr) ||

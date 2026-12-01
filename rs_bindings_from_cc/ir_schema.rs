@@ -112,6 +112,15 @@ pub(crate) fn schema() -> Schema {
             Negative,
             Positive,
         }
+        // How a C++ type can be hashed.
+        //
+        // TODO(b/585677394): Add `StdHash` (`DETECTED_HASHER_STD_HASH` in C++) for types with a
+        // `std::hash` specialization.
+        enum DetectedHasher {
+            None = DETECTED_HASHER_NONE,
+            // The type provides `AbslHashValue` (found via argument-dependent lookup).
+            AbslHashValue = DETECTED_HASHER_ABSL_HASH_VALUE,
+        }
         #[scope("UnsupportedItem")]
         enum Kind {
             Other,
@@ -154,6 +163,19 @@ pub(crate) fn schema() -> Schema {
             fmt: Str,
             message: Str,
         }
+        struct Blocker {
+            name: Str,
+            #[optional]
+            unique_name: Str,
+            #[optional]
+            defining_target: BazelLabel,
+        }
+        #[scope("CcType")]
+        struct ErrorType {
+            error: FormattedError,
+            #[optional]
+            blocked_by: Blocker,
+        }
         #[scope("CcType")]
         struct PointerType {
             kind: PointerTypeKind,
@@ -179,7 +201,7 @@ pub(crate) fn schema() -> Schema {
             Pointer(cc_type::PointerType),
             FuncPointer(cc_type::FuncPointer),
             Decl(ItemId),
-            Error(FormattedError),
+            Error(Box(cc_type::ErrorType)),
             ConstantArray(cc_type::ConstantArrayType),
         }
         struct CcType {
@@ -215,6 +237,13 @@ pub(crate) fn schema() -> Schema {
             identifier: Identifier,
             clang_lifetime_capture_by: Vec(I32),
             clang_lifetimebound: Bool,
+            // Whether the parameter carries a `[[clang::noescape]]` attribute
+            // WRITTEN in the source (implicit attributes and attributes listed in
+            // `CRUBIT_UNSAFE_IGNORE_ATTR` do not count). Recorded whether or not
+            // `assume_lifetimes` is enabled. Not read yet: the attribute still
+            // also appears in `unknown_attr`, so a function with such a
+            // parameter is still not bound.
+            clang_noescape: Bool,
             #[optional]
             unknown_attr: Str,
         }
@@ -556,6 +585,7 @@ pub(crate) fn schema() -> Schema {
             has_private_pointer_or_reference_fields: Bool,
             has_template_argument_lifetime: Bool,
             detected_formatter: Bool,
+            detected_hasher: DetectedHasher,
             #[optional]
             deprecated: Str,
             is_thread_safe: Bool,

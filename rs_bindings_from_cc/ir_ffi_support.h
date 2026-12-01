@@ -32,6 +32,7 @@
 #include "llvm/ADT/Hashing.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/Support/Error.h"
+#include "llvm/Support/FormatVariadic.h"
 #include "llvm/Support/raw_ostream.h"
 
 namespace crubit::ffi {
@@ -239,6 +240,41 @@ class CRUBIT_FFI_TRIVIAL_ABI FfiString {
 static_assert(sizeof(FfiString) == 2 * sizeof(size_t));
 static_assert(alignof(FfiString) == alignof(size_t));
 static_assert(std::is_standard_layout_v<FfiString>);
+
+// A name of a public header of the C++ library, with a `#[repr(C)]` layout
+// matching `HeaderName` in Rust (`FfiString`).
+struct CRUBIT_FFI_TRIVIAL_ABI HeaderName {
+  HeaderName() = default;
+  explicit HeaderName(llvm::StringRef name) : data(name) {}
+  explicit HeaderName(std::string_view name)
+      : data(llvm::StringRef(name.data(), name.size())) {}
+  explicit HeaderName(const std::string& name) : data(llvm::StringRef(name)) {}
+  explicit HeaderName(const char* name) : data(llvm::StringRef(name)) {}
+
+  std::string_view name() const { return data.AsView(); }
+  void set_name(std::string_view value) { data = FfiString(value); }
+
+  llvm::StringRef IncludePath() const { return data.AsView(); }
+
+  friend bool operator==(const HeaderName&, const HeaderName&) = default;
+  friend bool operator!=(const HeaderName&, const HeaderName&) = default;
+
+  template <typename H>
+  friend H AbslHashValue(H h, const HeaderName& header_name) {
+    return H::combine(std::move(h), header_name.name());
+  }
+
+  friend std::ostream& operator<<(std::ostream& o, const HeaderName& h) {
+    return o << h.name();
+  }
+
+ private:
+  FfiString data{};
+};
+
+static_assert(sizeof(HeaderName) == sizeof(FfiString));
+static_assert(alignof(HeaderName) == alignof(FfiString));
+static_assert(std::is_standard_layout_v<HeaderName>);
 
 // An owned contiguous vector with a `#[repr(C)]` layout shared between C++ and
 // Rust.
@@ -775,23 +811,22 @@ class CRUBIT_FFI_TRIVIAL_ABI FormattedError final {
     return FormattedError(prefix, message);
   }
 
-  // Returns a FormattedError with `$0`..`$9` placeholders replaced by `args`.
+  // Returns a FormattedError formatted with `llvm::formatv()`.
   template <size_t N, typename... Ts>
-  static FormattedError Substitute(const char (&format)[N], Ts&&... args) {
-    if constexpr (sizeof...(args) == 0) {
-      return FormattedError(format, SubstituteImpl(format, {}));
-    } else {
-      auto to_string = [](const auto& arg) {
-        std::string s;
-        llvm::raw_string_ostream os(s);
-        os << arg;
-        return s;
-      };
-      std::string str_args[] = {to_string(args)...};
-      return FormattedError(
-          format, SubstituteImpl(format, llvm::ArrayRef<std::string>(
-                                             str_args, sizeof...(args))));
-    }
+  static FormattedError Formatv(const char (&format)[N], Ts&&... args) {
+    return FormattedError(
+        format, llvm::formatv(format, std::forward<Ts>(args)...).str());
+  }
+
+  // Returns `cause` with `context` prepended to its message, as
+  // `"<context>: <message>"`. The format string stays that of `cause`, so that
+  // the error is aggregated with the reason it wraps.
+  static FormattedError WithContext(std::string_view context,
+                                    const FormattedError& cause) {
+    std::string message(context);
+    message.append(": ");
+    message.append(cause.message());
+    return FormattedError(cause.fmt(), message);
   }
 
   // Extracts a format string from a status payload, if present.
@@ -805,9 +840,6 @@ class CRUBIT_FFI_TRIVIAL_ABI FormattedError final {
  private:
   FormattedError(llvm::StringRef fmt, llvm::StringRef message)
       : fmt_(fmt), message_(message) {}
-
-  static std::string SubstituteImpl(llvm::StringRef format,
-                                    llvm::ArrayRef<std::string> args);
 
   FfiString fmt_{};
   FfiString message_{};
@@ -872,6 +904,23 @@ struct DenseMapInfo<crubit::ffi::FormattedError> {
   }
   static bool isEqual(const crubit::ffi::FormattedError& LHS,
                       const crubit::ffi::FormattedError& RHS) {
+    return LHS == RHS;
+  }
+};
+
+template <>
+struct DenseMapInfo<crubit::ffi::HeaderName> {
+  static crubit::ffi::HeaderName getEmptyKey() {
+    return crubit::ffi::HeaderName("\x01<empty>");
+  }
+  static crubit::ffi::HeaderName getTombstoneKey() {
+    return crubit::ffi::HeaderName("\x01<tombstone>");
+  }
+  static unsigned getHashValue(const crubit::ffi::HeaderName& Val) {
+    return static_cast<unsigned>(llvm::hash_value(Val.IncludePath()));
+  }
+  static bool isEqual(const crubit::ffi::HeaderName& LHS,
+                      const crubit::ffi::HeaderName& RHS) {
     return LHS == RHS;
   }
 };

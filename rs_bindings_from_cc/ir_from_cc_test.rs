@@ -2122,7 +2122,7 @@ fn test_do_not_bind_is_reported_as_unsupported_item() -> googletest::Result<()> 
         (
             vec!["no reason given"],
             vec![(
-                "Not bound because of CRUBIT_DO_NOT_BIND:$0",
+                "Not bound because of CRUBIT_DO_NOT_BIND:{0}",
                 "Not bound because of CRUBIT_DO_NOT_BIND:\n* no reason given"
             )]
         )
@@ -2148,7 +2148,7 @@ fn test_do_not_bind_with_reason_is_reported_as_unsupported_item() -> googletest:
         (
             vec!["some reason"],
             vec![(
-                "Not bound because of CRUBIT_DO_NOT_BIND:$0",
+                "Not bound because of CRUBIT_DO_NOT_BIND:{0}",
                 "Not bound because of CRUBIT_DO_NOT_BIND:\n* some reason"
             )]
         )
@@ -2172,7 +2172,7 @@ fn test_do_not_bind_with_two_reasons_is_reported_as_unsupported_item() -> google
         (
             vec!["reason one", "reason two"],
             vec![(
-                "Not bound because of CRUBIT_DO_NOT_BIND:$0",
+                "Not bound because of CRUBIT_DO_NOT_BIND:{0}",
                 "Not bound because of CRUBIT_DO_NOT_BIND:\n* reason one\n* reason two"
             )]
         )
@@ -3009,10 +3009,13 @@ fn test_fully_instantiated_template_in_private_field() -> Result<()> {
                 fields: [Field {
                     rust_identifier: Some("private_field_"), ...
                     type_: CcType {
-                        variant: Error(
-                            FormattedError {
+                        variant: Error(ErrorType {
+                            error: FormattedError {
                                 fmt: "Types of non-public C++ fields can be elided away",
-                                ... }),
+                                ...
+                            },
+                            ...
+                        }),
                         ...
                     }, ...
                     access: Private,
@@ -3999,9 +4002,12 @@ fn test_record_with_unsupported_field_type() -> Result<()> {
                   cpp_identifier: Some("my_field"),
                   doc_comment: Some("Doc comment for `my_field`."),
                   type_: CcType {
-                      variant: Error(FormattedError {
-                          fmt: "Unsupported type '$0': $1",
-                          message: "Unsupported type 'Self': No generated bindings found for 'Self'",
+                      variant: Error(ErrorType {
+                          error: FormattedError {
+                              fmt: "No generated bindings found for '{0}'",
+                              message: "Unsupported type 'Self': No generated bindings found for 'Self'",
+                          },
+                          blocked_by: None,
                       }), ... },
                   access: Public,
                   offset: 0,
@@ -6470,6 +6476,7 @@ fn test_assumed_lifetimes_function() {
                         identifier: "x",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     }
                 ],
@@ -6515,6 +6522,7 @@ fn test_assumed_lifetimes_function_with_explicit_binding() {
                         identifier: "x",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     }
                 ],
@@ -6564,6 +6572,7 @@ fn test_assumed_lifetimes_function_with_explicit_bindings() {
                         identifier: "x",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     }
                 ],
@@ -6653,6 +6662,7 @@ fn test_assumed_lifetimes_lifetimebound_free_function() {
                         identifier: "x",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: true,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                     FuncParam {
@@ -6676,6 +6686,7 @@ fn test_assumed_lifetimes_lifetimebound_free_function() {
                         identifier: "y",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                 ],
@@ -6723,6 +6734,7 @@ fn test_assumed_lifetimes_lifetime_capture_by_free_function() {
                         identifier: "x",
                         clang_lifetime_capture_by: [1],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                     FuncParam {
@@ -6746,6 +6758,7 @@ fn test_assumed_lifetimes_lifetime_capture_by_free_function() {
                         identifier: "y",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                 ],
@@ -6777,6 +6790,7 @@ fn test_assumed_lifetimes_lifetimebound_member_function() {
                         identifier: "__this",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: true,
+                        clang_noescape: false,
                         unknown_attr: None,
                     }
                 ],
@@ -6808,6 +6822,7 @@ fn test_assumed_lifetimes_lifetimebound_internal_param_member_function() {
                         identifier: "__this",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                     FuncParam {
@@ -6815,6 +6830,7 @@ fn test_assumed_lifetimes_lifetimebound_internal_param_member_function() {
                         identifier: "x",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: true,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                 ],
@@ -6846,6 +6862,7 @@ fn test_assumed_lifetimes_lifetimebound_member_function_with_param() {
                         identifier: "__this",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: true,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                     FuncParam {
@@ -6853,6 +6870,7 @@ fn test_assumed_lifetimes_lifetimebound_member_function_with_param() {
                         identifier: "x",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                 ],
@@ -6884,6 +6902,7 @@ fn test_assumed_lifetimes_lifetime_capture_by_member_function() {
                         identifier: "__this",
                         clang_lifetime_capture_by: [2],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                     FuncParam {
@@ -6891,6 +6910,7 @@ fn test_assumed_lifetimes_lifetime_capture_by_member_function() {
                         identifier: "x",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                     FuncParam {
@@ -6898,6 +6918,7 @@ fn test_assumed_lifetimes_lifetime_capture_by_member_function() {
                         identifier: "y",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                 ],
@@ -6926,6 +6947,7 @@ fn test_assumed_lifetimes_lifetime_capture_by_member_function_this() {
                         identifier: "__this",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: true,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                     FuncParam {
@@ -6933,6 +6955,7 @@ fn test_assumed_lifetimes_lifetime_capture_by_member_function_this() {
                         identifier: "x",
                         clang_lifetime_capture_by: [0],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                     FuncParam {
@@ -6940,6 +6963,7 @@ fn test_assumed_lifetimes_lifetime_capture_by_member_function_this() {
                         identifier: "y",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                 ],
@@ -6971,6 +6995,7 @@ fn test_assumed_lifetimes_lifetime_capture_by_multiple_params() {
                         identifier: "x",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                     FuncParam {
@@ -6978,6 +7003,7 @@ fn test_assumed_lifetimes_lifetime_capture_by_multiple_params() {
                         identifier: "y",
                         clang_lifetime_capture_by: [0, 2],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                     FuncParam {
@@ -6985,6 +7011,7 @@ fn test_assumed_lifetimes_lifetime_capture_by_multiple_params() {
                         identifier: "z",
                         clang_lifetime_capture_by: [],
                         clang_lifetimebound: false,
+                        clang_noescape: false,
                         unknown_attr: None,
                     },
                 ],
@@ -7021,6 +7048,71 @@ fn test_detects_formatter() {
           ...
         }
     );
+}
+
+#[gtest]
+fn test_detects_absl_hash_value() {
+    let proto = ir_proto_from_cc(
+        r#"
+        struct HashedByFriend {
+          template <typename H>
+          friend H AbslHashValue(H h, const HashedByFriend&) { return h; }
+        };
+
+        struct HashedByFreeFunction {};
+        template <typename H>
+        H AbslHashValue(H h, HashedByFreeFunction) { return h; }
+
+        struct NotHashable {};
+
+        struct HashedByConstrainedFriend {
+          template <typename H>
+            requires requires(H h) { H::combine(h); }
+          friend H AbslHashValue(H h, const HashedByConstrainedFriend&) { return h; }
+        };
+
+        struct HashesOtherType {
+          template <typename H>
+          friend H AbslHashValue(H h, const NotHashable&) { return h; }
+        };
+
+        struct HashedByDeletedFriend {
+          template <typename H>
+          friend H AbslHashValue(H h, const HashedByDeletedFriend&) = delete;
+        };
+
+        struct HashedBySfinaeFriend {
+          template <typename H, typename = typename H::NoSuchType>
+          friend H AbslHashValue(H h, const HashedBySfinaeFriend&) { return h; }
+        };"#,
+    )
+    .unwrap();
+
+    let ir = ir_testing::make_test_ir(&proto).unwrap();
+    for (cc_name, expected) in [
+        ("HashedByFriend", quote! { AbslHashValue }),
+        ("HashedByFreeFunction", quote! { AbslHashValue }),
+        ("NotHashable", quote! { None }),
+        ("HashedByConstrainedFriend", quote! { None }),
+        ("HashesOtherType", quote! { None }),
+        ("HashedByDeletedFriend", quote! { None }),
+        ("HashedBySfinaeFriend", quote! { None }),
+    ] {
+        assert_ir_matches!(
+            ir,
+            quote! {
+              ...
+              Record {
+                ...
+                cc_name: #cc_name,
+                ...
+                detected_hasher: #expected,
+                ...
+              }
+              ...
+            }
+        );
+    }
 }
 
 #[gtest]
@@ -8697,7 +8789,7 @@ fn test_non_primitive_non_enum_arrays_rejected() {
             panic!("expected CcTypeVariant::Error for {field_name}, got {:?}", field.type_());
         };
         expect_that!(
-            err.message.as_ref(),
+            err.error.message.as_ref(),
             googletest::matchers::contains_substring(
                 "C-style arrays of non-primitive, non-enum types are not yet supported"
             )
@@ -8955,4 +9047,73 @@ fn test_macro_constants_with_unbalanced_brackets() {
         .collect();
     expect_that!(unbound_balanced_macros, is_empty());
     expect_true!(is_bound("kAfterUnbalancedMacros"));
+}
+
+#[gtest]
+fn test_param_noescape() {
+    let proto = ir_proto_from_cc(
+        r#"
+        void f([[clang::noescape]] int* p, int* q);
+        "#,
+    )
+    .unwrap();
+    let ir = ir_testing::make_test_ir(&proto).unwrap();
+    let func = retrieve_func(&ir, "f");
+    let params = func.params();
+    expect_eq!(params[0].identifier(), "p");
+    expect_true!(params[0].clang_noescape());
+    // The attribute is still reported as unknown: nothing reads the field yet.
+    expect_eq!(params[0].unknown_attr(), Some("clang::noescape"));
+    expect_eq!(params[1].identifier(), "q");
+    expect_true!(!params[1].clang_noescape());
+    expect_eq!(params[1].unknown_attr(), None);
+}
+
+#[gtest]
+fn test_param_noescape_assumed_lifetimes() {
+    let proto = ir_proto_from_assumed_lifetimes_cc(
+        "int& f(int& x [[clang::lifetimebound]], [[clang::noescape]] int& y, int& z);",
+    )
+    .unwrap();
+    let ir = ir_testing::make_test_ir_dependency(&proto, Some("assume_lifetimes")).unwrap();
+    let func = retrieve_func(&ir, "f");
+    let params = func.params();
+    expect_true!(params[0].clang_lifetimebound());
+    expect_true!(!params[0].clang_noescape());
+    expect_true!(!params[1].clang_lifetimebound());
+    expect_true!(params[1].clang_noescape());
+    expect_true!(!params[2].clang_noescape());
+}
+
+#[gtest]
+fn test_param_noescape_ignored_attr() {
+    let proto = ir_proto_from_cc(
+        r#"
+        void f([[clang::annotate("crubit_unsafe_ignore_attr", "clang::noescape")]]
+               [[clang::noescape]] int* p);
+        "#,
+    )
+    .unwrap();
+    let ir = ir_testing::make_test_ir(&proto).unwrap();
+    let func = retrieve_func(&ir, "f");
+    let params = func.params();
+    expect_true!(!params[0].clang_noescape());
+    expect_eq!(params[0].unknown_attr(), None);
+}
+
+/// Ignoring `clang::noescape` on a parameter that doesn't have it is a no-op: the parameter is
+/// not noescape.
+#[gtest]
+fn test_param_noescape_ignored_attr_without_noescape() {
+    let proto = ir_proto_from_cc(
+        r#"
+        void f([[clang::annotate("crubit_unsafe_ignore_attr", "clang::noescape")]] int* p);
+        "#,
+    )
+    .unwrap();
+    let ir = ir_testing::make_test_ir(&proto).unwrap();
+    let func = retrieve_func(&ir, "f");
+    let params = func.params();
+    expect_true!(!params[0].clang_noescape());
+    expect_eq!(params[0].unknown_attr(), None);
 }

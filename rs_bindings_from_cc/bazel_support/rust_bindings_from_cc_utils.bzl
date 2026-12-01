@@ -171,7 +171,11 @@ def generate_and_compile_bindings(
         extra_named_deps = depset(),
         use_label_encoded_names_for_deps = False,
         extra_rs_compile_data = [],
+        extra_rs_compile_data_targets = [],
+        crate_features = [],
+        rustc_flags = [],
         rustc_env = {},
+        rustc_env_files = [],
         extra_hdrs = [],
         compile_textually = False,
         exported_cc_infos = [],
@@ -206,7 +210,12 @@ def generate_and_compile_bindings(
       extra_rs_compile_data: list[tuple[file, str]]: Files (and the module path of the
         `extra_rs_srcs` which may use them) that must be available when compiling the Rust crate,
         e.g. for `include_str!` or `include_bytes!`.
+      extra_rs_compile_data_targets: list[Target]: Targets from `compile_data` for `$(execpath ...)`
+        expansion in `rustc_flags` and `rustc_env`.
+      crate_features: list[str]: Crate features to enable via `--cfg feature="..."`.
+      rustc_flags: list[str]: Additional compiler flags to pass to `rustc`.
       rustc_env: dict[str, str]: Environment variables to set when compiling the Rust crate.
+      rustc_env_files: list[File]: Files containing additional environment variables for `rustc`.
       extra_hdrs: list[File]: Additional headers owned by the `_rust_api_impl.cc` compile itself
         (not already owned by a `CcInfo` in `deps_for_cc_file`), such as the headers of
         `bindings_for_toolchain_headers` or the synthetic empty header for headerless targets. When
@@ -261,7 +270,10 @@ def generate_and_compile_bindings(
         cc_toolchain,
         use_header_modules,
     )
-    if use_header_modules and not feature_configuration_for_bindings.is_enabled("use_header_modules"):
+    if use_header_modules and not cc_common.is_enabled(
+        feature_configuration = feature_configuration_for_bindings,
+        feature_name = "use_header_modules",
+    ):
         # The target doesn't use header modules, for example because it is built with
         # `features = ["-use_header_modules"]` (as the Kythe extractor does), or because the
         # toolchain doesn't support them. Handle it exactly as if header modules were disabled.
@@ -399,8 +411,12 @@ def generate_and_compile_bindings(
         aliases = aliases,
         remap_path_prefix = remap_paths,
         extra_named_deps = extra_named_deps,
-        compile_data = compile_data_relocated,
+        compile_data = compile_data_relocated + [file for (file, _) in extra_rs_compile_data],
+        compile_data_targets = extra_rs_compile_data_targets,
+        crate_features = crate_features,
+        rustc_flags = rustc_flags,
         rustc_env = rustc_env,
+        rustc_env_files = rustc_env_files,
     )
 
     if use_label_encoded_names_for_deps:
@@ -541,6 +557,17 @@ bindings_attrs = {
         default = "@rules_crubit//rs_bindings_from_cc/bazel_support:legacy_mangling_allowlist",
     ),
 }
+
+def get_alias_owner_label(target):
+    """Returns the owner label that `rules_rust` resolves an alias key target to.
+
+    Matches `rules_rust`'s `collect_deps` resolution: `target[CrateInfo].owner` when `target`
+    provides `CrateInfo` (e.g. a `rust_library` or `rust_api_from_cpp` target), and `target.label`
+    otherwise (e.g. a `cc_library` target).
+    """
+    if CrateInfo in target:
+        return target[CrateInfo].owner
+    return target.label
 
 def make_aliasable_dep_info(name, dep):
     """Constructs an AliasableDepInfo provider with an immutable CrateInfo.

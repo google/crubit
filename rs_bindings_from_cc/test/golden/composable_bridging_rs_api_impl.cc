@@ -444,13 +444,13 @@ static_assert(
 static_assert(alignof(class std::span<const int, 18446744073709551615UL>) == 8);
 
 extern "C" void
-__rust_thunk__9ef48370__ZNSt3__u4spanIKiLm18446744073709551615EEC1Ev(
+__rust_thunk__eb866384__ZNSt3__u4spanIKiLm18446744073709551615EEC1Ev(
     class std::span<const int, 18446744073709551615UL>* __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__eb5fa8a1__ZNKSt3__u4spanIKiLm18446744073709551615EE5firstEm(
+__rust_thunk__3b502529__ZNKSt3__u4spanIKiLm18446744073709551615EE5firstEm(
     class std::span<const int, 18446744073709551615UL>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this,
     size_t __count) {
@@ -463,7 +463,7 @@ static_assert((class std::span<const int, 18446744073709551615UL> (
               ::std::span<const int, 18446744073709551615UL>::first);
 
 extern "C" void
-__rust_thunk__cb04abd4__ZNKSt3__u4spanIKiLm18446744073709551615EE4lastEm(
+__rust_thunk__41e1bcc6__ZNKSt3__u4spanIKiLm18446744073709551615EE4lastEm(
     class std::span<const int, 18446744073709551615UL>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this,
     size_t __count) {
@@ -476,7 +476,7 @@ static_assert((class std::span<const int, 18446744073709551615UL> (
               ::std::span<const int, 18446744073709551615UL>::last);
 
 extern "C" void
-__rust_thunk__f8d72bf1__ZNKSt3__u4spanIKiLm18446744073709551615EE7subspanEmm(
+__rust_thunk__d48b7634__ZNKSt3__u4spanIKiLm18446744073709551615EE7subspanEmm(
     class std::span<const int, 18446744073709551615UL>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this,
     size_t __offset, size_t __count) {
@@ -490,7 +490,7 @@ static_assert((class std::span<const int, 18446744073709551615UL> (
               ::std::span<const int, 18446744073709551615UL>::subspan);
 
 extern "C" size_t
-__rust_thunk__e58d956f__ZNKSt3__u4spanIKiLm18446744073709551615EE4sizeEv(
+__rust_thunk__c4ba89f5__ZNKSt3__u4spanIKiLm18446744073709551615EE4sizeEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return __this->size();
 }
@@ -500,7 +500,7 @@ static_assert((size_t (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::size);
 
 extern "C" size_t
-__rust_thunk__1a2eb8d0__ZNKSt3__u4spanIKiLm18446744073709551615EE10size_bytesEv(
+__rust_thunk__66dfd906__ZNKSt3__u4spanIKiLm18446744073709551615EE10size_bytesEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return __this->size_bytes();
 }
@@ -510,7 +510,7 @@ static_assert((size_t (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::size_bytes);
 
 extern "C" bool
-__rust_thunk__5eda390c__ZNKSt3__u4spanIKiLm18446744073709551615EE5emptyEv(
+__rust_thunk__c43118fd__ZNKSt3__u4spanIKiLm18446744073709551615EE5emptyEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return __this->empty();
 }
@@ -520,7 +520,7 @@ static_assert((bool (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::empty);
 
 extern "C" int const*
-__rust_thunk__0b050f23__ZNKSt3__u4spanIKiLm18446744073709551615EEixEm(
+__rust_thunk__213702ff__ZNKSt3__u4spanIKiLm18446744073709551615EEixEm(
     class std::span<const int, 18446744073709551615UL> const* __this,
     size_t __idx) {
   return std::addressof(__this->operator[](__idx));
@@ -531,7 +531,7 @@ static_assert((int const& (::std::span<const int, 18446744073709551615UL>::*)(
               ::std::span<const int, 18446744073709551615UL>::operator[]);
 
 extern "C" int const*
-__rust_thunk__02898003__ZNKSt3__u4spanIKiLm18446744073709551615EE5frontEv(
+__rust_thunk__2dcf584e__ZNKSt3__u4spanIKiLm18446744073709551615EE5frontEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return std::addressof(__this->front());
 }
@@ -541,7 +541,7 @@ static_assert((int const& (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::front);
 
 extern "C" int const*
-__rust_thunk__f4827081__ZNKSt3__u4spanIKiLm18446744073709551615EE4backEv(
+__rust_thunk__5eda390c__ZNKSt3__u4spanIKiLm18446744073709551615EE4backEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return std::addressof(__this->back());
 }
@@ -551,7 +551,7 @@ static_assert((int const& (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::back);
 
 extern "C" int const*
-__rust_thunk__e6274c04__ZNKSt3__u4spanIKiLm18446744073709551615EE4dataEv(
+__rust_thunk__d92ecd15__ZNKSt3__u4spanIKiLm18446744073709551615EE4dataEv(
     class std::span<const int, 18446744073709551615UL> const* __this) {
   return __this->data();
 }
@@ -561,7 +561,7 @@ static_assert((int const* (::std::span<const int, 18446744073709551615UL>::*)()
               ::std::span<const int, 18446744073709551615UL>::data);
 
 extern "C" void
-__rust_thunk__4d8e3070__ZNKSt3__u4spanIKiLm18446744073709551615EE5beginEv(
+__rust_thunk__22a7870b__ZNKSt3__u4spanIKiLm18446744073709551615EE5beginEv(
     class std::__wrap_iter<const int*>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->begin());
@@ -572,7 +572,7 @@ static_assert((class std::__wrap_iter<const int*> (
               ::std::span<const int, 18446744073709551615UL>::begin);
 
 extern "C" void
-__rust_thunk__b3c9f034__ZNKSt3__u4spanIKiLm18446744073709551615EE3endEv(
+__rust_thunk__02898003__ZNKSt3__u4spanIKiLm18446744073709551615EE3endEv(
     class std::__wrap_iter<const int*>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->end());
@@ -583,7 +583,7 @@ static_assert((class std::__wrap_iter<const int*> (
               ::std::span<const int, 18446744073709551615UL>::end);
 
 extern "C" void
-__rust_thunk__3e61f7cc__ZNKSt3__u4spanIKiLm18446744073709551615EE6rbeginEv(
+__rust_thunk__60f0f01b__ZNKSt3__u4spanIKiLm18446744073709551615EE6rbeginEv(
     class std::reverse_iterator<class std::__wrap_iter<const int*>>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->rbegin());
@@ -594,7 +594,7 @@ static_assert((class std::reverse_iterator<class std::__wrap_iter<const int*>> (
               ::std::span<const int, 18446744073709551615UL>::rbegin);
 
 extern "C" void
-__rust_thunk__dc1b110a__ZNKSt3__u4spanIKiLm18446744073709551615EE4rendEv(
+__rust_thunk__fe8c9f9e__ZNKSt3__u4spanIKiLm18446744073709551615EE4rendEv(
     class std::reverse_iterator<class std::__wrap_iter<const int*>>* __return,
     class std::span<const int, 18446744073709551615UL> const* __this) {
   new (__return) auto(__this->rend());
@@ -615,7 +615,7 @@ static_assert(
             18446744073709551615UL>) == 8);
 
 extern "C" void
-__rust_thunk__9ef48370__ZNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEC1Ev(
+__rust_thunk__eb866384__ZNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEC1Ev(
     class std::span<
         class std::basic_string_view<char, struct std::char_traits<char>>,
         18446744073709551615UL>* __this) {
@@ -623,7 +623,7 @@ __rust_thunk__9ef48370__ZNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIc
 }
 
 extern "C" void
-__rust_thunk__eb5fa8a1__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5firstEm(
+__rust_thunk__3b502529__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5firstEm(
     class std::span<
         class std::basic_string_view<char, struct std::char_traits<char>>,
         18446744073709551615UL>* __return,
@@ -646,7 +646,7 @@ static_assert(
         18446744073709551615UL>::first);
 
 extern "C" void
-__rust_thunk__cb04abd4__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4lastEm(
+__rust_thunk__41e1bcc6__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4lastEm(
     class std::span<
         class std::basic_string_view<char, struct std::char_traits<char>>,
         18446744073709551615UL>* __return,
@@ -669,7 +669,7 @@ static_assert(
         18446744073709551615UL>::last);
 
 extern "C" void
-__rust_thunk__f8d72bf1__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE7subspanEmm(
+__rust_thunk__d48b7634__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE7subspanEmm(
     class std::span<
         class std::basic_string_view<char, struct std::char_traits<char>>,
         18446744073709551615UL>* __return,
@@ -692,7 +692,7 @@ static_assert(
         18446744073709551615UL>::subspan);
 
 extern "C" size_t
-__rust_thunk__e58d956f__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4sizeEv(
+__rust_thunk__c4ba89f5__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4sizeEv(
     class std::span<
         class std::basic_string_view<char, struct std::char_traits<char>>,
         18446744073709551615UL> const* __this) {
@@ -708,7 +708,7 @@ static_assert(
         18446744073709551615UL>::size);
 
 extern "C" size_t
-__rust_thunk__1a2eb8d0__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE10size_bytesEv(
+__rust_thunk__66dfd906__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE10size_bytesEv(
     class std::span<
         class std::basic_string_view<char, struct std::char_traits<char>>,
         18446744073709551615UL> const* __this) {
@@ -724,7 +724,7 @@ static_assert(
         18446744073709551615UL>::size_bytes);
 
 extern "C" bool
-__rust_thunk__5eda390c__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5emptyEv(
+__rust_thunk__c43118fd__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5emptyEv(
     class std::span<
         class std::basic_string_view<char, struct std::char_traits<char>>,
         18446744073709551615UL> const* __this) {
@@ -740,7 +740,7 @@ static_assert(
         18446744073709551615UL>::empty);
 
 extern "C" ::std::__u::string_view*
-__rust_thunk__02898003__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5frontEv(
+__rust_thunk__2dcf584e__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5frontEv(
     class std::span<
         class std::basic_string_view<char, struct std::char_traits<char>>,
         18446744073709551615UL> const* __this) {
@@ -757,7 +757,7 @@ static_assert(
         18446744073709551615UL>::front);
 
 extern "C" ::std::__u::string_view*
-__rust_thunk__f4827081__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4backEv(
+__rust_thunk__5eda390c__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4backEv(
     class std::span<
         class std::basic_string_view<char, struct std::char_traits<char>>,
         18446744073709551615UL> const* __this) {
@@ -774,7 +774,7 @@ static_assert(
         18446744073709551615UL>::back);
 
 extern "C" ::std::__u::string_view*
-__rust_thunk__e6274c04__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4dataEv(
+__rust_thunk__d92ecd15__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4dataEv(
     class std::span<
         class std::basic_string_view<char, struct std::char_traits<char>>,
         18446744073709551615UL> const* __this) {
@@ -791,7 +791,7 @@ static_assert(
         18446744073709551615UL>::data);
 
 extern "C" void
-__rust_thunk__4d8e3070__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5beginEv(
+__rust_thunk__22a7870b__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5beginEv(
     class std::__wrap_iter<class std::basic_string_view<
         char, struct std::char_traits<char>>*>* __return,
     class std::span<
@@ -811,7 +811,7 @@ static_assert(
         18446744073709551615UL>::begin);
 
 extern "C" void
-__rust_thunk__b3c9f034__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE3endEv(
+__rust_thunk__02898003__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE3endEv(
     class std::__wrap_iter<class std::basic_string_view<
         char, struct std::char_traits<char>>*>* __return,
     class std::span<
@@ -831,7 +831,7 @@ static_assert(
         18446744073709551615UL>::end);
 
 extern "C" void
-__rust_thunk__3e61f7cc__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE6rbeginEv(
+__rust_thunk__60f0f01b__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE6rbeginEv(
     class std::reverse_iterator<class std::__wrap_iter<
         class std::basic_string_view<char, struct std::char_traits<char>>*>>*
         __return,
@@ -852,7 +852,7 @@ static_assert(
         18446744073709551615UL>::rbegin);
 
 extern "C" void
-__rust_thunk__dc1b110a__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4rendEv(
+__rust_thunk__fe8c9f9e__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4rendEv(
     class std::reverse_iterator<class std::__wrap_iter<
         class std::basic_string_view<char, struct std::char_traits<char>>*>>*
         __return,

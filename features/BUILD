@@ -375,16 +375,6 @@ crubit_feature_hint(
     visibility = ["//visibility:public"],
 )
 
-# No-op: Crubit always implements `Eq` and `Ord` for C++ types whose `operator<=>` returns
-# `std::weak_ordering`.
-# TODO(b/581381548): Delete this feature once the toolchain merges.
-crubit_feature_hint(
-    name = "weak_ordering_traits",
-    compatible_with = ["//buildenv/target:non_prod"],
-    crubit_features = SUPPORTED_FEATURES + ["weak_ordering_traits"],
-    visibility = ["//visibility:public"],
-)
-
 # A feature set enabling generating Rust bindings for constant-size C-style arrays (`T[N]`).
 #
 # See b/575922365
@@ -405,6 +395,17 @@ crubit_feature_hint(
     name = "param_name_insensitive_operator_lookup",
     compatible_with = ["//buildenv/target:non_prod"],
     crubit_features = SUPPORTED_FEATURES + ["param_name_insensitive_operator_lookup"],
+    visibility = ["//visibility:public"],
+)
+
+# A feature set under which C++ types that provide `AbslHashValue` implement `Hash`. This can
+# conflict with manual `Hash` impls. This flag only impacts rust_api_from_cpp users.
+#
+# See b/566184826
+crubit_feature_hint(
+    name = "absl_hash_value",
+    compatible_with = ["//buildenv/target:non_prod"],
+    crubit_features = SUPPORTED_FEATURES + ["absl_hash_value"],
     visibility = ["//visibility:public"],
 )
 

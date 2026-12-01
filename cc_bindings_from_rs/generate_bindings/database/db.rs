@@ -10,7 +10,7 @@ use crate::code_snippet::{
     AdtTemplateSpecialization, ApiSnippets, CcSnippet, CrubitAbiTypeWithCcPrereqs, FormattedCcType,
 };
 use crate::fully_qualified_name::{
-    CratePublicPaths, FullyQualifiedName, MergedPublicPaths, UnqualifiedName,
+    CratePublicPaths, ExportedPath, FullyQualifiedName, MergedPublicPaths, UnqualifiedName,
 };
 use crate::include_guard::IncludeGuard;
 use crate::type_location::TypeLocation;
@@ -231,6 +231,17 @@ memoized::query_group! {
       ///
       /// Implementation: cc_bindings_from_rs/generate_bindings/lib.rs?q=function:all_public_paths_by_def_id
       fn all_public_paths_by_def_id(&self) -> &MergedPublicPaths;
+
+      #[return_ref]
+      /// The C++ names of the `using` aliases of the source crate that cannot be declared under
+      /// their own C++ name, or the reason such an alias has no name.
+      ///
+      /// Rust lets a type share its name with a function, constant or module of the same module,
+      /// and C++ does not, so an alias whose name is taken in its C++ namespace gets another name
+      /// here. A path that is not in the map keeps the C++ name it has on its own.
+      ///
+      /// Implementation: cc_bindings_from_rs/generate_bindings/lib.rs?q=function:cc_alias_names
+      fn cc_alias_names(&self) -> &HashMap<ExportedPath, Result<Symbol>>;
 
       /// Finds the `DefId` of a public item by its name in the given crate.
       ///

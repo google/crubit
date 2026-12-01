@@ -15,6 +15,7 @@ package(default_applicable_licenses = ["//:license"])
 cc_library(
     name = "test_annotations",
     hdrs = ["test_annotations.h"],
+    deps = ["//support:lifetime_annotations"],
 )
 
 crubit_test_cc_library(
@@ -71,6 +72,23 @@ golden_test(
     cc_library = "member_function",
     golden_cc = "member_function_api_impl.cc",
     golden_rs = "member_function_rs_api.rs",
+)
+
+crubit_test_cc_library(
+    name = "noescape",
+    hdrs = ["noescape.h"],
+    aspect_hints = [
+        "//features:assume_lifetimes",
+        "//features:supported",
+    ],
+)
+
+golden_test(
+    name = "noescape_golden_test",
+    basename = "noescape",
+    cc_library = "noescape",
+    golden_cc = "noescape_api_impl.cc",
+    golden_rs = "noescape_rs_api.rs",
 )
 
 crubit_rust_test(

@@ -13,6 +13,7 @@ use database::BindingsGenerator;
 use ir::GenericItem;
 use ir::{CcType, CcTypeVariant, PointerTypeKind};
 use std::rc::Rc;
+use std::sync::Arc;
 
 fn pointee_is_string_view(db: &BindingsGenerator<'_>, ty: &CcType) -> bool {
     match ty.variant() {
@@ -148,7 +149,8 @@ fn rs_type_kind_with_lifetime_elision_impl(
                     .target_crubit_features(db.ir().current_target())
                     .contains(crubit_feature::CrubitFeature::ProtoReferences);
 
-            // TODO(b/464492052): Support bridge types by pointer/reference.
+            // Non-layout-compatible bridge types convert by value across FFI and are not supported
+            // as pointee or referent types (except proto lvalue references handled above).
             if !is_proto_lvalue_ref
                 && let RsTypeKind::BridgeType { bridge_type, original_type } = pointee.unalias()
                 && !matches!(
@@ -392,24 +394,28 @@ fn rs_type_kind_with_lifetime_elision_impl(
             let type_kind =
                 RsTypeKind::from_item_raw(db, item, &lifetime_options, &template_args, &lifetimes)?;
 
-            let nonnull_smart_pointers = db
-                .ir()
-                .target_crubit_features(db.ir().current_target())
-                .contains(crubit_feature::CrubitFeature::NonnullSmartPointers);
-            // Under `nonnull_smart_pointers`, a smart pointer is non-null (bare `Ptr`) only if its
-            // use site promises so; every other use may be null (`Nullable<Ptr>`).
-            Ok(if nonnull_smart_pointers && !ty.is_nonnull() {
-                type_kind.into_nullable_smart_pointer()
-            } else {
-                type_kind
-            })
+            // A smart pointer is non-null (bare `Ptr`) only if its use site promises so; every
+            // other use may be null (`Nullable<Ptr>`).
+            Ok(if !ty.is_nonnull() { type_kind.into_nullable_smart_pointer() } else { type_kind })
         }
         CcTypeVariant::Error(e) => {
-            let e = error_report::FormattedError::new(
-                e.fmt.to_string().into(),
-                e.message.to_string().into(),
-            );
-            Err(e.into())
+            let err: Error = error_report::FormattedError::new(
+                e.error.fmt.to_string().into(),
+                e.error.message.to_string().into(),
+            )
+            .into();
+            let err = match e.blocked_by() {
+                Some(blocker) => error_report::blocked_by(
+                    error_report::Blocker {
+                        name: Arc::from(blocker.name()),
+                        unique_name: blocker.unique_name().map(Arc::from),
+                        defining_target: blocker.defining_target().map(|t| Arc::from(t.as_str())),
+                    },
+                    err,
+                ),
+                None => err,
+            };
+            Err(err)
         }
     }
 }

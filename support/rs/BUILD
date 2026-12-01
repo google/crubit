@@ -343,18 +343,21 @@ cc_library(
 alias(
     name = "rs_alloc",
     actual = "//support/rs_std:rs_alloc",
+    compatible_with = ["//buildenv/target:non_prod"],
     visibility = ["//visibility:public"],
 )
 
 alias(
     name = "rs_core",
     actual = "//support/rs_std:rs_core",
+    compatible_with = ["//buildenv/target:non_prod"],
     visibility = ["//visibility:public"],
 )
 
 alias(
     name = "rs_std",
     actual = "//support/rs_std:rs_std",
+    compatible_with = ["//buildenv/target:non_prod"],
     visibility = ["//visibility:public"],
 )
 
@@ -377,6 +380,36 @@ cc_library(
         "//support:annotations",
         "//support/internal:bindings_support",
         "//support/internal:cpp_config",
+    ],
+)
+
+cc_library(
+    name = "slice_ref_header_modules_virtual_include",
+    testonly = True,
+    hdrs = ["slice_ref_header_modules_virtual_include.h"],
+    features = ["header_modules"],
+    deps = [":slice_ref"],
+)
+
+cc_library(
+    name = "slice_ref_header_modules_depot_path",
+    testonly = True,
+    hdrs = ["slice_ref_header_modules_depot_path.h"],
+    features = ["header_modules"],
+    deps = [":slice_ref"],
+)
+
+crubit_cc_test(
+    name = "slice_ref_header_modules_odr_test",
+    srcs = ["slice_ref_header_modules_odr_test.cc"],
+    tags = [
+        "no_android",
+        "no_ios",
+    ],
+    deps = [
+        ":slice_ref_header_modules_depot_path",
+        ":slice_ref_header_modules_virtual_include",
+        "@googletest//:gtest_main",
     ],
 )
 

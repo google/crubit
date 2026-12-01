@@ -36,6 +36,7 @@ load(
     "@rules_crubit//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_utils.bzl",
     "bindings_attrs",
     "generate_and_compile_bindings",
+    "get_alias_owner_label",
     "make_aliasable_dep_info",
 )
 
@@ -129,6 +130,15 @@ def _get_additional_rust_compile_data(aspect_ctx):
             )
     return collections.uniq(compile_data)
 
+def _get_additional_rust_compile_data_targets(aspect_ctx):
+    compile_data_targets = []
+    for hint in aspect_ctx.rule.attr.aspect_hints:
+        if AdditionalRustSrcsProviderInfo in hint:
+            compile_data_targets.extend(
+                getattr(hint[AdditionalRustSrcsProviderInfo], "compile_data_targets", []),
+            )
+    return collections.uniq(compile_data_targets)
+
 def _get_additional_cpp_srcs_from_provider(provider):
     """Returns `extra_cpp_srcs` associated with the `provider`."""
     srcs = []
@@ -153,17 +163,63 @@ def _get_unstable_rust_features(aspect_ctx):
             features.extend(hint[AdditionalRustSrcsProviderInfo].unstable_rust_features)
     return collections.uniq(features)
 
+def _get_crate_features(aspect_ctx):
+    features = []
+    for hint in aspect_ctx.rule.attr.aspect_hints:
+        if AdditionalRustSrcsProviderInfo in hint:
+            features.extend(getattr(hint[AdditionalRustSrcsProviderInfo], "crate_features", []))
+    return collections.uniq(features)
+
+def _get_rustc_flags(aspect_ctx):
+    flags = []
+    for hint in aspect_ctx.rule.attr.aspect_hints:
+        if AdditionalRustSrcsProviderInfo in hint:
+            # Do not deduplicate: repeated flag prefixes such as `["--cfg", "a", "--cfg", "b"]`
+            # or `["-A", "dead_code", "-A", "unused_imports"]` are order- and count-sensitive.
+            flags.extend(getattr(hint[AdditionalRustSrcsProviderInfo], "rustc_flags", []))
+    return flags
+
+def _get_rustc_env_files(aspect_ctx):
+    env_files = []
+    for hint in aspect_ctx.rule.attr.aspect_hints:
+        if AdditionalRustSrcsProviderInfo in hint:
+            env_files.extend(getattr(hint[AdditionalRustSrcsProviderInfo], "rustc_env_files", []))
+    return collections.uniq(env_files)
+
 def _get_rustc_env(aspect_ctx, extra_rs_srcs):
     """Returns the rustc env for the bindings crate.
 
-    `CRUBIT_TARGET` is read by the `inline_cpp!` macro to compute thunk names. It is set whenever
-    the crate has extra Rust srcs, so that `inline_cpp!` there fails to compile (missing thunk)
-    instead of expanding to its `unreachable!()` placeholder and panicking if called. It must
-    match the label used by `extract_cpp` only if a hint extracts the embedded C++; otherwise any
-    value works.
+    Merges user-specified `rustc_env` from `AdditionalRustSrcsProviderInfo` hints (failing on
+    conflicting values for the same key). Also sets `CRUBIT_TARGET` whenever the crate has extra
+    Rust srcs: `CRUBIT_TARGET` is read by the `inline_cpp!` macro to compute thunk names, so that
+    `inline_cpp!` there fails to compile (missing thunk) instead of expanding to its
+    `unreachable!()` placeholder and panicking if called. It must match the label used by
+    `extract_cpp` only if a hint extracts the embedded C++; otherwise any value works.
     """
+    rustc_env = {}
+    env_owners = {}
+    for hint in aspect_ctx.rule.attr.aspect_hints:
+        if AdditionalRustSrcsProviderInfo in hint:
+            hint_env = getattr(hint[AdditionalRustSrcsProviderInfo], "rustc_env", {})
+            for key, value in hint_env.items():
+                if key == "CRUBIT_TARGET":
+                    fail("In {}: aspect hint {} cannot set reserved `rustc_env` variable `CRUBIT_TARGET`.".format(
+                        aspect_ctx.label,
+                        hint.label,
+                    ))
+                if key in rustc_env and rustc_env[key] != value:
+                    fail("In {}: aspect hints {} and {} set different `rustc_env` values for `{}`: {} vs {}".format(
+                        aspect_ctx.label,
+                        env_owners[key],
+                        hint.label,
+                        key,
+                        repr(rustc_env[key]),
+                        repr(value),
+                    ))
+                rustc_env[key] = value
+                env_owners[key] = hint.label
     if not extra_rs_srcs:
-        return {}
+        return rustc_env
     hints_by_crubit_target = {}
     for hint in aspect_ctx.rule.attr.aspect_hints:
         if AdditionalRustSrcsProviderInfo in hint:
@@ -177,7 +233,8 @@ def _get_rustc_env(aspect_ctx, extra_rs_srcs):
             hints_by_crubit_target,
         ))
     crubit_targets = hints_by_crubit_target.keys()
-    return {"CRUBIT_TARGET": crubit_targets[0] if crubit_targets else str(aspect_ctx.label)}
+    rustc_env["CRUBIT_TARGET"] = crubit_targets[0] if crubit_targets else str(aspect_ctx.label)
+    return rustc_env
 
 def _get_root_namespaces(aspect_ctx):
     root_namespaces = []
@@ -214,8 +271,7 @@ def _get_additional_aliases(aspect_ctx):
         if AdditionalRustSrcsProviderInfo in hint:
             provider = hint[AdditionalRustSrcsProviderInfo]
             if hasattr(provider, "aliases") and provider.aliases:
-                for label, alias_name in provider.aliases.items():
-                    aliases[struct(label = label)] = alias_name
+                aliases.update(provider.aliases)
     return aliases
 
 def _get_cpp_deps(aspect_ctx):
@@ -473,19 +529,14 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
     ]
 
     if use_label_encoded_names_for_deps:
-        # Use label-encoded crate names for each direct dependency of the cc_library
-        # by default. These are already set up as extra_named_deps below, but here
-        # we need to still use some fully qualified name to avoid crate naming
-        # collisions, since, by default, each dependency is presented under its
-        # crate_info.name unless overridden by `aliases`.
-        for dep in all_deps:
-            if RustBindingsFromCcInfo in dep:
-                if struct(label = dep.label) not in aliases:
-                    aliases[dep] = crubit_encode_raw_string_as_crate_name(str(dep.label))
+        aliased_owners = {
+            get_alias_owner_label(k): True
+            for k in aliases
+        }
 
         # Collect dependencies of manual bindings attached to this target.
         # The Rust sources of manual bindings expect their dependencies to be
-        # available as under their regular (non-mangled) names, e.g.,:
+        # available under their regular (non-mangled) names, e.g.,:
         #
         #   rust_api_from_cpp(srcs = ["bar.rs], deps = ["//rust/crate:foo"])
         #   # bar.rs
@@ -494,23 +545,38 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
         # If two such distinct dependencies share a name, there is an ambiguity
         # and we don't make that name available.
         #
-        # Note that it's possible that a dependency is present both here and as
-        # a direct dependency of the cc_library (handled in the code block above).
-        # In that case, we still present the dependency under its regular
-        # non-mangled name, so that its available to manual bindings.
+        # Because `rules_rust` defaults any unaliased dependency to `crate_info.name`,
+        # skipping label-encoded mangling for direct C++ dependencies that also appear
+        # unambiguously in `extra_deps` exposes them under their regular non-mangled name
+        # (while generated bindings still access them via `extra_named_deps`).
         name_counts = {}
         for dep in extra_deps:
             if dep.crate_info:
                 name = dep.crate_info.name
                 name_counts[name] = name_counts.get(name, 0) + 1
 
-        for dep in extra_deps:
-            if dep.crate_info:
-                name = dep.crate_info.name
-                if name_counts[name] == 1:
-                    label = dep.crate_info.owner
-                    if struct(label = label) not in aliases:
-                        aliases[struct(label = label)] = name
+        unmangled_extra_dep_owners = {
+            dep.crate_info.owner: True
+            for dep in extra_deps
+            if dep.crate_info and name_counts[dep.crate_info.name] == 1
+        }
+
+        # Use label-encoded crate names for each direct dependency of the cc_library
+        # by default. These are already set up as extra_named_deps below, but here
+        # we need to still use some fully qualified name to avoid crate naming
+        # collisions, since, by default, each dependency is presented under its
+        # crate_info.name unless overridden by `aliases`.
+        for dep in all_deps:
+            if RustBindingsFromCcInfo in dep:
+                dep_variant = dep[RustBindingsFromCcInfo].dep_variant_info
+                owner = dep_variant.crate_info.owner if (dep_variant and dep_variant.crate_info) else dep.label
+                if (
+                    owner not in aliased_owners and
+                    dep.label not in aliased_owners and
+                    owner not in unmangled_extra_dep_owners and
+                    dep.label not in unmangled_extra_dep_owners
+                ):
+                    aliases[dep] = crubit_encode_raw_string_as_crate_name(str(dep.label))
 
     compilation_context = target[CcInfo].compilation_context
     if cpp_deps or extra_cpp_srcs:
@@ -547,7 +613,11 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
         target_args = target_args,
         extra_rs_srcs = extra_rs_srcs,
         extra_rs_compile_data = extra_rs_compile_data,
+        extra_rs_compile_data_targets = _get_additional_rust_compile_data_targets(ctx),
+        crate_features = _get_crate_features(ctx),
+        rustc_flags = _get_rustc_flags(ctx),
         rustc_env = _get_rustc_env(ctx, extra_rs_srcs),
+        rustc_env_files = _get_rustc_env_files(ctx),
         unstable_rust_features = unstable_rust_features,
         deps_for_cc_file = [target[CcInfo]] + [
             d.cc_info

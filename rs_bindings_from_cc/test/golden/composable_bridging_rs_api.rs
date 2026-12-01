@@ -754,7 +754,7 @@ pub mod zz_template_instantiations {
         pub fn first<'__this>(&'__this self, __count: usize) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE>::uninit();
-                crate::detail::__rust_thunk__eb5fa8a1__ZNKSt3__u4spanIKiLm18446744073709551615EE5firstEm(
+                crate::detail::__rust_thunk__3b502529__ZNKSt3__u4spanIKiLm18446744073709551615EE5firstEm(
                     &raw mut __crubit_return as *mut ::core::ffi::c_void,
                     self,
                     __count,
@@ -767,7 +767,7 @@ pub mod zz_template_instantiations {
         pub fn last<'__this>(&'__this self, __count: usize) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE>::uninit();
-                crate::detail::__rust_thunk__cb04abd4__ZNKSt3__u4spanIKiLm18446744073709551615EE4lastEm(
+                crate::detail::__rust_thunk__41e1bcc6__ZNKSt3__u4spanIKiLm18446744073709551615EE4lastEm(
                     &raw mut __crubit_return as *mut ::core::ffi::c_void,
                     self,
                     __count,
@@ -780,7 +780,7 @@ pub mod zz_template_instantiations {
         pub fn subspan<'__this>(&'__this self, __offset: usize, __count: usize) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE>::uninit();
-                crate::detail::__rust_thunk__f8d72bf1__ZNKSt3__u4spanIKiLm18446744073709551615EE7subspanEmm(
+                crate::detail::__rust_thunk__d48b7634__ZNKSt3__u4spanIKiLm18446744073709551615EE7subspanEmm(
                     &raw mut __crubit_return as *mut ::core::ffi::c_void,
                     self,
                     __offset,
@@ -793,42 +793,42 @@ pub mod zz_template_instantiations {
         #[inline(always)]
         pub fn size<'__this>(&'__this self) -> usize {
             unsafe {
-                crate::detail::__rust_thunk__e58d956f__ZNKSt3__u4spanIKiLm18446744073709551615EE4sizeEv(self)
+                crate::detail::__rust_thunk__c4ba89f5__ZNKSt3__u4spanIKiLm18446744073709551615EE4sizeEv(self)
             }
         }
         #[must_use]
         #[inline(always)]
         pub fn size_bytes<'__this>(&'__this self) -> usize {
             unsafe {
-                crate::detail::__rust_thunk__1a2eb8d0__ZNKSt3__u4spanIKiLm18446744073709551615EE10size_bytesEv(self)
+                crate::detail::__rust_thunk__66dfd906__ZNKSt3__u4spanIKiLm18446744073709551615EE10size_bytesEv(self)
             }
         }
         #[must_use]
         #[inline(always)]
         pub fn empty<'__this>(&'__this self) -> bool {
             unsafe {
-                crate::detail::__rust_thunk__5eda390c__ZNKSt3__u4spanIKiLm18446744073709551615EE5emptyEv(self)
+                crate::detail::__rust_thunk__c43118fd__ZNKSt3__u4spanIKiLm18446744073709551615EE5emptyEv(self)
             }
         }
         #[must_use]
         #[inline(always)]
         pub fn front<'__this>(&'__this self) -> ::cref::CRef<'__this, ::ffi_11::c_int> {
             unsafe {
-                crate::detail::__rust_thunk__02898003__ZNKSt3__u4spanIKiLm18446744073709551615EE5frontEv(self)
+                crate::detail::__rust_thunk__2dcf584e__ZNKSt3__u4spanIKiLm18446744073709551615EE5frontEv(self)
             }
         }
         #[must_use]
         #[inline(always)]
         pub fn back<'__this>(&'__this self) -> ::cref::CRef<'__this, ::ffi_11::c_int> {
             unsafe {
-                crate::detail::__rust_thunk__f4827081__ZNKSt3__u4spanIKiLm18446744073709551615EE4backEv(self)
+                crate::detail::__rust_thunk__5eda390c__ZNKSt3__u4spanIKiLm18446744073709551615EE4backEv(self)
             }
         }
         #[must_use]
         #[inline(always)]
         pub fn data<'__this>(&'__this self) -> *const ::ffi_11::c_int {
             unsafe {
-                crate::detail::__rust_thunk__e6274c04__ZNKSt3__u4spanIKiLm18446744073709551615EE4dataEv(self)
+                crate::detail::__rust_thunk__d92ecd15__ZNKSt3__u4spanIKiLm18446744073709551615EE4dataEv(self)
             }
         }
         #[must_use]
@@ -840,7 +840,7 @@ pub mod zz_template_instantiations {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<
                     crate::zz_template_instantiations::__CcTemplateInstNSt3__u11__wrap_iterIPKiEE,
                 >::uninit();
-                crate::detail::__rust_thunk__4d8e3070__ZNKSt3__u4spanIKiLm18446744073709551615EE5beginEv(&raw mut __crubit_return as*mut::core::ffi::c_void,self);
+                crate::detail::__rust_thunk__22a7870b__ZNKSt3__u4spanIKiLm18446744073709551615EE5beginEv(&raw mut __crubit_return as*mut::core::ffi::c_void,self);
                 __crubit_return.assume_init()
             }
         }
@@ -853,7 +853,7 @@ pub mod zz_template_instantiations {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<
                     crate::zz_template_instantiations::__CcTemplateInstNSt3__u11__wrap_iterIPKiEE,
                 >::uninit();
-                crate::detail::__rust_thunk__b3c9f034__ZNKSt3__u4spanIKiLm18446744073709551615EE3endEv(&raw mut __crubit_return as*mut::core::ffi::c_void,self);
+                crate::detail::__rust_thunk__02898003__ZNKSt3__u4spanIKiLm18446744073709551615EE3endEv(&raw mut __crubit_return as*mut::core::ffi::c_void,self);
                 __crubit_return.assume_init()
             }
         }
@@ -862,7 +862,7 @@ pub mod zz_template_instantiations {
         pub fn rbegin<'__this>(&'__this self) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorINS_11__wrap_iterIPKiEEEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorINS_11__wrap_iterIPKiEEEE>::uninit();
-                crate::detail::__rust_thunk__3e61f7cc__ZNKSt3__u4spanIKiLm18446744073709551615EE6rbeginEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
+                crate::detail::__rust_thunk__60f0f01b__ZNKSt3__u4spanIKiLm18446744073709551615EE6rbeginEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
                 __crubit_return.assume_init()
             }
         }
@@ -871,7 +871,7 @@ pub mod zz_template_instantiations {
         pub fn rend<'__this>(&'__this self) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorINS_11__wrap_iterIPKiEEEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorINS_11__wrap_iterIPKiEEEE>::uninit();
-                crate::detail::__rust_thunk__dc1b110a__ZNKSt3__u4spanIKiLm18446744073709551615EE4rendEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
+                crate::detail::__rust_thunk__fe8c9f9e__ZNKSt3__u4spanIKiLm18446744073709551615EE4rendEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
                 __crubit_return.assume_init()
             }
         }
@@ -882,7 +882,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__9ef48370__ZNSt3__u4spanIKiLm18446744073709551615EEC1Ev(
+                crate::detail::__rust_thunk__eb866384__ZNSt3__u4spanIKiLm18446744073709551615EEC1Ev(
                     &raw mut tmp as *mut _,
                 );
                 tmp.assume_init()
@@ -895,7 +895,7 @@ pub mod zz_template_instantiations {
         #[inline(always)]
         fn cc_index<'ctnr>(&'ctnr self, __idx: usize) -> Self::Output<'ctnr> {
             unsafe {
-                crate::detail::__rust_thunk__0b050f23__ZNKSt3__u4spanIKiLm18446744073709551615EEixEm(
+                crate::detail::__rust_thunk__213702ff__ZNKSt3__u4spanIKiLm18446744073709551615EEixEm(
                     self, __idx,
                 )
             }
@@ -939,7 +939,7 @@ pub mod zz_template_instantiations {
         pub fn first<'__this>(&'__this self, __count: usize) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE>::uninit();
-                crate::detail::__rust_thunk__eb5fa8a1__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5firstEm(
+                crate::detail::__rust_thunk__3b502529__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5firstEm(
                     &raw mut __crubit_return as *mut ::core::ffi::c_void,
                     self,
                     __count,
@@ -952,7 +952,7 @@ pub mod zz_template_instantiations {
         pub fn last<'__this>(&'__this self, __count: usize) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE>::uninit();
-                crate::detail::__rust_thunk__cb04abd4__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4lastEm(
+                crate::detail::__rust_thunk__41e1bcc6__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4lastEm(
                     &raw mut __crubit_return as *mut ::core::ffi::c_void,
                     self,
                     __count,
@@ -965,7 +965,7 @@ pub mod zz_template_instantiations {
         pub fn subspan<'__this>(&'__this self, __offset: usize, __count: usize) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE>::uninit();
-                crate::detail::__rust_thunk__f8d72bf1__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE7subspanEmm(
+                crate::detail::__rust_thunk__d48b7634__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE7subspanEmm(
                     &raw mut __crubit_return as *mut ::core::ffi::c_void,
                     self,
                     __offset,
@@ -977,39 +977,39 @@ pub mod zz_template_instantiations {
         #[must_use]
         #[inline(always)]
         pub fn size<'__this>(&'__this self) -> usize {
-            unsafe { crate::detail::__rust_thunk__e58d956f__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4sizeEv(self) }
+            unsafe { crate::detail::__rust_thunk__c4ba89f5__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4sizeEv(self) }
         }
         #[must_use]
         #[inline(always)]
         pub fn size_bytes<'__this>(&'__this self) -> usize {
-            unsafe { crate::detail::__rust_thunk__1a2eb8d0__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE10size_bytesEv(self) }
+            unsafe { crate::detail::__rust_thunk__66dfd906__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE10size_bytesEv(self) }
         }
         #[must_use]
         #[inline(always)]
         pub fn empty<'__this>(&'__this self) -> bool {
-            unsafe { crate::detail::__rust_thunk__5eda390c__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5emptyEv(self) }
+            unsafe { crate::detail::__rust_thunk__c43118fd__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5emptyEv(self) }
         }
         #[must_use]
         #[inline(always)]
         pub fn front<'__this>(&'__this self) -> ::cref::CMut<'__this, ::cc_std::std::__u::raw_string_view> {
-            unsafe { crate::detail::__rust_thunk__02898003__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5frontEv(self) }
+            unsafe { crate::detail::__rust_thunk__2dcf584e__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5frontEv(self) }
         }
         #[must_use]
         #[inline(always)]
         pub fn back<'__this>(&'__this self) -> ::cref::CMut<'__this, ::cc_std::std::__u::raw_string_view> {
-            unsafe { crate::detail::__rust_thunk__f4827081__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4backEv(self) }
+            unsafe { crate::detail::__rust_thunk__5eda390c__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4backEv(self) }
         }
         #[must_use]
         #[inline(always)]
         pub fn data<'__this>(&'__this self) -> *mut ::cc_std::std::__u::raw_string_view {
-            unsafe { crate::detail::__rust_thunk__e6274c04__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4dataEv(self) }
+            unsafe { crate::detail::__rust_thunk__d92ecd15__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4dataEv(self) }
         }
         #[must_use]
         #[inline(always)]
         pub fn begin<'__this>(&'__this self) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u11__wrap_iterIPNS_17basic_string_viewIcNS_11char_traitsIcEEEEEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u11__wrap_iterIPNS_17basic_string_viewIcNS_11char_traitsIcEEEEEE>::uninit();
-                crate::detail::__rust_thunk__4d8e3070__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5beginEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
+                crate::detail::__rust_thunk__22a7870b__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5beginEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
                 __crubit_return.assume_init()
             }
         }
@@ -1018,7 +1018,7 @@ pub mod zz_template_instantiations {
         pub fn end<'__this>(&'__this self) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u11__wrap_iterIPNS_17basic_string_viewIcNS_11char_traitsIcEEEEEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u11__wrap_iterIPNS_17basic_string_viewIcNS_11char_traitsIcEEEEEE>::uninit();
-                crate::detail::__rust_thunk__b3c9f034__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE3endEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
+                crate::detail::__rust_thunk__02898003__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE3endEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
                 __crubit_return.assume_init()
             }
         }
@@ -1027,7 +1027,7 @@ pub mod zz_template_instantiations {
         pub fn rbegin<'__this>(&'__this self) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorINS_11__wrap_iterIPNS_17basic_string_viewIcNS_11char_traitsIcEEEEEEEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorINS_11__wrap_iterIPNS_17basic_string_viewIcNS_11char_traitsIcEEEEEEEE>::uninit();
-                crate::detail::__rust_thunk__3e61f7cc__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE6rbeginEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
+                crate::detail::__rust_thunk__60f0f01b__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE6rbeginEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
                 __crubit_return.assume_init()
             }
         }
@@ -1036,7 +1036,7 @@ pub mod zz_template_instantiations {
         pub fn rend<'__this>(&'__this self) -> crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorINS_11__wrap_iterIPNS_17basic_string_viewIcNS_11char_traitsIcEEEEEEEE {
             unsafe {
                 let mut __crubit_return = ::core::mem::MaybeUninit::<crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorINS_11__wrap_iterIPNS_17basic_string_viewIcNS_11char_traitsIcEEEEEEEE>::uninit();
-                crate::detail::__rust_thunk__dc1b110a__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4rendEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
+                crate::detail::__rust_thunk__fe8c9f9e__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4rendEv(&raw mut __crubit_return as *mut ::core::ffi::c_void, self);
                 __crubit_return.assume_init()
             }
         }
@@ -1047,7 +1047,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__9ef48370__ZNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEC1Ev(&raw mut tmp as *mut _);
+                crate::detail::__rust_thunk__eb866384__ZNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEC1Ev(&raw mut tmp as *mut _);
                 tmp.assume_init()
             }
         }
@@ -1184,24 +1184,24 @@ mod detail {
             __n: isize,
         );
         pub(crate)unsafe fn __rust_thunk__5d595711__ZNSt3__u11__wrap_iterIPNS_17basic_string_viewIcNS_11char_traitsIcEEEEEmIEl<'__this>(__this: &'__this mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u11__wrap_iterIPNS_17basic_string_viewIcNS_11char_traitsIcEEEEEE,__n: isize)->&'__this mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u11__wrap_iterIPNS_17basic_string_viewIcNS_11char_traitsIcEEEEEE;
-        pub(crate) unsafe fn __rust_thunk__9ef48370__ZNSt3__u4spanIKiLm18446744073709551615EEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__eb866384__ZNSt3__u4spanIKiLm18446744073709551615EEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__eb5fa8a1__ZNKSt3__u4spanIKiLm18446744073709551615EE5firstEm<
+        pub(crate) unsafe fn __rust_thunk__3b502529__ZNKSt3__u4spanIKiLm18446744073709551615EE5firstEm<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
             __count: usize,
         );
-        pub(crate) unsafe fn __rust_thunk__cb04abd4__ZNKSt3__u4spanIKiLm18446744073709551615EE4lastEm<
+        pub(crate) unsafe fn __rust_thunk__41e1bcc6__ZNKSt3__u4spanIKiLm18446744073709551615EE4lastEm<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
             __count: usize,
         );
-        pub(crate) unsafe fn __rust_thunk__f8d72bf1__ZNKSt3__u4spanIKiLm18446744073709551615EE7subspanEmm<
+        pub(crate) unsafe fn __rust_thunk__d48b7634__ZNKSt3__u4spanIKiLm18446744073709551615EE7subspanEmm<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
@@ -1209,84 +1209,84 @@ mod detail {
             __offset: usize,
             __count: usize,
         );
-        pub(crate) unsafe fn __rust_thunk__e58d956f__ZNKSt3__u4spanIKiLm18446744073709551615EE4sizeEv<
+        pub(crate) unsafe fn __rust_thunk__c4ba89f5__ZNKSt3__u4spanIKiLm18446744073709551615EE4sizeEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
         ) -> usize;
-        pub(crate) unsafe fn __rust_thunk__1a2eb8d0__ZNKSt3__u4spanIKiLm18446744073709551615EE10size_bytesEv<
+        pub(crate) unsafe fn __rust_thunk__66dfd906__ZNKSt3__u4spanIKiLm18446744073709551615EE10size_bytesEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
         ) -> usize;
-        pub(crate) unsafe fn __rust_thunk__5eda390c__ZNKSt3__u4spanIKiLm18446744073709551615EE5emptyEv<
+        pub(crate) unsafe fn __rust_thunk__c43118fd__ZNKSt3__u4spanIKiLm18446744073709551615EE5emptyEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
         ) -> bool;
-        pub(crate) unsafe fn __rust_thunk__0b050f23__ZNKSt3__u4spanIKiLm18446744073709551615EEixEm<
+        pub(crate) unsafe fn __rust_thunk__213702ff__ZNKSt3__u4spanIKiLm18446744073709551615EEixEm<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
             __idx: usize,
         ) -> &'__this ::ffi_11::c_int;
-        pub(crate) unsafe fn __rust_thunk__02898003__ZNKSt3__u4spanIKiLm18446744073709551615EE5frontEv<
+        pub(crate) unsafe fn __rust_thunk__2dcf584e__ZNKSt3__u4spanIKiLm18446744073709551615EE5frontEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
         ) -> ::cref::CRef<'__this, ::ffi_11::c_int>;
-        pub(crate) unsafe fn __rust_thunk__f4827081__ZNKSt3__u4spanIKiLm18446744073709551615EE4backEv<
+        pub(crate) unsafe fn __rust_thunk__5eda390c__ZNKSt3__u4spanIKiLm18446744073709551615EE4backEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
         ) -> ::cref::CRef<'__this, ::ffi_11::c_int>;
-        pub(crate) unsafe fn __rust_thunk__e6274c04__ZNKSt3__u4spanIKiLm18446744073709551615EE4dataEv<
+        pub(crate) unsafe fn __rust_thunk__d92ecd15__ZNKSt3__u4spanIKiLm18446744073709551615EE4dataEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
         ) -> *const ::ffi_11::c_int;
-        pub(crate) unsafe fn __rust_thunk__4d8e3070__ZNKSt3__u4spanIKiLm18446744073709551615EE5beginEv<
+        pub(crate) unsafe fn __rust_thunk__22a7870b__ZNKSt3__u4spanIKiLm18446744073709551615EE5beginEv<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
         );
-        pub(crate) unsafe fn __rust_thunk__b3c9f034__ZNKSt3__u4spanIKiLm18446744073709551615EE3endEv<
+        pub(crate) unsafe fn __rust_thunk__02898003__ZNKSt3__u4spanIKiLm18446744073709551615EE3endEv<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
         );
-        pub(crate) unsafe fn __rust_thunk__3e61f7cc__ZNKSt3__u4spanIKiLm18446744073709551615EE6rbeginEv<
+        pub(crate) unsafe fn __rust_thunk__60f0f01b__ZNKSt3__u4spanIKiLm18446744073709551615EE6rbeginEv<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
         );
-        pub(crate) unsafe fn __rust_thunk__dc1b110a__ZNKSt3__u4spanIKiLm18446744073709551615EE4rendEv<
+        pub(crate) unsafe fn __rust_thunk__fe8c9f9e__ZNKSt3__u4spanIKiLm18446744073709551615EE4rendEv<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanIKiLm18446744073709551615EEE,
         );
-        pub(crate) unsafe fn __rust_thunk__9ef48370__ZNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__eb866384__ZNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__eb5fa8a1__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5firstEm<
+        pub(crate) unsafe fn __rust_thunk__3b502529__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5firstEm<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE,
             __count: usize,
         );
-        pub(crate) unsafe fn __rust_thunk__cb04abd4__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4lastEm<
+        pub(crate) unsafe fn __rust_thunk__41e1bcc6__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4lastEm<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE,
             __count: usize,
         );
-        pub(crate) unsafe fn __rust_thunk__f8d72bf1__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE7subspanEmm<
+        pub(crate) unsafe fn __rust_thunk__d48b7634__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE7subspanEmm<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
@@ -1294,55 +1294,55 @@ mod detail {
             __offset: usize,
             __count: usize,
         );
-        pub(crate) unsafe fn __rust_thunk__e58d956f__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4sizeEv<
+        pub(crate) unsafe fn __rust_thunk__c4ba89f5__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4sizeEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE,
         ) -> usize;
-        pub(crate) unsafe fn __rust_thunk__1a2eb8d0__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE10size_bytesEv<
+        pub(crate) unsafe fn __rust_thunk__66dfd906__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE10size_bytesEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE,
         ) -> usize;
-        pub(crate) unsafe fn __rust_thunk__5eda390c__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5emptyEv<
+        pub(crate) unsafe fn __rust_thunk__c43118fd__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5emptyEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE,
         ) -> bool;
-        pub(crate) unsafe fn __rust_thunk__02898003__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5frontEv<
+        pub(crate) unsafe fn __rust_thunk__2dcf584e__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5frontEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE,
         ) -> ::cref::CMut<'__this, ::cc_std::std::__u::raw_string_view>;
-        pub(crate) unsafe fn __rust_thunk__f4827081__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4backEv<
+        pub(crate) unsafe fn __rust_thunk__5eda390c__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4backEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE,
         ) -> ::cref::CMut<'__this, ::cc_std::std::__u::raw_string_view>;
-        pub(crate) unsafe fn __rust_thunk__e6274c04__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4dataEv<
+        pub(crate) unsafe fn __rust_thunk__d92ecd15__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4dataEv<
             '__this,
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE,
         ) -> *mut ::cc_std::std::__u::raw_string_view;
-        pub(crate) unsafe fn __rust_thunk__4d8e3070__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5beginEv<
+        pub(crate) unsafe fn __rust_thunk__22a7870b__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE5beginEv<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE,
         );
-        pub(crate) unsafe fn __rust_thunk__b3c9f034__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE3endEv<
+        pub(crate) unsafe fn __rust_thunk__02898003__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE3endEv<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE,
         );
-        pub(crate) unsafe fn __rust_thunk__3e61f7cc__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE6rbeginEv<
+        pub(crate) unsafe fn __rust_thunk__60f0f01b__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE6rbeginEv<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EEE,
         );
-        pub(crate) unsafe fn __rust_thunk__dc1b110a__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4rendEv<
+        pub(crate) unsafe fn __rust_thunk__fe8c9f9e__ZNKSt3__u4spanINS_17basic_string_viewIcNS_11char_traitsIcEEEELm18446744073709551615EE4rendEv<
             '__this,
         >(
             __return: *mut ::core::ffi::c_void,

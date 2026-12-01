@@ -23,11 +23,12 @@
 namespace crubit::ffi {
 // NOLINTBEGIN(*-readability-class-member-naming,*-readability-constant-naming)
 
-struct CRUBIT_FFI_TRIVIAL_ABI HeaderName;
 struct CRUBIT_FFI_TRIVIAL_ABI LifetimeName;
 struct CRUBIT_FFI_TRIVIAL_ABI SourceLocation;
 namespace decl_location { struct CRUBIT_FFI_TRIVIAL_ABI ByteRange; }
 struct CRUBIT_FFI_TRIVIAL_ABI DeclLocation;
+struct CRUBIT_FFI_TRIVIAL_ABI Blocker;
+namespace cc_type { struct CRUBIT_FFI_TRIVIAL_ABI ErrorType; }
 namespace cc_type { struct CRUBIT_FFI_TRIVIAL_ABI PointerType; }
 namespace cc_type { struct CRUBIT_FFI_TRIVIAL_ABI FuncPointer; }
 namespace cc_type { struct CRUBIT_FFI_TRIVIAL_ABI ConstantArrayType; }
@@ -209,6 +210,11 @@ enum TraitImplPolarity : int32_t {
   POSITIVE = 2,
 };
 
+enum DetectedHasher : int32_t {
+  DETECTED_HASHER_NONE = 0,
+  DETECTED_HASHER_ABSL_HASH_VALUE = 1,
+};
+
 namespace unsupported_item {
 enum Kind : int32_t {
   OTHER = 0,
@@ -232,15 +238,6 @@ enum MacroKind : int32_t {
   TYPED_MACRO = 2,
 };
 }  // namespace constant
-
-struct CRUBIT_FFI_TRIVIAL_ABI HeaderName {
-  HeaderName() = default;
-  explicit HeaderName(std::string_view name) { set_name(name); }
-  std::string_view name() const { return name_.AsView(); }
-  void set_name(std::string_view value) { name_ = FfiString(value); }
-  friend bool operator==(const HeaderName&, const HeaderName&) = default;
-  FfiString name_{};
-};
 
 struct CRUBIT_FFI_TRIVIAL_ABI LifetimeName {
   std::string_view name() const { return name_.AsView(); }
@@ -294,6 +291,39 @@ struct CRUBIT_FFI_TRIVIAL_ABI DeclLocation {
   ::crubit::ffi::SourceLocation expansion_{};
   ::crubit::ffi::decl_location::ByteRange name_range_{};
 };
+
+struct CRUBIT_FFI_TRIVIAL_ABI Blocker {
+  std::string_view name() const { return name_.AsView(); }
+  void set_name(std::string_view value) { name_ = FfiString(value); }
+  bool has_unique_name() const { return (has_bits_ & 0x1ULL) != 0; }
+  void clear_unique_name() { has_bits_ &= ~0x1ULL; unique_name_ = {}; }
+  std::string_view unique_name() const { return unique_name_.AsView(); }
+  void set_unique_name(std::string_view value) { has_bits_ |= 0x1ULL; unique_name_ = FfiString(value); }
+  bool has_defining_target() const { return (has_bits_ & 0x2ULL) != 0; }
+  void clear_defining_target() { has_bits_ &= ~0x2ULL; defining_target_ = {}; }
+  std::string_view defining_target() const { return defining_target_.AsView(); }
+  void set_defining_target(std::string_view value) { has_bits_ |= 0x2ULL; defining_target_ = FfiString(value); }
+  friend bool operator==(const Blocker&, const Blocker&) = default;
+  uint64_t has_bits_ = 0;
+  FfiString name_{};
+  FfiString unique_name_{};
+  FfiString defining_target_{};
+};
+
+namespace cc_type {
+struct CRUBIT_FFI_TRIVIAL_ABI ErrorType {
+  const ::crubit::ffi::FormattedError& error() const { return error_; }
+  ::crubit::ffi::FormattedError* mutable_error() { return &error_; }
+  bool has_blocked_by() const { return (has_bits_ & 0x1ULL) != 0; }
+  void clear_blocked_by() { has_bits_ &= ~0x1ULL; blocked_by_ = {}; }
+  const ::crubit::ffi::Blocker& blocked_by() const { return blocked_by_; }
+  ::crubit::ffi::Blocker* mutable_blocked_by() { has_bits_ |= 0x1ULL; return &blocked_by_; }
+  friend bool operator==(const ErrorType&, const ErrorType&) = default;
+  uint64_t has_bits_ = 0;
+  ::crubit::ffi::FormattedError error_{};
+  ::crubit::ffi::Blocker blocked_by_{};
+};
+}  // namespace cc_type
 
 namespace cc_type {
 struct CRUBIT_FFI_TRIVIAL_ABI PointerType {
@@ -394,7 +424,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Variant {
   // NOLINTNEXTLINE(google-explicit-constructor)
   Variant(::crubit::ffi::cc_type::FuncPointer value) : tag_(kFuncPointer), payload_(kFuncPointer) { new (&payload_.func_pointer_) ::crubit::ffi::cc_type::FuncPointer(std::move(value)); }
   // NOLINTNEXTLINE(google-explicit-constructor)
-  Variant(::crubit::ffi::FormattedError value) : tag_(kError), payload_(kError) { new (&payload_.error_) ::crubit::ffi::FormattedError(std::move(value)); }
+  Variant(::crubit::ffi::cc_type::ErrorType value) : tag_(kError), payload_(kError) { new (&payload_.error_) FfiRc<::crubit::ffi::cc_type::ErrorType>(std::move(value)); }
   // NOLINTNEXTLINE(google-explicit-constructor)
   Variant(::crubit::ffi::cc_type::ConstantArrayType value) : tag_(kConstantArray), payload_(kConstantArray) { new (&payload_.constant_array_) ::crubit::ffi::cc_type::ConstantArrayType(std::move(value)); }
   void Clear() {
@@ -430,14 +460,14 @@ struct CRUBIT_FFI_TRIVIAL_ABI Variant {
   uint64_t decl() const { return has_decl() ? payload_.decl_ : static_cast<uint64_t>(0); }
   void set_decl(uint64_t value) { Destroy(); tag_ = kDecl; payload_.decl_ = value; }
   bool has_error() const { return tag_ == kError; }
-  const ::crubit::ffi::FormattedError& error() const { return has_error() ? payload_.error_ : DefaultValue<::crubit::ffi::FormattedError>(); }
-  ::crubit::ffi::FormattedError* mutable_error() {
+  const ::crubit::ffi::cc_type::ErrorType& error() const { return has_error() ? payload_.error_.get_or_default() : DefaultValue<::crubit::ffi::cc_type::ErrorType>(); }
+  ::crubit::ffi::cc_type::ErrorType* mutable_error() {
     if (!has_error()) {
       Destroy();
       tag_ = kError;
-      new (&payload_.error_) ::crubit::ffi::FormattedError();
+      new (&payload_.error_) FfiRc<::crubit::ffi::cc_type::ErrorType>();
     }
-    return &payload_.error_;
+    return &payload_.error_.get_or_init();
   }
   bool has_constant_array() const { return tag_ == kConstantArray; }
   const ::crubit::ffi::cc_type::ConstantArrayType& constant_array() const { return has_constant_array() ? payload_.constant_array_ : DefaultValue<::crubit::ffi::cc_type::ConstantArrayType>(); }
@@ -482,7 +512,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Variant {
       case kPointer: new (&payload_.pointer_) ::crubit::ffi::cc_type::PointerType(other.payload_.pointer_); break;
       case kFuncPointer: new (&payload_.func_pointer_) ::crubit::ffi::cc_type::FuncPointer(other.payload_.func_pointer_); break;
       case kDecl: new (&payload_.decl_) uint64_t(other.payload_.decl_); break;
-      case kError: new (&payload_.error_) ::crubit::ffi::FormattedError(other.payload_.error_); break;
+      case kError: new (&payload_.error_) FfiRc<::crubit::ffi::cc_type::ErrorType>(other.payload_.error_); break;
       case kConstantArray: new (&payload_.constant_array_) ::crubit::ffi::cc_type::ConstantArrayType(other.payload_.constant_array_); break;
       default: CRUBIT_CHECK(false);
     }
@@ -495,7 +525,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Variant {
       case kPointer: new (&payload_.pointer_) ::crubit::ffi::cc_type::PointerType(std::move(other.payload_.pointer_)); break;
       case kFuncPointer: new (&payload_.func_pointer_) ::crubit::ffi::cc_type::FuncPointer(std::move(other.payload_.func_pointer_)); break;
       case kDecl: new (&payload_.decl_) uint64_t(std::move(other.payload_.decl_)); break;
-      case kError: new (&payload_.error_) ::crubit::ffi::FormattedError(std::move(other.payload_.error_)); break;
+      case kError: new (&payload_.error_) FfiRc<::crubit::ffi::cc_type::ErrorType>(std::move(other.payload_.error_)); break;
       case kConstantArray: new (&payload_.constant_array_) ::crubit::ffi::cc_type::ConstantArrayType(std::move(other.payload_.constant_array_)); break;
       default: CRUBIT_CHECK(false);
     }
@@ -513,13 +543,14 @@ struct CRUBIT_FFI_TRIVIAL_ABI Variant {
     ::crubit::ffi::cc_type::PointerType pointer_;
     ::crubit::ffi::cc_type::FuncPointer func_pointer_;
     uint64_t decl_;
-    ::crubit::ffi::FormattedError error_;
+    FfiRc<::crubit::ffi::cc_type::ErrorType> error_;
     ::crubit::ffi::cc_type::ConstantArrayType constant_array_;
   } payload_;
 };
 }  // namespace cc_type
 
 struct CRUBIT_FFI_TRIVIAL_ABI CcType {
+  using ErrorType = ::crubit::ffi::cc_type::ErrorType;
   using PointerType = ::crubit::ffi::cc_type::PointerType;
   using FuncPointer = ::crubit::ffi::cc_type::FuncPointer;
   using ConstantArrayType = ::crubit::ffi::cc_type::ConstantArrayType;
@@ -715,6 +746,8 @@ struct CRUBIT_FFI_TRIVIAL_ABI FuncParam {
   void add_clang_lifetime_capture_by(int32_t value) { clang_lifetime_capture_by_.push_back(value); }
   bool clang_lifetimebound() const { return clang_lifetimebound_; }
   void set_clang_lifetimebound(bool value) { clang_lifetimebound_ = value; }
+  bool clang_noescape() const { return clang_noescape_; }
+  void set_clang_noescape(bool value) { clang_noescape_ = value; }
   bool has_unknown_attr() const { return (has_bits_ & 0x1ULL) != 0; }
   void clear_unknown_attr() { has_bits_ &= ~0x1ULL; unknown_attr_ = {}; }
   std::string_view unknown_attr() const { return unknown_attr_.AsView(); }
@@ -725,6 +758,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI FuncParam {
   ::crubit::ffi::Identifier identifier_{};
   FfiVec<int32_t> clang_lifetime_capture_by_{};
   bool clang_lifetimebound_{};
+  bool clang_noescape_{};
   FfiString unknown_attr_{};
 };
 
@@ -2474,6 +2508,8 @@ struct CRUBIT_FFI_TRIVIAL_ABI Record {
   void set_has_template_argument_lifetime(bool value) { has_template_argument_lifetime_ = value; }
   bool detected_formatter() const { return detected_formatter_; }
   void set_detected_formatter(bool value) { detected_formatter_ = value; }
+  ::crubit::ffi::DetectedHasher detected_hasher() const { return detected_hasher_; }
+  void set_detected_hasher(::crubit::ffi::DetectedHasher value) { detected_hasher_ = value; }
   bool has_deprecated() const { return (has_bits_ & 0x800ULL) != 0; }
   void clear_deprecated() { has_bits_ &= ~0x800ULL; deprecated_ = {}; }
   std::string_view deprecated() const { return deprecated_.AsView(); }
@@ -2532,6 +2568,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Record {
   bool has_private_pointer_or_reference_fields_{};
   bool has_template_argument_lifetime_{};
   bool detected_formatter_{};
+  ::crubit::ffi::DetectedHasher detected_hasher_{};
   FfiString deprecated_{};
   bool is_thread_safe_{};
   bool is_explicit_class_template_instantiation_definition_{};
@@ -3367,15 +3404,6 @@ struct CRUBIT_FFI_TRIVIAL_ABI GenerateBindingsResponse {
   FfiString fatal_errors_{};
 };
 
-static_assert(std::is_standard_layout_v<HeaderName>);
-static_assert(
-  sizeof(size_t) != 8 ||
-  (sizeof(HeaderName) == 16 &&
-    alignof(HeaderName) == 8));
-static_assert(
-  sizeof(size_t) != 8 ||
-  offsetof(HeaderName, name_) ==
-    0);
 static_assert(std::is_standard_layout_v<LifetimeName>);
 static_assert(
   sizeof(size_t) != 8 ||
@@ -3432,6 +3460,36 @@ static_assert(
   sizeof(size_t) != 8 ||
   offsetof(DeclLocation, name_range_) ==
     56);
+static_assert(std::is_standard_layout_v<Blocker>);
+static_assert(
+  sizeof(size_t) != 8 ||
+  (sizeof(Blocker) == 56 &&
+    alignof(Blocker) == 8));
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(Blocker, name_) ==
+    8);
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(Blocker, unique_name_) ==
+    24);
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(Blocker, defining_target_) ==
+    40);
+static_assert(std::is_standard_layout_v<cc_type::ErrorType>);
+static_assert(
+  sizeof(size_t) != 8 ||
+  (sizeof(cc_type::ErrorType) == 96 &&
+    alignof(cc_type::ErrorType) == 8));
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(cc_type::ErrorType, error_) ==
+    8);
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(cc_type::ErrorType, blocked_by_) ==
+    40);
 inline cc_type::PointerType::PointerType() = default;
 inline cc_type::PointerType::PointerType(const PointerType&) = default;
 inline cc_type::PointerType::PointerType(PointerType&&) noexcept = default;
@@ -3604,6 +3662,10 @@ static_assert(
   sizeof(size_t) != 8 ||
   offsetof(FuncParam, clang_lifetimebound_) ==
     184);
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(FuncParam, clang_noescape_) ==
+    185);
 static_assert(
   sizeof(size_t) != 8 ||
   offsetof(FuncParam, unknown_attr_) ==
@@ -4435,6 +4497,10 @@ static_assert(
   sizeof(size_t) != 8 ||
   offsetof(Record, detected_formatter_) ==
     1107);
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(Record, detected_hasher_) ==
+    1108);
 static_assert(
   sizeof(size_t) != 8 ||
   offsetof(Record, deprecated_) ==

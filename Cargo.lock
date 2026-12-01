@@ -1010,6 +1010,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "genco"
+version = "0.20.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8b9baa0af01aa73e334f1d5533ddd013a27d5451ea2bc2551fb84bd710cf9a95"
+dependencies = [
+ "genco-macros",
+ "relative-path",
+ "smallvec",
+]
+
+[[package]]
+name = "genco-macros"
+version = "0.20.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bfc2f50e990ca43e548926a9b52545a21a2510ddda41d2422fab6e293784e200"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "getrandom"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1377,6 +1399,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
+name = "relative-path"
+version = "2.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "38540a682c6e9bca04a8bca9e5ec5a6ba168dfbb04c9998fe517a9befb92eb68"
+dependencies = [
+ "serde_core",
+]
+
+[[package]]
 name = "rs_bindings_from_cc"
 version = "0.0.0"
 dependencies = [
@@ -1434,10 +1465,17 @@ name = "rs_bindings_from_cc_cc_api"
 version = "0.0.0"
 dependencies = [
  "arc_anyhow",
+ "code_gen_utils",
  "error_report",
  "rs_bindings_from_cc_database",
  "rs_bindings_from_cc_generate_bindings",
+ "rs_bindings_from_cc_generate_enum",
+ "rs_bindings_from_cc_generate_function",
+ "rs_bindings_from_cc_generate_struct_and_union",
+ "rs_bindings_from_cc_has_bindings",
  "rs_bindings_from_cc_ir",
+ "rs_bindings_from_cc_lifetime_defaults_transform",
+ "rs_bindings_from_cc_rs_type_kind",
 ]
 
 [[package]]
@@ -1651,17 +1689,11 @@ dependencies = [
  "rs_bindings_from_cc_cpp_type_name",
  "rs_bindings_from_cc_database",
  "rs_bindings_from_cc_generate_comment",
- "rs_bindings_from_cc_generate_enum",
- "rs_bindings_from_cc_generate_function",
- "rs_bindings_from_cc_generate_function_thunk",
  "rs_bindings_from_cc_generate_struct_and_union",
- "rs_bindings_from_cc_has_bindings",
  "rs_bindings_from_cc_ir",
  "rs_bindings_from_cc_ir_matchers",
  "rs_bindings_from_cc_ir_testing",
- "rs_bindings_from_cc_lifetime_defaults_transform",
  "rs_bindings_from_cc_multiplatform_ir_testing",
- "rs_bindings_from_cc_rs_type_kind",
  "rs_bindings_from_cc_test_generators",
  "static_assertions",
  "syn 2.0.119",
@@ -1748,12 +1780,10 @@ dependencies = [
  "multiplatform_testing",
  "proc-macro2",
  "quote",
- "rs_bindings_from_cc_cpp_type_name",
  "rs_bindings_from_cc_database",
  "rs_bindings_from_cc_generate_bindings",
  "rs_bindings_from_cc_generate_comment",
  "rs_bindings_from_cc_generate_function_thunk",
- "rs_bindings_from_cc_has_bindings",
  "rs_bindings_from_cc_ir",
  "rs_bindings_from_cc_ir_matchers",
  "rs_bindings_from_cc_ir_testing",
@@ -1781,7 +1811,6 @@ dependencies = [
  "rs_bindings_from_cc_cpp_type_name",
  "rs_bindings_from_cc_database",
  "rs_bindings_from_cc_ir",
- "rs_bindings_from_cc_lifetime_defaults_transform",
  "rustc-stable-hash",
  "syn 2.0.119",
  "unicode-ident",
@@ -1883,7 +1912,6 @@ dependencies = [
  "arc_anyhow",
  "code_gen_utils",
  "crubit_feature",
- "error_report",
  "ffi_types",
  "flagset",
  "googletest",
@@ -1893,7 +1921,14 @@ dependencies = [
  "quote",
  "rs_bindings_from_cc_bazel_label",
  "rs_bindings_from_cc_ir",
- "syn 2.0.119",
+]
+
+[[package]]
+name = "rs_bindings_from_cc_ir_codegen"
+version = "0.0.0"
+dependencies = [
+ "genco",
+ "heck",
 ]
 
 [[package]]
@@ -1905,7 +1940,6 @@ dependencies = [
  "rs_bindings_from_cc_cc_ir_sys",
  "rs_bindings_from_cc_cmdline_sys",
  "rs_bindings_from_cc_ir_from_cc_sys",
- "status_sys",
 ]
 
 [[package]]
@@ -1969,8 +2003,8 @@ dependencies = [
  "multiplatform_testing",
  "proc-macro2",
  "quote",
+ "rs_bindings_from_cc_cc_api",
  "rs_bindings_from_cc_database",
- "rs_bindings_from_cc_generate_bindings",
  "rs_bindings_from_cc_ir",
  "rs_bindings_from_cc_ir_matchers",
  "rs_bindings_from_cc_ir_testing",
@@ -2030,9 +2064,7 @@ dependencies = [
  "error_report",
  "rs_bindings_from_cc_cpp_type_name",
  "rs_bindings_from_cc_database",
- "rs_bindings_from_cc_has_bindings",
  "rs_bindings_from_cc_ir",
- "rs_bindings_from_cc_lifetime_defaults_transform",
 ]
 
 [[package]]
@@ -2064,6 +2096,7 @@ dependencies = [
  "arc_anyhow",
  "dyn_format",
  "error_report",
+ "rs_bindings_from_cc_cc_api",
  "rs_bindings_from_cc_database",
  "rs_bindings_from_cc_generate_bindings",
  "rs_bindings_from_cc_ir",
@@ -2230,6 +2263,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
+name = "smallvec"
+version = "1.16.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
+
+[[package]]
 name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2362,9 +2401,9 @@ dependencies = [
 
 [[package]]
 name = "unicode-ident"
-version = "1.0.24"
+version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75"
+checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "utf8parse"

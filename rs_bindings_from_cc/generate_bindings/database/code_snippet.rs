@@ -15,7 +15,7 @@ use flagset::FlagSet;
 use heck::ToSnakeCase;
 use ir::{
     BazelLabel, CcCallingConv, FfiRc, FloatConstant, GenericItem, IntegerConstant, Item, ItemId,
-    Namespace, RecordType, UnqualifiedIdentifier,
+    Namespace, Primitive, RecordType, UnqualifiedIdentifier,
 };
 use proc_macro2::{Ident, Literal, Spacing, TokenStream, TokenTree};
 use quote::format_ident;
@@ -533,6 +533,55 @@ pub fn integer_constant_to_token_stream(
     })
 }
 
+/// Returns the tokens for the value of a floating-point macro constant of type `underlying_type`,
+/// which must be `f32` or `f64`.
+///
+/// Unlike `float_constant_to_token_stream`, the value is a literal, so that untyped macros can be
+/// used as either `f32` or `f64`. If `typed` is true, a finite value is a suffixed literal (e.g.
+/// `1.5f32`). Otherwise, it's an unsuffixed literal (e.g. `1.5`). Infinities are always typed
+/// (e.g. `f64::INFINITY`), since they have no literal. NaN isn't supported.
+pub fn float_literal_tokens(
+    db: &crate::BindingsGenerator<'_>,
+    float_constant: FloatConstant,
+    underlying_type: &RsTypeKind,
+    typed: bool,
+) -> Result<TokenStream> {
+    let bits = float_constant.bits();
+    // `Debug` uses the shortest representation that round-trips, with exponent notation for very
+    // large or small magnitudes (e.g. `1e300`).
+    let (type_name, is_nan, is_infinite, is_positive, text) = match *underlying_type.unalias() {
+        RsTypeKind::Primitive(Primitive::Float) => {
+            let v = f32::from_bits(u32::try_from(bits)?);
+            ("f32", v.is_nan(), v.is_infinite(), v > 0.0, format!("{v:?}"))
+        }
+        RsTypeKind::Primitive(Primitive::Double) => {
+            let v = f64::from_bits(bits);
+            ("f64", v.is_nan(), v.is_infinite(), v > 0.0, format!("{v:?}"))
+        }
+        _ => bail!(
+            "float_literal_tokens called with a non-floating-point underlying type:\n  {}",
+            underlying_type.display(db),
+        ),
+    };
+    ensure!(!is_nan, "NaN macro constants are not supported");
+    let type_ident = Ident::new(type_name, proc_macro2::Span::call_site());
+    if is_infinite {
+        return Ok(if is_positive {
+            quote! { #type_ident::INFINITY }
+        } else {
+            quote! { #type_ident::NEG_INFINITY }
+        });
+    }
+    // Negative numbers are a negation operator applied to a literal.
+    let (minus, text) = match text.strip_prefix('-') {
+        Some(text) => (quote! {-}, text),
+        None => (quote! {}, text.as_str()),
+    };
+    let text = if typed { format!("{text}{type_name}") } else { text.to_string() };
+    let literal: Literal = text.parse().map_err(|_| anyhow!("invalid float literal: {text}"))?;
+    Ok(quote! { #minus #literal })
+}
+
 pub fn float_constant_to_token_stream(
     db: &crate::BindingsGenerator<'_>,
     float_constant: FloatConstant,
@@ -591,6 +640,7 @@ pub fn generated_items_to_tokens<'db>(
             GeneratedItem::GlobalCpp(global_cpp_tokens) => global_cpp_tokens.to_tokens(tokens),
             GeneratedItem::Record(record_item) => {
                 let Record {
+                    warning_comments,
                     doc_comment_attr,
                     derive_attr,
                     recursively_pinned_attr,
@@ -612,6 +662,7 @@ pub fn generated_items_to_tokens<'db>(
                     incomplete_definition,
                     upcast_impls,
                     display_impl,
+                    hash_impl,
                     debug_impl,
                     no_unique_address_accessors,
                     items,
@@ -797,6 +848,7 @@ pub fn generated_items_to_tokens<'db>(
                     None
                 };
                 quote! {
+                    #( __COMMENT__ #warning_comments )*
                     #doc_comment_attr
                     #derive_attr
                     #recursively_pinned_attr
@@ -814,6 +866,7 @@ pub fn generated_items_to_tokens<'db>(
                     #unpin_impl
                     #cxx_impl
                     #display_impl
+                    #hash_impl
                     #debug_impl
 
                     #incomplete_definition
@@ -838,14 +891,16 @@ pub fn generated_items_to_tokens<'db>(
                     match upcast_impl_or_err {
                         Ok(UpcastImpl { base_name, derived_name, body }) => {
                             match body {
-                                UpcastImplBody::PointerOffset { offset, base_is_unpin } => {
+                                UpcastImplBody::PointerOffset { offset, impl_inherits_pinned } => {
                                     let offset = Literal::i64_unsuffixed(*offset);
-                                    let inherits_pinned_impl = if *base_is_unpin {
+                                    let inherits_pinned_impl = if !*impl_inherits_pinned {
                                         quote! {}
                                     } else {
                                         quote! {
-                                            // SAFETY: `#base_name` is not Rust-movable, so it is generated with
-                                            // `#[recursively_pinned]`: it is `!Unpin`, and safe code cannot create it by value.
+                                            // SAFETY: `#base_name` and `#derived_name` are not Rust-movable, so they are
+                                            // generated with `#[recursively_pinned]`: they are `!Unpin`, and safe code cannot
+                                            // create them by value. `#derived_name` is a C++ class whose destructor destroys
+                                            // its `#base_name` subobject in place, so it stays pinned until it is destroyed.
                                             unsafe impl oops::InheritsPinned<#base_name> for #derived_name {}
                                             __NEWLINE__
                                             __NEWLINE__
@@ -853,8 +908,10 @@ pub fn generated_items_to_tokens<'db>(
                                     };
                                     quote! {
                                         // SAFETY: `#base_name` is an unambiguous, public base class of `#derived_name`.
-                                        // `upcast_ptr` correctly returns a pointer to the base subobject at `#offset`,
-                                        // upholding the safety contract of `Inherits`.
+                                        // `upcast_ptr` correctly returns a pointer to the base subobject at `#offset`.
+                                        // `upcast_blocker` only allows this impl if `#derived_name` represents its base class
+                                        // subobjects as `Cell`s (it isn't `Copy`), or if `#base_name` has no `UnsafeCell`s
+                                        // (it is `Copy`). Together, this upholds the safety contract of `Inherits`.
                                         unsafe impl oops::Inherits<#base_name> for #derived_name {
                                             unsafe fn upcast_ptr(derived: *const Self) -> *const #base_name {
                                                 // SAFETY: `derived` is pointing to a valid `Self`. `#offset` is computed by
@@ -1200,6 +1257,8 @@ pub enum SendSyncImpl {
 
 #[derive(Clone, Debug)]
 pub struct Record {
+    /// Warnings emitted as comments above the struct (e.g. for a reserved lifetime name).
+    pub warning_comments: Vec<String>,
     pub doc_comment_attr: Option<DocCommentAttr>,
     /// Whether to hide the struct from the documentation, because its name is mangled.
     pub derive_attr: DeriveAttr,
@@ -1222,6 +1281,7 @@ pub struct Record {
     pub incomplete_definition: Option<TokenStream>,
     pub upcast_impls: Vec<Result<UpcastImpl, String>>,
     pub display_impl: Option<DisplayImpl>,
+    pub hash_impl: Option<TokenStream>,
     pub debug_impl: Option<DebugImpl>,
     pub no_unique_address_accessors: Vec<NoUniqueAddressAccessor>,
     pub items: Vec<ItemId>,
@@ -1262,9 +1322,9 @@ pub struct DeleteImpl {
 
 #[derive(Clone, Debug)]
 pub enum UpcastImplBody {
-    /// `base_is_unpin` is whether the base class is `Unpin` (Rust-movable). If it is not, an
-    /// `oops::InheritsPinned` impl is also generated.
-    PointerOffset { offset: i64, base_is_unpin: bool },
+    /// If `impl_inherits_pinned` is true, an `oops::InheritsPinned` impl is also generated. It
+    /// must only be true if neither the base nor the derived class is `Unpin` (Rust-movable).
+    PointerOffset { offset: i64, impl_inherits_pinned: bool },
     /// Virtual bases only get raw-pointer upcasts, so no `Unpin` check is needed.
     CastThunk { crate_root_path: Option<Ident>, cast_fn_name: Ident },
 }
@@ -1760,6 +1820,8 @@ pub enum Thunk {
     Upcast { cast_fn_name: Ident, derived_name: TokenStream, base_name: TokenStream },
     /// Generates a thunk for formatting in C++.
     Fmt { fmt_fn_name: Ident, param_type: TokenStream },
+    /// Generates a thunk for hashing in C++.
+    Hash { hash_fn_name: Ident, param_type: TokenStream },
     /// Generates a thunk for a function.
     Function {
         mangled_name: Option<Rc<str>>,
@@ -1776,6 +1838,7 @@ impl Thunk {
         match self {
             Thunk::Upcast { cast_fn_name, .. } => cast_fn_name,
             Thunk::Fmt { fmt_fn_name, .. } => fmt_fn_name,
+            Thunk::Hash { hash_fn_name, .. } => hash_fn_name,
             Thunk::Function { thunk_ident, .. } => thunk_ident,
         }
     }
@@ -1795,6 +1858,12 @@ impl ToTokens for Thunk {
                     pub(crate) unsafe fn #fmt_fn_name(
                         value: &#param_type,
                         formatter: &mut ::lossy_formatter::LossyFormatter) -> bool;
+                }
+                .to_tokens(tokens);
+            }
+            Thunk::Hash { hash_fn_name, param_type } => {
+                quote! {
+                    pub(crate) unsafe fn #hash_fn_name(value: &#param_type) -> u64;
                 }
                 .to_tokens(tokens);
             }
@@ -1843,6 +1912,11 @@ pub enum ThunkImpl {
         fmt_fn_name: Ident,
         param_type: TokenStream,
     },
+    /// A function that hashes in C++, using `AbslHashValue`.
+    Hash {
+        hash_fn_name: Ident,
+        param_type: TokenStream,
+    },
     /// A function that implements a Rust function thunk.
     Function {
         return_type_name: TokenStream,
@@ -1880,6 +1954,7 @@ impl ThunkImpl {
             ThunkImpl::Function { needs_slot_header, .. } => *needs_slot_header,
             ThunkImpl::Upcast { .. }
             | ThunkImpl::Fmt { .. }
+            | ThunkImpl::Hash { .. }
             | ThunkImpl::LayoutAssertion { .. }
             | ThunkImpl::FunctionTypeAssertion { .. } => false,
         }
@@ -1902,6 +1977,14 @@ impl ToTokens for ThunkImpl {
                     extern "C" bool #fmt_fn_name(
                         const #param_type& value, ::lossy_formatter::LossyFormatter& formatter) {
                         return ::crubit::Fmt(value, formatter);
+                    }
+                }
+                .to_tokens(tokens);
+            }
+            ThunkImpl::Hash { hash_fn_name, param_type } => {
+                quote! {
+                    extern "C" uint64_t #hash_fn_name(const #param_type& value) {
+                        return ::crubit::AbslHash(value);
                     }
                 }
                 .to_tokens(tokens);

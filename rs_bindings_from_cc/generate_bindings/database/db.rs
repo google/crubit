@@ -622,7 +622,7 @@ impl<'db> BindingsGenerator<'db> {
             }
             ir::CcTypeVariant::FuncPointer(_) => "function pointer".to_string(),
             ir::CcTypeVariant::Decl(id) => self.debug_name(*id).to_string(),
-            ir::CcTypeVariant::Error(err) => format!("<error: {}>", err.message),
+            ir::CcTypeVariant::Error(err) => format!("<error: {}>", err.error.message),
             ir::CcTypeVariant::ConstantArray(_) => {
                 let (mut prefix, dims) = peel_constant_array(cc_type);
                 prefix.push_str(&dims);
@@ -643,13 +643,13 @@ impl<'db> BindingsGenerator<'db> {
 
     pub fn new_unsupported_item(
         &self,
-        item: &impl GenericItem,
+        item: &dyn GenericItem,
         path: Option<ir::UnsupportedItemPath>,
         error: Option<ir::FormattedError>,
         must_bind: bool,
     ) -> ir::UnsupportedItem {
         ir::UnsupportedItem::new_raw(
-            self.debug_name(item.id()),
+            &self.debug_name(item.id()),
             item.unique_name(),
             item.unsupported_kind(),
             item.id(),
@@ -663,7 +663,7 @@ impl<'db> BindingsGenerator<'db> {
 
     pub fn new_unsupported_item_with_static_message(
         &self,
-        item: &impl GenericItem,
+        item: &dyn GenericItem,
         path: Option<ir::UnsupportedItemPath>,
         message: &'static str,
     ) -> ir::UnsupportedItem {
@@ -678,7 +678,7 @@ impl<'db> BindingsGenerator<'db> {
 
     pub fn new_unsupported_item_with_cause(
         &self,
-        item: &impl GenericItem,
+        item: &dyn GenericItem,
         path: Option<ir::UnsupportedItemPath>,
         cause: Error,
     ) -> ir::UnsupportedItem {
@@ -763,14 +763,14 @@ impl<'db> BindingsGenerator<'db> {
     #[track_caller]
     pub fn find_untyped_decl(&self, decl_id: ir::ItemId) -> &'db ir::Item {
         let Some(item) = self.ir().get_decl(decl_id) else {
-            panic!("Couldn't find decl_id {:?} in the IR:\n{:#?}", decl_id, self.ir().tree_ir())
+            panic!("Couldn't find decl_id {decl_id:?} in the IR")
         };
         item
     }
 
     pub fn namespace_qualifier(
         &self,
-        item: &impl ir::GenericItem,
+        item: &dyn ir::GenericItem,
     ) -> code_gen_utils::NamespaceQualifier {
         self.namespace_qualifier_from_id(item.id())
     }
@@ -783,7 +783,7 @@ impl<'db> BindingsGenerator<'db> {
     /// namespaces are omitted for it, and for the items nested in it.
     pub fn cc_namespace_qualifier(
         &self,
-        item: &impl ir::GenericItem,
+        item: &dyn ir::GenericItem,
     ) -> code_gen_utils::NamespaceQualifier {
         self.cc_namespace_qualifier_from_id(item.id())
     }

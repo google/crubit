@@ -1480,9 +1480,12 @@ fn fn_has_unreturnable_const<'tcx>(tcx: TyCtxt<'tcx>, def_id: DefId) -> bool {
         })
         .any(|const_def_id| {
             let const_mir = tcx.mir_for_ctfe(const_def_id);
-            !const_mir
-                .basic_blocks
-                .iter()
-                .any(|bb| matches!(bb.terminator().kind, mir::TerminatorKind::Return))
+            !const_mir.basic_blocks.iter().any(|bb| {
+                let terminator = rustversion::select! {
+                    before(2026-11-27) => bb.terminator(),
+                    _ => &bb.terminator,
+                };
+                matches!(terminator.kind, mir::TerminatorKind::Return)
+            })
         })
 }
