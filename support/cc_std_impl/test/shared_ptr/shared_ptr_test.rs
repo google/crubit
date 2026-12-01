@@ -5,6 +5,7 @@
 use cc_std::std::{shared_ptr, NonNull, OptionLike, TryDeref};
 use googletest::{expect_eq, expect_false, expect_true, gtest};
 use std::marker::PhantomPinned;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -576,6 +577,107 @@ fn test_emplace_not_unpin() {
 fn test_try_emplace_error() {
     let result = shared_ptr::<i32>::try_emplace(ctor::ctor_error::<i32, _>("error"));
     expect_true!(matches!(result, Err("error")));
+}
+
+#[gtest]
+#[should_panic(expected = "projection panicked")]
+fn test_project_panic_does_not_leak() {
+    struct AssertDroppedOnUnwind(Arc<AtomicUsize>);
+    impl Drop for AssertDroppedOnUnwind {
+        fn drop(&mut self) {
+            if self.0.load(Ordering::SeqCst) != 1 {
+                panic!("expected projected shared_ptr to drop on unwind");
+            }
+        }
+    }
+    let counter = Arc::new(AtomicUsize::new(0));
+    let _assert_dropped = AssertDroppedOnUnwind(Arc::clone(&counter));
+    let sp = shared_ptr::new(DropDetector(Arc::clone(&counter)));
+    let _: shared_ptr<i32> = shared_ptr::project(sp, |_| panic!("projection panicked"));
+}
+
+#[gtest]
+fn test_project_cross_thread() {
+    struct OwnedWithValue {
+        value: i32,
+        _drop: DropDetector,
+    }
+    let counter = Arc::new(AtomicUsize::new(0));
+    let sp =
+        shared_ptr::new(OwnedWithValue { value: 77, _drop: DropDetector(Arc::clone(&counter)) });
+    let sp_val: shared_ptr<i32> = shared_ptr::project(sp, |o| &o.value);
+    let observed = std::thread::spawn(move || {
+        let v = *sp_val;
+        drop(sp_val);
+        v
+    })
+    .join()
+    .unwrap();
+    expect_eq!(observed, 77);
+    expect_eq!(counter.load(Ordering::SeqCst), 1);
+}
+
+#[gtest]
+fn test_from_box_mutated_in_cpp() {
+    let sp = shared_ptr::from_box(Box::new(42));
+    test_helpers::shared_ptr_test::set_shared_ptr_value(sp.clone(), 99);
+    expect_eq!(*sp, 99);
+}
+
+#[gtest]
+fn test_from_pinned_box_mutated_in_cpp() {
+    let sp = shared_ptr::from_pinned_box(Box::pin(42));
+    test_helpers::shared_ptr_test::set_shared_ptr_value(sp.clone(), 99);
+    expect_eq!(*sp, 99);
+}
+
+#[gtest]
+fn test_from_box_non_send_and_borrowed() {
+    let rc = Rc::new(123);
+    let sp_rc = shared_ptr::from_box(Box::new(Rc::clone(&rc)));
+    expect_eq!(**sp_rc, 123);
+    expect_eq!(Rc::strong_count(&rc), 2);
+    drop(sp_rc);
+    expect_eq!(Rc::strong_count(&rc), 1);
+
+    let local = 55;
+    let sp_ref = shared_ptr::from_pinned_box(Box::pin(&local));
+    expect_eq!(**sp_ref, 55);
+}
+
+struct SelfReferential {
+    value: i32,
+    self_ptr: *const i32,
+    _pin: PhantomPinned,
+}
+
+#[gtest]
+fn test_try_emplace_self_referential_not_unpin() {
+    // SAFETY: The closure initializes every field of `SelfReferential` in place at `dest`.
+    let ctor = unsafe {
+        ctor::FnCtor::new(|dest: *mut SelfReferential| {
+            let value_ptr = &raw mut (*dest).value;
+            value_ptr.write(42);
+            (&raw mut (*dest).self_ptr).write(value_ptr.cast_const());
+            (&raw mut (*dest)._pin).write(PhantomPinned);
+        })
+    };
+    let sp = shared_ptr::emplace(ctor);
+    expect_true!(core::ptr::eq(sp.self_ptr, &raw const sp.value));
+    // SAFETY: `self_ptr` points to `sp.value`, which remains pinned in place.
+    expect_eq!(unsafe { *sp.self_ptr }, 42);
+}
+
+#[gtest]
+#[should_panic(expected = "ctor panicked")]
+fn test_try_emplace_panic_does_not_drop_uninit() {
+    // SAFETY: The closure always panics before initializing `dest`, leaving it uninitialized.
+    let ctor = unsafe {
+        ctor::FnCtor::new(|_dest: *mut DropDetector| {
+            panic!("ctor panicked");
+        })
+    };
+    let _ = shared_ptr::emplace(ctor);
 }
 
 struct NotUnpin(i32, PhantomPinned);

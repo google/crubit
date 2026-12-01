@@ -41,6 +41,12 @@ CRUBIT_MUST_BIND inline void destroy_shared_ptr(
 CRUBIT_MUST_BIND inline void destroy_shared_ptr_const(
     absl_nonnull std::shared_ptr<const int>) {}
 
+// Mutates the pointee of a shared_ptr<int>.
+CRUBIT_MUST_BIND inline void set_shared_ptr_value(
+    absl_nonnull std::shared_ptr<int> sp, int value) {
+  *sp = value;
+}
+
 // Returns an empty shared_ptr<void>.
 CRUBIT_MUST_BIND inline std::shared_ptr<void> create_shared_ptr_void_ptr() {
   return std::shared_ptr<void>(nullptr);

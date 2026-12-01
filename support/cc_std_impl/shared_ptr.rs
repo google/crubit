@@ -105,23 +105,34 @@ impl<T: Sized> shared_ptr<T> {
     /// Creates a new `shared_ptr` and initializes the managed object in place from `ctor`,
     /// returning an error if initialization fails.
     pub fn try_emplace<E>(ctor: impl Ctor<Output = T, Error = E>) -> core::result::Result<Self, E> {
-        let mut uninit = Box::new(MaybeUninit::<SharedInner<T>>::uninit());
-        let inner: *mut SharedInner<T> = uninit.as_mut_ptr();
+        // Convert to a raw pointer before running `ctor.ctor` so the allocation is not retagged as
+        // `Unique` after a potentially self-referential `!Unpin` value is constructed in place
+        // (`MaybeUninit<SharedInner<T>>` is `Unpin` even when `T: !Unpin`).
+        let uninit: *mut MaybeUninit<SharedInner<T>> =
+            Box::into_raw(Box::new(MaybeUninit::<SharedInner<T>>::uninit()));
+        // Free the uninitialized allocation if `ctor.ctor` returns `Err` or panics.
+        let guard = DropGuard::new(uninit, |p| {
+            // SAFETY: `p` came from `Box::into_raw` above, and `value` is uninitialized whenever
+            // this guard runs (before `DropGuard::dismiss`).
+            unsafe { drop(Box::from_raw(p)) };
+        });
+        let inner: *mut SharedInner<T> = uninit.cast();
 
         // SAFETY: `inner` points to an uninitialized `SharedInner<T>`, so its `value` field is
         // valid for writes and uninitialized. `ManuallyDrop<T>` is `repr(transparent)`, so the
-        // cast is valid. The allocation is never moved, so the value stays pinned. If `ctor`
-        // fails, `uninit` is deallocated without dropping anything.
+        // cast is valid. The allocation is never moved or retagged after construction, so the
+        // value stays pinned. If `ctor` returns `Err` or panics, `guard` frees the uninitialized
+        // allocation without running `T`'s destructor.
         unsafe { ctor.ctor((&raw mut (*inner).value).cast::<T>())? };
 
-        // `value` is now initialized. Leak the allocation: it is now owned by the control block,
-        // and freed by `SharedInner::<T>::deleter`, which reconstructs the `Box<SharedInner<T>>`.
-        // `MaybeUninit<SharedInner<T>>` has the same layout as `SharedInner<T>`.
-        let inner: *mut SharedInner<T> = Box::into_raw(uninit).cast();
+        // `value` is now initialized; disarm `guard` because ownership transfers to the control
+        // block below (`SharedInner::<T>::deleter` reconstructs the `Box<SharedInner<T>>`).
+        let _ = DropGuard::dismiss(guard);
 
         // SAFETY: `(*inner).cntrl` is a valid location to write a `DynControlBlock` to, and
         // `SharedInner::<T>::deleter` satisfies the C++ deleter callback preconditions, because
-        // `value` is initialized and `inner` was leaked from a `Box`.
+        // `value` is initialized and `inner` was leaked from a `Box` via `Box::into_raw`
+        // (preserving provenance over the entire `SharedInner<T>` allocation).
         let cntrl = unsafe {
             DynControlBlock::Emplace(
                 (&raw mut (*inner).cntrl).cast::<DynControlBlock>(),
@@ -141,27 +152,37 @@ impl<T: Sized> shared_ptr<T> {
     /// of the original control block. This ensures that `T` (and any allocations it owns) remains
     /// alive in memory for as long as any reference to the projected `shared_ptr<U>` exists.
     ///
-    /// Because the `T` bound is lost in the return type, this function requires `T: 'static` to
-    /// ensure that holding onto the returned `shared_ptr<U>` does not extend the lifetime of the
-    /// underlying `T` longer than it is valid to do so.
+    /// Because `T` is erased from the return type, this function requires `T: 'static + Send +
+    /// Sync` to ensure that holding onto, sending, or sharing the returned `shared_ptr<U>` across
+    /// threads does not extend the lifetime of `T` past its validity or drop/share a `!Send` or
+    /// `!Sync` `T` from another thread.
     pub fn project<U>(this: Self, f: impl for<'a> FnOnce(&'a T) -> &'a U) -> shared_ptr<U>
     where
-        T: 'static,
+        T: 'static + Send + Sync,
     {
-        // SAFETY: `T: 'static` guarantees that `T` has no lifetimes for `f` to project away.
+        // SAFETY: `T: 'static` guarantees that `T` has no lifetimes for `f` to project away, and
+        // `T: Send + Sync` guarantees that `T` can be safely shared and dropped on any thread
+        // even if `U` makes the returned `shared_ptr<U>` `Send + Sync`.
         unsafe { shared_ptr::project_unchecked(this, f) }
     }
 
     /// Constructs a `shared_ptr<U>` by projecting the underlying `T` via `f`.
     ///
     /// This function is identical to `shared_ptr::project`, except it is unsafe because it does not
-    /// require `T: 'static`.
+    /// require `T: 'static + Send + Sync`.
     ///
     /// # Safety
     ///
-    /// The returned `shared_ptr<U>` must ensure that the underlying `T` is still valid by the time
-    /// the `shared_ptr<U>` is dropped. Specifically, this function is safe to call if `U` contains
-    /// all the lifetimes that appear in `T`, or if `T` is `'static` (has no lifetimes).
+    /// - **Lifetime validity:** The returned `shared_ptr<U>` must ensure that the underlying `T` is
+    ///   still valid by the time the `shared_ptr<U>` (and any clones of it) is dropped.
+    ///   Specifically, this precondition holds if `U` contains all the lifetimes that appear in
+    ///   `T`, or if `T: 'static`.
+    /// - **Thread safety:** Because `shared_ptr<U>` implements `Send` and `Sync` whenever `U: Send
+    ///   + Sync`, erasing `T` can expose a `!Send` or `!Sync` `T` to cross-thread access or
+    ///   destruction when the last clone is dropped. The caller must ensure either that `T: Send +
+    ///   Sync`, or that the returned `shared_ptr<U>` (and any clones of it) cannot be sent to or
+    ///   shared with another thread in violation of `T`'s `Send`/`Sync` guarantees (for example,
+    ///   when `U` is `!Send + !Sync`).
     ///
     /// Here's an example of how improper usage can lead to undefined behavior:
     ///
@@ -191,13 +212,11 @@ impl<T: Sized> shared_ptr<T> {
         this: Self,
         f: impl for<'a> FnOnce(&'a T) -> &'a U,
     ) -> shared_ptr<U> {
-        let (ptr, cntrl) = shared_ptr::into_raw_parts(this);
-
-        // SAFETY: `ptr` is either null or points to a live `T` owned by `cntrl`.
-        // If non-null, `f` is called with `&T`, returning a reference `&U` that borrows
-        // from `T`. Because `T: 'static`, `U` will remain at this memory address for as
-        // long as `cntrl` keeps `T` alive.
-        let ptr = unsafe { ptr.as_ref() }.map_or(core::ptr::null(), |r| f(r) as *const U);
+        // Compute the projected pointer while `this` still owns the control block so that if `f`
+        // panics, `this` is dropped normally instead of leaking `cntrl` and `T`.
+        let ptr =
+            shared_ptr::try_as_ref(&this).map_or(core::ptr::null(), |r| core::ptr::from_ref(f(r)));
+        let (_, cntrl) = shared_ptr::into_raw_parts(this);
         shared_ptr { ptr, cntrl }
     }
 
@@ -206,10 +225,18 @@ impl<T: Sized> shared_ptr<T> {
     /// Note that this still requires an additional allocation for the control block, but reuses
     /// the existing `Box` allocation so the value does not have to be moved.
     pub fn from_box(b: Box<T>) -> Self {
-        // SAFETY: The projection `&Box<T>` -> `&T` doesn't erase any lifetimes, meaning that
-        // whenever the returned `shared_ptr<T>` is dropped, the underlying `Box<T>` that it points
-        // into will still be valid as well.
-        unsafe { shared_ptr::project_unchecked(shared_ptr::new(b), |b| &**b) }
+        let ptr = Box::into_raw(b);
+        // Manage deallocation via a `DropGuard` over the raw pointer instead of storing `Box<T>`
+        // directly in `SharedInner` or routing through `project_unchecked` (`&T`). This preserves
+        // full write provenance (`SharedReadWrite`) for C++ callers and avoids `Box`'s `Unique`
+        // retag on move.
+        let delete_on_drop = shared_ptr::new(DropGuard::new(ptr, |p| {
+            // SAFETY: `p` came from `Box::into_raw` above, and `SharedInner::deleter` runs this
+            // guard's destructor exactly once when the last strong reference is released.
+            unsafe { drop(Box::from_raw(p)) };
+        }));
+        let (_, cntrl) = shared_ptr::into_raw_parts(delete_on_drop);
+        shared_ptr { ptr, cntrl }
     }
 
     /// Creates a new `shared_ptr` taking ownership of an existing `Pin<Box<T>>`.
@@ -217,10 +244,10 @@ impl<T: Sized> shared_ptr<T> {
     /// Note that this still requires an additional allocation for the control block, but reuses
     /// the existing `Box` allocation so the value does not have to be moved.
     pub fn from_pinned_box(b: Pin<Box<T>>) -> Self {
-        // SAFETY: The projection `&Pin<Box<T>>` -> `&T` doesn't erase any lifetimes, meaning that
-        // whenever the returned `shared_ptr<T>` is dropped, the underlying `Pin<Box<T>>` that it
-        // points into will still be valid as well.
-        unsafe { shared_ptr::project_unchecked(shared_ptr::new(b), |b| &**b) }
+        // SAFETY: `shared_ptr` never moves the pointee out of the `Box` allocation (it only hands
+        // out `&T` in Rust, and `from_box`'s deleter drops `T` in place via `Box::from_raw` before
+        // deallocating).
+        Self::from_box(unsafe { Pin::into_inner_unchecked(b) })
     }
 
     /// Creates a new `shared_ptr` taking ownership of an existing `Arc<T>`.
