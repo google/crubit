@@ -54,31 +54,22 @@ class ManagedCallable {
   explicit ManagedCallable() : manager_(EmptyManager) {}
 
   ~ManagedCallable() {
-    manager_(FunctionToCall::dispose, &this->storage_, &this->storage_);
+    ManagerType* manager = ::std::exchange(manager_, EmptyManager);
+    manager(FunctionToCall::dispose, &this->storage_, &this->storage_);
   }
 
   ManagedCallable(ManagedCallable&) = delete;
   ManagedCallable& operator=(ManagedCallable&) = delete;
 
-  ManagedCallable(ManagedCallable&& other) {
-    *this = ::std::forward<ManagedCallable>(other);
-  }
-
-  ManagedCallable& operator=(ManagedCallable&& other) {
-    // Dispose this.
-    manager_(FunctionToCall::dispose, &this->storage_, &this->storage_);
-
-    // Move other into this.
+  ManagedCallable(ManagedCallable&& other) noexcept : manager_(other.manager_) {
     other.manager_(FunctionToCall::relocate_from_to, /*from=*/&other.storage_,
                    /*to=*/&this->storage_);
-    manager_ = other.manager_;
-
-    // Remove the manager from other so it doesn't do anything on its
-    // now-invalid state.
     other.manager_ = EmptyManager;
-
-    return *this;
   }
+
+  // Move assignment is deleted so derived classes (`Impl`) must update
+  // `manager_` and `invoker_` together instead of slicing `ManagedCallable`.
+  ManagedCallable& operator=(ManagedCallable&&) = delete;
 
   TypeErasedState storage_;
   ManagerType* absl_nonnull manager_;
@@ -115,12 +106,24 @@ inline ReturnType InvokedAfterMove(TypeErasedState* absl_nonnull,
                                                                             \
    public:                                                                  \
     Impl() = default;                                                       \
+    ~Impl() noexcept { invoker_ = nullptr; }                                \
     Impl(const Impl& other) = delete;                                       \
     Impl& operator=(const Impl& other) = delete;                            \
-    Impl(Impl&& other) { *this = ::std::forward<Impl>(other); }             \
-    Impl& operator=(Impl&& other) {                                         \
-      ManagedCallable::operator=(::std::move(other));                       \
+    Impl(Impl&& other) noexcept                                             \
+        : ManagedCallable(::std::move(other)),                              \
+          invoker_(::std::exchange(other.invoker_, nullptr)) {}             \
+    Impl& operator=(Impl&& other) noexcept {                                \
+      if (this == &other) {                                                 \
+        return *this;                                                       \
+      }                                                                     \
+      /* Move the current target into a local so both `manager_` and */     \
+      /* `invoker_` are updated before the old target is disposed. */       \
+      Impl old(::std::move(*this));                                         \
+      other.manager_(FunctionToCall::relocate_from_to,                      \
+                     /*from=*/&other.storage_, /*to=*/&this->storage_);     \
+      manager_ = other.manager_;                                            \
       invoker_ = other.invoker_;                                            \
+      other.manager_ = EmptyManager;                                        \
       other.invoker_ = nullptr;                                             \
       return *this;                                                         \
     }                                                                       \
@@ -252,8 +255,8 @@ class DynCallable : private internal_dyn_callable::Impl<Sig> {
   DynCallable(DynCallable& other) = delete;
   DynCallable& operator=(DynCallable& other) = delete;
 
-  DynCallable(DynCallable&& other) = default;
-  DynCallable& operator=(DynCallable&& other) = default;
+  DynCallable(DynCallable&& other) noexcept = default;
+  DynCallable& operator=(DynCallable&& other) noexcept = default;
 
   // Destructor
 
