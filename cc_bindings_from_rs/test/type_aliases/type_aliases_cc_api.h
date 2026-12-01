@@ -127,17 +127,9 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   static void __crubit_field_offset_assertions();
 };
 
-}
-
-namespace type_aliases::test_same_name_type_alias_and_function {
-
 using Reexported_ CRUBIT_INTERNAL_RUST_TYPE(
     ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
     "Reexported") = ::std::int32_t;
-}
-
-namespace type_aliases::test_same_name_type_alias_and_function {
-
 using Shared_ CRUBIT_INTERNAL_RUST_TYPE(
     ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
     "Shared") = ::std::uint16_t;

@@ -36,17 +36,9 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: reexport_beside_function_golden :: Braced")
   static void __crubit_field_offset_assertions();
 };
 
-}
-
-namespace reexport_beside_function {
-
 ::std::int32_t Braced();
 
 ::std::int32_t Local();
-
-}
-
-namespace reexport_beside_function {
 
 static_assert(
     sizeof(::reexport_beside_function::Braced) == 4,
@@ -65,16 +57,8 @@ inline void ::reexport_beside_function::Braced::
   using __crubit_assert_type = ::reexport_beside_function::Braced;
   static_assert(0 == offsetof(__crubit_assert_type, value));
 }
-}
-
-namespace reexport_beside_function {
-
 using Local_ CRUBIT_INTERNAL_RUST_TYPE(":: middle_crate :: Local") =
     ::middle_crate::Local;
-}
-
-namespace reexport_beside_function {
-
 namespace __crubit_internal {
 extern "C" ::std::int32_t __crubit_thunk_Braced();
 }
