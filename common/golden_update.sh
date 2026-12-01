@@ -97,6 +97,35 @@ prune_against_fallback() {
   rmdir "$src_dir" 2>/dev/null || true
 }
 
+# Moves per-arch goldens in src_dir into tier_dir when the tier already exists
+# or peer_dir also has a non-host override for the same file. Files that only
+# differ on src_dir (while peer_dir matches host) stay in src_dir so promoting
+# them does not shadow the host golden for peer_dir.
+promote_shared_to_tier() {
+  local src_dir="$1"
+  local peer_dir="$2"
+  local tier_dir="$3"
+  local host_dir="$4"
+  [[ -d "${src_dir}" ]] || return 0
+
+  local f fname peer_differs_from_host
+  for f in "${src_dir}"/*; do
+    [[ -f "${f}" ]] || continue
+    fname="$(basename "${f}")"
+    peer_differs_from_host=0
+    if [[ -f "${peer_dir}/${fname}" ]]; then
+      if [[ ! -f "${host_dir}/${fname}" ]] || ! cmp -s "${peer_dir}/${fname}" "${host_dir}/${fname}"; then
+        peer_differs_from_host=1
+      fi
+    fi
+    if [[ -f "${tier_dir}/${fname}" || "${peer_differs_from_host}" -eq 1 ]]; then
+      mkdir -p "${tier_dir}"
+      mv -f "${f}" "${tier_dir}/"
+    fi
+  done
+  rmdir "${src_dir}" 2>/dev/null || true
+}
+
 # Moves every golden in src_dir into tier_dir (overwriting) and removes src_dir.
 promote_to_tier() {
   local src_dir="$1"
@@ -151,9 +180,9 @@ consolidate_goldens() {
     local macos_tier_dir="$goldens_dir/macos"
 
 
-    # Step 1: Promote x86 baselines to shared ABI tiers
-    promote_to_tier "$x86_32_dir" "$tier32_dir"
-    promote_to_tier "$x86_64_dir" "$tier64_dir"
+    # Step 1: Promote x86 baselines to shared Android ABI tiers when shared
+    promote_shared_to_tier "${x86_32_dir}" "${arm_32_dir}" "${tier32_dir}" "${pkg_dir}"
+    promote_shared_to_tier "${x86_64_dir}" "${arm_64_dir}" "${tier64_dir}" "${pkg_dir}"
 
     # Step 1b: Promote ios_sim_arm64 / ios_arm64 -> ios (shared baseline)
     promote_to_tier "$ios_sim_arm64_dir" "$ios_tier_dir"
@@ -163,13 +192,18 @@ consolidate_goldens() {
     promote_to_tier "$windows_x86_dir" "$windows_tier32_dir"
     promote_to_tier "$windows_x86_64_dir" "$windows_tier64_dir"
 
-    # Step 2: Prune redundant files in 32-bit ARM overrides (against android_32 and host)
-    prune_matching_files "$arm_32_dir" "$tier32_dir"
-    prune_matching_files "$arm_32_dir" "$pkg_dir"
+    # Step 2: Prune redundant files in shared Android ABI tiers against host
+    # before pruning per-arch overrides so fallback resolution sees the final
+    # tier contents.
+    prune_matching_files "${tier32_dir}" "${pkg_dir}"
+    prune_matching_files "${tier64_dir}" "${pkg_dir}"
 
-    # Step 3: Prune redundant files in 64-bit ARM overrides (against android_64 and host)
-    prune_matching_files "$arm_64_dir" "$tier64_dir"
-    prune_matching_files "$arm_64_dir" "$pkg_dir"
+    # Step 3: Prune redundant files in Android per-arch overrides against the
+    # golden each arch would fall back to (shared tier if present, else host).
+    prune_against_fallback "${arm_32_dir}" "${tier32_dir}" "${pkg_dir}"
+    prune_against_fallback "${x86_32_dir}" "${tier32_dir}" "${pkg_dir}"
+    prune_against_fallback "${arm_64_dir}" "${tier64_dir}" "${pkg_dir}"
+    prune_against_fallback "${x86_64_dir}" "${tier64_dir}" "${pkg_dir}"
 
     # Step 3b: Prune redundant files in iOS overrides (against ios tier and host)
     for arch in ios_sim_arm64 ios_arm64; do
@@ -180,10 +214,6 @@ consolidate_goldens() {
     # Step 3c: Prune redundant files in the Windows arm64 override (against the
     # golden it would read otherwise: windows_64 if present, else host)
     prune_against_fallback "$windows_arm64_dir" "$windows_tier64_dir" "$pkg_dir"
-
-    # Step 4: Prune redundant files in shared ABI tiers against host
-    prune_matching_files "$tier32_dir" "$pkg_dir"
-    prune_matching_files "$tier64_dir" "$pkg_dir"
 
     # Step 4b: Prune redundant files in ios and macos tiers (against host)
     prune_matching_files "$ios_tier_dir" "$pkg_dir"
