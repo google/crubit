@@ -24,6 +24,28 @@ while [[ "$#" -gt 0 ]]; do
   esac
 done
 
+# Saves the golden file that WRITE_GOLDENS would have written as an undeclared
+# test output, in crubit_goldens/<path of the golden in the workspace>.
+# golden_update.sh copies these files into the workspace. This way it doesn't
+# need to rerun the test locally to update the goldens.
+save_new_golden() {
+  [[ -n "$TEST_UNDECLARED_OUTPUTS_DIR" ]] || return 0
+  local write_target="$READ_TARGET"
+  if [[ -n "$PLATFORM_DIR" ]]; then
+    local target_dir golden_filename
+    target_dir="$(dirname "$READ_TARGET")"
+    golden_filename="$(basename "$READ_TARGET")"
+    if [[ "$target_dir" == */goldens/* ]]; then
+      write_target="${target_dir%/goldens/*}/goldens/${PLATFORM_DIR}/${golden_filename}"
+    else
+      write_target="${target_dir}/goldens/${PLATFORM_DIR}/${golden_filename}"
+    fi
+  fi
+  local saved="${TEST_UNDECLARED_OUTPUTS_DIR}/crubit_goldens/${write_target}"
+  mkdir -p "$(dirname "$saved")"
+  prepend_license "$GEN_FILE" > "$saved"
+}
+
 STATUS=0
 while (( $# > 0 )); do
   if (( $# < 2 )); then
@@ -59,6 +81,7 @@ while (( $# > 0 )); do
       echo >&2 "Updated golden file: $REAL_WRITE_TARGET"
     else
       STATUS=1
+      save_new_golden
     fi
   fi
 done

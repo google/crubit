@@ -11,47 +11,161 @@ else
   TESTS_TO_RUN=(//...)
 fi
 
-TEST_FLAGS=(
+CRUBIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# The directory that the paths of the goldens and of the test logs are relative to.
+WORKSPACE_DIR="${CRUBIT_DIR%/third_party/crubit}"
+
+COMMON_FLAGS=(
   --test_tag_filters=crubit_golden_test,-manual
   --build_tag_filters=crubit_golden_test,-manual
   --config=crubit-unstable
+  -k
+)
+
+if [ -t 1 ]; then
+  COMMON_FLAGS+=(--color=yes)
+fi
+
+# Finds the tests whose goldens are out of date. These tests only read the
+# workspace, so they can run remotely and reuse cached results. A failed test
+# saves its new goldens as undeclared test outputs (see golden_test.sh).
+CHECK_FLAGS=(
+  --test_summary=terse
+  --test_output=summary
+)
+
+# Makes the tests rewrite their goldens. These tests write to the workspace, so
+# they must run locally, and their results must not be cached. This is only
+# used for the tests that don't save their new goldens, because these flags
+# make bazel discard its analysis cache.
+WRITE_FLAGS=(
   --test_strategy=local
   --test_env=WRITE_GOLDENS=1
   --cache_test_results=no
   --test_summary=none
   --test_output=errors
-  -k
 )
 
-if [ -t 1 ]; then
-  TEST_FLAGS+=(--color=yes)
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+STALE_TESTS="$TMP_DIR/stale_tests"
+STALE_TEST_LOGS="$TMP_DIR/stale_test_logs"
+SAVED_TESTS="$TMP_DIR/saved_tests"
+UNSAVED_TESTS="$TMP_DIR/unsaved_tests"
+NEW_GOLDENS="$TMP_DIR/new_goldens"
+: > "$STALE_TESTS"
+: > "$STALE_TEST_LOGS"
+: > "$SAVED_TESTS"
+mkdir "$NEW_GOLDENS"
+# Test outputs older than this file are left over from an earlier run.
+START_MARKER="$TMP_DIR/start"
+touch "$START_MARKER"
+
+# Filters out cascading "failed to build" output and redundant test summaries
+# when targets fail to compile, leaving only the root compiler diagnostics.
+#
+# Also removes the summary lines of the failed tests, and writes the label of
+# each of those tests to the file $1, and its label and the path of its
+# test.log to the file $2.
+filter_bazel_output() {
+  awk -v failed_tests="$1" -v failed_test_logs="$2" '
+    BEGIN {
+      esc = sprintf("%c", 27)
+      esc_pat = "(" esc "\\[[0-9;]*m)*"
+    }
+    /Target .* failed to build/ { next }
+    /^[[:space:]]*due to action in / { next }
+    /FAILED TO BUILD/ { next }
+    /\(Skipping other failed to build tests\)/ { next }
+    $0 ~ "^[[:space:]]*" esc_pat "FAILED:" esc_pat "[[:space:]]*$" { next }
+    $0 ~ "^" esc_pat "//[^[:space:]]+[[:space:]].*FAILED" {
+      label = $1
+      gsub(esc "\\[[0-9;]*m", "", label)
+      print label > failed_tests
+      in_failed_test = 1
+      next
+    }
+    # The paths of the logs of the failed test.
+    in_failed_test && /^[[:space:]]+[^[:space:]]+[[:space:]]*$/ {
+      log_path = $1
+      gsub(esc "\\[[0-9;]*m", "", log_path)
+      print label "\t" log_path > failed_test_logs
+      next
+    }
+    { in_failed_test = 0 }
+    /^[[:space:]]*$/ {
+      if (blank) next
+      blank = 1
+      print
+      fflush()
+      next
+    }
+    {
+      blank = 0
+      print
+      fflush()
+    }
+  '
+}
+
+# Copies the new goldens that a test saved to $NEW_GOLDENS, given the path $1
+# of its test.log. Fails if the test didn't save any during this run.
+collect_new_goldens() {
+  local outputs
+  outputs="$(dirname "$1")/test.outputs"
+  if [ -f "$outputs/outputs.zip" ] && [ "$outputs/outputs.zip" -nt "$START_MARKER" ]; then
+    unzip -q -o "$outputs/outputs.zip" 'crubit_goldens/*' -d "$NEW_GOLDENS" 2>/dev/null
+  elif [ -d "$outputs/crubit_goldens" ] && [ "$outputs/crubit_goldens" -nt "$START_MARKER" ]; then
+    cp -R "$outputs/crubit_goldens" "$NEW_GOLDENS/"
+  else
+    return 1
+  fi
+}
+
+# bazel exits with 3 if everything built and some tests failed.
+TESTS_FAILED_STATUS=3
+
+CHECK_STATUS=0
+bazel test "${COMMON_FLAGS[@]}" "${CHECK_FLAGS[@]}" "${TESTS_TO_RUN[@]}" 2>&1 \
+  | filter_bazel_output "$STALE_TESTS" "$STALE_TEST_LOGS" || CHECK_STATUS="${PIPESTATUS[0]}"
+
+while IFS=$'\t' read -r label log_path; do
+  case "$log_path" in
+    /*) ;;
+    *) log_path="$WORKSPACE_DIR/$log_path" ;;
+  esac
+  if collect_new_goldens "$log_path"; then
+    echo "$label" >> "$SAVED_TESTS"
+  fi
+done < "$STALE_TEST_LOGS"
+comm -23 <(sort -u "$STALE_TESTS") <(sort -u "$SAVED_TESTS") > "$UNSAVED_TESTS"
+
+if [ -d "$NEW_GOLDENS/crubit_goldens" ]; then
+  (cd "$NEW_GOLDENS/crubit_goldens" && find . -type f) | while read -r golden; do
+    golden="${golden#./}"
+    mkdir -p "$(dirname "$WORKSPACE_DIR/$golden")"
+    cat "$NEW_GOLDENS/crubit_goldens/$golden" > "$WORKSPACE_DIR/$golden"
+    echo >&2 "Updated golden file: $golden"
+  done
 fi
 
-# Filter out cascading "failed to build" output and redundant test summaries
-# when targets fail to compile, leaving only the root compiler diagnostics.
-bazel test "${TEST_FLAGS[@]}" "${TESTS_TO_RUN[@]}" 2>&1 | awk '
-  BEGIN {
-    esc = sprintf("%c", 27)
-    esc_pat = "(" esc "\\[[0-9;]*m)*"
-  }
-  /Target .* failed to build/ { next }
-  /^[[:space:]]*due to action in / { next }
-  /FAILED TO BUILD/ { next }
-  /\(Skipping other failed to build tests\)/ { next }
-  $0 ~ "^[[:space:]]*" esc_pat "FAILED:" esc_pat "[[:space:]]*$" { next }
-  /^[[:space:]]*$/ {
-    if (blank) next
-    blank = 1
-    print
-    fflush()
-    next
-  }
-  {
-    blank = 0
-    print
-    fflush()
-  }
-'
+WRITE_STATUS=0
+if [ -s "$UNSAVED_TESTS" ]; then
+  bazel test "${COMMON_FLAGS[@]}" "${WRITE_FLAGS[@]}" \
+    --target_pattern_file="$UNSAVED_TESTS" 2>&1 \
+    | filter_bazel_output /dev/null /dev/null || WRITE_STATUS="${PIPESTATUS[0]}"
+elif [ "$CHECK_STATUS" -eq "$TESTS_FAILED_STATUS" ] && [ ! -s "$STALE_TESTS" ]; then
+  # Tests failed, but none were found in the output: rerun all of them.
+  bazel test "${COMMON_FLAGS[@]}" "${WRITE_FLAGS[@]}" "${TESTS_TO_RUN[@]}" 2>&1 \
+    | filter_bazel_output /dev/null /dev/null || WRITE_STATUS="${PIPESTATUS[0]}"
+fi
+
+if [ "$WRITE_STATUS" -ne 0 ]; then
+  exit "$WRITE_STATUS"
+fi
+if [ "$CHECK_STATUS" -ne 0 ] && [ "$CHECK_STATUS" -ne "$TESTS_FAILED_STATUS" ]; then
+  exit "$CHECK_STATUS"
+fi
 
 # Helper function to remove files in src_dir that are byte-for-byte identical to files in base_dir.
 prune_matching_files() {
@@ -62,7 +176,7 @@ prune_matching_files() {
   for f in "$src_dir"/*; do
     [ -f "$f" ] || continue
     local fname
-    fname="$(basename "$f")"
+    fname="${f##*/}"
     if [ -f "$base_dir/$fname" ] && cmp -s "$f" "$base_dir/$fname"; then
       rm -f "$f"
     fi
@@ -84,7 +198,7 @@ prune_against_fallback() {
   for f in "$src_dir"/*; do
     [ -f "$f" ] || continue
     local fname fallback
-    fname="$(basename "$f")"
+    fname="${f##*/}"
     if [ -f "$tier_dir/$fname" ]; then
       fallback="$tier_dir/$fname"
     else
@@ -143,12 +257,7 @@ promote_to_tier() {
 # Automatically consolidate multiplatform golden files into tiered shared directories
 # (e.g. goldens/android_32/, goldens/android_64/) and prune redundant overrides.
 consolidate_goldens() {
-  local script_dir
-  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  local crubit_dir
-  crubit_dir="$(cd "${script_dir}/.." && pwd)"
-
-  find "$crubit_dir" -type d -name "goldens" | while read -r goldens_dir; do
+  find "$CRUBIT_DIR" -type d -name "goldens" | while read -r goldens_dir; do
     [ -d "$goldens_dir" ] || continue
     local pkg_dir
     pkg_dir="$(dirname "$goldens_dir")"
