@@ -51,4 +51,21 @@ rs::DynCallable<void() &&> bridge_to_and_from_cpp(rs::DynCallable<void() &&> f);
 
 void invoke_as_absl_anyinvocable(rs::DynCallable<void()> f);
 
+void self_move_assign_and_invoke(rs::DynCallable<void()> f);
+
+void self_swap_and_invoke(rs::DynCallable<void()> f);
+
+void move_assign_overwrite_and_invoke(rs::DynCallable<void()> a,
+                                      rs::DynCallable<void()> b);
+
+void move_construct_and_invoke(rs::DynCallable<void()> f);
+
+rs::DynCallable<void() &&> invoke_once_then_move_and_return(
+    rs::DynCallable<void() &&> f);
+
+bool invoke_once_then_is_empty(rs::DynCallable<void() &&> f);
+
+bool invoke_once_then_convert_to_any_invocable_is_empty(
+    rs::DynCallable<void() &&> f);
+
 #endif  // THIRD_PARTY_CRUBIT_RS_BINDINGS_FROM_CC_TEST_CALLABLES_CALLS_BACK_TO_RUST_H_
