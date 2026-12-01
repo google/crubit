@@ -230,7 +230,8 @@ crubit_rust_bindings(greeter_rs CC_TARGET greeter HEADERS greeter/greeter.h)
 ```
 
 `crubit_rust_bindings(<crate> CC_TARGET <target> [HEADERS <header>...]
-[FEATURES <feature>...])` takes:
+[FEATURES <feature>...] [RUST_SRCS <file>...]
+[RUST_SRCS_MOD <namespace>] [CARGO_DEPS <dependency>...])` takes:
 
 *   `<crate>`: the name of the generated Rust crate.
 *   `CC_TARGET`: the C++ library target to generate bindings for. Crubit uses
@@ -241,6 +242,9 @@ crubit_rust_bindings(greeter_rs CC_TARGET greeter HEADERS greeter/greeter.h)
     file set (CMake 3.23 or later).
 *   `FEATURES`: the [Crubit features](status.md) to enable. The default is
     `supported`.
+*   `RUST_SRCS`, `RUST_SRCS_MOD` and `CARGO_DEPS`: handwritten Rust code to
+    include in the crate, the module to add it to, and extra Rust dependencies.
+    See [below](#rust_srcs_and_cargo_deps).
 
 If the target's dependencies also have bindings from `crubit_rust_bindings()`,
 the generated crate uses those crates for their types. Types from libraries
@@ -273,6 +277,37 @@ Now Rust can call the C++ code:
 ```live-snippet
 cs/file:examples/build_systems/cmake/cc_to_rust/rust_app/src/lib.rs
 ```
+
+### Handwritten Rust code and extra Rust dependencies {#rust_srcs_and_cargo_deps}
+
+`RUST_SRCS`, `RUST_SRCS_MOD` and `CARGO_DEPS` correspond to `srcs`, `srcs_mod`
+and `deps` of Bazel's `rust_api_from_cpp`:
+
+```cmake
+crubit_rust_bindings(shapes_rs CC_TARGET shapes HEADERS shapes.h
+  RUST_SRCS
+    shapes_ext.rs
+    detail_ext.rs
+  RUST_SRCS_MOD shapes::detail
+  CARGO_DEPS
+    "itoa = \"1\""
+    "helper = { path = \"${CMAKE_CURRENT_SOURCE_DIR}/helper\" }"
+    "other_rs = \"0.0.0\"")
+```
+
+*   `RUST_SRCS` are Rust files, relative to the current source directory, to
+    include in the generated crate. Bindings crates don't have the `std`
+    prelude, so import what you need: `extern crate std; use
+    std::string::String;`.
+*   `RUST_SRCS_MOD` is the existing C++ namespace whose module all of
+    `RUST_SRCS` are added to. The default is the root of the crate.
+*   `CARGO_DEPS` are Rust dependencies of the generated crate, for use by
+    `RUST_SRCS` or by Rust types that annotations in the headers name. Each is a
+    line of a `Cargo.toml` `[dependencies]` table. Paths must be absolute. To
+    depend on another bindings crate, use version `0.0.0`.
+
+`CARGO_DEPS` only apply to the crate they're given for. If another bindings crate
+needs the same dependency, list it there too.
 
 See [Rust bindings for C++ libraries](../cpp/index.md) for what the generated
 API looks like. Crubit's interop with the `cxx` crate isn't supported in CMake.
