@@ -106,3 +106,19 @@ pub fn wrap_static_bound(x: &'static u8) -> LeafRsStaticBound<'static> {
 pub fn unwrap_static_bound(x: LeafRsStaticBound<'_>) -> u8 {
     x.field
 }
+
+/// Borrows a `str` (only its first byte is kept, so the layout does not depend
+/// on the pointer size).
+#[derive(Copy, Clone)]
+pub struct LeafRsStr<'a> {
+    first: u8,
+    _marker: core::marker::PhantomData<&'a str>,
+}
+
+pub fn wrap_str<'a>(s: &'a str) -> LeafRsStr<'a> {
+    LeafRsStr { first: s.as_bytes()[0], _marker: core::marker::PhantomData }
+}
+
+pub fn first_byte(x: LeafRsStr<'_>) -> u8 {
+    x.first
+}

@@ -93,6 +93,39 @@ crubit_rust_test(
 )
 
 crubit_test_cc_library(
+    name = "str_ref_cc_lib",
+    hdrs = ["str_ref_cc_lib.h"],
+    aspect_hints = ["//features:supported"],
+    deps = [
+        ":leaf_rs_lib_cc_api",
+        "//support/rs_std:str_ref",
+        "@abseil-cpp//absl/functional:any_invocable",
+    ],
+)
+
+rust_api_from_cpp(
+    name = "str_ref_cc_lib_rust",
+    cpp_target = ":str_ref_cc_lib",
+)
+
+cc_golden_test(
+    name = "str_ref_cc_lib_golden_test",
+    basename = "str_ref_cc_lib",
+    cc_library = "str_ref_cc_lib",
+    golden_rs = "str_ref_cc_lib_rs_api.rs",
+)
+
+crubit_rust_test(
+    name = "str_ref_test",
+    srcs = ["str_ref_test.rs"],
+    deps = [
+        ":leaf_rs_lib",
+        ":str_ref_cc_lib_rust",
+        "@crate_index//:googletest",
+    ],
+)
+
+crubit_test_cc_library(
     name = "leaf_cc_lib",
     hdrs = ["leaf_cc_lib.h"],
     aspect_hints = [

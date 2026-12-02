@@ -19,6 +19,7 @@
 #include "support/internal/slot.h"
 #include "support/lifetime_annotations.h"
 #include "support/rs/enum.h"
+#include "support/rs/str_ref.h"
 
 #include <array>
 #include <cstddef>
@@ -255,6 +256,34 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   static void __crubit_field_offset_assertions();
 };
 
+//  Borrows a `str` (only its first byte is kept, so the layout does not depend
+//  on the pointer size).
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: leaf_rs_lib_golden :: LeafRsStr < { 'a } >")
+    $lifetime_params("a") alignas(1) [[clang::trivial_abi]] LeafRsStr final {
+ public:
+  // `leaf_rs_lib_golden::LeafRsStr` doesn't implement the `Default` trait
+  LeafRsStr() = delete;
+
+  // No custom `Drop` impl and no custom "drop glue" required
+  ~LeafRsStr() = default;
+  LeafRsStr(LeafRsStr&&) = default;
+  LeafRsStr& operator=(LeafRsStr&&) = default;
+
+  // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
+  // assignment operator.
+  LeafRsStr(const LeafRsStr&) = default;
+  LeafRsStr& operator=(const LeafRsStr&) = default;
+  LeafRsStr(::crubit::UnsafeRelocateTag, LeafRsStr && value);
+
+ private:
+  // Field type has been replaced with a blob of bytes: Field is private
+  ::std::array<unsigned char, 1> first;
+  // Field `_marker` omitted: C++ does not support zero-sized types.
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
 struct CRUBIT_INTERNAL_RUST_TYPE(":: leaf_rs_lib_golden :: LeafRsType") alignas(
     1) [[clang::trivial_abi]] LeafRsType final {
  public:
@@ -283,6 +312,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: leaf_rs_lib_golden :: LeafRsType") alignas(
 using StaticLeafRsLifetime CRUBIT_INTERNAL_RUST_TYPE(
     ":: leaf_rs_lib_golden :: StaticLeafRsLifetime") =
     ::leaf_rs_lib::LeafRsLifetime;
+
+::std::uint8_t first_byte(::leaf_rs_lib::LeafRsStr x);
 
 ::leaf_rs_lib::LeafRsLifetime static_lifetime();
 
@@ -314,6 +345,8 @@ using StaticLeafRsLifetime CRUBIT_INTERNAL_RUST_TYPE(
 
 ::leaf_rs_lib::LeafRsStaticBound wrap_static_bound(
     ::std::uint8_t const* $static crubit_nonnull x);
+
+::leaf_rs_lib::LeafRsStr wrap_str(::rs::StrRef s);
 
 static_assert(
     sizeof(::leaf_rs_lib::LeafRsBounded) == 1,
@@ -429,6 +462,27 @@ inline void ::leaf_rs_lib::LeafRsStaticBound::
   using __crubit_assert_type = ::leaf_rs_lib::LeafRsStaticBound;
   static_assert(0 == offsetof(__crubit_assert_type, field));
 }
+static_assert(
+    sizeof(::leaf_rs_lib::LeafRsStr) == 1,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::leaf_rs_lib::LeafRsStr) == 1,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(::std::is_trivially_destructible_v<::leaf_rs_lib::LeafRsStr>);
+static_assert(
+    ::std::is_trivially_move_constructible_v<::leaf_rs_lib::LeafRsStr>);
+static_assert(::std::is_trivially_move_assignable_v<::leaf_rs_lib::LeafRsStr>);
+static_assert(
+    ::std::is_trivially_copy_constructible_v<::leaf_rs_lib::LeafRsStr>);
+static_assert(::std::is_trivially_copy_assignable_v<::leaf_rs_lib::LeafRsStr>);
+inline ::leaf_rs_lib::LeafRsStr::LeafRsStr(::crubit::UnsafeRelocateTag,
+                                           LeafRsStr&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+inline void ::leaf_rs_lib::LeafRsStr::__crubit_field_offset_assertions() {
+  using __crubit_assert_type = ::leaf_rs_lib::LeafRsStr;
+  static_assert(0 == offsetof(__crubit_assert_type, first));
+}
 using LeafRsTypeAlias CRUBIT_INTERNAL_RUST_TYPE(
     ":: leaf_rs_lib_golden :: LeafRsType") = ::leaf_rs_lib::LeafRsType;
 static_assert(
@@ -462,6 +516,13 @@ inline void ::leaf_rs_lib::LeafRsType::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::leaf_rs_lib::LeafRsType;
   static_assert(0 == offsetof(__crubit_assert_type, field));
 }
+namespace __crubit_internal {
+extern "C" ::std::uint8_t __crubit_thunk_first_ubyte(::leaf_rs_lib::LeafRsStr*);
+}
+inline ::std::uint8_t first_byte(::leaf_rs_lib::LeafRsStr x) {
+  return __crubit_internal::__crubit_thunk_first_ubyte(&x);
+}
+
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_static_ulifetime(
     ::leaf_rs_lib::LeafRsLifetime* __ret_ptr);
@@ -595,6 +656,17 @@ inline ::leaf_rs_lib::LeafRsStaticBound wrap_static_bound(
   auto* __return_value_storage = __return_value_ret_val_holder.Get();
   __crubit_internal::__crubit_thunk_wrap_ustatic_ubound(x,
                                                         __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+}
+
+namespace __crubit_internal {
+extern "C" void __crubit_thunk_wrap_ustr(::rs::StrRef*,
+                                         ::leaf_rs_lib::LeafRsStr* __ret_ptr);
+}
+inline ::leaf_rs_lib::LeafRsStr wrap_str(::rs::StrRef s) {
+  crubit::Slot<::leaf_rs_lib::LeafRsStr> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_wrap_ustr(&s, __return_value_storage);
   return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
