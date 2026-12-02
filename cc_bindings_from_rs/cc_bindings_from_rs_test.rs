@@ -718,3 +718,150 @@ fn test_rustfmt_config_path() -> Result<()> {
     expect_that!(custom_rs_api_impl, not(contains_substring("\n    ")));
     Ok(())
 }
+
+/// Compiles `rs_input` to an rmeta named `lib<out_filename>.rmeta` in `tempdir`, using the
+/// given `--crate-name` (which may be shared between several rmetas).
+fn build_rmeta(
+    tempdir: &std::path::Path,
+    target: Option<&str>,
+    crate_name: &str,
+    rs_input: &str,
+    out_filename: &str,
+    extra_rustc_args: &[String],
+) -> Result<PathBuf> {
+    let rs_path = tempdir.join(format!("{out_filename}.rs"));
+    std::fs::write(&rs_path, rs_input)?;
+    let rmeta_path = tempdir.join(format!("lib{out_filename}.rmeta"));
+    let mut rustc_args = vec![
+        "rustc".to_string(),
+        "--codegen=panic=abort".to_string(),
+        format!("--crate-name={crate_name}"),
+        format!("-Cmetadata={out_filename}"),
+        "--crate-type=lib".to_string(),
+        "--emit=metadata".to_string(),
+        "-o".to_string(),
+        rmeta_path.display().to_string(),
+        "-Zunstable-options".to_string(),
+        format!(
+            "-Cunsafe-allow-abi-mismatch={}",
+            run_compiler::target_modifier_flag_names().join(",")
+        ),
+        rs_path.display().to_string(),
+    ];
+    rustc_args.extend_from_slice(extra_rustc_args);
+    if let Some(sysroot) = sysroot_path() {
+        rustc_args.push(format!("--sysroot={}", sysroot.display()));
+    }
+    if let Some(target) = target {
+        rustc_args.push(format!("--target={target}"));
+    }
+    run_rustc(&rustc_args)?;
+    Ok(rmeta_path)
+}
+
+/// Runs `cc_bindings_from_rs` in rmeta mode with `extra_args` and returns the contents of the
+/// generated `(.h, .rs)` files.
+fn run_with_rmetas_for_testing(
+    tempdir: &std::path::Path,
+    target: Option<&str>,
+    extra_args: &[String],
+) -> Result<(String, String)> {
+    let h_out = tempdir.join("out.h");
+    let rs_out = tempdir.join("out.rs");
+    let mut args = vec![
+        "cc_bindings_from_rs".to_string(),
+        format!("--h-out={}", h_out.display()),
+        format!("--rs-out={}", rs_out.display()),
+        "--crubit-support-path-format=<crubit/support/{header}>".to_string(),
+        format!("--clang-format-exe-path={CLANG_FORMAT_EXE_PATH}"),
+        format!("--rustfmt-exe-path={RUSTFMT_EXE_PATH}"),
+        "--enable-rmeta-interface".to_string(),
+        format!("-Ldependency={}", tempdir.display()),
+    ];
+    args.extend_from_slice(extra_args);
+    if let Some(sysroot) = sysroot_path() {
+        args.push(format!("--sysroot={}", sysroot.display()));
+    }
+    if let Some(target) = target {
+        args.push(format!("--target={target}"));
+    }
+    run_with_cmdline_args(&Cmdline::new(&args)?)?;
+    Ok((std::fs::read_to_string(&h_out)?, std::fs::read_to_string(&rs_out)?))
+}
+
+/// Three crates all named `dep` (two leaves and a parent depending on both), imported under
+/// distinct label-encoded `--extern` names.
+#[gtest]
+fn test_rmeta_dependency_label_encoding() -> Result<()> {
+    let tempdir = tempdir()?;
+    let target = setup_rustc_target_for_testing(tempdir.path());
+    let target = target.as_deref();
+
+    let dep1_rmeta =
+        build_rmeta(tempdir.path(), target, "dep", "pub struct Dep1Struct(pub i32);", "dep1", &[])?;
+    let dep2_rmeta =
+        build_rmeta(tempdir.path(), target, "dep", "pub struct Dep2Struct(pub i32);", "dep2", &[])?;
+    let parent_rmeta = build_rmeta(
+        tempdir.path(),
+        target,
+        "dep",
+        "extern crate dep1; extern crate dep2; \
+         pub struct ParentStruct(pub i32); \
+         pub fn pass_dep1(x: dep1::Dep1Struct) -> dep1::Dep1Struct { x } \
+         pub fn pass_dep2(x: dep2::Dep2Struct) -> dep2::Dep2Struct { x }",
+        "parent",
+        &[
+            format!("--extern=dep1={}", dep1_rmeta.display()),
+            format!("--extern=dep2={}", dep2_rmeta.display()),
+        ],
+    )?;
+
+    let (h_content, rs_content) = run_with_rmetas_for_testing(
+        tempdir.path(),
+        target,
+        &[
+            "--default-features=supported".to_string(),
+            "--source-crate-name=_y__y_parent_z_dep".to_string(),
+            "--crate-namespace=self=parent_ns".to_string(),
+            "--crate-header=_y__y_pkg1_z_dep=dep1.h".to_string(),
+            "--crate-namespace=_y__y_pkg1_z_dep=dep1_ns".to_string(),
+            "--crate-header=_y__y_pkg2_z_dep=dep2.h".to_string(),
+            "--crate-namespace=_y__y_pkg2_z_dep=dep2_ns".to_string(),
+            format!("--extern=_y__y_parent_z_dep={}", parent_rmeta.display()),
+            format!("--extern=_y__y_pkg1_z_dep={}", dep1_rmeta.display()),
+            format!("--extern=_y__y_pkg2_z_dep={}", dep2_rmeta.display()),
+        ],
+    )?;
+
+    expect_that!(h_content, contains_substring("namespace parent_ns"));
+    expect_that!(h_content, contains_substring("::dep1_ns::Dep1Struct"));
+    expect_that!(h_content, contains_substring("::dep2_ns::Dep2Struct"));
+    expect_that!(rs_content, contains_substring("::_y__y_parent_z_dep::ParentStruct"));
+    expect_that!(rs_content, contains_substring("::_y__y_pkg1_z_dep::Dep1Struct"));
+    expect_that!(rs_content, contains_substring("::_y__y_pkg2_z_dep::Dep2Struct"));
+    Ok(())
+}
+
+/// `#![no_std]` detection must still work when the source crate is imported under a
+/// label-encoded name that differs from its `--crate-name`.
+#[gtest]
+fn test_rmeta_no_std_preservation() -> Result<()> {
+    let tempdir = tempdir()?;
+    let target = setup_rustc_target_for_testing(tempdir.path());
+    let target = target.as_deref();
+
+    let nostd_rmeta =
+        build_rmeta(tempdir.path(), target, "foo", "#![no_std] pub struct Foo;", "foo", &[])?;
+
+    let (_h_content, rs_content) = run_with_rmetas_for_testing(
+        tempdir.path(),
+        target,
+        &[
+            "--source-crate-name=_y__y_nostd_z_foo".to_string(),
+            format!("--extern=_y__y_nostd_z_foo={}", nostd_rmeta.display()),
+        ],
+    )?;
+
+    expect_that!(rs_content, contains_substring("#![no_std]"));
+    Ok(())
+}

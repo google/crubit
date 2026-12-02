@@ -24,7 +24,7 @@ use rustc_abi::{BackendRepr, FieldIdx, HasDataLayout, Layout, Scalar, TargetData
 use rustc_infer::infer::TyCtxtInferExt;
 use rustc_middle::ty::solve::NoSolution;
 use rustc_middle::ty::{self, GenericArg, GenericArgKind, GenericParamDefKind, Ty, TyCtxt};
-use rustc_span::def_id::DefId;
+use rustc_span::def_id::{CrateNum, DefId, LOCAL_CRATE};
 use rustc_span::symbol::Symbol;
 use rustc_trait_selection::infer::InferCtxtExt;
 use std::cmp::Ordering;
@@ -561,14 +561,24 @@ fn cmp_def_path_segment(
 /// Unlike `DefPathHash`, `DefPath` is independent of `StableCrateId` (and therefore stable across
 /// `rustc` version upgrades) while still uniquely ordering every `DefId` in HIR definition order
 /// when path names match (such as multiple `impl` blocks in the same module).
+///
+/// Distinct crates can share a crate name and `DefPath`s (such as two `proto_library` targets
+/// with the same name in different packages). Those are ordered by the paths of the files they
+/// were loaded from, which depend only on the command line (unlike `StableCrateId`, which also
+/// depends on the `rustc` version).
 pub fn stable_def_id_cmp<'tcx>(tcx: TyCtxt<'tcx>, lhs_id: DefId, rhs_id: DefId) -> Ordering {
     if lhs_id == rhs_id {
         return Ordering::Equal;
     }
     let lhs_path = tcx.def_path(lhs_id);
     let rhs_path = tcx.def_path(rhs_id);
-    tcx.crate_name(lhs_path.krate).as_str().cmp(tcx.crate_name(rhs_path.krate).as_str()).then_with(
-        || {
+    // `crate_extern_paths` is only defined for external crates; the local crate sorts first.
+    let extern_paths =
+        |krate: CrateNum| (krate != LOCAL_CRATE).then(|| tcx.crate_extern_paths(krate));
+    tcx.crate_name(lhs_path.krate)
+        .as_str()
+        .cmp(tcx.crate_name(rhs_path.krate).as_str())
+        .then_with(|| {
             lhs_path
                 .data
                 .iter()
@@ -576,8 +586,8 @@ pub fn stable_def_id_cmp<'tcx>(tcx: TyCtxt<'tcx>, lhs_id: DefId, rhs_id: DefId) 
                 .map(|(lhs_seg, rhs_seg)| cmp_def_path_segment(lhs_seg, rhs_seg))
                 .find(|&ord| ord != Ordering::Equal)
                 .unwrap_or_else(|| lhs_path.data.len().cmp(&rhs_path.data.len()))
-        },
-    )
+        })
+        .then_with(|| extern_paths(lhs_path.krate).cmp(&extern_paths(rhs_path.krate)))
 }
 
 pub trait SortedByDef: Iterator + Sized {

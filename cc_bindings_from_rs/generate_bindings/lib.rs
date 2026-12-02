@@ -218,11 +218,11 @@ fn source_crate_num(db: &BindingsGenerator<'_>) -> CrateNum {
         };
         let source_crate_name = Symbol::intern(source_crate_name);
         let tcx = db.tcx();
-        let Some(crate_num) = tcx
-            .used_crates(())
+        let used_crates = tcx.used_crates(());
+        let Some(crate_num) = used_crates
             .iter()
             .copied()
-            .find(|&crate_num| tcx.crate_name(crate_num) == source_crate_name)
+            .find(|&crate_num| db.imported_crate_name(crate_num) == source_crate_name)
         else {
             db.fatal_errors()
                 .report(&format!("Failed to resolve source crate name: `{source_crate_name}`"));
@@ -230,6 +230,20 @@ fn source_crate_num(db: &BindingsGenerator<'_>) -> CrateNum {
         };
         crate_num
     }
+}
+
+/// Implementation of `BindingsGenerator::imported_crate_name`.
+fn imported_crate_name(db: &BindingsGenerator<'_>, krate: CrateNum) -> Symbol {
+    let tcx = db.tcx();
+    if krate != LOCAL_CRATE {
+        let extern_crate_names = db.extern_crate_names();
+        for &path in tcx.crate_extern_paths(krate) {
+            if let Some(name) = extern_crate_names.get(path) {
+                return Symbol::intern(name);
+            }
+        }
+    }
+    tcx.crate_name(krate)
 }
 
 fn specializations<'tcx>(db: &crate::BindingsGenerator<'tcx>) -> Vec<CppTypeSpecialization<'tcx>> {
@@ -311,6 +325,7 @@ pub fn new_database<'db>(
     is_golden_test: bool,
     h_out_include_guard: IncludeGuard,
     ignore_symbols_from_files: HashSet<PathBuf>,
+    extern_crate_names: HashMap<PathBuf, Rc<str>>,
 ) -> BindingsGenerator<'db> {
     new_database_impl(
         tcx,
@@ -330,6 +345,7 @@ pub fn new_database<'db>(
         is_golden_test,
         h_out_include_guard,
         ignore_symbols_from_files,
+        extern_crate_names,
         /* rejected_template_specializations= */ HashMap::new(),
     )
 }
@@ -361,6 +377,7 @@ fn new_database_rejecting_template_specializations<'db>(
         db.is_golden_test(),
         db.h_out_include_guard().clone(),
         db.ignore_symbols_from_files().clone(),
+        db.extern_crate_names().clone(),
         rejected_template_specializations,
     )
 }
@@ -384,6 +401,7 @@ fn new_database_impl<'db>(
     is_golden_test: bool,
     h_out_include_guard: IncludeGuard,
     ignore_symbols_from_files: HashSet<PathBuf>,
+    extern_crate_names: HashMap<PathBuf, Rc<str>>,
     rejected_template_specializations: HashMap<Ty<'db>, arc_anyhow::Error>,
 ) -> BindingsGenerator<'db> {
     BindingsGenerator::new(
@@ -406,6 +424,8 @@ fn new_database_impl<'db>(
         ignore_symbols_from_files,
         rejected_template_specializations,
         CommonTokens::new(),
+        extern_crate_names,
+        imported_crate_name,
         specializations,
         generate_struct_and_union::ref_trait_impls_by_referent,
         source_crate_num,
@@ -740,9 +760,7 @@ fn all_public_paths_by_def_id(db: &BindingsGenerator<'_>) -> MergedPublicPaths {
     for krate in std::iter::once(LOCAL_CRATE).chain(tcx.used_crates(()).iter().cloned()) {
         // Check if our krate can be imported (and so should provide public paths for DefIds).
         let has_crate_header = krate == db.source_crate_num()
-            || db
-                .crate_name_to_include_paths()
-                .contains_key(&Rc::from(tcx.crate_name(krate).as_str()));
+            || db.get_by_crate(db.crate_name_to_include_paths(), krate).is_some();
         let is_direct_extern = krate != LOCAL_CRATE
             && tcx
                 .extern_crate(krate)
@@ -877,13 +895,15 @@ fn symbol_canonical_name(db: &BindingsGenerator<'_>, def_id: DefId) -> Result<Fu
     // crate to include the `_rust_proto` suffix, but the rmeta file contains the unsuffixed
     // crate name. If we're naming a symbol from our source crate, use the source crate name as
     // the krate name to resolve any renaming issues.
-    let krate = (krate_num == db.source_crate_num())
-        .then_some(())
-        .and_then(|_| db.source_crate_name())
-        .map(Symbol::intern)
-        .unwrap_or_else(|| tcx.crate_name(krate_num));
+    let krate = if krate_num == db.source_crate_num()
+        && let Some(source_crate_name) = db.source_crate_name()
+    {
+        Symbol::intern(source_crate_name)
+    } else {
+        db.imported_crate_name(krate_num)
+    };
 
-    if krate.as_str() == "polars_plan"
+    if tcx.crate_name(krate_num).as_str() == "polars_plan"
         && matches!(unqualified.rs_name.as_str(), "date_range" | "time_range")
     {
         // Short-circuit `polars_plan::dsl::{date_range, time_range}`.
