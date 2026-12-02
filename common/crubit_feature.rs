@@ -101,9 +101,6 @@ flagset::flags! {
         /// Disable ImplCxxExternType.
         NoImplCxxExternType,
 
-        /// Generate C++ bindings for Rust enums with one nested struct per variant, built on
-        /// `support/rs_std/enum.h` (crubit.rs-enum-api-v2). Only affects cpp_api_from_rust.
-        EnumApiV2,
         /// Also give `#[repr(C)]` enums the `EnumApiV2` bindings, instead of a public `tag` and a
         /// union of per-variant structs. Only affects cpp_api_from_rust. See b/489126000.
         ReprCEnumApiV2,
@@ -191,7 +188,6 @@ impl CrubitFeature {
             Self::NonnullSmartPointers => "nonnull_smart_pointers",
             Self::ImplCxxExternType => "impl_cxx_extern_type",
             Self::NoImplCxxExternType => "no_impl_cxx_extern_type",
-            Self::EnumApiV2 => "enum_api_v2",
             Self::ReprCEnumApiV2 => "repr_c_enum_api_v2",
             Self::IteratorItemReferences => "iterator_item_references",
             Self::InheritedFriendOperators => "inherited_friend_operators",
@@ -244,7 +240,6 @@ impl CrubitFeature {
             Self::NonnullSmartPointers => "//features:nonnull_smart_pointers",
             Self::ImplCxxExternType => "//features:impl_cxx_extern_type",
             Self::NoImplCxxExternType => "//features:no_impl_cxx_extern_type",
-            Self::EnumApiV2 => "//features:enum_api_v2",
             Self::ReprCEnumApiV2 => "//features:repr_c_enum_api_v2",
             Self::IteratorItemReferences => {
                 "//features:iterator_item_references"
@@ -283,8 +278,6 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
                 - CrubitFeature::ForwardDeclarations
                 - CrubitFeature::Generics
                 - CrubitFeature::NonnullSmartPointers
-                // Out of `all` until existing `E::MakeV` callers are migrated.
-                - CrubitFeature::EnumApiV2
                 // Out of `all` until existing callers of the `#[repr(C)]` enum API are migrated.
                 - CrubitFeature::ReprCEnumApiV2
                 // Out of `all` until callers expecting pointers from iterators are migrated.
@@ -331,7 +324,6 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
         b"nonnull_smart_pointers" => CrubitFeature::NonnullSmartPointers.into(),
         b"impl_cxx_extern_type" => CrubitFeature::ImplCxxExternType.into(),
         b"no_impl_cxx_extern_type" => CrubitFeature::NoImplCxxExternType.into(),
-        b"enum_api_v2" => CrubitFeature::EnumApiV2.into(),
         b"repr_c_enum_api_v2" => CrubitFeature::ReprCEnumApiV2.into(),
         b"iterator_item_references" => CrubitFeature::IteratorItemReferences.into(),
         b"inherited_friend_operators" => CrubitFeature::InheritedFriendOperators.into(),
@@ -491,12 +483,6 @@ mod tests {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"no_impl_cxx_extern_type\"").unwrap();
         assert_eq!(features, CrubitFeature::NoImplCxxExternType);
-    }
-
-    #[gtest]
-    fn test_serialized_crubit_feature_enum_api_v2() {
-        let SerializedCrubitFeature(features) = serde_json::from_str("\"enum_api_v2\"").unwrap();
-        assert_eq!(features, CrubitFeature::EnumApiV2);
     }
 
     #[gtest]

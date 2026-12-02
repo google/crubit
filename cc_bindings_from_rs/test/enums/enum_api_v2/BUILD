@@ -1,4 +1,4 @@
-"""End-to-end tests of `cc_bindings_from_rs` with the `enum_api_v2` feature."""
+"""End-to-end tests of the `enum_api_v2` C++ bindings for Rust enums (crubit.rs-enum-api-v2)."""
 
 load(
     "@rules_rust//rust:defs.bzl",
@@ -16,9 +16,6 @@ rust_library(
     name = "enum_api_v2",
     testonly = 1,
     srcs = ["enum_api_v2.rs"],
-    aspect_hints = [
-        "//features:enum_api_v2",
-    ],
     edition = "2024",
 )
 

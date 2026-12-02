@@ -17,7 +17,6 @@ SUPPORTED_FEATURES = [
     "nonnull_smart_pointers",
     "reserve_standard_macros",
     "constant_arrays",
-    "enum_api_v2",
     "param_name_insensitive_operator_lookup",
     "strong_ordering_traits",
     "absl_hash_value",
