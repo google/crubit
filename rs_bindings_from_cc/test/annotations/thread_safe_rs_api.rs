@@ -693,7 +693,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__29f6a455__ZNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEC1Ev(&raw mut tmp as*mut _);
+                crate::detail::__rust_thunk__248a6457__ZNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEC1Ev(&raw mut tmp as*mut _);
                 tmp.assume_init()
             }
         }
@@ -731,7 +731,7 @@ pub mod zz_template_instantiations {
         #[inline(always)]
         pub unsafe fn swap(__this: *mut Self, __r: *mut Self) {
             unsafe {
-                crate::detail::__rust_thunk__63802e5c__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE4swapERS4_(__this,__r)
+                crate::detail::__rust_thunk__00c2bb12__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE4swapERS4_(__this,__r)
             }
         }
         /// # Safety
@@ -741,7 +741,7 @@ pub mod zz_template_instantiations {
         #[inline(always)]
         pub unsafe fn reset(__this: *mut Self) {
             unsafe {
-                crate::detail::__rust_thunk__c7b2970a__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE5resetEv(__this)
+                crate::detail::__rust_thunk__f0c2a540__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE5resetEv(__this)
             }
         }
         /// # Safety
@@ -794,7 +794,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__bc30795f__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1Ev(&raw mut tmp as*mut _);
+                crate::detail::__rust_thunk__48673bf2__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1Ev(&raw mut tmp as*mut _);
                 tmp.assume_init()
             }
         }
@@ -805,7 +805,7 @@ pub mod zz_template_instantiations {
         fn clone(&self) -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__91618ddb__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1ERKS4_(&raw mut tmp as*mut _,self);
+                crate::detail::__rust_thunk__c2da4de2__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1ERKS4_(&raw mut tmp as*mut _,self);
                 tmp.assume_init()
             }
         }
@@ -823,7 +823,7 @@ pub mod zz_template_instantiations {
             let mut __r = args;
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__520825b6__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1EOS4_(&raw mut tmp as*mut _,__r);
+                crate::detail::__rust_thunk__a20f61cf__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1EOS4_(&raw mut tmp as*mut _,__r);
                 tmp.assume_init()
             }
         }
@@ -843,7 +843,7 @@ pub mod zz_template_instantiations {
         #[inline(always)]
         fn drop<'a>(&'a mut self) {
             unsafe {
-                crate::detail::__rust_thunk__73606008__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEED1Ev(self)
+                crate::detail::__rust_thunk__596ed1e4__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEED1Ev(self)
             }
         }
     }
@@ -854,7 +854,7 @@ pub mod zz_template_instantiations {
         #[inline(always)]
         fn unpin_assign(&mut self, __r: &Self) {
             unsafe {
-                crate::detail::__rust_thunk__2169da5c__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSERKS4_(self,__r);
+                crate::detail::__rust_thunk__770cc651__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSERKS4_(self,__r);
             }
         }
     }
@@ -865,7 +865,7 @@ pub mod zz_template_instantiations {
         #[inline(always)]
         fn unpin_assign(&mut self, __r: ::ctor::RvalueReference<'_, Self>) {
             unsafe {
-                crate::detail::__rust_thunk__186c8a6d__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSEOS4_(self,__r);
+                crate::detail::__rust_thunk__28f865b3__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSEOS4_(self,__r);
             }
         }
     }
@@ -988,32 +988,32 @@ mod detail {
         pub(crate) unsafe fn __rust_thunk___ZN6crubit4test29MakeThreadSafeInterfaceUniqueEv(
             __return: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__29f6a455__ZNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__248a6457__ZNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__bc30795f__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__48673bf2__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__91618ddb__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1ERKS4_(
+        pub(crate) unsafe fn __rust_thunk__c2da4de2__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1ERKS4_(
             __this: *mut ::core::ffi::c_void,
             __r: &crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE,
         );
-        pub(crate) unsafe fn __rust_thunk__520825b6__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1EOS4_(
+        pub(crate) unsafe fn __rust_thunk__a20f61cf__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1EOS4_(
             __this: *mut ::core::ffi::c_void,
             __r: ::ctor::RvalueReference<'_,crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE>,
         );
-        pub(crate) unsafe fn __rust_thunk__73606008__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEED1Ev<
+        pub(crate) unsafe fn __rust_thunk__596ed1e4__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEED1Ev<
             'a,
         >(
             __this: &'a mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE,
         );
-        pub(crate)unsafe fn __rust_thunk__2169da5c__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSERKS4_<'__return_lifetime>(__this: &mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE,__r: &crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE)->&'__return_lifetime mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE;
-        pub(crate)unsafe fn __rust_thunk__186c8a6d__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSEOS4_<'__return_lifetime>(__this: &mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE,__r: ::ctor::RvalueReference<'_,crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE>)->&'__return_lifetime mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE;
-        pub(crate) unsafe fn __rust_thunk__63802e5c__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE4swapERS4_(
+        pub(crate)unsafe fn __rust_thunk__770cc651__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSERKS4_<'__return_lifetime>(__this: &mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE,__r: &crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE)->&'__return_lifetime mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE;
+        pub(crate)unsafe fn __rust_thunk__28f865b3__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSEOS4_<'__return_lifetime>(__this: &mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE,__r: ::ctor::RvalueReference<'_,crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE>)->&'__return_lifetime mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE;
+        pub(crate) unsafe fn __rust_thunk__00c2bb12__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE4swapERS4_(
             __this: *mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE,
             __r: *mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE,
         );
-        pub(crate) unsafe fn __rust_thunk__c7b2970a__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE5resetEv(
+        pub(crate) unsafe fn __rust_thunk__f0c2a540__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE5resetEv(
             __this: *mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEE,
         );
         pub(crate) unsafe fn __rust_thunk__f0d05d7d__ZNKSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE9use_countEv(
