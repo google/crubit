@@ -4,7 +4,6 @@
 
 use arc_anyhow::Result;
 use code_gen_utils::make_rs_ident;
-use crubit_feature::CrubitFeature;
 use database::code_snippet::BindingsTokens;
 use database::rs_snippet::{format_generic_params, Lifetime};
 use generate_function_thunk::{generate_function_thunk_impl, thunk_ident};
@@ -14,7 +13,7 @@ use googletest::prelude::{
 
 use ir::{Func, Item, UnqualifiedIdentifier};
 use ir_testing::{make_test_ir, make_test_ir_dependency, retrieve_func, with_lifetime_macros};
-use multiplatform_ir_testing::{ir_proto_from_assumed_lifetimes_cc, ir_proto_from_cc};
+use multiplatform_ir_testing::ir_proto_from_cc;
 use multiplatform_testing::test_platform;
 use proc_macro2::TokenStream;
 use quote::quote;
@@ -1167,36 +1166,12 @@ fn test_impl_eq_ne_for_free_function() -> Result<()> {
     Ok(())
 }
 
-/// Whether the `param_name_insensitive_operator_lookup` Crubit feature is enabled.
-enum LookupFeatureStatus {
-    Enabled,
-    Disabled,
-}
-
-/// Generates bindings with `assume_lifetimes`, which names lifetimes after the C++ parameters.
-fn generate_bindings_tokens_for_operator_lookup(
-    header: &str,
-    lookup_feature_status: LookupFeatureStatus,
-) -> Result<BindingsTokens> {
-    let proto = ir_proto_from_assumed_lifetimes_cc(header)?;
-    let mut ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
-    match lookup_feature_status {
-        LookupFeatureStatus::Enabled => {
-            let target = ir.current_target().clone();
-            *ir.target_crubit_features_mut(&target) |=
-                CrubitFeature::ParamNameInsensitiveOperatorLookup;
-        }
-        LookupFeatureStatus::Disabled => {}
-    }
-    generate_bindings_tokens_for_test(ir)
-}
-
 /// `operator!=` should see `operator==`, even when the names of their parameters (and therefore
 /// the names of their lifetimes) differ. Otherwise both would implement `PartialEq::eq`, and
 /// neither would be bound.
 #[gtest]
 fn test_impl_eq_ne_with_differently_named_params() -> Result<()> {
-    let rs_api = generate_bindings_tokens_for_operator_lookup(
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
         r#"
         struct SomeStruct final {
             bool operator==(const SomeStruct& other) const;
@@ -1204,7 +1179,6 @@ fn test_impl_eq_ne_with_differently_named_params() -> Result<()> {
         };
         bool operator!=(const SomeStruct& lhs, const SomeStruct& rhs);
         "#,
-        LookupFeatureStatus::Enabled,
     )?
     .rs_api;
     assert_rs_matches!(rs_api, quote! { impl PartialEq for SomeStruct });
@@ -2212,29 +2186,31 @@ const MEMBER_EQ_AND_FRIEND_SPACESHIP: &str = r#"
         int i;
     };"#;
 
-/// With `param_name_insensitive_operator_lookup`, `operator<=>` finds `operator==`, even when the
-/// names of their parameters (and therefore the names of their lifetimes) differ.
+/// On `supported` targets, `operator<=>` finds `operator==`, even when the names of their
+/// parameters (and therefore the names of their lifetimes) differ (even without the now inert
+/// `param_name_insensitive_operator_lookup` feature).
 #[gtest]
 fn test_impl_spaceship_operator_with_differently_named_params() -> Result<()> {
-    let rs_api = generate_bindings_tokens_for_operator_lookup(
-        &format!("{FAKE_COMPARE_HEADER}{MEMBER_EQ_AND_FRIEND_SPACESHIP}"),
-        LookupFeatureStatus::Enabled,
-    )?
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+        "{FAKE_COMPARE_HEADER}{MEMBER_EQ_AND_FRIEND_SPACESHIP}"
+    ))?
     .rs_api;
     assert_rs_matches!(rs_api, quote! { impl PartialEq for SomeStruct });
     assert_rs_matches!(rs_api, quote! { impl PartialOrd for crate::SomeStruct });
     Ok(())
 }
 
-/// Without `param_name_insensitive_operator_lookup`, `operator<=>` doesn't find `operator==` when
-/// the names of their parameters differ.
+/// Without `supported`, `operator<=>` doesn't find `operator==` when the names of their parameters
+/// differ.
 #[gtest]
-fn test_impl_spaceship_operator_with_differently_named_params_without_feature() -> Result<()> {
-    let rs_api = generate_bindings_tokens_for_operator_lookup(
-        &format!("{FAKE_COMPARE_HEADER}{MEMBER_EQ_AND_FRIEND_SPACESHIP}"),
-        LookupFeatureStatus::Disabled,
-    )?
-    .rs_api;
+fn test_impl_spaceship_operator_with_differently_named_params_without_supported() -> Result<()> {
+    let proto = multiplatform_ir_testing::ir_proto_from_assumed_lifetimes_cc(&format!(
+        "{FAKE_COMPARE_HEADER}{MEMBER_EQ_AND_FRIEND_SPACESHIP}"
+    ))?;
+    let mut ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
+    let target = ir.current_target().clone();
+    *ir.target_crubit_features_mut(&target) -= crubit_feature::CrubitFeature::Supported;
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
     assert_rs_matches!(rs_api, quote! { impl PartialEq for SomeStruct });
     assert_rs_not_matches!(rs_api, quote! { impl PartialOrd });
     expect_that!(
@@ -2248,18 +2224,15 @@ fn test_impl_spaceship_operator_with_differently_named_params_without_feature() 
 /// parameters (and therefore the names of their lifetimes) differ.
 #[gtest]
 fn test_impl_spaceship_operator_preferred_over_lt_with_differently_named_params() -> Result<()> {
-    let rs_api = generate_bindings_tokens_for_operator_lookup(
-        &format!(
-            r#"{FAKE_COMPARE_HEADER}
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+        r#"{FAKE_COMPARE_HEADER}
             struct SomeStruct final {{
                 bool operator==(const SomeStruct& other) const;
                 std::strong_ordering operator<=>(const SomeStruct& other) const;
                 friend bool operator<(const SomeStruct& lhs, const SomeStruct& rhs);
                 int i;
             }};"#
-        ),
-        LookupFeatureStatus::Enabled,
-    )?
+    ))?
     .rs_api;
     assert_rs_matches!(rs_api, quote! { impl PartialOrd for SomeStruct });
     assert_rs_not_matches!(rs_api, quote! { fn lt });

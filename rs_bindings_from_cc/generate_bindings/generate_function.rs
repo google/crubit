@@ -1384,13 +1384,13 @@ pub fn get_binding(
     expected_param_types: Rc<[RsTypeKind]>,
 ) -> Option<FunctionBinding> {
     // Lifetime names depend on the names of the C++ parameters (e.g. `&'__this T` in a member
-    // function VS `&'lhs T` in a non-member function), so with this feature, lifetimes are ignored
-    // when finding the corresponding function. Lifetimes are not ignored when generating the
-    // bindings of the found function (see `api_func_shape_if_some` below).
+    // function VS `&'lhs T` in a non-member function), so on `supported` targets, lifetimes are
+    // ignored when finding the corresponding function. Lifetimes are not ignored when generating
+    // the bindings of the found function (see `api_func_shape_if_some` below).
     let ignore_lifetimes = db
         .ir()
         .target_crubit_features(db.ir().current_target())
-        .contains(crubit_feature::CrubitFeature::ParamNameInsensitiveOperatorLookup);
+        .contains(crubit_feature::CrubitFeature::Supported);
     db.ir().get_functions_by_name(&expected_function_name).find_map(|function| {
         let generated_function = db.generate_function((*function).clone(), None).ok().flatten()?;
         let (mut function_param_types, return_type) =
