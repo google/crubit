@@ -11,11 +11,14 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::vec_golden::MoveOnly>() == 8);
 const _: () = assert!(::core::mem::align_of::<::vec_golden::MoveOnly>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uvec_ugolden_x0000003a_x0000003aMoveOnly(
-    __ret_ptr: *mut ::vec_golden::MoveOnly,
+    __ret_ptr: __crubit::Return<::vec_golden::MoveOnly>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::vec_golden::MoveOnly as ::core::default::Default>::default());
@@ -28,7 +31,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_uvec_ugolden_x0000003a_x0000003aMoveOnly
     unsafe { ::core::ptr::drop_in_place(__self) };
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_new(__ret_ptr: *mut ::vec_golden::MoveOnly) -> () {
+unsafe extern "C" fn __crubit_thunk_new(__ret_ptr: __crubit::Return<::vec_golden::MoveOnly>) -> () {
     unsafe {
         __ret_ptr.write(::vec_golden::MoveOnly::new());
     }
@@ -50,7 +53,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_uvec_ugolden_x0000003a_x0000003aNonDefau
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_uvec_ugolden_x0000003a_x0000003aNonDefault(
     __self: &'static ::vec_golden::NonDefault,
-    __ret_ptr: *mut ::vec_golden::NonDefault,
+    __ret_ptr: __crubit::Return<::vec_golden::NonDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::vec_golden::NonDefault as ::core::clone::Clone>::clone(__self));
@@ -66,7 +69,7 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_uvec_ugolden_x0000003a_x0
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     value: i32,
-    __ret_ptr: *mut ::vec_golden::NonDefault,
+    __ret_ptr: __crubit::Return<::vec_golden::NonDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::vec_golden::NonDefault::new(value));
@@ -80,7 +83,7 @@ const _: () = assert!(::core::mem::size_of::<::vec_golden::RustVecOwner>() == 24
 const _: () = assert!(::core::mem::align_of::<::vec_golden::RustVecOwner>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uvec_ugolden_x0000003a_x0000003aRustVecOwner(
-    __ret_ptr: *mut ::vec_golden::RustVecOwner,
+    __ret_ptr: __crubit::Return<::vec_golden::RustVecOwner>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::vec_golden::RustVecOwner as ::core::default::Default>::default());
@@ -93,7 +96,9 @@ extern "C" fn __crubit_thunk_Drop_udrop_uvec_ugolden_x0000003a_x0000003aRustVecO
     unsafe { ::core::ptr::drop_in_place(__self) };
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_new(__ret_ptr: *mut ::vec_golden::RustVecOwner) -> () {
+unsafe extern "C" fn __crubit_thunk_new(
+    __ret_ptr: __crubit::Return<::vec_golden::RustVecOwner>,
+) -> () {
     unsafe {
         __ret_ptr.write(::vec_golden::RustVecOwner::new());
     }
@@ -124,7 +129,7 @@ const _: () = assert!(::core::mem::align_of::<::vec_golden::StructWithVec>() == 
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: i32,
-    __ret_ptr: *mut ::vec_golden::StructWithVec,
+    __ret_ptr: __crubit::Return<::vec_golden::StructWithVec>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::vec_golden::StructWithVec::new(val));
@@ -135,7 +140,7 @@ const _: () = assert!(::core::mem::size_of::<::vec_golden::Tracked>() == 8);
 const _: () = assert!(::core::mem::align_of::<::vec_golden::Tracked>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uvec_ugolden_x0000003a_x0000003aTracked(
-    __ret_ptr: *mut ::vec_golden::Tracked,
+    __ret_ptr: __crubit::Return<::vec_golden::Tracked>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::vec_golden::Tracked as ::core::default::Default>::default());
@@ -150,7 +155,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_uvec_ugolden_x0000003a_x0000003aTracked(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_uvec_ugolden_x0000003a_x0000003aTracked(
     __self: &'static ::vec_golden::Tracked,
-    __ret_ptr: *mut ::vec_golden::Tracked,
+    __ret_ptr: __crubit::Return<::vec_golden::Tracked>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::vec_golden::Tracked as ::core::clone::Clone>::clone(__self));
@@ -164,7 +169,7 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_uvec_ugolden_x0000003a_x0
     unsafe { <::vec_golden::Tracked as ::core::clone::Clone>::clone_from(__self, source) }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_new(__ret_ptr: *mut ::vec_golden::Tracked) -> () {
+unsafe extern "C" fn __crubit_thunk_new(__ret_ptr: __crubit::Return<::vec_golden::Tracked>) -> () {
     unsafe {
         __ret_ptr.write(::vec_golden::Tracked::new());
     }
@@ -174,28 +179,32 @@ unsafe extern "C" fn __crubit_thunk_strong_ucount(__self: &'static ::vec_golden:
     unsafe { ::vec_golden::Tracked::strong_count(__self) }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_drop_uvec(_v: *mut ::alloc::vec::Vec<i32>) -> () {
+unsafe extern "C" fn __crubit_thunk_drop_uvec(_v: __crubit::ByPtr<::alloc::vec::Vec<i32>>) -> () {
     unsafe {
-        let _v = _v.read();
+        let _v = _v.take();
         ::vec_golden::drop_vec(_v)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_return_ugrown_uvec(
-    __ret_ptr: *mut ::alloc::vec::Vec<i32>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::vec_golden::return_grown_vec());
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_return_uu8_uvec(__ret_ptr: *mut ::alloc::vec::Vec<u8>) -> () {
+unsafe extern "C" fn __crubit_thunk_return_uu8_uvec(
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<u8>>,
+) -> () {
     unsafe {
         __ret_ptr.write(::vec_golden::return_u8_vec());
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_return_uvec(__ret_ptr: *mut ::alloc::vec::Vec<i32>) -> () {
+unsafe extern "C" fn __crubit_thunk_return_uvec(
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<i32>>,
+) -> () {
     unsafe {
         __ret_ptr.write(::vec_golden::return_vec());
     }
@@ -208,42 +217,42 @@ unsafe extern "C" fn __crubit_thunk_rust_uadd_uelements(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_umove_uonly_uvec(
-    v: *mut ::alloc::vec::Vec<::vec_golden::MoveOnly>,
+    v: __crubit::ByPtr<::alloc::vec::Vec<::vec_golden::MoveOnly>>,
 ) -> usize {
     unsafe {
-        let v = v.read();
+        let v = v.take();
         ::vec_golden::take_move_only_vec(v)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_unon_udefault_uvec(
-    v: *mut ::alloc::vec::Vec<::vec_golden::NonDefault>,
+    v: __crubit::ByPtr<::alloc::vec::Vec<::vec_golden::NonDefault>>,
 ) -> usize {
     unsafe {
-        let v = v.read();
+        let v = v.take();
         ::vec_golden::take_non_default_vec(v)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_utracked_uvec(
-    v: *mut ::alloc::vec::Vec<::vec_golden::Tracked>,
+    v: __crubit::ByPtr<::alloc::vec::Vec<::vec_golden::Tracked>>,
 ) -> usize {
     unsafe {
-        let v = v.read();
+        let v = v.take();
         ::vec_golden::take_tracked_vec(v)
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_take_uvec(v: *mut ::alloc::vec::Vec<i32>) -> i32 {
+unsafe extern "C" fn __crubit_thunk_take_uvec(v: __crubit::ByPtr<::alloc::vec::Vec<i32>>) -> i32 {
     unsafe {
-        let v = v.read();
+        let v = v.take();
         ::vec_golden::take_vec(v)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003ci32_x0000003e(
     __self: &'static ::alloc::vec::Vec<i32>,
-    __ret_ptr: *mut ::alloc::vec::Vec<i32>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::alloc::vec::Vec<i32> as ::core::clone::Clone>::clone(__self));
@@ -259,7 +268,7 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003av
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cu8_x0000003e(
     __self: &'static ::alloc::vec::Vec<u8>,
-    __ret_ptr: *mut ::alloc::vec::Vec<u8>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<u8>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::alloc::vec::Vec<u8> as ::core::clone::Clone>::clone(__self));
@@ -275,7 +284,7 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003av
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cvec_ugolden_x0000003a_x0000003aNonDefault_x0000003e(
     __self: &'static ::alloc::vec::Vec<::vec_golden::NonDefault>,
-    __ret_ptr: *mut ::alloc::vec::Vec<::vec_golden::NonDefault>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<::vec_golden::NonDefault>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -297,7 +306,7 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003av
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cvec_ugolden_x0000003a_x0000003aTracked_x0000003e(
     __self: &'static ::alloc::vec::Vec<::vec_golden::Tracked>,
-    __ret_ptr: *mut ::alloc::vec::Vec<::vec_golden::Tracked>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<::vec_golden::Tracked>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::alloc::vec::Vec<::vec_golden::Tracked> as ::core::clone::Clone>::clone(

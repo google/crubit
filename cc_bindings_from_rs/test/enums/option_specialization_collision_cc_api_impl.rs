@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () =
     assert!(::core::mem::size_of::<::option_specialization_collision_golden::Value>() == 4);
 const _: () =
@@ -18,7 +21,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get(
     __self: &'static ::option_specialization_collision_golden::Value,
-    __ret_ptr: *mut ::core::option::Option<&'static i32>,
+    __ret_ptr: __crubit::Return<::core::option::Option<&'static i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_specialization_collision_golden::Value::get(__self));
@@ -29,7 +32,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_by_uref(
     value: &'static i32,
-    __ret_ptr: *mut ::core::option::Option<&'static i32>,
+    __ret_ptr: __crubit::Return<::core::option::Option<&'static i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_specialization_collision_golden::by_ref(value));

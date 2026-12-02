@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_test_uformat_ufunc_uarg_upointer_ulike(
     __param_0: ::layout_equivalent_pointers_golden::test_format_func_arg_pointer_like::RustTypeView,

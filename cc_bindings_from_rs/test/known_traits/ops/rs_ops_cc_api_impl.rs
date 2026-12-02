@@ -11,12 +11,15 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::rs_ops_golden::MyBorrowedInt>() == 4);
 const _: () = assert!(::core::mem::align_of::<::rs_ops_golden::MyBorrowedInt>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     value: i32,
-    __ret_ptr: *mut ::rs_ops_golden::MyBorrowedInt,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyBorrowedInt>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rs_ops_golden::MyBorrowedInt::new(value));
@@ -35,7 +38,7 @@ unsafe extern "C" fn __crubit_thunk_PartialEq_ueq_urs_uops_ugolden_x0000003a_x00
 unsafe extern "C" fn __crubit_thunk_Add_uadd_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000027_u_u_x00000027_u(
     __self: &'static ::rs_ops_golden::MyBorrowedInt,
     rhs: &'static ::rs_ops_golden::MyBorrowedInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyBorrowedInt,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyBorrowedInt>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<&'static ::rs_ops_golden::MyBorrowedInt as ::core::ops::Add<
@@ -46,7 +49,7 @@ unsafe extern "C" fn __crubit_thunk_Add_uadd_u_x00000026rs_uops_ugolden_x0000003
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Neg_uneg_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000027_u(
     __self: &'static ::rs_ops_golden::MyBorrowedInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyBorrowedInt,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyBorrowedInt>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<&'static ::rs_ops_golden::MyBorrowedInt as ::core::ops::Neg>::neg(__self));
@@ -56,7 +59,7 @@ unsafe extern "C" fn __crubit_thunk_Neg_uneg_u_x00000026rs_uops_ugolden_x0000003
 unsafe extern "C" fn __crubit_thunk_Shl_ushl_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_ui32_u_x00000027_u(
     __self: &'static ::rs_ops_golden::MyBorrowedInt,
     rhs: i32,
-    __ret_ptr: *mut ::rs_ops_golden::MyBorrowedInt,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyBorrowedInt>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<&'static ::rs_ops_golden::MyBorrowedInt as ::core::ops::Shl<i32>>::shl(
@@ -68,7 +71,10 @@ const _: () = assert!(::core::mem::offset_of!(::rs_ops_golden::MyBorrowedInt, va
 const _: () = assert!(::core::mem::size_of::<::rs_ops_golden::MyInt>() == 4);
 const _: () = assert!(::core::mem::align_of::<::rs_ops_golden::MyInt>() == 4);
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_new(value: i32, __ret_ptr: *mut ::rs_ops_golden::MyInt) -> () {
+unsafe extern "C" fn __crubit_thunk_new(
+    value: i32,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
+) -> () {
     unsafe {
         __ret_ptr.write(::rs_ops_golden::MyInt::new(value));
     }
@@ -86,13 +92,13 @@ unsafe extern "C" fn __crubit_thunk_PartialEq_ueq_urs_uops_ugolden_x0000003a_x00
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Add_uadd_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    __self: *mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(<::rs_ops_golden::MyInt as ::core::ops::Add<::rs_ops_golden::MyInt>>::add(
             __self, rhs,
         ));
@@ -101,10 +107,10 @@ unsafe extern "C" fn __crubit_thunk_Add_uadd_urs_uops_ugolden_x0000003a_x0000003
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_AddAssign_uadd_uassign_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
     __self: &'static mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let rhs = rhs.read();
+        let rhs = rhs.take();
         <::rs_ops_golden::MyInt as ::core::ops::AddAssign<::rs_ops_golden::MyInt>>::add_assign(
             __self, rhs,
         )
@@ -112,13 +118,13 @@ unsafe extern "C" fn __crubit_thunk_AddAssign_uadd_uassign_urs_uops_ugolden_x000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_BitAnd_ubitand_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    __self: *mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(
             <::rs_ops_golden::MyInt as ::core::ops::BitAnd<::rs_ops_golden::MyInt>>::bitand(
                 __self, rhs,
@@ -129,10 +135,10 @@ unsafe extern "C" fn __crubit_thunk_BitAnd_ubitand_urs_uops_ugolden_x0000003a_x0
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_BitAndAssign_ubitand_uassign_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
     __self: &'static mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let rhs = rhs.read();
+        let rhs = rhs.take();
         <::rs_ops_golden::MyInt as ::core::ops::BitAndAssign<::rs_ops_golden::MyInt>>::bitand_assign(
             __self, rhs,
         )
@@ -140,13 +146,13 @@ unsafe extern "C" fn __crubit_thunk_BitAndAssign_ubitand_uassign_urs_uops_ugolde
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_BitOr_ubitor_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    __self: *mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(
             <::rs_ops_golden::MyInt as ::core::ops::BitOr<::rs_ops_golden::MyInt>>::bitor(
                 __self, rhs,
@@ -157,10 +163,10 @@ unsafe extern "C" fn __crubit_thunk_BitOr_ubitor_urs_uops_ugolden_x0000003a_x000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_BitOrAssign_ubitor_uassign_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
     __self: &'static mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let rhs = rhs.read();
+        let rhs = rhs.take();
         <::rs_ops_golden::MyInt as ::core::ops::BitOrAssign<::rs_ops_golden::MyInt>>::bitor_assign(
             __self, rhs,
         )
@@ -168,13 +174,13 @@ unsafe extern "C" fn __crubit_thunk_BitOrAssign_ubitor_uassign_urs_uops_ugolden_
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_BitXor_ubitxor_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    __self: *mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(
             <::rs_ops_golden::MyInt as ::core::ops::BitXor<::rs_ops_golden::MyInt>>::bitxor(
                 __self, rhs,
@@ -185,10 +191,10 @@ unsafe extern "C" fn __crubit_thunk_BitXor_ubitxor_urs_uops_ugolden_x0000003a_x0
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_BitXorAssign_ubitxor_uassign_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
     __self: &'static mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let rhs = rhs.read();
+        let rhs = rhs.take();
         <::rs_ops_golden::MyInt as ::core::ops::BitXorAssign<::rs_ops_golden::MyInt>>::bitxor_assign(
             __self, rhs,
         )
@@ -196,13 +202,13 @@ unsafe extern "C" fn __crubit_thunk_BitXorAssign_ubitxor_uassign_urs_uops_ugolde
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Div_udiv_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    __self: *mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(<::rs_ops_golden::MyInt as ::core::ops::Div<::rs_ops_golden::MyInt>>::div(
             __self, rhs,
         ));
@@ -211,10 +217,10 @@ unsafe extern "C" fn __crubit_thunk_Div_udiv_urs_uops_ugolden_x0000003a_x0000003
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_DivAssign_udiv_uassign_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
     __self: &'static mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let rhs = rhs.read();
+        let rhs = rhs.take();
         <::rs_ops_golden::MyInt as ::core::ops::DivAssign<::rs_ops_golden::MyInt>>::div_assign(
             __self, rhs,
         )
@@ -222,13 +228,13 @@ unsafe extern "C" fn __crubit_thunk_DivAssign_udiv_uassign_urs_uops_ugolden_x000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Mul_umul_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    __self: *mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(<::rs_ops_golden::MyInt as ::core::ops::Mul<::rs_ops_golden::MyInt>>::mul(
             __self, rhs,
         ));
@@ -237,10 +243,10 @@ unsafe extern "C" fn __crubit_thunk_Mul_umul_urs_uops_ugolden_x0000003a_x0000003
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_MulAssign_umul_uassign_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
     __self: &'static mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let rhs = rhs.read();
+        let rhs = rhs.take();
         <::rs_ops_golden::MyInt as ::core::ops::MulAssign<::rs_ops_golden::MyInt>>::mul_assign(
             __self, rhs,
         )
@@ -248,33 +254,33 @@ unsafe extern "C" fn __crubit_thunk_MulAssign_umul_uassign_urs_uops_ugolden_x000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Neg_uneg_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    __self: *mut ::rs_ops_golden::MyInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::rs_ops_golden::MyInt as ::core::ops::Neg>::neg(__self));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Not_unot_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    __self: *mut ::rs_ops_golden::MyInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::rs_ops_golden::MyInt as ::core::ops::Not>::not(__self));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Rem_urem_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    __self: *mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(<::rs_ops_golden::MyInt as ::core::ops::Rem<::rs_ops_golden::MyInt>>::rem(
             __self, rhs,
         ));
@@ -283,10 +289,10 @@ unsafe extern "C" fn __crubit_thunk_Rem_urem_urs_uops_ugolden_x0000003a_x0000003
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_RemAssign_urem_uassign_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
     __self: &'static mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let rhs = rhs.read();
+        let rhs = rhs.take();
         <::rs_ops_golden::MyInt as ::core::ops::RemAssign<::rs_ops_golden::MyInt>>::rem_assign(
             __self, rhs,
         )
@@ -294,12 +300,12 @@ unsafe extern "C" fn __crubit_thunk_RemAssign_urem_uassign_urs_uops_ugolden_x000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Shl_ushl_urs_uops_ugolden_x0000003a_x0000003aMyInt_ui32(
-    __self: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
     rhs: i32,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::rs_ops_golden::MyInt as ::core::ops::Shl<i32>>::shl(__self, rhs));
     }
 }
@@ -312,12 +318,12 @@ unsafe extern "C" fn __crubit_thunk_ShlAssign_ushl_uassign_urs_uops_ugolden_x000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Shr_ushr_urs_uops_ugolden_x0000003a_x0000003aMyInt_ui32(
-    __self: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
     rhs: i32,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::rs_ops_golden::MyInt as ::core::ops::Shr<i32>>::shr(__self, rhs));
     }
 }
@@ -330,13 +336,13 @@ unsafe extern "C" fn __crubit_thunk_ShrAssign_ushr_uassign_urs_uops_ugolden_x000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Sub_usub_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    __self: *mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
-    __ret_ptr: *mut ::rs_ops_golden::MyInt,
+    __self: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
+    __ret_ptr: __crubit::Return<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(<::rs_ops_golden::MyInt as ::core::ops::Sub<::rs_ops_golden::MyInt>>::sub(
             __self, rhs,
         ));
@@ -345,10 +351,10 @@ unsafe extern "C" fn __crubit_thunk_Sub_usub_urs_uops_ugolden_x0000003a_x0000003
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_SubAssign_usub_uassign_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
     __self: &'static mut ::rs_ops_golden::MyInt,
-    rhs: *mut ::rs_ops_golden::MyInt,
+    rhs: __crubit::ByPtr<::rs_ops_golden::MyInt>,
 ) -> () {
     unsafe {
-        let rhs = rhs.read();
+        let rhs = rhs.take();
         <::rs_ops_golden::MyInt as ::core::ops::SubAssign<::rs_ops_golden::MyInt>>::sub_assign(
             __self, rhs,
         )

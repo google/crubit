@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_c_uchar_umut_uptr_uarg(__param_0: *mut ::ffi_11::c_char) -> () {
     unsafe { ::primitive_types_golden::argument_types::c_char_mut_ptr_arg(__param_0) }
@@ -85,7 +88,7 @@ const _: () =
 const _: () =
     assert!(::core::mem::offset_of!(::primitive_types_golden::field_types::Types, u8) == 116);
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_c_uchar(__ret_ptr: *mut ::ffi_11::c_char) -> () {
+unsafe extern "C" fn __crubit_thunk_c_uchar(__ret_ptr: __crubit::Return<::ffi_11::c_char>) -> () {
     unsafe {
         __ret_ptr.write(::primitive_types_golden::return_types::c_char());
     }
@@ -111,7 +114,7 @@ unsafe extern "C" fn __crubit_thunk_c_uint() -> i32 {
     unsafe { ::primitive_types_golden::return_types::c_int() }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_c_ulong(__ret_ptr: *mut ::ffi_11::c_long) -> () {
+unsafe extern "C" fn __crubit_thunk_c_ulong(__ret_ptr: __crubit::Return<::ffi_11::c_long>) -> () {
     unsafe {
         __ret_ptr.write(::primitive_types_golden::return_types::c_long());
     }
@@ -137,7 +140,7 @@ unsafe extern "C" fn __crubit_thunk_c_uuint() -> u32 {
     unsafe { ::primitive_types_golden::return_types::c_uint() }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_c_uulong(__ret_ptr: *mut ::ffi_11::c_ulong) -> () {
+unsafe extern "C" fn __crubit_thunk_c_uulong(__ret_ptr: __crubit::Return<::ffi_11::c_ulong>) -> () {
     unsafe {
         __ret_ptr.write(::primitive_types_golden::return_types::c_ulong());
     }
@@ -250,7 +253,9 @@ unsafe extern "C" fn __crubit_thunk_identity_umut_uc_uvoid_uptr(
 unsafe extern "C" fn __crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember(
     ptr_const: *const ::core::ffi::c_void,
     ptr_mut: *mut ::core::ffi::c_void,
-    __ret_ptr: *mut ::primitive_types_golden::test_c_void_ptr::StructWithCVoidPointerMember,
+    __ret_ptr: __crubit::Return<
+        ::primitive_types_golden::test_c_void_ptr::StructWithCVoidPointerMember,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(

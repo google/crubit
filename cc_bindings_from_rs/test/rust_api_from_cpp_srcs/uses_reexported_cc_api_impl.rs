@@ -11,15 +11,18 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::uses_reexported_golden::Reexported>() == 4);
 const _: () = assert!(::core::mem::align_of::<::uses_reexported_golden::Reexported>() == 4);
 const _: () = assert!(::core::mem::offset_of!(::uses_reexported_golden::Reexported, value) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_reexported_uvalue(
-    reexported: *mut ::uses_reexported_golden::Reexported,
+    reexported: __crubit::ByPtr<::uses_reexported_golden::Reexported>,
 ) -> i32 {
     unsafe {
-        let reexported = reexported.read();
+        let reexported = reexported.take();
         ::uses_reexported_golden::reexported_value(reexported)
     }
 }

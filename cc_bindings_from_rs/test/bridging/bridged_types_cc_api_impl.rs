@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_test_uformat_ubridged_ufunc_uarg_uby_upointer(
     __param_0: *const core::ffi::c_void,

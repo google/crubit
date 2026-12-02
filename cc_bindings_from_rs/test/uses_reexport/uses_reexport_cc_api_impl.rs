@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::uses_reexport_golden::InnerX>() == 4);
 const _: () = assert!(::core::mem::align_of::<::uses_reexport_golden::InnerX>() == 4);
 const _: () = assert!(::core::mem::offset_of!(::uses_reexport_golden::InnerX, field) == 0);
@@ -19,13 +22,17 @@ const _: () = assert!(::core::mem::align_of::<::uses_reexport_golden::Bar>() == 
 const _: () = assert!(::core::mem::size_of::<::uses_reexport_golden::Foo>() == 8);
 const _: () = assert!(::core::mem::align_of::<::uses_reexport_golden::Foo>() == 4);
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_create(__ret_ptr: *mut ::uses_reexport_golden::Foo) -> () {
+unsafe extern "C" fn __crubit_thunk_create(
+    __ret_ptr: __crubit::Return<::uses_reexport_golden::Foo>,
+) -> () {
     unsafe {
         __ret_ptr.write(::uses_reexport_golden::Foo::create());
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_bar(__ret_ptr: *mut ::uses_reexport_golden::Bar) -> () {
+unsafe extern "C" fn __crubit_thunk_bar(
+    __ret_ptr: __crubit::Return<::uses_reexport_golden::Bar>,
+) -> () {
     unsafe {
         __ret_ptr.write(::uses_reexport_golden::Foo::bar());
     }

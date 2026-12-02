@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::generic_traits_golden::AnotherStruct>() == 4);
 const _: () = assert!(::core::mem::align_of::<::generic_traits_golden::AnotherStruct>() == 4);
 const _: () = assert!(::core::mem::offset_of!(::generic_traits_golden::AnotherStruct, y) == 0);
@@ -19,7 +22,7 @@ const _: () = assert!(::core::mem::align_of::<::generic_traits_golden::StructGen
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     x: i32,
-    __ret_ptr: *mut ::generic_traits_golden::StructGeneric,
+    __ret_ptr: __crubit::Return<::generic_traits_golden::StructGeneric>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generic_traits_golden::StructGeneric::new(x));

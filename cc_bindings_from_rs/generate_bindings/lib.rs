@@ -578,6 +578,11 @@ pub fn generate_bindings<'tcx>(db: &BindingsGenerator<'tcx>) -> Result<BindingsT
 
         #(#extern_crate_decls)*
 
+        // A short name for the types that thunk signatures are spelled with. Everything else in
+        // this file is named by absolute path, so the alias cannot collide with user items.
+        #[allow(unused_imports)]
+        use ::crubit_support::internal as __crubit; __NEWLINE__
+
         __NEWLINE__
 
         #cc_api_impl

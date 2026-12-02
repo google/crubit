@@ -401,9 +401,9 @@ fn convert_value_from_c_abi_to_rust<'tcx>(
             convert_tuple_from_c_abi_to_rust(db, tuple_tys, local_name, extern_c_decls)
         }
         ParamAbi::Value(ValueAbi::Array | ValueAbi::ByPointer) => {
-            // Non-C-ABI-compatible-by-value types are passed by
-            // `*mut T`, so we need to read out the value.
-            Ok(quote! { let #local_name = #local_name.read(); })
+            // Non-C-ABI-compatible-by-value types are passed by pointer, as a `ByPtr<T>`, so we
+            // need to move the value out.
+            Ok(quote! { let #local_name = #local_name.take(); })
         }
     }
 }
@@ -428,8 +428,10 @@ fn c_abi_for_param_type<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> Res
             Ok(quote! { *const [*const core::ffi::c_void; #num_elements] })
         }
         ParamAbi::Value(ValueAbi::Array | ValueAbi::ByPointer) => {
+            // `ByPtr<T>` is ABI-compatible with `*mut T`. Unlike a raw pointer, it is known to be
+            // non-null and aligned, so moving the value out of it needs no debug-assertion checks.
             let rs_type = db.format_ty_for_rs(ty)?;
-            Ok(quote! { *mut #rs_type })
+            Ok(quote! { __crubit::ByPtr<#rs_type> })
         }
     }
 }
@@ -692,10 +694,13 @@ pub fn generate_thunk_impl<'tcx>(
             let fn_call_expr = quote! { #fully_qualified_fn_name( #( #fn_args ),* ) };
             match return_abi {
                 ValueAbi::Array | ValueAbi::ByPointer => {
-                    // Like by-pointer params (see `c_abi_for_param_type`), the out-param is
-                    // typed as `*mut T`, so the call result can be written directly into it.
+                    // The out-param is a `Return<T>`, which is ABI-compatible with `*mut T` but
+                    // known to be non-null and aligned, so the call result can be written
+                    // directly into it without debug-assertion checks.
                     let rs_type = db.format_ty_for_rs(sig.output())?;
-                    thunk_params.push(quote! { #return_ptr_ident: *mut #rs_type });
+                    thunk_params.push(quote! {
+                        #return_ptr_ident: __crubit::Return<#rs_type>
+                    });
                     thunk_return_expression = quote! {
                         #return_ptr_ident.write(#fn_call_expr);
                     };

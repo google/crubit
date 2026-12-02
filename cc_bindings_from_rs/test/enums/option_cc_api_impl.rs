@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::option_golden::CloneNoDefault>() == 1);
 const _: () = assert!(::core::mem::align_of::<::option_golden::CloneNoDefault>() == 1);
 const _: () = assert!(::core::mem::offset_of!(::option_golden::CloneNoDefault, val) == 0);
@@ -21,18 +24,18 @@ const _: () = assert!(::core::mem::size_of::<::option_golden::HasDefault>() == 2
 const _: () = assert!(::core::mem::align_of::<::option_golden::HasDefault>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
-    s: *mut &'static str,
-    __ret_ptr: *mut ::option_golden::HasDefault,
+    s: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::option_golden::HasDefault>,
 ) -> () {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         __ret_ptr.write(::option_golden::HasDefault::new(s));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_ustring_uinside_uoption(
     __self: &'static ::option_golden::HasDefault,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::HasDefault::get_string_inside_option(__self));
@@ -44,7 +47,7 @@ const _: () = assert!(::core::mem::align_of::<::option_golden::HasHasOptions>() 
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     value: u8,
-    __ret_ptr: *mut ::option_golden::HasHasOptions,
+    __ret_ptr: __crubit::Return<::option_golden::HasHasOptions>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::HasHasOptions::new(value));
@@ -55,18 +58,18 @@ const _: () = assert!(::core::mem::size_of::<::option_golden::HasNoDefault>() ==
 const _: () = assert!(::core::mem::align_of::<::option_golden::HasNoDefault>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
-    s: *mut &'static str,
-    __ret_ptr: *mut ::option_golden::HasNoDefault,
+    s: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::option_golden::HasNoDefault>,
 ) -> () {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         __ret_ptr.write(::option_golden::HasNoDefault::new(s));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_ustring_uinside_uoption(
     __self: &'static ::option_golden::HasNoDefault,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::HasNoDefault::get_string_inside_option(__self));
@@ -79,7 +82,7 @@ const _: () = assert!(::core::mem::align_of::<::option_golden::HasOptions>() == 
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     value: u8,
-    __ret_ptr: *mut ::option_golden::HasOptions,
+    __ret_ptr: __crubit::Return<::option_golden::HasOptions>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::HasOptions::new(value));
@@ -87,25 +90,27 @@ unsafe extern "C" fn __crubit_thunk_new(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_with_uoption(
-    value: *mut ::core::option::Option<u8>,
-    __ret_ptr: *mut ::option_golden::HasOptions,
+    value: __crubit::ByPtr<::core::option::Option<u8>>,
+    __ret_ptr: __crubit::Return<::option_golden::HasOptions>,
 ) -> () {
     unsafe {
-        let value = value.read();
+        let value = value.take();
         __ret_ptr.write(::option_golden::HasOptions::with_option(value));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_from_uref(
     value: &'static ::core::option::Option<u8>,
-    __ret_ptr: *mut ::option_golden::HasOptions,
+    __ret_ptr: __crubit::Return<::option_golden::HasOptions>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::HasOptions::from_ref(value));
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_with_unone(__ret_ptr: *mut ::option_golden::HasOptions) -> () {
+unsafe extern "C" fn __crubit_thunk_with_unone(
+    __ret_ptr: __crubit::Return<::option_golden::HasOptions>,
+) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::HasOptions::with_none());
     }
@@ -118,16 +123,18 @@ const _: () = assert!(::core::mem::align_of::<::option_golden::LessThan20U8>() =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     value: u8,
-    __ret_ptr: *mut ::core::option::Option<::option_golden::LessThan20U8>,
+    __ret_ptr: __crubit::Return<::core::option::Option<::option_golden::LessThan20U8>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::LessThan20U8::new(value));
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_value(__self: *mut ::option_golden::LessThan20U8) -> u8 {
+unsafe extern "C" fn __crubit_thunk_value(
+    __self: __crubit::ByPtr<::option_golden::LessThan20U8>,
+) -> u8 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         ::option_golden::LessThan20U8::value(__self)
     }
 }
@@ -136,7 +143,7 @@ const _: () = assert!(::core::mem::align_of::<::option_golden::OptCloneNoDefault
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     x: u8,
-    __ret_ptr: *mut ::option_golden::OptCloneNoDefault,
+    __ret_ptr: __crubit::Return<::option_golden::OptCloneNoDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::OptCloneNoDefault::new(x));
@@ -148,7 +155,7 @@ const _: () = assert!(::core::mem::align_of::<::option_golden::OptCopyNoDefault>
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     x: u8,
-    __ret_ptr: *mut ::option_golden::OptCopyNoDefault,
+    __ret_ptr: __crubit::Return<::option_golden::OptCopyNoDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::OptCopyNoDefault::new(x));
@@ -159,11 +166,11 @@ const _: () = assert!(::core::mem::size_of::<::option_golden::OptDefaultWithDrop
 const _: () = assert!(::core::mem::align_of::<::option_golden::OptDefaultWithDrop>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
-    s: *mut &'static str,
-    __ret_ptr: *mut ::option_golden::OptDefaultWithDrop,
+    s: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::option_golden::OptDefaultWithDrop>,
 ) -> () {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         __ret_ptr.write(::option_golden::OptDefaultWithDrop::new(s));
     }
 }
@@ -172,18 +179,18 @@ const _: () = assert!(::core::mem::size_of::<::option_golden::OptNoDefaultWithDr
 const _: () = assert!(::core::mem::align_of::<::option_golden::OptNoDefaultWithDrop>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
-    s: *mut &'static str,
-    __ret_ptr: *mut ::option_golden::OptNoDefaultWithDrop,
+    s: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::option_golden::OptNoDefaultWithDrop>,
 ) -> () {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         __ret_ptr.write(::option_golden::OptNoDefaultWithDrop::new(s));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_ustring_uinside_uoption(
     __self: &'static ::option_golden::OptNoDefaultWithDrop,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::OptNoDefaultWithDrop::get_string_inside_option(__self));
@@ -194,7 +201,7 @@ const _: () = assert!(::core::mem::size_of::<::option_golden::OptZst>() == 1);
 const _: () = assert!(::core::mem::align_of::<::option_golden::OptZst>() == 1);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uoption_ugolden_x0000003a_x0000003aOptZst(
-    __ret_ptr: *mut ::option_golden::OptZst,
+    __ret_ptr: __crubit::Return<::option_golden::OptZst>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::option_golden::OptZst as ::core::default::Default>::default());
@@ -205,13 +212,13 @@ const _: () = assert!(::core::mem::size_of::<::option_golden::OptionWithSizeType
 const _: () = assert!(::core::mem::align_of::<::option_golden::OptionWithSizeTypes>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
-    uval: *mut ::core::option::Option<usize>,
-    ival: *mut ::core::option::Option<isize>,
-    __ret_ptr: *mut ::option_golden::OptionWithSizeTypes,
+    uval: __crubit::ByPtr<::core::option::Option<usize>>,
+    ival: __crubit::ByPtr<::core::option::Option<isize>>,
+    __ret_ptr: __crubit::Return<::option_golden::OptionWithSizeTypes>,
 ) -> () {
     unsafe {
-        let uval = uval.read();
-        let ival = ival.read();
+        let uval = uval.take();
+        let ival = ival.take();
         __ret_ptr.write(::option_golden::OptionWithSizeTypes::new(uval, ival));
     }
 }
@@ -221,7 +228,7 @@ const _: () = assert!(::core::mem::size_of::<::option_golden::UnitOptionField>()
 const _: () = assert!(::core::mem::align_of::<::option_golden::UnitOptionField>() == 1);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new_uwith_usome(
-    __ret_ptr: *mut ::option_golden::UnitOptionField,
+    __ret_ptr: __crubit::Return<::option_golden::UnitOptionField>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::UnitOptionField::new_with_some());
@@ -233,17 +240,19 @@ const _: () = assert!(::core::mem::align_of::<::option_golden::ZStream>() == 8);
 const _: () = assert!(::core::mem::offset_of!(::option_golden::ZStream, zfree) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_pass_uoption_uptr(
-    x: *mut ::core::option::Option<*const i32>,
-    __ret_ptr: *mut ::core::option::Option<*const i32>,
+    x: __crubit::ByPtr<::core::option::Option<*const i32>>,
+    __ret_ptr: __crubit::Return<::core::option::Option<*const i32>>,
 ) -> () {
     unsafe {
-        let x = x.read();
+        let x = x.take();
         __ret_ptr.write(::option_golden::pass_option_ptr(x));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_return_uoption_uresult(
-    __ret_ptr: *mut ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::return_option_result());
@@ -251,8 +260,10 @@ unsafe extern "C" fn __crubit_thunk_return_uoption_uresult(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_return_uoption_uresult_uunmovable(
-    __ret_ptr: *mut ::core::option::Option<
-        ::core::result::Result<::option_golden::HasNoDefault, ::alloc::string::String>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<
+            ::core::result::Result<::option_golden::HasNoDefault, ::alloc::string::String>,
+        >,
     >,
 ) -> () {
     unsafe {
@@ -261,10 +272,12 @@ unsafe extern "C" fn __crubit_thunk_return_uoption_uresult_uunmovable(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_stress_utesting_unested_utypes(
-    __ret_ptr: *mut ::core::option::Option<
-        ::core::result::Result<
-            ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
-            ::core::result::Result<::core::option::Option<i32>, ::core::option::Option<i32>>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<
+            ::core::result::Result<
+                ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
+                ::core::result::Result<::core::option::Option<i32>, ::core::option::Option<i32>>,
+            >,
         >,
     >,
 ) -> () {
@@ -275,7 +288,7 @@ unsafe extern "C" fn __crubit_thunk_stress_utesting_unested_utypes(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_stringify_ulen(
     x: &'static ::core::option::Option<::option_golden::HasDefault>,
-    __ret_ptr: *mut ::core::option::Option<u32>,
+    __ret_ptr: __crubit::Return<::core::option::Option<u32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::option_golden::stringify_len(x));
@@ -283,28 +296,30 @@ unsafe extern "C" fn __crubit_thunk_stringify_ulen(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_uoption_ubridged(
-    x: *mut ::core::option::Option<::option_golden::BridgedType>,
+    x: __crubit::ByPtr<::core::option::Option<::option_golden::BridgedType>>,
 ) -> u8 {
     unsafe {
-        let x = x.read();
+        let x = x.take();
         ::option_golden::take_option_bridged(x)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_uoption_uresult_uunmovable(
-    _x: *mut ::core::option::Option<
-        ::core::result::Result<::option_golden::HasNoDefault, ::alloc::string::String>,
+    _x: __crubit::ByPtr<
+        ::core::option::Option<
+            ::core::result::Result<::option_golden::HasNoDefault, ::alloc::string::String>,
+        >,
     >,
 ) -> () {
     unsafe {
-        let _x = _x.read();
+        let _x = _x.take();
         ::option_golden::take_option_result_unmovable(_x)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003coption_ugolden_x0000003a_x0000003aCloneNoDefault_x0000003e(
     __self: &'static ::core::option::Option<::option_golden::CloneNoDefault>,
-    __ret_ptr: *mut ::core::option::Option<::option_golden::CloneNoDefault>,
+    __ret_ptr: __crubit::Return<::core::option::Option<::option_golden::CloneNoDefault>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -328,7 +343,9 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003ao
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003cstd_x0000003a_x0000003aresult_x0000003a_x0000003aResult_x0000003ci32_x0000002c_x00000020std_x0000003a_x0000003astring_x0000003a_x0000003aString_x0000003e_x0000003e(
     __self: &'static ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
-    __ret_ptr: *mut ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(<core::option::Option<::core::result::Result<i32,::alloc::string::String>>as::core::clone::Clone>::clone(__self));
@@ -353,10 +370,12 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_
             ::core::result::Result<::core::option::Option<i32>, ::core::option::Option<i32>>,
         >,
     >,
-    __ret_ptr: *mut ::core::option::Option<
-        ::core::result::Result<
-            ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
-            ::core::result::Result<::core::option::Option<i32>, ::core::option::Option<i32>>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<
+            ::core::result::Result<
+                ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
+                ::core::result::Result<::core::option::Option<i32>, ::core::option::Option<i32>>,
+            >,
         >,
     >,
 ) -> () {
@@ -396,7 +415,7 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003ao
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aresult_x0000003a_x0000003aResult_x0000003ci32_x0000002c_x00000020std_x0000003a_x0000003astring_x0000003a_x0000003aString_x0000003e(
     __self: &'static ::core::result::Result<i32, ::alloc::string::String>,
-    __ret_ptr: *mut ::core::result::Result<i32, ::alloc::string::String>,
+    __ret_ptr: __crubit::Return<::core::result::Result<i32, ::alloc::string::String>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -423,9 +442,11 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aresult_
         ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
         ::core::result::Result<::core::option::Option<i32>, ::core::option::Option<i32>>,
     >,
-    __ret_ptr: *mut ::core::result::Result<
-        ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
-        ::core::result::Result<::core::option::Option<i32>, ::core::option::Option<i32>>,
+    __ret_ptr: __crubit::Return<
+        ::core::result::Result<
+            ::core::option::Option<::core::result::Result<i32, ::alloc::string::String>>,
+            ::core::result::Result<::core::option::Option<i32>, ::core::option::Option<i32>>,
+        >,
     >,
 ) -> () {
     unsafe {

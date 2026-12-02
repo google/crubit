@@ -11,10 +11,13 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_clone_ushared_uptr(
     val: &'static ::cc_std::std::shared_ptr<i32>,
-    __ret_ptr: *mut ::cc_std::std::shared_ptr<i32>,
+    __ret_ptr: __crubit::Return<::cc_std::std::shared_ptr<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::shared_ptr_golden::clone_shared_ptr(val));
@@ -22,20 +25,20 @@ unsafe extern "C" fn __crubit_thunk_clone_ushared_uptr(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_consume_ushared_uptr(
-    _val: *mut ::cc_std::std::shared_ptr<i32>,
+    _val: __crubit::ByPtr<::cc_std::std::shared_ptr<i32>>,
 ) -> () {
     unsafe {
-        let _val = _val.read();
+        let _val = _val.take();
         ::shared_ptr_golden::consume_shared_ptr(_val)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_roundtrip_ushared_uptr(
-    val: *mut ::cc_std::std::shared_ptr<i32>,
-    __ret_ptr: *mut ::cc_std::std::shared_ptr<i32>,
+    val: __crubit::ByPtr<::cc_std::std::shared_ptr<i32>>,
+    __ret_ptr: __crubit::Return<::cc_std::std::shared_ptr<i32>>,
 ) -> () {
     unsafe {
-        let val = val.read();
+        let val = val.take();
         __ret_ptr.write(::shared_ptr_golden::roundtrip_shared_ptr(val));
     }
 }

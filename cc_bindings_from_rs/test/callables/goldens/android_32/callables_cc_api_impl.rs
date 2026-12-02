@@ -11,11 +11,14 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::callables_golden::CallbackHolder>() == 8);
 const _: () = assert!(::core::mem::align_of::<::callables_golden::CallbackHolder>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_ucallables_ugolden_x0000003a_x0000003aCallbackHolder(
-    __ret_ptr: *mut ::callables_golden::CallbackHolder,
+    __ret_ptr: __crubit::Return<::callables_golden::CallbackHolder>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -29,7 +32,9 @@ extern "C" fn __crubit_thunk_Drop_udrop_ucallables_ugolden_x0000003a_x0000003aCa
     unsafe { ::core::ptr::drop_in_place(__self) };
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_new(__ret_ptr: *mut ::callables_golden::CallbackHolder) -> () {
+unsafe extern "C" fn __crubit_thunk_new(
+    __ret_ptr: __crubit::Return<::callables_golden::CallbackHolder>,
+) -> () {
     unsafe {
         __ret_ptr.write(::callables_golden::CallbackHolder::new());
     }
@@ -68,7 +73,7 @@ const _: () = assert!(::core::mem::size_of::<::callables_golden::CppMovableDrop>
 const _: () = assert!(::core::mem::align_of::<::callables_golden::CppMovableDrop>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_ucallables_ugolden_x0000003a_x0000003aCppMovableDrop(
-    __ret_ptr: *mut ::callables_golden::CppMovableDrop,
+    __ret_ptr: __crubit::Return<::callables_golden::CppMovableDrop>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -109,7 +114,7 @@ const _: () = assert!(::core::mem::offset_of!(::callables_golden::Point, y) == 4
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_uand_ureturn_unon_umovable_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aNonCppMovable(
     f: ::crubit_support::bridge::FnRefPayload,
-    __ret_ptr: *mut ::callables_golden::NonCppMovable,
+    __ret_ptr: __crubit::Return<::callables_golden::NonCppMovable>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::callables_golden::call_and_return_non_movable(move || {
@@ -129,7 +134,7 @@ unsafe extern "C" fn __crubit_thunk_call_uand_ureturn_unon_umovable_u_x00000026d
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_uand_ureturn_unon_umovable_ubox_ufn(
     f: ::crubit_support::bridge::FnPayload,
-    __ret_ptr: *mut ::callables_golden::NonCppMovable,
+    __ret_ptr: __crubit::Return<::callables_golden::NonCppMovable>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::callables_golden::call_and_return_non_movable_box_fn(
@@ -151,7 +156,7 @@ unsafe extern "C" fn __crubit_thunk_call_uand_ureturn_unon_umovable_ubox_ufn(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_uand_ureturn_unon_umovable_uboxed(
     f: ::crubit_support::bridge::FnPayload,
-    __ret_ptr: *mut ::callables_golden::NonCppMovable,
+    __ret_ptr: __crubit::Return<::callables_golden::NonCppMovable>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::callables_golden::call_and_return_non_movable_boxed(
@@ -345,7 +350,7 @@ unsafe extern "C" fn __crubit_thunk_call_uimpl_uwith_utuple_uoption_ustd_x000000
 unsafe extern "C" fn __crubit_thunk_call_uint_uto_upoint_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028i32_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
     f: ::crubit_support::bridge::FnRefPayload,
     x: i32,
-    __ret_ptr: *mut ::callables_golden::Point,
+    __ret_ptr: __crubit::Return<::callables_golden::Point>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::callables_golden::call_int_to_point(
@@ -369,11 +374,11 @@ unsafe extern "C" fn __crubit_thunk_call_uint_uto_upoint_u_x00000026dyn_x0000002
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_upoint_umut_u_x00000026mut_x00000020dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFnMut_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
     f: ::crubit_support::bridge::FnRefPayload,
-    pt: *mut ::callables_golden::Point,
-    __ret_ptr: *mut ::callables_golden::Point,
+    pt: __crubit::ByPtr<::callables_golden::Point>,
+    __ret_ptr: __crubit::Return<::callables_golden::Point>,
 ) -> () {
     unsafe {
-        let pt = pt.read();
+        let pt = pt.take();
         __ret_ptr.write(::callables_golden::call_point_mut(
             move |__arg_0: ::callables_golden::Point| {
                 let mut __arg_0 = ::core::mem::ManuallyDrop::new(__arg_0);
@@ -400,11 +405,11 @@ unsafe extern "C" fn __crubit_thunk_call_upoint_umut_u_x00000026mut_x00000020dyn
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_upoint_uonce_ustatic_ustd_x0000003a_x0000003aboxed_x0000003a_x0000003aBox_x0000003c_x00000028dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFnOnce_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint_x00000020_x0000002b_x00000020_x00000027static_x00000029_x0000003e(
     f: ::crubit_support::bridge::FnPayload,
-    pt: *mut ::callables_golden::Point,
-    __ret_ptr: *mut ::callables_golden::Point,
+    pt: __crubit::ByPtr<::callables_golden::Point>,
+    __ret_ptr: __crubit::Return<::callables_golden::Point>,
 ) -> () {
     unsafe {
-        let pt = pt.read();
+        let pt = pt.take();
         __ret_ptr.write(::callables_golden::call_point_once_static(
             move |__arg_0: ::callables_golden::Point| {
                 let mut __arg_0 = ::core::mem::ManuallyDrop::new(__arg_0);
@@ -431,10 +436,10 @@ unsafe extern "C" fn __crubit_thunk_call_upoint_uonce_ustatic_ustd_x0000003a_x00
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_upoint_uto_uint_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020i32(
     f: ::crubit_support::bridge::FnRefPayload,
-    pt: *mut ::callables_golden::Point,
+    pt: __crubit::ByPtr<::callables_golden::Point>,
 ) -> i32 {
     unsafe {
-        let pt = pt.read();
+        let pt = pt.take();
         ::callables_golden::call_point_to_int(
             move |__arg_0: ::callables_golden::Point| {
                 let mut __arg_0 = ::core::mem::ManuallyDrop::new(__arg_0);
@@ -451,10 +456,10 @@ unsafe extern "C" fn __crubit_thunk_call_upoint_uto_uint_u_x00000026dyn_x0000002
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_upoint_uvoid_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029(
     f: ::crubit_support::bridge::FnRefPayload,
-    pt: *mut ::callables_golden::Point,
+    pt: __crubit::ByPtr<::callables_golden::Point>,
 ) -> () {
     unsafe {
-        let pt = pt.read();
+        let pt = pt.take();
         ::callables_golden::call_point_void(
             move |__arg_0: ::callables_golden::Point| {
                 let mut __arg_0 = ::core::mem::ManuallyDrop::new(__arg_0);
@@ -491,13 +496,13 @@ unsafe extern "C" fn __crubit_thunk_call_utwo_uargs_u_x00000026dyn_x00000020std_
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_utwo_upoints_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aPoint_x0000002c_x00000020callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
     f: ::crubit_support::bridge::FnRefPayload,
-    a: *mut ::callables_golden::Point,
-    b: *mut ::callables_golden::Point,
-    __ret_ptr: *mut ::callables_golden::Point,
+    a: __crubit::ByPtr<::callables_golden::Point>,
+    b: __crubit::ByPtr<::callables_golden::Point>,
+    __ret_ptr: __crubit::Return<::callables_golden::Point>,
 ) -> () {
     unsafe {
-        let a = a.read();
-        let b = b.read();
+        let a = a.take();
+        let b = b.take();
         __ret_ptr.write(::callables_golden::call_two_points(
             move |__arg_0: ::callables_golden::Point, __arg_1: ::callables_golden::Point| {
                 let mut __arg_0 = ::core::mem::ManuallyDrop::new(__arg_0);
@@ -582,10 +587,10 @@ unsafe extern "C" fn __crubit_thunk_call_uvoid_uonce_u_x00000026mut_x00000020dyn
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_uwith_uhrtb_ustr_u_x00000026dyn_x00000020for_x0000003c_x00000027a_x0000003e_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000026_x00000027a_x00000020str_x00000029_x00000020_x0000002d_x0000003e_x00000020i32(
     f: ::crubit_support::bridge::FnRefPayload,
-    s: *mut &'static str,
+    s: __crubit::ByPtr<&'static str>,
 ) -> i32 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::callables_golden::call_with_hrtb_str(
             move |__arg_0: &str| {
                 let mut __arg_0 = ::core::mem::ManuallyDrop::new(__arg_0);
@@ -600,10 +605,10 @@ unsafe extern "C" fn __crubit_thunk_call_uwith_uhrtb_ustr_u_x00000026dyn_x000000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_uwith_uhrtb_ustr_uto_ustr_u_x00000026dyn_x00000020for_x0000003c_x00000027a_x0000003e_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000026_x00000027a_x00000020str_x00000029_x00000020_x0000002d_x0000003e_x00000020_x00000026str(
     f: ::crubit_support::bridge::FnRefPayload,
-    s: *mut &'static str,
+    s: __crubit::ByPtr<&'static str>,
 ) -> usize {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::callables_golden::call_with_hrtb_str_to_str(
             move |__arg_0: &str| {
                 let mut __arg_0 = ::core::mem::ManuallyDrop::new(__arg_0);
@@ -690,11 +695,11 @@ unsafe extern "C" fn __crubit_thunk_call_uwith_unon_umovable_uref_u_x00000026dyn
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_uwith_upoint_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
     f: ::crubit_support::bridge::FnRefPayload,
-    pt: *mut ::callables_golden::Point,
-    __ret_ptr: *mut ::callables_golden::Point,
+    pt: __crubit::ByPtr<::callables_golden::Point>,
+    __ret_ptr: __crubit::Return<::callables_golden::Point>,
 ) -> () {
     unsafe {
-        let pt = pt.read();
+        let pt = pt.take();
         __ret_ptr.write(::callables_golden::call_with_point(
             move |__arg_0: ::callables_golden::Point| {
                 let mut __arg_0 = ::core::mem::ManuallyDrop::new(__arg_0);
@@ -741,10 +746,10 @@ unsafe extern "C" fn __crubit_thunk_call_uwith_uref_uto_uref_u_x00000026dyn_x000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_uwith_ustr_u_x00000027a_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000026_x00000027a_x00000020str_x00000029_x00000020_x0000002d_x0000003e_x00000020i32(
     f: ::crubit_support::bridge::FnRefPayload,
-    s: *mut &'static str,
+    s: __crubit::ByPtr<&'static str>,
 ) -> i32 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::callables_golden::call_with_str(
             move |__arg_0: &str| {
                 let mut __arg_0 = ::core::mem::ManuallyDrop::new(__arg_0);
@@ -759,11 +764,11 @@ unsafe extern "C" fn __crubit_thunk_call_uwith_ustr_u_x00000027a_u_x00000026dyn_
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_uwith_ustr_uto_ustr_u_x00000027a_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000026_x00000027a_x00000020str_x00000029_x00000020_x0000002d_x0000003e_x00000020_x00000026_x00000027a_x00000020str(
     f: ::crubit_support::bridge::FnRefPayload,
-    s: *mut &'static str,
-    __ret_ptr: *mut &'static str,
+    s: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         __ret_ptr.write(::callables_golden::call_with_str_to_str(
             move |__arg_0: &str| {
                 let mut __arg_0 = ::core::mem::ManuallyDrop::new(__arg_0);
@@ -815,7 +820,7 @@ unsafe extern "C" fn __crubit_thunk_call_uwith_utuple_uoption(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028i32_x0000002c_x00000020std_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003ci32_x0000003e_x00000029(
-    __ret_ptr: *mut (i32, ::core::option::Option<i32>),
+    __ret_ptr: __crubit::Return<(i32, ::core::option::Option<i32>)>,
 ) -> () {
     unsafe {
         __ret_ptr

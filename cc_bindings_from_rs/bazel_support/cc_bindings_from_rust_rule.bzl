@@ -786,6 +786,15 @@ def _cc_bindings_from_rust_aspect_impl(target, ctx):
         ignore_symbols_from_files = ignore_symbols_from_files,
     )
 
+    # When `target` is itself one of `_rs_deps_for_bindings` (e.g. `crubit_support`),
+    # `aliases = {target: self_crate_key}` renames its unencoded `--extern` name away from
+    # `_rs_deps_for_bindings`, breaking `use ::crubit_support::...` in the generated glue.
+    # Re-expose its unencoded name alongside `self_crate_key` via `extra_named_deps`.
+    self_rs_dep_aliases = [
+        AliasableDepInfo(name = dep[CrateInfo].name, dep = dep[CrateInfo])
+        for dep in ctx.attr._rs_deps_for_bindings
+        if dep[CrateInfo].owner == crate_info.owner
+    ]
     dep_variant_info = _compile_rs_out_file(
         ctx,
         ctx.rule.attr,
@@ -793,7 +802,10 @@ def _cc_bindings_from_rust_aspect_impl(target, ctx):
         crate_info.name,
         [target],
         aliases = {target: self_crate_key} if use_label_encoded_names_for_deps else {},
-        extra_named_deps = dep_extra_named_deps if use_label_encoded_names_for_deps else None,
+        extra_named_deps = depset(
+            direct = self_rs_dep_aliases,
+            transitive = [dep_extra_named_deps],
+        ) if use_label_encoded_names_for_deps else None,
     )
 
     cc_info, extra_cc_library_to_link = _make_cc_info_for_h_out_file(

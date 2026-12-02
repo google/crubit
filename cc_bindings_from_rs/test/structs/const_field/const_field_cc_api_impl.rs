@@ -11,9 +11,12 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uoption(
-    __ret_ptr: *mut ::core::option::Option<::cc_struct::struct_with_const_field>,
+    __ret_ptr: __crubit::Return<::core::option::Option<::cc_struct::struct_with_const_field>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::const_field_golden::return_struct_with_const_field_by_value_in_option());
@@ -21,7 +24,7 @@ unsafe extern "C" fn __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalu
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uresult(
-    __ret_ptr: *mut ::core::result::Result<::cc_struct::struct_with_const_field, u8>,
+    __ret_ptr: __crubit::Return<::core::result::Result<::cc_struct::struct_with_const_field, u8>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::const_field_golden::return_struct_with_const_field_by_value_in_result());

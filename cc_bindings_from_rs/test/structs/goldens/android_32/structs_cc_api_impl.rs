@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () =
     assert!(::core::mem::size_of::<::structs_golden::abi_classification::StructFloat>() == 12);
 const _: () =
@@ -18,7 +21,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     f: f32,
-    __ret_ptr: *mut ::structs_golden::abi_classification::StructFloat,
+    __ret_ptr: __crubit::Return<::structs_golden::abi_classification::StructFloat>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::structs_golden::abi_classification::StructFloat::create(f));
@@ -26,22 +29,22 @@ unsafe extern "C" fn __crubit_thunk_create(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_multiply(
-    x: *mut ::structs_golden::abi_classification::StructFloat,
-    y: *mut ::structs_golden::abi_classification::StructFloat,
-    __ret_ptr: *mut ::structs_golden::abi_classification::StructFloat,
+    x: __crubit::ByPtr<::structs_golden::abi_classification::StructFloat>,
+    y: __crubit::ByPtr<::structs_golden::abi_classification::StructFloat>,
+    __ret_ptr: __crubit::Return<::structs_golden::abi_classification::StructFloat>,
 ) -> () {
     unsafe {
-        let x = x.read();
-        let y = y.read();
+        let x = x.take();
+        let y = y.take();
         __ret_ptr.write(::structs_golden::abi_classification::StructFloat::multiply(x, y));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_inspect(
-    s: *mut ::structs_golden::abi_classification::StructFloat,
+    s: __crubit::ByPtr<::structs_golden::abi_classification::StructFloat>,
 ) -> f32 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::structs_golden::abi_classification::StructFloat::inspect(s)
     }
 }
@@ -52,7 +55,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     i: i32,
-    __ret_ptr: *mut ::structs_golden::abi_classification::StructInteger,
+    __ret_ptr: __crubit::Return<::structs_golden::abi_classification::StructInteger>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::structs_golden::abi_classification::StructInteger::create(i));
@@ -60,22 +63,22 @@ unsafe extern "C" fn __crubit_thunk_create(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_multiply(
-    x: *mut ::structs_golden::abi_classification::StructInteger,
-    y: *mut ::structs_golden::abi_classification::StructInteger,
-    __ret_ptr: *mut ::structs_golden::abi_classification::StructInteger,
+    x: __crubit::ByPtr<::structs_golden::abi_classification::StructInteger>,
+    y: __crubit::ByPtr<::structs_golden::abi_classification::StructInteger>,
+    __ret_ptr: __crubit::Return<::structs_golden::abi_classification::StructInteger>,
 ) -> () {
     unsafe {
-        let x = x.read();
-        let y = y.read();
+        let x = x.take();
+        let y = y.take();
         __ret_ptr.write(::structs_golden::abi_classification::StructInteger::multiply(x, y));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_inspect(
-    s: *mut ::structs_golden::abi_classification::StructInteger,
+    s: __crubit::ByPtr<::structs_golden::abi_classification::StructInteger>,
 ) -> i32 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::structs_golden::abi_classification::StructInteger::inspect(s)
     }
 }
@@ -86,7 +89,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     i: i32,
-    __ret_ptr: *mut ::structs_golden::abi_classification::StructMemory,
+    __ret_ptr: __crubit::Return<::structs_golden::abi_classification::StructMemory>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::structs_golden::abi_classification::StructMemory::create(i));
@@ -94,22 +97,22 @@ unsafe extern "C" fn __crubit_thunk_create(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_multiply(
-    x: *mut ::structs_golden::abi_classification::StructMemory,
-    y: *mut ::structs_golden::abi_classification::StructMemory,
-    __ret_ptr: *mut ::structs_golden::abi_classification::StructMemory,
+    x: __crubit::ByPtr<::structs_golden::abi_classification::StructMemory>,
+    y: __crubit::ByPtr<::structs_golden::abi_classification::StructMemory>,
+    __ret_ptr: __crubit::Return<::structs_golden::abi_classification::StructMemory>,
 ) -> () {
     unsafe {
-        let x = x.read();
-        let y = y.read();
+        let x = x.take();
+        let y = y.take();
         __ret_ptr.write(::structs_golden::abi_classification::StructMemory::multiply(x, y));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_inspect(
-    s: *mut ::structs_golden::abi_classification::StructMemory,
+    s: __crubit::ByPtr<::structs_golden::abi_classification::StructMemory>,
 ) -> i32 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::structs_golden::abi_classification::StructMemory::inspect(s)
     }
 }
@@ -152,7 +155,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_ustructs_ugolden_x0000003a_x0000003aaggr
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     x: i32,
-    __ret_ptr: *mut ::structs_golden::aggregate_initialization::CustomDropStruct,
+    __ret_ptr: __crubit::Return<::structs_golden::aggregate_initialization::CustomDropStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::structs_golden::aggregate_initialization::CustomDropStruct::create(x));
@@ -171,7 +174,7 @@ const _: () = assert!(
 unsafe extern "C" fn __crubit_thunk_create(
     x: i32,
     y: i32,
-    __ret_ptr: *mut ::structs_golden::aggregate_initialization::NonExhaustiveStruct,
+    __ret_ptr: __crubit::Return<::structs_golden::aggregate_initialization::NonExhaustiveStruct>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -207,7 +210,7 @@ const _: () = assert!(
 unsafe extern "C" fn __crubit_thunk_create(
     x: i32,
     y: i32,
-    __ret_ptr: *mut ::structs_golden::aggregate_initialization::StructWithPrivateField,
+    __ret_ptr: __crubit::Return<::structs_golden::aggregate_initialization::StructWithPrivateField>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -259,16 +262,18 @@ const _: () = assert!(::core::mem::offset_of!(::structs_golden::default_repr::Po
 unsafe extern "C" fn __crubit_thunk_create(
     x: i32,
     y: i32,
-    __ret_ptr: *mut ::structs_golden::default_repr::Point,
+    __ret_ptr: __crubit::Return<::structs_golden::default_repr::Point>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::structs_golden::default_repr::create(x, y));
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_get_ux(p: *mut ::structs_golden::default_repr::Point) -> i32 {
+unsafe extern "C" fn __crubit_thunk_get_ux(
+    p: __crubit::ByPtr<::structs_golden::default_repr::Point>,
+) -> i32 {
     unsafe {
-        let p = p.read();
+        let p = p.take();
         ::structs_golden::default_repr::get_x(p)
     }
 }
@@ -277,7 +282,7 @@ const _: () = assert!(::core::mem::align_of::<::structs_golden::display::Display
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_ToString_uto_ustring_ustructs_ugolden_x0000003a_x0000003adisplay_x0000003a_x0000003aDisplayStruct(
     __self: &'static ::structs_golden::display::DisplayStruct,
-    __ret_ptr: *mut ::alloc::string::String,
+    __ret_ptr: __crubit::Return<::alloc::string::String>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -292,7 +297,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     value: i32,
-    __ret_ptr: *mut ::structs_golden::display::DisplayStruct,
+    __ret_ptr: __crubit::Return<::structs_golden::display::DisplayStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::structs_golden::display::create(value));
@@ -304,7 +309,7 @@ const _: () =
     assert!(::core::mem::align_of::<::structs_golden::interior_mutability::SomeStruct>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_ustructs_ugolden_x0000003a_x0000003ainterior_umutability_x0000003a_x0000003aSomeStruct(
-    __ret_ptr: *mut ::structs_golden::interior_mutability::SomeStruct,
+    __ret_ptr: __crubit::Return<::structs_golden::interior_mutability::SomeStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::structs_golden::interior_mutability::SomeStruct as::core::default::Default>::default());
@@ -334,7 +339,9 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_ustructs_ugolden_x0000003a_x0000003anested_uptr_utype_umutability_uqualifiers_x0000003a_x0000003aSomeStruct(
-    __ret_ptr: *mut ::structs_golden::nested_ptr_type_mutability_qualifiers::SomeStruct,
+    __ret_ptr: __crubit::Return<
+        ::structs_golden::nested_ptr_type_mutability_qualifiers::SomeStruct,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::structs_golden::nested_ptr_type_mutability_qualifiers::SomeStruct as::core::default::Default>::default());
@@ -366,7 +373,7 @@ const _: () = assert!(::core::mem::offset_of!(::structs_golden::non_cpp_movable:
 unsafe extern "C" fn __crubit_thunk_create(
     x: i32,
     y: i32,
-    __ret_ptr: *mut ::structs_golden::non_cpp_movable::Point,
+    __ret_ptr: __crubit::Return<::structs_golden::non_cpp_movable::Point>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::structs_golden::non_cpp_movable::create(x, y));
@@ -386,16 +393,18 @@ const _: () = assert!(::core::mem::offset_of!(::structs_golden::repr_c::Point, y
 unsafe extern "C" fn __crubit_thunk_create(
     x: i32,
     y: i32,
-    __ret_ptr: *mut ::structs_golden::repr_c::Point,
+    __ret_ptr: __crubit::Return<::structs_golden::repr_c::Point>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::structs_golden::repr_c::create(x, y));
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_get_ux(p: *mut ::structs_golden::repr_c::Point) -> i32 {
+unsafe extern "C" fn __crubit_thunk_get_ux(
+    p: __crubit::ByPtr<::structs_golden::repr_c::Point>,
+) -> i32 {
     unsafe {
-        let p = p.read();
+        let p = p.take();
         ::structs_golden::repr_c::get_x(p)
     }
 }
@@ -438,7 +447,9 @@ const _: () = assert!(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_ualigned16_ucreate(
     f: f64,
-    __ret_ptr: *mut ::structs_golden::requested_alignment_passing_with_no_thunk::Aligned16,
+    __ret_ptr: __crubit::Return<
+        ::structs_golden::requested_alignment_passing_with_no_thunk::Aligned16,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -448,22 +459,24 @@ unsafe extern "C" fn __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthu
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_ualigned16_uinspect(
-    s: *mut ::structs_golden::requested_alignment_passing_with_no_thunk::Aligned16,
+    s: __crubit::ByPtr<::structs_golden::requested_alignment_passing_with_no_thunk::Aligned16>,
 ) -> f64 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::structs_golden::requested_alignment_passing_with_no_thunk::aligned16_inspect(s)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_ualigned16_umultiply(
-    x: *mut ::structs_golden::requested_alignment_passing_with_no_thunk::Aligned16,
-    y: *mut ::structs_golden::requested_alignment_passing_with_no_thunk::Aligned16,
-    __ret_ptr: *mut ::structs_golden::requested_alignment_passing_with_no_thunk::Aligned16,
+    x: __crubit::ByPtr<::structs_golden::requested_alignment_passing_with_no_thunk::Aligned16>,
+    y: __crubit::ByPtr<::structs_golden::requested_alignment_passing_with_no_thunk::Aligned16>,
+    __ret_ptr: __crubit::Return<
+        ::structs_golden::requested_alignment_passing_with_no_thunk::Aligned16,
+    >,
 ) -> () {
     unsafe {
-        let x = x.read();
-        let y = y.read();
+        let x = x.take();
+        let y = y.take();
         __ret_ptr.write(
             ::structs_golden::requested_alignment_passing_with_no_thunk::aligned16_multiply(x, y),
         );
@@ -471,13 +484,15 @@ unsafe extern "C" fn __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthu
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_upacked_uadd(
-    x: *mut ::structs_golden::requested_alignment_passing_with_no_thunk::Packed,
-    y: *mut ::structs_golden::requested_alignment_passing_with_no_thunk::Packed,
-    __ret_ptr: *mut ::structs_golden::requested_alignment_passing_with_no_thunk::Packed,
+    x: __crubit::ByPtr<::structs_golden::requested_alignment_passing_with_no_thunk::Packed>,
+    y: __crubit::ByPtr<::structs_golden::requested_alignment_passing_with_no_thunk::Packed>,
+    __ret_ptr: __crubit::Return<
+        ::structs_golden::requested_alignment_passing_with_no_thunk::Packed,
+    >,
 ) -> () {
     unsafe {
-        let x = x.read();
-        let y = y.read();
+        let x = x.take();
+        let y = y.take();
         __ret_ptr
             .write(::structs_golden::requested_alignment_passing_with_no_thunk::packed_add(x, y));
     }
@@ -485,7 +500,9 @@ unsafe extern "C" fn __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthu
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_upacked_ucreate(
     v: u8,
-    __ret_ptr: *mut ::structs_golden::requested_alignment_passing_with_no_thunk::Packed,
+    __ret_ptr: __crubit::Return<
+        ::structs_golden::requested_alignment_passing_with_no_thunk::Packed,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -494,10 +511,10 @@ unsafe extern "C" fn __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthu
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_upacked_uinspect(
-    s: *mut ::structs_golden::requested_alignment_passing_with_no_thunk::Packed,
+    s: __crubit::ByPtr<::structs_golden::requested_alignment_passing_with_no_thunk::Packed>,
 ) -> u8 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::structs_golden::requested_alignment_passing_with_no_thunk::packed_inspect(s)
     }
 }
@@ -514,7 +531,9 @@ const _: () = assert!(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_no_umangle_ucreate(
     f: f32,
-    __ret_ptr: *mut ::structs_golden::struct_by_float_passing_with_no_cc_definition::StructFloat,
+    __ret_ptr: __crubit::Return<
+        ::structs_golden::struct_by_float_passing_with_no_cc_definition::StructFloat,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -524,22 +543,30 @@ unsafe extern "C" fn __crubit_thunk_no_umangle_ucreate(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_no_umangle_uinspect(
-    s: *mut ::structs_golden::struct_by_float_passing_with_no_cc_definition::StructFloat,
+    s: __crubit::ByPtr<
+        ::structs_golden::struct_by_float_passing_with_no_cc_definition::StructFloat,
+    >,
 ) -> f32 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::structs_golden::struct_by_float_passing_with_no_cc_definition::no_mangle_inspect(s)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_no_umangle_umultiply(
-    x: *mut ::structs_golden::struct_by_float_passing_with_no_cc_definition::StructFloat,
-    y: *mut ::structs_golden::struct_by_float_passing_with_no_cc_definition::StructFloat,
-    __ret_ptr: *mut ::structs_golden::struct_by_float_passing_with_no_cc_definition::StructFloat,
+    x: __crubit::ByPtr<
+        ::structs_golden::struct_by_float_passing_with_no_cc_definition::StructFloat,
+    >,
+    y: __crubit::ByPtr<
+        ::structs_golden::struct_by_float_passing_with_no_cc_definition::StructFloat,
+    >,
+    __ret_ptr: __crubit::Return<
+        ::structs_golden::struct_by_float_passing_with_no_cc_definition::StructFloat,
+    >,
 ) -> () {
     unsafe {
-        let x = x.read();
-        let y = y.read();
+        let x = x.take();
+        let y = y.take();
         __ret_ptr.write(
             ::structs_golden::struct_by_float_passing_with_no_cc_definition::no_mangle_multiply(
                 x, y,
@@ -570,7 +597,9 @@ const _: () = assert!(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_struct_uby_ufloat_upassing_uwith_uno_uthunk_u_uthunkless_ucreate(
     f: f32,
-    __ret_ptr: *mut ::structs_golden::struct_by_float_passing_with_no_thunk::StructFloat,
+    __ret_ptr: __crubit::Return<
+        ::structs_golden::struct_by_float_passing_with_no_thunk::StructFloat,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -579,22 +608,24 @@ unsafe extern "C" fn __crubit_thunk_struct_uby_ufloat_upassing_uwith_uno_uthunk_
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_struct_uby_ufloat_upassing_uwith_uno_uthunk_u_uthunkless_uinspect(
-    s: *mut ::structs_golden::struct_by_float_passing_with_no_thunk::StructFloat,
+    s: __crubit::ByPtr<::structs_golden::struct_by_float_passing_with_no_thunk::StructFloat>,
 ) -> f32 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::structs_golden::struct_by_float_passing_with_no_thunk::thunkless_inspect(s)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_struct_uby_ufloat_upassing_uwith_uno_uthunk_u_uthunkless_umultiply(
-    x: *mut ::structs_golden::struct_by_float_passing_with_no_thunk::StructFloat,
-    y: *mut ::structs_golden::struct_by_float_passing_with_no_thunk::StructFloat,
-    __ret_ptr: *mut ::structs_golden::struct_by_float_passing_with_no_thunk::StructFloat,
+    x: __crubit::ByPtr<::structs_golden::struct_by_float_passing_with_no_thunk::StructFloat>,
+    y: __crubit::ByPtr<::structs_golden::struct_by_float_passing_with_no_thunk::StructFloat>,
+    __ret_ptr: __crubit::Return<
+        ::structs_golden::struct_by_float_passing_with_no_thunk::StructFloat,
+    >,
 ) -> () {
     unsafe {
-        let x = x.read();
-        let y = y.read();
+        let x = x.take();
+        let y = y.take();
         __ret_ptr.write(
             ::structs_golden::struct_by_float_passing_with_no_thunk::thunkless_multiply(x, y),
         );
@@ -606,11 +637,11 @@ const _: () =
     assert!(::core::mem::align_of::<::structs_golden::unsupported_types::SomeStruct>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
-    x: *mut char,
-    __ret_ptr: *mut ::structs_golden::unsupported_types::SomeStruct,
+    x: __crubit::ByPtr<char>,
+    __ret_ptr: __crubit::Return<::structs_golden::unsupported_types::SomeStruct>,
 ) -> () {
     unsafe {
-        let x = x.read();
+        let x = x.take();
         __ret_ptr.write(::structs_golden::unsupported_types::SomeStruct::create(x));
     }
 }
@@ -627,7 +658,7 @@ const _: () = assert!(::core::mem::offset_of!(::structs_golden::zst_fields::ZstF
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     value: i32,
-    __ret_ptr: *mut ::structs_golden::zst_fields::ZstFields,
+    __ret_ptr: __crubit::Return<::structs_golden::zst_fields::ZstFields>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::structs_golden::zst_fields::create(value));
@@ -635,10 +666,10 @@ unsafe extern "C" fn __crubit_thunk_create(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_uvalue(
-    x: *mut ::structs_golden::zst_fields::ZstFields,
+    x: __crubit::ByPtr<::structs_golden::zst_fields::ZstFields>,
 ) -> i32 {
     unsafe {
-        let x = x.read();
+        let x = x.take();
         ::structs_golden::zst_fields::get_value(x)
     }
 }

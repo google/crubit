@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_add_ui32_uvia_uextern_uc_uwith_umangling(
     x: i32,
@@ -78,11 +81,11 @@ unsafe extern "C" fn __crubit_thunk_apply_ubinary_ui32_uop(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_char_uto_uascii_ulowercase(
-    c: *mut char,
-    __ret_ptr: *mut char,
+    c: __crubit::ByPtr<char>,
+    __ret_ptr: __crubit::Return<char>,
 ) -> () {
     unsafe {
-        let c = c.read();
+        let c = c.take();
         __ret_ptr.write(::functions_golden::fn_param_ty_tests::char_to_ascii_lowercase(c));
     }
 }
@@ -90,7 +93,9 @@ unsafe extern "C" fn __crubit_thunk_char_uto_uascii_ulowercase(
 unsafe extern "C" fn __crubit_thunk_create_ustruct_uwith_upinned_urefs(
     pinned_ref: ::core::pin::Pin<&'static i32>,
     pinned_mut_ref: ::core::pin::Pin<&'static mut i32>,
-    __ret_ptr: *mut ::functions_golden::fn_param_ty_tests::StructWithPinnedRefs<'static>,
+    __ret_ptr: __crubit::Return<
+        ::functions_golden::fn_param_ty_tests::StructWithPinnedRefs<'static>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::functions_golden::fn_param_ty_tests::create_struct_with_pinned_refs(
@@ -145,18 +150,18 @@ unsafe extern "C" fn __crubit_thunk_set_upinned_umut_uref_uto_usum_uof_uints(
     unsafe { ::functions_golden::fn_param_ty_tests::set_pinned_mut_ref_to_sum_of_ints(sum, x, y) }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_sum_ubytes(bytes: *mut &'static [u8]) -> u32 {
+unsafe extern "C" fn __crubit_thunk_sum_ubytes(bytes: __crubit::ByPtr<&'static [u8]>) -> u32 {
     unsafe {
-        let bytes = bytes.read();
+        let bytes = bytes.take();
         ::functions_golden::fn_param_ty_tests::sum_bytes(bytes)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_prefix_usums_u_x00000026mut_x00000020_x0000005bi32_x0000005d(
-    arg: *mut &'static mut [i32],
+    arg: __crubit::ByPtr<&'static mut [i32]>,
 ) -> () {
     unsafe {
-        let arg = arg.read();
+        let arg = arg.take();
         ::functions_golden::generic_fn_tests::as_mut_trait_tests::prefix_sums(arg)
     }
 }
@@ -171,7 +176,7 @@ const _: () = assert!(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     x: i32,
-    __ret_ptr: *mut ::functions_golden::generic_fn_tests::as_ref_trait_tests::MyStruct,
+    __ret_ptr: __crubit::Return<::functions_golden::generic_fn_tests::as_ref_trait_tests::MyStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::functions_golden::generic_fn_tests::as_ref_trait_tests::MyStruct::new(x));
@@ -179,16 +184,16 @@ unsafe extern "C" fn __crubit_thunk_new(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_diverse_ulifetimes_u_x00000026_x0000005bi32_x0000005d(
-    arg1: *mut &'static [i32],
-    arg2: *mut &'static [i32],
-    arg3: *mut &'static [i32],
-    result: *mut &'static mut [i32],
+    arg1: __crubit::ByPtr<&'static [i32]>,
+    arg2: __crubit::ByPtr<&'static [i32]>,
+    arg3: __crubit::ByPtr<&'static [i32]>,
+    result: __crubit::ByPtr<&'static mut [i32]>,
 ) -> () {
     unsafe {
-        let arg1 = arg1.read();
-        let arg2 = arg2.read();
-        let arg3 = arg3.read();
-        let result = result.read();
+        let arg1 = arg1.take();
+        let arg2 = arg2.take();
+        let arg3 = arg3.take();
+        let result = result.take();
         ::functions_golden::generic_fn_tests::as_ref_trait_tests::diverse_lifetimes(
             arg1, arg2, arg3, result,
         )
@@ -196,19 +201,19 @@ unsafe extern "C" fn __crubit_thunk_diverse_ulifetimes_u_x00000026_x0000005bi32_
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_slice_uref_usum_u_x00000026_x0000005bi32_x0000005d(
-    arg: *mut &'static [i32],
+    arg: __crubit::ByPtr<&'static [i32]>,
 ) -> i32 {
     unsafe {
-        let arg = arg.read();
+        let arg = arg.take();
         ::functions_golden::generic_fn_tests::as_ref_trait_tests::slice_ref_sum(arg)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_static_ulifetime_urequirement_u_x00000026_x0000005bi32_x0000005d(
-    arg: *mut &'static [i32],
+    arg: __crubit::ByPtr<&'static [i32]>,
 ) -> i32 {
     unsafe {
-        let arg = arg.read();
+        let arg = arg.take();
         ::functions_golden::generic_fn_tests::as_ref_trait_tests::static_lifetime_requirement(arg)
     }
 }
@@ -220,12 +225,12 @@ unsafe extern "C" fn __crubit_thunk_struct_uref_u_x00000026functions_ugolden_x00
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_two_uargs_u_x00000026_x0000005bi32_x0000005d_u_x00000026_x0000005bi32_x0000005d(
-    x: *mut &'static [i32],
-    y: *mut &'static [i32],
+    x: __crubit::ByPtr<&'static [i32]>,
+    y: __crubit::ByPtr<&'static [i32]>,
 ) -> i32 {
     unsafe {
-        let x = x.read();
-        let y = y.read();
+        let x = x.take();
+        let y = y.take();
         ::functions_golden::generic_fn_tests::as_ref_trait_tests::two_args(x, y)
     }
 }
@@ -240,7 +245,7 @@ const _: () = assert!(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     value: i32,
-    __ret_ptr: *mut ::functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable,
+    __ret_ptr: __crubit::Return<::functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -268,13 +273,15 @@ unsafe extern "C" fn __crubit_thunk_accept_uctor_uctor_x0000003a_x0000003aByValu
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_accept_uctor_uarray_uctor_x0000003a_x0000003aByValue_x0000003c_x00000027_u_x0000002c_x00000020functions_ugolden_x0000003a_x0000003ageneric_ufn_utests_x0000003a_x0000003actor_utrait_utests_x0000003a_x0000003aCppMovable_x0000003e(
-    a: *mut [::ctor::ByValue<
-        'static,
-        ::functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable,
-    >; 3],
+    a: __crubit::ByPtr<
+        [::ctor::ByValue<
+            'static,
+            ::functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable,
+        >; 3],
+    >,
 ) -> i32 {
     unsafe {
-        let a = a.read();
+        let a = a.take();
         ::functions_golden::generic_fn_tests::ctor_trait_tests::accept_ctor_array(a)
     }
 }
@@ -309,13 +316,15 @@ unsafe extern "C" fn __crubit_thunk_accept_urvalue_uref(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_accept_urvalue_ureference_uarray(
-    a: *mut [::ctor::RvalueReference<
-        'static,
-        ::functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable,
-    >; 3],
+    a: __crubit::ByPtr<
+        [::ctor::RvalueReference<
+            'static,
+            ::functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable,
+        >; 3],
+    >,
 ) -> i32 {
     unsafe {
-        let a = a.read();
+        let a = a.take();
         ::functions_golden::generic_fn_tests::ctor_trait_tests::accept_rvalue_reference_array(a)
     }
 }
@@ -357,10 +366,12 @@ unsafe extern "C" fn __crubit_thunk_return_urvalue_ureference_uarray(
         'static,
         ::functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable,
     >,
-    __ret_ptr: *mut [::ctor::RvalueReference<
-        'static,
-        ::functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable,
-    >; 1],
+    __ret_ptr: __crubit::Return<
+        [::ctor::RvalueReference<
+            'static,
+            ::functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable,
+        >; 1],
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -393,10 +404,10 @@ unsafe extern "C" fn __crubit_thunk_basic_utest_ui32(arg: i32) -> i32 {
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_generic_uparam_unested_udeeper_uin_uparam_uty_ui32(
-    xs: *mut [i32; 3],
+    xs: __crubit::ByPtr<[i32; 3]>,
 ) -> i32 {
     unsafe {
-        let xs = xs.read();
+        let xs = xs.take();
         ::functions_golden::generic_fn_tests::into_trait_tests::generic_param_nested_deeper_in_param_ty(xs)
     }
 }
