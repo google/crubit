@@ -338,3 +338,16 @@ consolidate_goldens() {
 }
 
 consolidate_goldens
+
+# Check that the goldens are now up to date. This only reruns the tests whose
+# goldens changed.
+if [ "$CHECK_STATUS" -eq "$TESTS_FAILED_STATUS" ]; then
+  STILL_STALE_TESTS="$TMP_DIR/still_stale_tests"
+  : > "$STILL_STALE_TESTS"
+  if ! bazel test "${COMMON_FLAGS[@]}" "${CHECK_FLAGS[@]}" "${TESTS_TO_RUN[@]}" 2>&1 \
+    | filter_bazel_output "$STILL_STALE_TESTS" /dev/null; then
+    echo >&2 "ERROR: the golden tests still fail after updating the goldens:"
+    cat >&2 "$STILL_STALE_TESTS"
+    exit 1
+  fi
+fi
