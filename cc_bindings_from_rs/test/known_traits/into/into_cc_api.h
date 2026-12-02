@@ -18,6 +18,7 @@
 #include "support/annotations_internal.h"
 #include "support/internal/slot.h"
 #include "support/lifetime_annotations.h"
+#include "support/return_via.h"
 #include "support/rs/str_ref.h"
 
 #include <array>
@@ -25,7 +26,6 @@
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
-#include <utility>
 
 #include "support/rs_std/rs_alloc.h"
 
@@ -305,10 +305,8 @@ extern "C" void __crubit_thunk_get_uvalue(::into::CloneAllocTarget const&,
 inline ::rs::StrRef(CloneAllocTarget::get_value)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_get_uvalue(self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs::StrRef>(
+      &__crubit_internal::__crubit_thunk_get_uvalue, self);
 }
 inline void ::into::CloneAllocTarget::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::into::CloneAllocTarget;
@@ -326,10 +324,8 @@ extern "C" void __crubit_thunk_create(::rs::StrRef*,
                                       ::into::CloneAllocType* __ret_ptr);
 }
 inline ::into::CloneAllocType(CloneAllocType::create)(::rs::StrRef s) {
-  crubit::Slot<::into::CloneAllocType> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(&s, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::into::CloneAllocType>(
+      &__crubit_internal::__crubit_thunk_create, &s);
 }
 
 namespace __crubit_internal {
@@ -339,10 +335,8 @@ extern "C" void __crubit_thunk_get_uvalue(::into::CloneAllocType const&,
 inline ::rs::StrRef(CloneAllocType::get_value)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_get_uvalue(self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs::StrRef>(
+      &__crubit_internal::__crubit_thunk_get_uvalue, self);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -352,12 +346,10 @@ __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aCloneAllocType_uinto_
 inline ::into::CloneAllocType::operator ::into::CloneAllocTarget() {
   auto&& self = *this;
   crubit::Slot self_slot((::std::move(self)));
-  crubit::Slot<::into::CloneAllocTarget> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aCloneAllocType_uinto_ugolden_x0000003a_x0000003aCloneAllocTarget(
-          self_slot.Get(), __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::into::CloneAllocTarget>(
+      &__crubit_internal::
+          __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aCloneAllocType_uinto_ugolden_x0000003a_x0000003aCloneAllocTarget,
+      self_slot.Get());
 }
 inline void ::into::CloneAllocType::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::into::CloneAllocType;
@@ -398,12 +390,10 @@ __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aCloneCopyType_uinto_u
 }
 inline ::into::CloneCopyType::operator ::into::CloneCopyTarget() const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::into::CloneCopyTarget> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aCloneCopyType_uinto_ugolden_x0000003a_x0000003aCloneCopyTarget(
-          &self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::into::CloneCopyTarget>(
+      &__crubit_internal::
+          __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aCloneCopyType_uinto_ugolden_x0000003a_x0000003aCloneCopyTarget,
+      &self);
 }
 inline void ::into::CloneCopyType::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::into::CloneCopyType;
@@ -473,12 +463,10 @@ __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvert_u_x00000026_x
 }
 inline ::into::Convert::operator ::rs::StrRef() {
   auto&& self = *this;
-  crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvert_u_x00000026_x00000027static_x00000020str(
-          &self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs::StrRef>(
+      &__crubit_internal::
+          __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvert_u_x00000026_x00000027static_x00000020str,
+      &self);
 }
 namespace __crubit_internal {
 extern "C" ::std::int16_t
@@ -549,11 +537,8 @@ extern "C" void __crubit_thunk_create_u_x00000027a(
     ::rs::StrRef*, ::into::ConvertRef* __ret_ptr);
 }
 inline ::into::ConvertRef(ConvertRef::create)(::rs::StrRef s) {
-  crubit::Slot<::into::ConvertRef> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create_u_x00000027a(&s,
-                                                        __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::into::ConvertRef>(
+      &__crubit_internal::__crubit_thunk_create_u_x00000027a, &s);
 }
 
 namespace __crubit_internal {
@@ -562,11 +547,8 @@ extern "C" void __crubit_thunk_transmigrate_u_x00000027a(
 }
 inline ::into::Convert(ConvertRef::transmigrate)() && {
   auto&& self = *this;
-  crubit::Slot<::into::Convert> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_transmigrate_u_x00000027a(
-      &self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::into::Convert>(
+      &__crubit_internal::__crubit_thunk_transmigrate_u_x00000027a, &self);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -575,12 +557,10 @@ __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvertRef_x0000003c_
 }
 inline ::into::ConvertRef::operator ::rs::StrRef() {
   auto&& self = *this;
-  crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvertRef_x0000003c_x00000027_u_x0000003e_u_x00000026_x00000027a_x00000020str(
-          &self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs::StrRef>(
+      &__crubit_internal::
+          __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvertRef_x0000003c_x00000027_u_x0000003e_u_x00000026_x00000027a_x00000020str,
+      &self);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -589,12 +569,10 @@ __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvertRef_x0000003c_
 }
 inline ::into::ConvertRef::operator ::into::Convert() {
   auto&& self = *this;
-  crubit::Slot<::into::Convert> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvertRef_x0000003c_x00000027_u_x0000003e_uinto_ugolden_x0000003a_x0000003aConvert(
-          &self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::into::Convert>(
+      &__crubit_internal::
+          __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvertRef_x0000003c_x00000027_u_x0000003e_uinto_ugolden_x0000003a_x0000003aConvert,
+      &self);
 }
 inline void ::into::ConvertRef::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::into::ConvertRef;
@@ -616,12 +594,10 @@ __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aLoopA_uinto_ugolden_x
 }
 inline ::into::LoopA::operator ::into::LoopB() {
   auto&& self = *this;
-  crubit::Slot<::into::LoopB> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aLoopA_uinto_ugolden_x0000003a_x0000003aLoopB(
-          &self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::into::LoopB>(
+      &__crubit_internal::
+          __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aLoopA_uinto_ugolden_x0000003a_x0000003aLoopB,
+      &self);
 }
 inline void ::into::LoopA::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::into::LoopA;
@@ -643,12 +619,10 @@ __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aLoopB_uinto_ugolden_x
 }
 inline ::into::LoopB::operator ::into::LoopA() {
   auto&& self = *this;
-  crubit::Slot<::into::LoopA> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aLoopB_uinto_ugolden_x0000003a_x0000003aLoopA(
-          &self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::into::LoopA>(
+      &__crubit_internal::
+          __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aLoopB_uinto_ugolden_x0000003a_x0000003aLoopA,
+      &self);
 }
 inline void ::into::LoopB::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::into::LoopB;
@@ -688,12 +662,10 @@ __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aNoCloneCopyDropType_u
 }
 inline ::into::NoCloneCopyDropType::operator ::into::NoCloneCopyDropTarget() {
   auto&& self = *this;
-  crubit::Slot<::into::NoCloneCopyDropTarget> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aNoCloneCopyDropType_uinto_ugolden_x0000003a_x0000003aNoCloneCopyDropTarget(
-          &self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::into::NoCloneCopyDropTarget>(
+      &__crubit_internal::
+          __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aNoCloneCopyDropType_uinto_ugolden_x0000003a_x0000003aNoCloneCopyDropTarget,
+      &self);
 }
 inline void ::into::NoCloneCopyDropType::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::into::NoCloneCopyDropType;
@@ -732,12 +704,10 @@ __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aNoCloneDefaultType_ui
 }
 inline ::into::NoCloneDefaultType::operator ::into::NoCloneDefaultTarget() {
   auto&& self = *this;
-  crubit::Slot<::into::NoCloneDefaultTarget> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aNoCloneDefaultType_uinto_ugolden_x0000003a_x0000003aNoCloneDefaultTarget(
-          &self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::into::NoCloneDefaultTarget>(
+      &__crubit_internal::
+          __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aNoCloneDefaultType_uinto_ugolden_x0000003a_x0000003aNoCloneDefaultTarget,
+      &self);
 }
 inline void ::into::NoCloneDefaultType::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::into::NoCloneDefaultType;

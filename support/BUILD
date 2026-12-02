@@ -378,6 +378,7 @@ cc_library(
         "//visibility:public",
     ],
     deps = [
+        ":annotations_internal",
         ":unsafe_relocate_tag",
         "//support/internal:bindings_support",
     ],
@@ -389,6 +390,29 @@ cc_test(
     deps = [
         ":movable",
         "//support/internal:bindings_support",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_library(
+    name = "return_via",
+    hdrs = ["return_via.h"],
+    compatible_with = ["//buildenv/target:non_prod"],
+    visibility = [
+        "//visibility:public",
+    ],
+    deps = [
+        ":annotations_internal",
+        ":unsafe_relocate_tag",
+    ],
+)
+
+cc_test(
+    name = "return_via_test",
+    srcs = ["return_via_test.cc"],
+    deps = [
+        ":return_via",
+        ":unsafe_relocate_tag",
         "@googletest//:gtest_main",
     ],
 )

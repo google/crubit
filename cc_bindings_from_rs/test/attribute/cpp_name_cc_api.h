@@ -16,12 +16,11 @@
 #pragma clang diagnostic ignored "-Wignored-attributes"
 #pragma clang diagnostic ignored "-Wshadow"
 #include "support/annotations_internal.h"
-#include "support/internal/slot.h"
+#include "support/return_via.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
-#include <utility>
 
 #pragma clang assume_nonnull begin
 
@@ -53,10 +52,8 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::cpp_name::Replaced* __ret_ptr);
 }
 inline ::cpp_name::Replaced(Replaced::create)() {
-  crubit::Slot<::cpp_name::Replaced> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::cpp_name::Replaced>(
+      &__crubit_internal::__crubit_thunk_new);
 }
 inline void ::cpp_name::Replaced::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::cpp_name::Replaced;

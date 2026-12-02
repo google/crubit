@@ -400,6 +400,49 @@ TEST(BoxTest, SlotIntegration) {
   EXPECT_EQ(tracker.use_count(), 1);
 }
 
+void WriteTrackedBox(::std::shared_ptr<int> tracker, Box<Tracked>* out) {
+  new (out) Box<Tracked>(::std::in_place, ::std::move(tracker));
+}
+
+void WriteTrackedPinBox(::std::shared_ptr<int> tracker, PinBox<Tracked>* out) {
+  new (out) PinBox<Tracked>(::std::in_place, ::std::move(tracker));
+}
+
+TEST(BoxTest, MovableReturnVia) {
+  auto tracker = ::std::make_shared<int>(42);
+  {
+    auto m = ::rs::Movable<Box<Tracked>>::ReturnVia(&WriteTrackedBox, tracker);
+    EXPECT_FALSE(m.valueless_after_move());
+    EXPECT_TRUE(m);
+    EXPECT_EQ(m->tracker, tracker);
+    EXPECT_EQ(tracker.use_count(), 2);
+
+    Box<Tracked> b = ::std::move(m);
+    EXPECT_TRUE(m.valueless_after_move());  // NOLINT(bugprone-use-after-move)
+    EXPECT_EQ(b->tracker, tracker);
+    EXPECT_EQ(tracker.use_count(), 2);
+  }
+  EXPECT_EQ(tracker.use_count(), 1);
+}
+
+TEST(PinBoxTest, MovableReturnVia) {
+  auto tracker = ::std::make_shared<int>(42);
+  {
+    auto m =
+        ::rs::Movable<PinBox<Tracked>>::ReturnVia(&WriteTrackedPinBox, tracker);
+    EXPECT_FALSE(m.valueless_after_move());
+    EXPECT_TRUE(m);
+    EXPECT_EQ(m->tracker, tracker);
+    EXPECT_EQ(tracker.use_count(), 2);
+
+    PinBox<Tracked> pb = ::std::move(m);
+    EXPECT_TRUE(m.valueless_after_move());  // NOLINT(bugprone-use-after-move)
+    EXPECT_EQ(pb->tracker, tracker);
+    EXPECT_EQ(tracker.use_count(), 2);
+  }
+  EXPECT_EQ(tracker.use_count(), 1);
+}
+
 // A class can have a `Box<T>` member before `T` is complete, as in generated
 // bindings for `struct Neg { operand: Box<Expr> }` when `Expr` refers back to
 // `Neg`. Generated bindings store such fields in anonymous unions.

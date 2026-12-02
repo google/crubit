@@ -17,6 +17,25 @@
 #else
 #define CRUBIT_LIFETIME_BOUND
 #endif
+#if __has_cpp_attribute(clang::always_inline)
+#define CRUBIT_INTERNAL_ALWAYS_INLINE [[clang::always_inline]]
+#elif __has_attribute(always_inline)
+#define CRUBIT_INTERNAL_ALWAYS_INLINE __attribute__((always_inline))
+#else
+#define CRUBIT_INTERNAL_ALWAYS_INLINE
+#endif
+#if __has_cpp_attribute(clang::uninitialized)
+#define CRUBIT_INTERNAL_UNINITIALIZED [[clang::uninitialized]]
+#elif __has_attribute(uninitialized)
+#define CRUBIT_INTERNAL_UNINITIALIZED __attribute__((uninitialized))
+#else
+#define CRUBIT_INTERNAL_UNINITIALIZED
+#endif
+#if __has_attribute(no_sanitize)
+#define CRUBIT_INTERNAL_NO_SANITIZE_NULL __attribute__((no_sanitize("null")))
+#else
+#define CRUBIT_INTERNAL_NO_SANITIZE_NULL
+#endif
 #define crubit_nonnull _Nonnull
 #define crubit_nullable _Nullable
 // clang-format off
@@ -30,6 +49,9 @@
 #define CRUBIT_TRIVIAL_ABI
 #define CRUBIT_VIEW
 #define CRUBIT_LIFETIME_BOUND
+#define CRUBIT_INTERNAL_ALWAYS_INLINE
+#define CRUBIT_INTERNAL_UNINITIALIZED
+#define CRUBIT_INTERNAL_NO_SANITIZE_NULL
 #define crubit_nonnull
 #define crubit_nullable
 #define CRUBIT_POINTERS_DEFAULT_NONNULL

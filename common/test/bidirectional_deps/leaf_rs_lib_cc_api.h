@@ -18,6 +18,7 @@
 #include "support/annotations_internal.h"
 #include "support/internal/slot.h"
 #include "support/lifetime_annotations.h"
+#include "support/return_via.h"
 #include "support/rs/enum.h"
 
 #include <array>
@@ -467,10 +468,8 @@ extern "C" void __crubit_thunk_static_ulifetime(
     ::leaf_rs_lib::LeafRsLifetime* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsLifetime static_lifetime() {
-  crubit::Slot<::leaf_rs_lib::LeafRsLifetime> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_static_ulifetime(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::leaf_rs_lib::LeafRsLifetime>(
+      &__crubit_internal::__crubit_thunk_static_ulifetime);
 }
 
 namespace __crubit_internal {
@@ -525,10 +524,8 @@ extern "C" void __crubit_thunk_wrap(::std::uint8_t,
                                     ::leaf_rs_lib::LeafRsType* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsType wrap(::std::uint8_t x) {
-  crubit::Slot<::leaf_rs_lib::LeafRsType> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_wrap(x, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::leaf_rs_lib::LeafRsType>(
+      &__crubit_internal::__crubit_thunk_wrap, x);
 }
 
 namespace __crubit_internal {
@@ -540,11 +537,8 @@ extern "C" void __crubit_thunk_wrap_ubounded(
 inline ::leaf_rs_lib::LeafRsBounded wrap_bounded(
     ::std::uint8_t const* $a crubit_nonnull x,
     ::std::uint8_t const* $c crubit_nonnull _z) {
-  crubit::Slot<::leaf_rs_lib::LeafRsBounded> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_wrap_ubounded(x, _z,
-                                                  __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::leaf_rs_lib::LeafRsBounded>(
+      &__crubit_internal::__crubit_thunk_wrap_ubounded, x, _z);
 }
 
 namespace __crubit_internal {
@@ -552,10 +546,8 @@ extern "C" void __crubit_thunk_wrap_uenum(::std::uint8_t,
                                           ::leaf_rs_lib::LeafRsEnum* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsEnum wrap_enum(::std::uint8_t x) {
-  crubit::Slot<::leaf_rs_lib::LeafRsEnum> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_wrap_uenum(x, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::leaf_rs_lib::LeafRsEnum>(
+      &__crubit_internal::__crubit_thunk_wrap_uenum, x);
 }
 
 namespace __crubit_internal {
@@ -565,10 +557,8 @@ extern "C" void __crubit_thunk_wrap_ulifetime(
 }
 inline ::leaf_rs_lib::LeafRsLifetime wrap_lifetime(
     ::std::uint8_t const* $a crubit_nonnull x) {
-  crubit::Slot<::leaf_rs_lib::LeafRsLifetime> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_wrap_ulifetime(x, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::leaf_rs_lib::LeafRsLifetime>(
+      &__crubit_internal::__crubit_thunk_wrap_ulifetime, x);
 }
 
 namespace __crubit_internal {
@@ -578,10 +568,8 @@ extern "C" void __crubit_thunk_wrap_usolo(::std::uint8_t const* $(solo)
 }
 inline ::leaf_rs_lib::LeafRsSolo wrap_solo(::std::uint8_t const* $(solo)
                                                crubit_nonnull x) {
-  crubit::Slot<::leaf_rs_lib::LeafRsSolo> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_wrap_usolo(x, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::leaf_rs_lib::LeafRsSolo>(
+      &__crubit_internal::__crubit_thunk_wrap_usolo, x);
 }
 
 namespace __crubit_internal {
@@ -591,11 +579,8 @@ extern "C" void __crubit_thunk_wrap_ustatic_ubound(
 }
 inline ::leaf_rs_lib::LeafRsStaticBound wrap_static_bound(
     ::std::uint8_t const* $static crubit_nonnull x) {
-  crubit::Slot<::leaf_rs_lib::LeafRsStaticBound> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_wrap_ustatic_ubound(x,
-                                                        __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::leaf_rs_lib::LeafRsStaticBound>(
+      &__crubit_internal::__crubit_thunk_wrap_ustatic_ubound, x);
 }
 
 }

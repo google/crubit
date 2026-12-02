@@ -17,6 +17,7 @@
 #pragma clang diagnostic ignored "-Wshadow"
 #include "support/annotations_internal.h"
 #include "support/internal/slot.h"
+#include "support/return_via.h"
 #include "support/rs/option.h"
 #include "support/rs/traits.h"
 
@@ -304,12 +305,10 @@ __crubit_thunk_Ord_ucmp_ucompare_ugolden_x0000003a_x0000003aMyOrd(
 inline ::rs::core::cmp::Ordering(
     ::rs::impl<::compare::MyOrd, ::rs::core::cmp::Ord>::cmp)(
     ::compare::MyOrd const& self, ::compare::MyOrd const& other) {
-  crubit::Slot<::rs::core::cmp::Ordering> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  compare::__crubit_internal::
-      __crubit_thunk_Ord_ucmp_ucompare_ugolden_x0000003a_x0000003aMyOrd(
-          self, other, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs::core::cmp::Ordering>(
+      &compare::__crubit_internal::
+          __crubit_thunk_Ord_ucmp_ucompare_ugolden_x0000003a_x0000003aMyOrd,
+      self, other);
 }
 
 #ifndef _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e

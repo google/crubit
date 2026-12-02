@@ -19,6 +19,7 @@
 #include "support/internal/memswap.h"
 #include "support/internal/slot.h"
 #include "support/lifetime_annotations.h"
+#include "support/return_via.h"
 #include "support/rs/iterator_adapter.h"
 #include "support/rs/option.h"
 #include "support/rs/slice_ref.h"
@@ -432,10 +433,8 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::stdlib::MyStruct* __ret_ptr);
 }
 inline ::stdlib::MyStruct(MyStruct::new_)(::std::int32_t x) {
-  crubit::Slot<::stdlib::MyStruct> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(x, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::stdlib::MyStruct>(
+      &__crubit_internal::__crubit_thunk_new, x);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -469,10 +468,8 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
 }
 inline ::stdlib::NonCloneableIterator(NonCloneableIterator::new_)(
     ::std::int32_t x) {
-  crubit::Slot<::stdlib::NonCloneableIterator> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(x, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::stdlib::NonCloneableIterator>(
+      &__crubit_internal::__crubit_thunk_new, x);
 }
 inline void ::stdlib::NonCloneableIterator::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::stdlib::NonCloneableIterator;
@@ -508,11 +505,8 @@ extern "C" void __crubit_thunk_new_u_x00000027a(
 }
 inline ::stdlib::RefIterator(RefIterator::new_)(
     ::rs::SliceRef<const ::std::int32_t> slice) {
-  crubit::Slot<::stdlib::RefIterator> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new_u_x00000027a(&slice,
-                                                     __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::stdlib::RefIterator>(
+      &__crubit_internal::__crubit_thunk_new_u_x00000027a, &slice);
 }
 inline void ::stdlib::RefIterator::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::stdlib::RefIterator;
@@ -533,12 +527,10 @@ __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
 inline ::rs::Option<::std::int32_t>(
     ::rs::impl<::stdlib::MyStruct, ::rs::core::iter::Iterator>::next)(
     ::stdlib::MyStruct& self) {
-  crubit::Slot<::rs::Option<::std::int32_t>> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  stdlib::__crubit_internal::
-      __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
-          self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs::Option<::std::int32_t>>(
+      &stdlib::__crubit_internal::
+          __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aMyStruct,
+      self);
 }
 
 namespace stdlib {
@@ -551,12 +543,10 @@ __crubit_thunk_ToString_uto_ustring_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
 inline ::rs::alloc::string::String(
     ::rs::impl<::stdlib::MyStruct, ::rs::alloc::string::ToString>::to_string)(
     ::stdlib::MyStruct const& self) {
-  crubit::Slot<::rs::alloc::string::String> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  stdlib::__crubit_internal::
-      __crubit_thunk_ToString_uto_ustring_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
-          self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs::alloc::string::String>(
+      &stdlib::__crubit_internal::
+          __crubit_thunk_ToString_uto_ustring_ustdlib_ugolden_x0000003a_x0000003aMyStruct,
+      self);
 }
 
 namespace stdlib {
@@ -571,13 +561,10 @@ inline ::rs::Option<::stdlib::NonCloneableValue>(
     ::rs::impl<::stdlib::NonCloneableIterator,
                ::rs::core::iter::Iterator>::next)(
     ::stdlib::NonCloneableIterator& self) {
-  crubit::Slot<::rs::Option<::stdlib::NonCloneableValue>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  stdlib::__crubit_internal::
-      __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aNonCloneableIterator(
-          self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs::Option<::stdlib::NonCloneableValue>>(
+      &stdlib::__crubit_internal::
+          __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aNonCloneableIterator,
+      self);
 }
 
 namespace stdlib {
@@ -591,13 +578,11 @@ __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aRefIterator_x00
 inline ::rs::Option<::std::int32_t const * $static crubit_nonnull>(
     ::rs::impl<::stdlib::RefIterator, ::rs::core::iter::Iterator>::next)(
     ::stdlib::RefIterator& self) {
-  crubit::Slot<::rs::Option<::std::int32_t const * $static crubit_nonnull>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  stdlib::__crubit_internal::
-      __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aRefIterator_x0000003c_x00000027a_x0000003e_u_x00000027a(
-          self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::rs::Option<::std::int32_t const * $static crubit_nonnull>>(
+      &stdlib::__crubit_internal::
+          __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aRefIterator_x0000003c_x00000027a_x0000003e_u_x00000027a,
+      self);
 }
 
 #ifndef _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020const_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e

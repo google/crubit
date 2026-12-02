@@ -16,6 +16,7 @@
 #pragma clang diagnostic ignored "-Wignored-attributes"
 #pragma clang diagnostic ignored "-Wshadow"
 #include "support/internal/slot.h"
+#include "support/return_via.h"
 #include "support/rs/option.h"
 #include "support/rs/result.h"
 
@@ -180,13 +181,9 @@ __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uoption(
 }
 inline ::rs::Option<::struct_with_const_field>
 return_struct_with_const_field_by_value_in_option() {
-  crubit::Slot<::rs::Option<::struct_with_const_field>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uoption(
-          __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs::Option<::struct_with_const_field>>(
+      &__crubit_internal::
+          __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uoption);
 }
 
 namespace __crubit_internal {
@@ -196,13 +193,10 @@ __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uresult(
 }
 inline ::rs::Result<::struct_with_const_field, ::std::uint8_t>
 return_struct_with_const_field_by_value_in_result() {
-  crubit::Slot<::rs::Result<::struct_with_const_field, ::std::uint8_t>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uresult(
-          __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::rs::Result<::struct_with_const_field, ::std::uint8_t>>(
+      &__crubit_internal::
+          __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uresult);
 }
 
 }

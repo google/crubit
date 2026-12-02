@@ -642,6 +642,7 @@ private_common_attrs = {
             "//support:annotations_internal",
             "//support:lifetime_annotations",
             "//support:movable",
+            "//support:return_via",
             "//support/rs:char",
             "//support/rs:enum",
             "//support/rs:int",

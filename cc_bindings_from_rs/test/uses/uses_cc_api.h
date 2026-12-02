@@ -16,12 +16,11 @@
 #pragma clang diagnostic ignored "-Wignored-attributes"
 #pragma clang diagnostic ignored "-Wshadow"
 #include "support/annotations_internal.h"
-#include "support/internal/slot.h"
+#include "support/return_via.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
-#include <utility>
 
 #include "cc_bindings_from_rs/test/uses/extern_crate.h"  // IWYU pragma: export
 
@@ -188,10 +187,8 @@ extern "C" void __crubit_thunk_create(::std::int32_t,
 }
 inline ::uses::AliasOfExportedStruct(AliasOfExportedStruct::create)(
     ::std::int32_t field) {
-  crubit::Slot<::uses::AliasOfExportedStruct> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(field, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::uses::AliasOfExportedStruct>(
+      &__crubit_internal::__crubit_thunk_create, field);
 }
 inline void ::uses::AliasOfExportedStruct::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::uses::AliasOfExportedStruct;
@@ -208,20 +205,16 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_ux(::extern_crate::X* __ret_ptr);
 }
 inline ::extern_crate::X return_x() {
-  crubit::Slot<::extern_crate::X> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_return_ux(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::extern_crate::X>(
+      &__crubit_internal::__crubit_thunk_return_ux);
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uy(::extern_crate::Y* __ret_ptr);
 }
 inline ::extern_crate::Y return_y() {
-  crubit::Slot<::extern_crate::Y> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_return_uy(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::extern_crate::Y>(
+      &__crubit_internal::__crubit_thunk_return_uy);
 }
 
 }

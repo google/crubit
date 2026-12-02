@@ -16,10 +16,9 @@
 #pragma clang diagnostic ignored "-Wignored-attributes"
 #pragma clang diagnostic ignored "-Wshadow"
 #include "support/annotations_internal.h"
-#include "support/internal/slot.h"
+#include "support/return_via.h"
 
 #include <cstdint>
-#include <utility>
 
 #include "cc_bindings_from_rs/test/uses_reexport/cc_methods/cc_type.h"  // IWYU pragma: export
 
@@ -50,10 +49,8 @@ extern "C" void __crubit_thunk_make_uvalue(::std::int32_t,
                                            ::cc_ns::CcType* __ret_ptr);
 }
 inline ::cc_ns::CcType make_value(::std::int32_t value) {
-  crubit::Slot<::cc_ns::CcType> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_make_uvalue(value, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::cc_ns::CcType>(
+      &__crubit_internal::__crubit_thunk_make_uvalue, value);
 }
 
 }

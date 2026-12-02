@@ -19,6 +19,7 @@
 #include "support/internal/memswap.h"
 #include "support/internal/slot.h"
 #include "support/lifetime_annotations.h"
+#include "support/return_via.h"
 #include "support/rs/traits.h"
 
 #include <array>
@@ -399,10 +400,8 @@ extern "C" void __crubit_thunk_new(::std::int32_t, ::std::int32_t,
                                    ::traits::Foo* __ret_ptr);
 }
 inline ::traits::Foo(Foo::new_)(::std::int32_t x, ::std::int32_t y) {
-  crubit::Slot<::traits::Foo> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(x, y, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::traits::Foo>(
+      &__crubit_internal::__crubit_thunk_new, x, y);
 }
 inline void ::traits::Foo::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::traits::Foo;
@@ -457,10 +456,8 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::traits::MyStruct* __ret_ptr);
 }
 inline ::traits::MyStruct(MyStruct::new_)(::std::int32_t x) {
-  crubit::Slot<::traits::MyStruct> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(x, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::traits::MyStruct>(
+      &__crubit_internal::__crubit_thunk_new, x);
 }
 inline void ::traits::MyStruct::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::traits::MyStruct;
@@ -555,12 +552,10 @@ inline ::rs::alloc::string::String(
     ::rs::impl<::traits::AssociatedTypeStruct,
                ::traits::AssociatedTypeTrait>::get_unsupported_assoc_type)(
     ::traits::AssociatedTypeStruct const& self) {
-  crubit::Slot<::rs::alloc::string::String> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  traits::__crubit_internal::
-      __crubit_thunk_AssociatedTypeTrait_uget_uunsupported_uassoc_utype_utraits_ugolden_x0000003a_x0000003aAssociatedTypeStruct(
-          self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs::alloc::string::String>(
+      &traits::__crubit_internal::
+          __crubit_thunk_AssociatedTypeTrait_uget_uunsupported_uassoc_utype_utraits_ugolden_x0000003a_x0000003aAssociatedTypeStruct,
+      self);
 }
 
 namespace traits {

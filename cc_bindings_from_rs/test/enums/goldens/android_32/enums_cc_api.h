@@ -18,6 +18,7 @@
 #include "support/annotations_internal.h"
 #include "support/internal/memswap.h"
 #include "support/internal/slot.h"
+#include "support/return_via.h"
 #include "support/rs/enum.h"
 #include "support/rs/traits.h"
 
@@ -2601,11 +2602,8 @@ extern "C" void __crubit_thunk_E(::rs::alloc::string::String*, ::std::int32_t,
 inline ::enums::repr_c::MyEnum(MyEnum::MakeE)(
     ::rs::alloc::string::String __param_0, ::std::int32_t __param_1) {
   crubit::Slot __param_0_slot((::std::move(__param_0)));
-  crubit::Slot<::enums::repr_c::MyEnum> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_E(__param_0_slot.Get(), __param_1,
-                                      __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::enums::repr_c::MyEnum>(
+      &__crubit_internal::__crubit_thunk_E, __param_0_slot.Get(), __param_1);
 }
 
 namespace __crubit_internal {
@@ -2614,11 +2612,8 @@ extern "C" void __crubit_thunk_A(::std::int32_t, ::std::int64_t,
 }
 inline ::enums::repr_c::MyEnum(MyEnum::MakeA)(::std::int32_t __param_0,
                                               ::std::int64_t __param_1) {
-  crubit::Slot<::enums::repr_c::MyEnum> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_A(__param_0, __param_1,
-                                      __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::enums::repr_c::MyEnum>(
+      &__crubit_internal::__crubit_thunk_A, __param_0, __param_1);
 }
 
 // `static` constructor
@@ -2863,11 +2858,9 @@ extern "C" void __crubit_thunk_A(
 }
 inline ::enums::repr_c_clone_active_variant::CloneActiveVariant(
     CloneActiveVariant::MakeA)(::std::int32_t __param_0) {
-  crubit::Slot<::enums::repr_c_clone_active_variant::CloneActiveVariant>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_A(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_c_clone_active_variant::CloneActiveVariant>(
+      &__crubit_internal::__crubit_thunk_A, __param_0);
 }
 
 namespace __crubit_internal {
@@ -2877,11 +2870,9 @@ extern "C" void __crubit_thunk_B(
 }
 inline ::enums::repr_c_clone_active_variant::CloneActiveVariant(
     CloneActiveVariant::MakeB)(::std::int32_t __param_0) {
-  crubit::Slot<::enums::repr_c_clone_active_variant::CloneActiveVariant>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_B(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_c_clone_active_variant::CloneActiveVariant>(
+      &__crubit_internal::__crubit_thunk_B, __param_0);
 }
 
 namespace __crubit_internal {
@@ -2891,11 +2882,9 @@ extern "C" void __crubit_thunk_C(
 }
 inline ::enums::repr_c_clone_active_variant::CloneActiveVariant(
     CloneActiveVariant::MakeC)(::std::int32_t __param_0) {
-  crubit::Slot<::enums::repr_c_clone_active_variant::CloneActiveVariant>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_C(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_c_clone_active_variant::CloneActiveVariant>(
+      &__crubit_internal::__crubit_thunk_C, __param_0);
 }
 static_assert(::std::is_trivially_destructible_v<
               ::enums::repr_c_clone_active_variant::CloneActiveVariant>);
@@ -3091,10 +3080,8 @@ extern "C" void __crubit_thunk_A(::std::int32_t,
                                  ::enums::repr_c_drop::DropMe* __ret_ptr);
 }
 inline ::enums::repr_c_drop::DropMe(DropMe::MakeA)(::std::int32_t __param_0) {
-  crubit::Slot<::enums::repr_c_drop::DropMe> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_A(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::enums::repr_c_drop::DropMe>(
+      &__crubit_internal::__crubit_thunk_A, __param_0);
 }
 
 namespace __crubit_internal {
@@ -3102,10 +3089,8 @@ extern "C" void __crubit_thunk_B(::std::int64_t,
                                  ::enums::repr_c_drop::DropMe* __ret_ptr);
 }
 inline ::enums::repr_c_drop::DropMe(DropMe::MakeB)(::std::int64_t __param_0) {
-  crubit::Slot<::enums::repr_c_drop::DropMe> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_B(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::enums::repr_c_drop::DropMe>(
+      &__crubit_internal::__crubit_thunk_B, __param_0);
 }
 
 // `static` constructor
@@ -3182,11 +3167,9 @@ extern "C" void __crubit_thunk_A(
 }
 inline ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload(
     OverAlignedNarrowPayload::MakeA)(::std::int32_t __param_0) {
-  crubit::Slot<::enums::repr_c_variant_alignment::OverAlignedNarrowPayload>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_A(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload>(
+      &__crubit_internal::__crubit_thunk_A, __param_0);
 }
 
 namespace __crubit_internal {
@@ -3196,11 +3179,9 @@ extern "C" void __crubit_thunk_B(
 }
 inline ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload(
     OverAlignedNarrowPayload::MakeB)(::std::uint8_t __param_0) {
-  crubit::Slot<::enums::repr_c_variant_alignment::OverAlignedNarrowPayload>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_B(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload>(
+      &__crubit_internal::__crubit_thunk_B, __param_0);
 }
 
 // `static` constructor
@@ -3265,11 +3246,9 @@ extern "C" void __crubit_thunk_A(
 }
 inline ::enums::repr_c_variant_alignment::OverAlignedWidePayload(
     OverAlignedWidePayload::MakeA)(::std::uint64_t __param_0) {
-  crubit::Slot<::enums::repr_c_variant_alignment::OverAlignedWidePayload>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_A(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_c_variant_alignment::OverAlignedWidePayload>(
+      &__crubit_internal::__crubit_thunk_A, __param_0);
 }
 
 namespace __crubit_internal {
@@ -3279,11 +3258,9 @@ extern "C" void __crubit_thunk_B(
 }
 inline ::enums::repr_c_variant_alignment::OverAlignedWidePayload(
     OverAlignedWidePayload::MakeB)(::std::uint8_t __param_0) {
-  crubit::Slot<::enums::repr_c_variant_alignment::OverAlignedWidePayload>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_B(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_c_variant_alignment::OverAlignedWidePayload>(
+      &__crubit_internal::__crubit_thunk_B, __param_0);
 }
 
 // `static` constructor
@@ -3348,11 +3325,9 @@ extern "C" void __crubit_thunk_B(
 }
 inline ::enums::repr_c_variant_alignment::UnbindableFieldPayload(
     UnbindableFieldPayload::MakeB)(::std::uint8_t __param_0) {
-  crubit::Slot<::enums::repr_c_variant_alignment::UnbindableFieldPayload>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_B(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_c_variant_alignment::UnbindableFieldPayload>(
+      &__crubit_internal::__crubit_thunk_B, __param_0);
 }
 static_assert(::std::is_trivially_destructible_v<
               ::enums::repr_c_variant_alignment::UnbindableFieldPayload>);
@@ -3373,11 +3348,9 @@ extern "C" void __crubit_thunk_make_ua(
 }
 inline ::enums::repr_c_variant_alignment::UnbindableFieldPayload(
     UnbindableFieldPayload::make_a)(::std::uint64_t value) {
-  crubit::Slot<::enums::repr_c_variant_alignment::UnbindableFieldPayload>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_make_ua(value, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_c_variant_alignment::UnbindableFieldPayload>(
+      &__crubit_internal::__crubit_thunk_make_ua, value);
 }
 
 namespace __crubit_internal {
@@ -3421,12 +3394,9 @@ extern "C" void __crubit_thunk_A(
 inline ::enums::repr_c_variant_alignment::WideTagNarrowAlignment(
     WideTagNarrowAlignment::MakeA)(::std::int32_t __param_0,
                                    ::std::int64_t __param_1) {
-  crubit::Slot<::enums::repr_c_variant_alignment::WideTagNarrowAlignment>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_A(__param_0, __param_1,
-                                      __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_c_variant_alignment::WideTagNarrowAlignment>(
+      &__crubit_internal::__crubit_thunk_A, __param_0, __param_1);
 }
 
 namespace __crubit_internal {
@@ -3436,11 +3406,9 @@ extern "C" void __crubit_thunk_B(
 }
 inline ::enums::repr_c_variant_alignment::WideTagNarrowAlignment(
     WideTagNarrowAlignment::MakeB)(::std::uint8_t __param_0) {
-  crubit::Slot<::enums::repr_c_variant_alignment::WideTagNarrowAlignment>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_B(__param_0, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_c_variant_alignment::WideTagNarrowAlignment>(
+      &__crubit_internal::__crubit_thunk_B, __param_0);
 }
 static_assert(::std::is_trivially_destructible_v<
               ::enums::repr_c_variant_alignment::WideTagNarrowAlignment>);
@@ -3696,13 +3664,9 @@ extern "C" void __crubit_thunk_MakeNoPayloadVariant(
 }
 inline ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods(
     RustReprWithNamingConflictBetweenCtorsAndMethods::MakeNoPayloadVariant)() {
-  crubit::Slot<
-      ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_MakeNoPayloadVariant(
-      __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods>(
+      &__crubit_internal::__crubit_thunk_MakeNoPayloadVariant);
 }
 
 namespace __crubit_internal {
@@ -3714,13 +3678,9 @@ extern "C" void __crubit_thunk_MakeTuplePayloadVariant(
 inline ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods(
     RustReprWithNamingConflictBetweenCtorsAndMethods::MakeTuplePayloadVariant)(
     ::std::int32_t i) {
-  crubit::Slot<
-      ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_MakeTuplePayloadVariant(
-      i, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods>(
+      &__crubit_internal::__crubit_thunk_MakeTuplePayloadVariant, i);
 }
 
 namespace __crubit_internal {
@@ -3732,13 +3692,9 @@ extern "C" void __crubit_thunk_MakeStructPayloadVariant(
 inline ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods(
     RustReprWithNamingConflictBetweenCtorsAndMethods::MakeStructPayloadVariant)(
     ::std::int32_t x) {
-  crubit::Slot<
-      ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_MakeStructPayloadVariant(
-      x, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods>(
+      &__crubit_internal::__crubit_thunk_MakeStructPayloadVariant, x);
 }
 
 namespace __crubit_internal {

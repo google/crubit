@@ -97,8 +97,27 @@ source_set("movable") {
     "movable.h",
   ]
   deps = [
+    "$crubit_src_dir/support:annotations_internal",
     "$crubit_src_dir/support:unsafe_relocate_tag",
     "$crubit_src_dir/support/internal:bindings_support",
+  ]
+}
+
+source_set("return_via") {
+  public_configs = [ "$crubit_src_dir:config" ]
+  if (defined(crubit_gn_configs_to_remove)) {
+    configs -= crubit_gn_configs_to_remove
+  }
+  if (defined(crubit_gn_support_configs_to_add)) {
+    configs += crubit_gn_support_configs_to_add
+  }
+
+  public = [
+    "return_via.h",
+  ]
+  deps = [
+    "$crubit_src_dir/support:annotations_internal",
+    "$crubit_src_dir/support:unsafe_relocate_tag",
   ]
 }
 
@@ -351,6 +370,7 @@ group("support_cpp") {
     ":bridge_cpp",
     ":lifetime_annotations",
     ":movable",
+    ":return_via",
     ":unsafe_relocate_tag",
   ]
 }

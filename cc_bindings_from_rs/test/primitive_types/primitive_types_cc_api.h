@@ -19,13 +19,13 @@
 #include "support/internal/cxx20_backports.h"
 #include "support/internal/slot.h"
 #include "support/lifetime_annotations.h"
+#include "support/return_via.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
-#include <utility>
 
 #include "support/ffi_11/ffi_11.h"
 
@@ -355,10 +355,8 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uchar(decltype(char(0))* __ret_ptr);
 }
 inline decltype(char(0)) c_char() {
-  crubit::Slot<decltype(char(0))> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_c_uchar(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<decltype(char(0))>(
+      &__crubit_internal::__crubit_thunk_c_uchar);
 }
 
 namespace __crubit_internal {
@@ -407,10 +405,8 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_ulonglong(long long* __ret_ptr);
 }
 inline long long c_longlong() {
-  crubit::Slot<long long> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_c_ulonglong(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<long long>(
+      &__crubit_internal::__crubit_thunk_c_ulonglong);
 }
 
 namespace __crubit_internal {
@@ -452,10 +448,8 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uulonglong(unsigned long long* __ret_ptr);
 }
 inline unsigned long long c_ulonglong() {
-  crubit::Slot<unsigned long long> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_c_uulonglong(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<unsigned long long>(
+      &__crubit_internal::__crubit_thunk_c_uulonglong);
 }
 
 namespace __crubit_internal {
@@ -611,12 +605,11 @@ extern "C" void __crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember(
 inline ::primitive_types::test_c_void_ptr::StructWithCVoidPointerMember
 new_struct_with_c_void_pointer_member(const void* crubit_nullable ptr_const,
                                       void* crubit_nullable ptr_mut) {
-  crubit::Slot<::primitive_types::test_c_void_ptr::StructWithCVoidPointerMember>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember(
-      ptr_const, ptr_mut, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::primitive_types::test_c_void_ptr::StructWithCVoidPointerMember>(
+      &__crubit_internal::
+          __crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember,
+      ptr_const, ptr_mut);
 }
 
 }
