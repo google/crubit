@@ -16,14 +16,16 @@
 // b) That the nullability state of a pointer is correctly "entangled" with a
 //    boolean condition. These checks should be replaced with equivalent tests
 //    in path_sensitive.cc (to the extent that those don't exist already).
+//    Note: the simple boolean model does not correlate joined values with path
+//    conditions.
 
 namespace clang::tidy::nullability {
 namespace {
 
 TEST(PointerNullabilityTest, JoinNullAndNonNull) {
   EXPECT_TRUE(checkDiagnostics(R"cc(
-    void target(int *_Nonnull y, bool b) {
-      int *x = nullptr;
+    void target(int* _Nonnull y, bool b) {
+      int* x = nullptr;
       *x;  // [[unsafe]]
       if (b) {
         *x;  // [[unsafe]]
@@ -32,7 +34,7 @@ TEST(PointerNullabilityTest, JoinNullAndNonNull) {
       }
       *x;  // [[unsafe]]
       if (b) {
-        *x;
+        *x;  // [[unsafe_if_simple]]
       } else {
         *x;  // [[unsafe]]
       }
@@ -62,8 +64,8 @@ TEST(PointerNullabilityTest, JoinNullAndNullable) {
 
 TEST(PointerNullabilityTest, JoinNullAndUnknown) {
   EXPECT_TRUE(checkDiagnostics(R"cc(
-    void target(int *y, bool b) {
-      int *x = nullptr;
+    void target(int* y, bool b) {
+      int* x = nullptr;
       *x;  // [[unsafe]]
       if (b) {
         *x;  // [[unsafe]]
@@ -72,7 +74,7 @@ TEST(PointerNullabilityTest, JoinNullAndUnknown) {
       }
       *x;  // [[unsafe]]
       if (b) {
-        *x;
+        *x;  // [[unsafe_if_simple]]
       } else {
         *x;  // [[unsafe]]
       }
@@ -82,8 +84,8 @@ TEST(PointerNullabilityTest, JoinNullAndUnknown) {
 
 TEST(PointerNullabilityTest, JoinNonNullAndNull) {
   EXPECT_TRUE(checkDiagnostics(R"cc(
-    void target(int *_Nonnull y, bool b) {
-      int *x = y;
+    void target(int* _Nonnull y, bool b) {
+      int* x = y;
       *x;
       if (b) {
         *x;
@@ -94,7 +96,7 @@ TEST(PointerNullabilityTest, JoinNonNullAndNull) {
       if (b) {
         *x;  // [[unsafe]]
       } else {
-        *x;
+        *x;  // [[unsafe_if_simple]]
       }
     }
   )cc"));
@@ -122,8 +124,8 @@ TEST(PointerNullabilityTest, JoinNonNullAndNonNull) {
 
 TEST(PointerNullabilityTest, JoinNonNullAndNullable) {
   EXPECT_TRUE(checkDiagnostics(R"cc(
-    void target(int *_Nonnull y, int *_Nullable z, bool b) {
-      int *x = y;
+    void target(int* _Nonnull y, int* _Nullable z, bool b) {
+      int* x = y;
       *x;
       if (b) {
         *x;
@@ -134,7 +136,7 @@ TEST(PointerNullabilityTest, JoinNonNullAndNullable) {
       if (b) {
         *x;  // [[unsafe]]
       } else {
-        *x;
+        *x;  // [[unsafe_if_simple]]
       }
     }
   )cc"));
@@ -182,8 +184,8 @@ TEST(PointerNullabilityTest, JoinNullableAndNull) {
 
 TEST(PointerNullabilityTest, JoinNullableAndNonNull) {
   EXPECT_TRUE(checkDiagnostics(R"cc(
-    void target(int *_Nullable y, int *_Nonnull z, bool b) {
-      int *x = y;
+    void target(int* _Nullable y, int* _Nonnull z, bool b) {
+      int* x = y;
       *x;  // [[unsafe]]
       if (b) {
         *x;  // [[unsafe]]
@@ -192,7 +194,7 @@ TEST(PointerNullabilityTest, JoinNullableAndNonNull) {
       }
       *x;  // [[unsafe]]
       if (b) {
-        *x;
+        *x;  // [[unsafe_if_simple]]
       } else {
         *x;  // [[unsafe]]
       }
@@ -222,8 +224,8 @@ TEST(PointerNullabilityTest, JoinNullableAndNullable) {
 
 TEST(PointerNullabilityTest, JoinNullableAndUnknown) {
   EXPECT_TRUE(checkDiagnostics(R"cc(
-    void target(int *_Nullable y, int *z, bool b) {
-      int *x = y;
+    void target(int* _Nullable y, int* z, bool b) {
+      int* x = y;
       *x;  // [[unsafe]]
       if (b) {
         *x;  // [[unsafe]]
@@ -232,7 +234,7 @@ TEST(PointerNullabilityTest, JoinNullableAndUnknown) {
       }
       *x;  // [[unsafe]]
       if (b) {
-        *x;
+        *x;  // [[unsafe_if_simple]]
       } else {
         *x;  // [[unsafe]]
       }
@@ -242,8 +244,8 @@ TEST(PointerNullabilityTest, JoinNullableAndUnknown) {
 
 TEST(PointerNullabilityTest, JoinUnknownAndNull) {
   EXPECT_TRUE(checkDiagnostics(R"cc(
-    void target(int *y, bool b) {
-      int *x = y;
+    void target(int* y, bool b) {
+      int* x = y;
       *x;
       if (b) {
         *x;
@@ -254,7 +256,7 @@ TEST(PointerNullabilityTest, JoinUnknownAndNull) {
       if (b) {
         *x;  // [[unsafe]]
       } else {
-        *x;
+        *x;  // [[unsafe_if_simple]]
       }
     }
   )cc"));
@@ -282,8 +284,8 @@ TEST(PointerNullabilityTest, JoinUnknownAndNonNull) {
 
 TEST(PointerNullabilityTest, JoinUnknownAndNullable) {
   EXPECT_TRUE(checkDiagnostics(R"cc(
-    void target(int *y, int *_Nullable z, bool b) {
-      int *x = y;
+    void target(int* y, int* _Nullable z, bool b) {
+      int* x = y;
       *x;
       if (b) {
         *x;
@@ -294,7 +296,7 @@ TEST(PointerNullabilityTest, JoinUnknownAndNullable) {
       if (b) {
         *x;  // [[unsafe]]
       } else {
-        *x;
+        *x;  // [[unsafe_if_simple]]
       }
     }
   )cc"));

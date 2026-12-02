@@ -17,6 +17,7 @@ cc_library(
         ":mock_headers",
         "//nullability:pointer_nullability_diagnosis",
         "//nullability:pragma",
+        "@llvm-project//clang:analysis",
         "@llvm-project//clang:ast",
         "@llvm-project//clang:ast_matchers",
         "@llvm-project//clang:basic",
