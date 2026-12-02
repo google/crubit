@@ -71,6 +71,10 @@ Crubit generates Rust bindings for everyday C++ APIs:
     Rust `const`s; other global variables, which become Rust `static`s.
 *   References, with lifetimes inferred by Rust's elision rules or given by
     [explicit lifetime annotations](../cpp/references_and_lifetimes.md).
+*   Public inheritance: [inherited methods and
+    upcasting](../cpp/classes_and_structs.md#inherited_methods) (`oops::Upcast`
+    for `&Derived` and pinned `!Unpin` bases, `oops::RawUpcast` for raw
+    pointers, and `oops::VirtualUpcast` for virtual bases).
 *   Type aliases, forward-declared types, and concrete class template
     specializations such as `MyTemplate<int>`.
 *   Object-like macros which expand to an integral, floating-point, or string
@@ -99,14 +103,13 @@ Crubit generates Rust bindings for everyday C++ APIs:
         e.g. as ``error: macro `FOO` could not be bound``, followed by the
         reason. Include guards aren't reported.
 
-Unreleased: non-virtual inheritance (upcasting, downcasting, inherited methods).
-
-Not yet supported: automatic overload resolution (b/213280424), virtual dispatch
-and overriding C++ methods from Rust (b/313733992), checking that C++ code
-actually honors the elided or annotated lifetimes, C++ templates with generic
-(non-concrete) type parameters (see [Generics and
-Templates](limits.md#generics)), non-type `using` aliases, constants of class or
-pointer type, `long double` constants, and macros other than constants.
+Not yet supported: downcasting (b/216195042), automatic overload resolution
+(b/213280424), virtual dispatch and overriding C++ methods from Rust
+(b/313733992), checking that C++ code actually honors the elided or annotated
+lifetimes, C++ templates with generic (non-concrete) type parameters (see
+[Generics and Templates](limits.md#generics)), non-type `using` aliases,
+constants of class or pointer type, `long double` constants, and macros other
+than constants.
 
 ## C++ bindings for Rust libraries
 

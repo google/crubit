@@ -132,6 +132,24 @@ impl ::ctor::Assign<::ctor::RvalueReference<'_, Self>> for Derived2 {
     }
 }
 
+unsafe impl oops::InheritsVirtual<::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base0> for crate::Derived2 {
+    unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const ::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base0 {
+        unsafe { crate::detail::__crubit_dynamic_upcast__8Derived2__to__5Base0___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(derived) }
+    }
+}
+
+unsafe impl oops::Inherits<::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base1> for crate::Derived2 {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const ::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base1 {
+        unsafe { (derived as *const _ as *const u8).offset(8) as *const ::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base1 }
+    }
+}
+
+unsafe impl oops::Inherits<::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base2> for crate::Derived2 {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const ::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base2 {
+        unsafe { (derived as *const _ as *const u8).offset(18) as *const ::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base2 }
+    }
+}
+
 /// Not Rust-movable: type has virtual bases
 #[::ctor::recursively_pinned]
 #[cfi_encoding = "15VirtualDerived2"]
@@ -247,6 +265,24 @@ impl ::ctor::Assign<::ctor::RvalueReference<'_, Self>> for VirtualDerived2 {
     }
 }
 
+unsafe impl oops::InheritsVirtual<::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::VirtualBase1> for crate::VirtualDerived2 {
+    unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const ::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::VirtualBase1 {
+        unsafe { crate::detail::__crubit_dynamic_upcast__15VirtualDerived2__to__12VirtualBase1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(derived) }
+    }
+}
+
+unsafe impl oops::InheritsVirtual<::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base1> for crate::VirtualDerived2 {
+    unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const ::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base1 {
+        unsafe { crate::detail::__crubit_dynamic_upcast__15VirtualDerived2__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(derived) }
+    }
+}
+
+unsafe impl oops::InheritsVirtual<::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::VirtualBase2> for crate::VirtualDerived2 {
+    unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const ::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::VirtualBase2 {
+        unsafe { crate::detail::__crubit_dynamic_upcast__15VirtualDerived2__to__12VirtualBase2___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(derived) }
+    }
+}
+
 mod detail {
     #[allow(unused_imports)]
     use super::*;
@@ -268,6 +304,7 @@ mod detail {
             __this: ::core::pin::Pin<&'__this mut crate::Derived2>,
             __param_0: ::ctor::RvalueReference<'_, crate::Derived2>,
         ) -> ::core::pin::Pin<&'__this mut crate::Derived2>;
+        pub fn __crubit_dynamic_upcast__8Derived2__to__5Base0___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(from: *const crate::Derived2)->*const::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base0;
         pub(crate) unsafe fn __rust_thunk___ZN15VirtualDerived2C1Ev(
             __this: *mut ::core::ffi::c_void,
         );
@@ -287,6 +324,9 @@ mod detail {
             __this: ::core::pin::Pin<&'__this mut crate::VirtualDerived2>,
             __param_0: ::ctor::RvalueReference<'_, crate::VirtualDerived2>,
         ) -> ::core::pin::Pin<&'__this mut crate::VirtualDerived2>;
+        pub fn __crubit_dynamic_upcast__15VirtualDerived2__to__12VirtualBase1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(from: *const crate::VirtualDerived2)->*const::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::VirtualBase1;
+        pub fn __crubit_dynamic_upcast__15VirtualDerived2__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(from: *const crate::VirtualDerived2)->*const::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::Base1;
+        pub fn __crubit_dynamic_upcast__15VirtualDerived2__to__12VirtualBase2___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3auser_5fof_5fbase_5fclass_5fcc(from: *const crate::VirtualDerived2)->*const::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_golden_x_inheritance_cc::VirtualBase2;
     }
 }
 

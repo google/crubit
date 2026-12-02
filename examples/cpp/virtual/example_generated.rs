@@ -122,6 +122,14 @@ impl ::ctor::CtorNew<(::definition::RustDerived,)> for RustDerived {
     }
 }
 
+unsafe impl oops::Inherits<::base::ExampleBase> for crate::RustDerived {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const ::base::ExampleBase {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const ::base::ExampleBase }
+    }
+}
+
+unsafe impl oops::InheritsPinned<::base::ExampleBase> for crate::RustDerived {}
+
 unsafe impl ::operator::Delete for crate::RustDerived {
     #[inline(always)]
     unsafe fn delete(p: *mut Self) {

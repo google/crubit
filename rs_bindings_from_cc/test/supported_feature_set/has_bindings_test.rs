@@ -5,7 +5,7 @@
 use googletest::gtest;
 use has_bindings::crubit::has_bindings;
 use item_exists::{type_exists, value_exists};
-use static_assertions::assert_not_impl_any;
+use static_assertions::assert_impl_all;
 
 #[gtest]
 fn test_void_function_non_extern_c() {
@@ -161,12 +161,11 @@ fn test_nullable_function_pointer() {
     assert_eq!(state, 42);
 }
 
-/// You can use a class that uses inheritance, but to Rust, it looks like
-/// private inheritance: the struct is only available as an opaque thunk within
-/// the derived class.
+/// Derived structs implement `oops::Inherits<Base>` in `:supported` now that
+/// `oo_casting` is enabled by default.
 #[gtest]
 fn test_oop() {
-    assert_not_impl_any!(has_bindings::MyDerivedStruct : oops::Inherits<has_bindings::Struct>);
+    assert_impl_all!(has_bindings::MyDerivedStruct : oops::Inherits<has_bindings::Struct>);
 }
 
 #[gtest]

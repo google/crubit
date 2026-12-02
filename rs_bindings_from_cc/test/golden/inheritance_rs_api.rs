@@ -145,6 +145,24 @@ impl Default for Derived {
     }
 }
 
+unsafe impl oops::Inherits<crate::Base0> for crate::Derived {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::Base0 {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::Base0 }
+    }
+}
+
+unsafe impl oops::Inherits<crate::Base1> for crate::Derived {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::Base1 {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::Base1 }
+    }
+}
+
+unsafe impl oops::Inherits<crate::Base2> for crate::Derived {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::Base2 {
+        unsafe { (derived as *const _ as *const u8).offset(10) as *const crate::Base2 }
+    }
+}
+
 /// Not Rust-movable: type has virtual bases
 #[::ctor::recursively_pinned]
 #[cfi_encoding = "12VirtualBase1"]
@@ -251,6 +269,14 @@ impl ::ctor::Assign<::ctor::RvalueReference<'_, Self>> for VirtualBase1 {
     ) {
         unsafe {
             crate::detail::__rust_thunk___ZN12VirtualBase1aSEOS_(self, __param_0);
+        }
+    }
+}
+
+unsafe impl oops::InheritsVirtual<crate::Base1> for crate::VirtualBase1 {
+    unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const crate::Base1 {
+        unsafe {
+            crate::detail::__crubit_dynamic_upcast__12VirtualBase1__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(derived)
         }
     }
 }
@@ -365,6 +391,14 @@ impl ::ctor::Assign<::ctor::RvalueReference<'_, Self>> for VirtualBase2 {
     }
 }
 
+unsafe impl oops::InheritsVirtual<crate::Base1> for crate::VirtualBase2 {
+    unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const crate::Base1 {
+        unsafe {
+            crate::detail::__crubit_dynamic_upcast__12VirtualBase2__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(derived)
+        }
+    }
+}
+
 /// Not Rust-movable: type has virtual bases
 #[::ctor::recursively_pinned]
 #[cfi_encoding = "14VirtualDerived"]
@@ -473,6 +507,30 @@ impl ::ctor::Assign<::ctor::RvalueReference<'_, Self>> for VirtualDerived {
     ) {
         unsafe {
             crate::detail::__rust_thunk___ZN14VirtualDerivedaSEOS_(self, __param_0);
+        }
+    }
+}
+
+unsafe impl oops::InheritsVirtual<crate::VirtualBase1> for crate::VirtualDerived {
+    unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const crate::VirtualBase1 {
+        unsafe {
+            crate::detail::__crubit_dynamic_upcast__14VirtualDerived__to__12VirtualBase1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(derived)
+        }
+    }
+}
+
+unsafe impl oops::InheritsVirtual<crate::Base1> for crate::VirtualDerived {
+    unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const crate::Base1 {
+        unsafe {
+            crate::detail::__crubit_dynamic_upcast__14VirtualDerived__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(derived)
+        }
+    }
+}
+
+unsafe impl oops::InheritsVirtual<crate::VirtualBase2> for crate::VirtualDerived {
+    unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const crate::VirtualBase2 {
+        unsafe {
+            crate::detail::__crubit_dynamic_upcast__14VirtualDerived__to__12VirtualBase2___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(derived)
         }
     }
 }
@@ -592,6 +650,14 @@ impl ::ctor::Assign<::ctor::RvalueReference<'_, Self>> for VirtualDerivedWithFie
     ) {
         unsafe {
             crate::detail::__rust_thunk___ZN23VirtualDerivedWithFieldaSEOS_(self, __param_0);
+        }
+    }
+}
+
+unsafe impl oops::InheritsVirtual<crate::Base1> for crate::VirtualDerivedWithField {
+    unsafe fn upcast_ptr_to_virtual_base(derived: *const Self) -> *const crate::Base1 {
+        unsafe {
+            crate::detail::__crubit_dynamic_upcast__23VirtualDerivedWithField__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(derived)
         }
     }
 }
@@ -779,6 +845,29 @@ unsafe impl ::cxx::ExternType for MethodDerived {
     type Kind = ::cxx::kind::Trivial;
 }
 forward_declare::unsafe_define!(forward_declare::symbol!("MethodDerived"), crate::MethodDerived);
+impl MethodDerived {
+    /// # Safety
+    ///
+    /// The caller must ensure that the following unsafe arguments are not misused by the function:
+    /// * `__param_0`: raw pointer
+    #[inline(always)]
+    pub unsafe fn Equals<'__this>(&'__this mut self, __param_0: *const crate::MethodBase1) {
+        unsafe {
+            self::method_derived::Equals(
+                unsafe { &mut *oops::RawUpcast::<_>::raw_upcast(self as *mut _) },
+                __param_0,
+            )
+        }
+    }
+    #[inline(always)]
+    pub fn Public<'__this>(&'__this mut self) {
+        unsafe {
+            self::method_derived::Public(unsafe {
+                &mut *oops::RawUpcast::<_>::raw_upcast(self as *mut _)
+            })
+        }
+    }
+}
 
 impl Default for MethodDerived {
     #[inline(always)]
@@ -796,6 +885,38 @@ impl Default for MethodDerived {
 
 // error: function `MethodDerived::Protected1` could not be bound
 //   Using-declarations of member functions are not yet supported.
+
+unsafe impl oops::Inherits<crate::MethodBase1> for crate::MethodDerived {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::MethodBase1 {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::MethodBase1 }
+    }
+}
+
+unsafe impl oops::Inherits<crate::MethodBase2> for crate::MethodDerived {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::MethodBase2 {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::MethodBase2 }
+    }
+}
+
+pub mod method_derived {
+    /// # Safety
+    ///
+    /// The caller must ensure that the following unsafe arguments are not misused by the function:
+    /// * `__param_0`: raw pointer
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub unsafe fn Equals<'__this>(
+        __this: &'__this mut crate::MethodBase1,
+        __param_0: *const crate::MethodBase1,
+    ) {
+        unsafe { crate::detail::__rust_thunk___ZN11MethodBase16EqualsEPKS_(__this, __param_0) }
+    }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Public<'__this>(__this: &'__this mut crate::MethodBase1) {
+        unsafe { crate::detail::__rust_thunk___ZN11MethodBase16PublicEv(__this) }
+    }
+}
 
 mod detail {
     #[allow(unused_imports)]
@@ -822,6 +943,9 @@ mod detail {
             __this: ::core::pin::Pin<&'__this mut crate::VirtualBase1>,
             __param_0: ::ctor::RvalueReference<'_, crate::VirtualBase1>,
         ) -> ::core::pin::Pin<&'__this mut crate::VirtualBase1>;
+        pub fn __crubit_dynamic_upcast__12VirtualBase1__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+            from: *const crate::VirtualBase1,
+        ) -> *const crate::Base1;
         pub(crate) unsafe fn __rust_thunk___ZN12VirtualBase2C1Ev(__this: *mut ::core::ffi::c_void);
         pub(crate) unsafe fn __rust_thunk___ZN12VirtualBase2C1ERKS_<'__param_0>(
             __this: *mut ::core::ffi::c_void,
@@ -839,6 +963,9 @@ mod detail {
             __this: ::core::pin::Pin<&'__this mut crate::VirtualBase2>,
             __param_0: ::ctor::RvalueReference<'_, crate::VirtualBase2>,
         ) -> ::core::pin::Pin<&'__this mut crate::VirtualBase2>;
+        pub fn __crubit_dynamic_upcast__12VirtualBase2__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+            from: *const crate::VirtualBase2,
+        ) -> *const crate::Base1;
         pub(crate) unsafe fn __rust_thunk___ZN14VirtualDerivedC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
@@ -858,6 +985,15 @@ mod detail {
             __this: ::core::pin::Pin<&'__this mut crate::VirtualDerived>,
             __param_0: ::ctor::RvalueReference<'_, crate::VirtualDerived>,
         ) -> ::core::pin::Pin<&'__this mut crate::VirtualDerived>;
+        pub fn __crubit_dynamic_upcast__14VirtualDerived__to__12VirtualBase1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+            from: *const crate::VirtualDerived,
+        ) -> *const crate::VirtualBase1;
+        pub fn __crubit_dynamic_upcast__14VirtualDerived__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+            from: *const crate::VirtualDerived,
+        ) -> *const crate::Base1;
+        pub fn __crubit_dynamic_upcast__14VirtualDerived__to__12VirtualBase2___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+            from: *const crate::VirtualDerived,
+        ) -> *const crate::VirtualBase2;
         pub(crate) unsafe fn __rust_thunk___ZN23VirtualDerivedWithFieldC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
@@ -880,6 +1016,9 @@ mod detail {
             __this: ::core::pin::Pin<&'__this mut crate::VirtualDerivedWithField>,
             __param_0: ::ctor::RvalueReference<'_, crate::VirtualDerivedWithField>,
         ) -> ::core::pin::Pin<&'__this mut crate::VirtualDerivedWithField>;
+        pub fn __crubit_dynamic_upcast__23VirtualDerivedWithField__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+            from: *const crate::VirtualDerivedWithField,
+        ) -> *const crate::Base1;
         pub(crate) unsafe fn __rust_thunk___ZN15MyAbstractClassaSERKS_<'__param_0, '__this>(
             __this: ::core::pin::Pin<&'__this mut crate::MyAbstractClass>,
             __param_0: &'__param_0 crate::MyAbstractClass,
