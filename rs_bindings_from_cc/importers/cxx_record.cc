@@ -1623,12 +1623,28 @@ std::unique_ptr<crubit::ffi::Item> CXXRecordDeclImporter::Import(
     impl_debug = override_debug->value_or(!record_decl->isAbstract());
   }
   bool has_private_pointer_or_reference_fields = false;
+  std::vector<std::string> field_explicit_lifetimes;
+  bool assumed_lifetimes_enabled = ictx_.AreAssumedLifetimesEnabledForTarget(
+      ictx_.GetOwningTarget(*record_decl));
   for (const clang::FieldDecl* field : record_decl->fields()) {
     if (field->getAccess() != clang::AS_public) {
       clang::QualType t = field->getType();
       if (t->isPointerType() || t->isReferenceType()) {
         has_private_pointer_or_reference_fields = true;
-        break;
+      }
+    }
+    if (assumed_lifetimes_enabled) {
+      llvm::Expected<std::vector<llvm::StringRef>> field_lifetimes =
+          CollectAllExplicitLifetimes(ictx_.sema_.getASTContext(),
+                                      field->getType());
+      if (!field_lifetimes) {
+        return unsupported(
+            FormattedError::FromStatus(field_lifetimes.takeError()));
+      }
+      for (llvm::StringRef lifetime : *field_lifetimes) {
+        if (!llvm::is_contained(field_explicit_lifetimes, lifetime)) {
+          field_explicit_lifetimes.emplace_back(lifetime);
+        }
       }
     }
   }
@@ -1722,6 +1738,9 @@ std::unique_ptr<crubit::ffi::Item> CXXRecordDeclImporter::Import(
   record->set_impl_debug(impl_debug);
   record->set_has_private_pointer_or_reference_fields(
       has_private_pointer_or_reference_fields);
+  for (const auto& lifetime : field_explicit_lifetimes) {
+    record->add_field_explicit_lifetimes(lifetime);
+  }
   record->set_has_template_argument_lifetime(has_template_argument_lifetime);
   record->set_is_thread_safe(*is_thread_safe);
   for (const auto& lifetime_input : lifetime_inputs) {

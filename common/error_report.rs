@@ -154,6 +154,41 @@ pub fn because(message: arc_anyhow::Error, cause: arc_anyhow::Error) -> arc_anyh
     arc_anyhow::Error::from(anyhow::Error::from(Because { message, cause }))
 }
 
+/// Wrapper marking an error as fatal so bindings generation fails unconditionally (even when the
+/// item is not annotated `CRUBIT_MUST_BIND`).
+#[derive(Debug, Clone)]
+struct FatalError {
+    error: arc_anyhow::Error,
+}
+
+impl Display for FatalError {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        Display::fmt(&self.error, f)
+    }
+}
+
+impl std::error::Error for FatalError {}
+
+/// Marks `error` as fatal so generating an unsupported item for it fails the build unconditionally.
+pub fn fatal(error: arc_anyhow::Error) -> arc_anyhow::Error {
+    arc_anyhow::Error::from(anyhow::Error::from(FatalError { error }))
+}
+
+/// Returns whether `error` (or any non-`blocked_by` cause within it) was marked with [`fatal()`].
+pub fn is_fatal(error: &arc_anyhow::Error) -> bool {
+    if error.find_cause::<FatalError>().is_some() {
+        return true;
+    }
+    let root_cause = error.root_cause();
+    if let Some(error_list) = root_cause.downcast_ref::<ErrorList>() {
+        return error_list.errors.iter().any(is_fatal);
+    }
+    if let Some(because) = root_cause.downcast_ref::<Because>() {
+        return is_fatal(&because.cause) || is_fatal(&because.message);
+    }
+    false
+}
+
 /// Evaluates to an [`arc_anyhow::Error`].
 ///
 /// Otherwise similar to [`anyhow::anyhow`].
@@ -436,6 +471,10 @@ impl ErrorReport {
     /// `context` is the message of the innermost `because` that `error` is the cause of, if any.
     fn report_error(&self, error: &arc_anyhow::Error, context: Option<&arc_anyhow::Error>) {
         let root_cause = error.root_cause();
+        if let Some(fatal) = root_cause.downcast_ref::<FatalError>() {
+            self.report_error(&fatal.error, context);
+            return;
+        }
         if let Some(error_list) = root_cause.downcast_ref::<ErrorList>() {
             for error in &error_list.errors {
                 self.report_error(error, context);
@@ -640,7 +679,7 @@ impl Drop for FatalErrors {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use googletest::{expect_eq, gtest};
+    use googletest::{expect_eq, expect_false, expect_true, gtest};
 
     use arc_anyhow::Result;
 
@@ -1054,6 +1093,42 @@ mod tests {
                         },
                     ]
                 },
+            ]),
+        );
+    }
+
+    #[gtest]
+    fn test_fatal_error_flag_and_reporting() {
+        let non_fatal = anyhow!("plain {}", "reason");
+        expect_false!(is_fatal(&non_fatal));
+
+        let marked = fatal(non_fatal.clone());
+        expect_true!(is_fatal(&marked));
+
+        let with_context = marked.clone().context("outer context");
+        expect_true!(is_fatal(&with_context));
+
+        let wrapped_because = because(anyhow!("wrapper"), marked.clone());
+        expect_true!(is_fatal(&wrapped_because));
+
+        let wrapped_blocked = blocked_by(blocker("Dep"), marked.clone());
+        expect_false!(is_fatal(&wrapped_blocked));
+
+        let report = ErrorReport::new(SourceLanguage::Cpp);
+        report.report(&marked);
+        expect_eq!(
+            serde_json::from_str::<serde_json::Value>(&report.to_json_string()).unwrap(),
+            serde_json::json!([
+                {
+                    "source_language": "Cpp",
+                    "name": "",
+                    "errors": [
+                        {
+                            "fmt": "plain {}",
+                            "full_error": "plain reason"
+                        }
+                    ]
+                }
             ]),
         );
     }

@@ -5891,3 +5891,362 @@ fn test_non_trivially_copyable_existing_rust_type_param_includes_slot_header() -
     assert_cc_matches!(rs_api_impl, quote! { AssumeInitAndTakeValue() });
     Ok(())
 }
+
+/// Regression test for b/591505596: explicit `$a` on a private field without `$lifetime_params`
+/// on the class produces an unconditional fatal build failure.
+#[gtest]
+fn test_missing_record_lifetime_params_private_field_and_ctor() -> Result<()> {
+    let err = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        class MissingRecordLifetimeParams {
+          const int* $a p_;
+         public:
+          explicit MissingRecordLifetimeParams(const int& $a x) : p_(&x) {}
+          int read() const { return *p_; }
+        };
+        "#,
+    )
+    .map(|_| ())
+    .expect_err("Expected fatal error for undeclared field lifetime")
+    .to_string();
+    expect_that!(err, contains_substring("Fatal errors:"));
+    expect_that!(err, contains_substring("MissingRecordLifetimeParams` could not be bound"));
+    expect_that!(
+        err,
+        contains_substring(
+            "field of `MissingRecordLifetimeParams` uses undeclared lifetime(s) ('a)"
+        )
+    );
+    Ok(())
+}
+
+/// Regression test for b/591505596: when only a private field writes an undeclared `$a`, the
+/// record fails with an unconditional fatal build error.
+#[gtest]
+fn test_missing_record_lifetime_params_field_only_with_dtor_and_factory() -> Result<()> {
+    let err = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        class FieldOnlyUndeclared {
+          const int* $a p_;
+         public:
+          explicit FieldOnlyUndeclared(const int& x) : p_(&x) {}
+          ~FieldOnlyUndeclared();
+          int read() const { return *p_; }
+          static FieldOnlyUndeclared Make(const int& x);
+        };
+        "#,
+    )
+    .map(|_| ())
+    .expect_err("Expected fatal error for undeclared field lifetime")
+    .to_string();
+    expect_that!(err, contains_substring("Fatal errors:"));
+    expect_that!(err, contains_substring("FieldOnlyUndeclared` could not be bound"));
+    expect_that!(
+        err,
+        contains_substring("field of `FieldOnlyUndeclared` uses undeclared lifetime(s) ('a)")
+    );
+    Ok(())
+}
+
+/// Regression test for b/591505596: an explicit `$a` written only on a constructor parameter of an
+/// arity-0 class produces an unconditional fatal build failure.
+#[gtest]
+fn test_missing_record_lifetime_params_ctor_only() -> Result<()> {
+    let err = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        class CtorOnlyLifetime {
+          const int* p_;
+         public:
+          explicit CtorOnlyLifetime(const int& $a x) : p_(&x) {}
+        };
+        "#,
+    )
+    .map(|_| ())
+    .expect_err("Expected fatal error for undeclared constructor parameter lifetime")
+    .to_string();
+    expect_that!(err, contains_substring("Fatal errors:"));
+    expect_that!(
+        err,
+        contains_substring(
+            "lifetime `'a'` on constructor parameter `x` of `CtorOnlyLifetime` does not match any \
+             lifetime parameter of `CtorOnlyLifetime`"
+        )
+    );
+    Ok(())
+}
+
+/// Regression test for b/591505596: public pointer fields with undeclared `$a` and partially
+/// declared `$lifetime_params("a")` with an undeclared second field lifetime `$b` both produce
+/// fatal build failures.
+#[gtest]
+fn test_missing_record_lifetime_params_public_and_partial() -> Result<()> {
+    let err = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct PublicPointerField {
+          const int* $a p;
+          explicit PublicPointerField(const int& $a x) : p(&x) {}
+        };
+        class LIFETIME_PARAMS("a") PartialLifetimes {
+          const int* $a p_;
+          const int* $b q_;
+         public:
+          PartialLifetimes(const int& $a x, const int& $b y) : p_(&x), q_(&y) {}
+          int read() const { return *p_ + *q_; }
+        };
+        "#,
+    )
+    .map(|_| ())
+    .expect_err("Expected fatal error for undeclared field lifetimes")
+    .to_string();
+    expect_that!(err, contains_substring("Fatal errors:"));
+    expect_that!(
+        err,
+        contains_substring("field of `PublicPointerField` uses undeclared lifetime(s) ('a)")
+    );
+    expect_that!(
+        err,
+        contains_substring("field of `PartialLifetimes` uses undeclared lifetime(s) ('b)")
+    );
+    expect_that!(err, not(contains_substring("uses undeclared lifetime(s) ('a, 'b)")));
+    Ok(())
+}
+
+/// Positive controls for b/591505596: declared `$lifetime_params`, built-in `$static`, reserved
+/// `$solo`, and two-parameter shared lifetimes on arity-0 constructors must not trigger
+/// undeclared-lifetime warnings or false unsafety.
+#[gtest]
+fn test_record_lifetime_params_valid_and_controls() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        class LIFETIME_PARAMS("a") ProperlyAnnotated {
+          const int* $a p_;
+         public:
+          explicit ProperlyAnnotated(const int& $a x) : p_(&x) {}
+          int read() const { return *p_; }
+        };
+        class StaticFieldAndCtor {
+          const int* $static p_;
+         public:
+          explicit StaticFieldAndCtor(const int& $static x) : p_(&x) {}
+          int read() const { return *p_; }
+        };
+        class ReservedPrivateField {
+          const int* $solo p_;
+         public:
+          explicit ReservedPrivateField(const int& $solo x) : p_(&x) {}
+          int read() const { return *p_; }
+        };
+        class SharedParamCtor {
+          int x_;
+         public:
+          SharedParamCtor(int& $a out, const int& $a in) : x_(in) { out = in; }
+        };
+        "#,
+    )?;
+    let rs_api_str = rs_api.to_string();
+    expect_that!(rs_api_str, not(contains_substring("uses undeclared lifetime")));
+    expect_that!(rs_api_str, not(contains_substring("does not match any lifetime parameter")));
+    expect_that!(
+        rs_api_str,
+        contains_substring("warning: '$solo' is reserved (no effect yet); ignored")
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a> From<&'a ::ffi_11::c_int> for ProperlyAnnotated<'a> { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a> ProperlyAnnotated<'a> {
+                ...
+                pub fn read<'__this>(&'__this self) -> ::ffi_11::c_int { ... }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            From<&'static ::ffi_11::c_int> for StaticFieldAndCtor { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl StaticFieldAndCtor {
+                ...
+                pub fn read<'__this>(&'__this self) -> ::ffi_11::c_int { ... }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a> ::ctor::CtorNew<(&'a mut ::ffi_11::c_int, &'a ::ffi_11::c_int)> for SharedParamCtor { ... }
+        }
+    );
+    Ok(())
+}
+
+/// Unbound result lifetimes fail the build unconditionally even without `CRUBIT_MUST_BIND`.
+#[gtest]
+fn test_unbound_result_lifetime_is_fatal_build_failure() -> Result<()> {
+    let err = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("p") View { int* $p p; };
+        View $a make(int& $b x);
+        "#,
+    )
+    .map(|_| ())
+    .expect_err("Expected fatal error for unbound result lifetime")
+    .to_string();
+    expect_that!(err, contains_substring("Fatal errors:"));
+    expect_that!(err, contains_substring("lifetime `'a'` in return type of `make` is not bound"));
+    Ok(())
+}
+
+/// Explicit `$unknown` outputs bind conservatively: raw pointers for references and pointers to
+/// views, `unsafe fn` with Safety doc for returned views and views nested in references/bridges.
+#[gtest]
+fn test_explicit_unknown_result_binding_and_safety_docs() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("p") View { int* $p p; };
+        View $unknown get_view();
+        View $unknown* get_view_ptr();
+        int& $unknown get_ref(int& x);
+        int&& $unknown get_rref(int& x);
+        const View $unknown& $a get_ref_to_unknown_view(int& $a x);
+        "#,
+    )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn get_view() -> crate::View<'static> { ... }
+        }
+    );
+    let rs_api_str = rs_api.to_string();
+    expect_that!(
+        rs_api_str,
+        contains_substring(
+            "The C++ function does not say what the return value borrows from (its lifetime is unknown), so it is bound as `'static`. The caller must ensure that the data it borrows outlives it."
+        )
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn get_view_ptr() -> *mut crate::View<'static> { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn get_ref<'x>(x: &'x mut ::ffi_11::c_int) -> *mut ::ffi_11::c_int { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn get_rref<'x>(x: &'x mut ::ffi_11::c_int) -> *mut ::ffi_11::c_int { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn get_ref_to_unknown_view<'a>(x: &'a mut ::ffi_11::c_int) -> ::cref::CRef<'a, crate::View<'static>> { ... }
+        }
+    );
+    Ok(())
+}
+
+/// Explicit `$unknown` nested in `ExistingRustType` args or `FuncPtr` returns projects `View` to
+/// `'static`, making the generated function `unsafe` with the Safety doc.
+#[gtest]
+fn test_explicit_unknown_nested_in_existing_rust_type_and_func_ptr() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        namespace crubit::rust_type {
+        template <typename...>
+        struct Args {};
+        }
+        struct LIFETIME_PARAMS("p") View { int* $p p; };
+        template <typename T, typename U>
+        struct [[clang::annotate("crubit_internal_rust_type", "RustPairContainer<{}, {}>", crubit::rust_type::Args<T, U>())]]
+               [[clang::annotate("crubit_internal_same_abi")]]
+               Container2 final {};
+        Container2<View $unknown, int> get_container2();
+        Container2<View $unknown, int> (*get_container2_fn())();
+        "#,
+    )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn get_container2() -> crate::RustPairContainer<crate::View<'static>, ::ffi_11::c_int> { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn get_container2_fn() -> Option<extern "C" fn() -> crate::RustPairContainer<crate::View<'static>, ::ffi_11::c_int>> { ... }
+        }
+    );
+    let rs_api_str = rs_api.to_string();
+    expect_that!(
+        rs_api_str
+            .matches(
+                "The C++ function does not say what the return value borrows from (its lifetime is unknown), so it is bound as `'static`. The caller must ensure that the data it borrows outlives it."
+            )
+            .count(),
+        eq(2)
+    );
+    Ok(())
+}
+
+/// Invalid type-alias and wrong-arity lifetime annotations also produce unconditional fatal build
+/// errors.
+#[gtest]
+fn test_invalid_type_alias_and_arity_lifetimes_are_fatal_build_failures() -> Result<()> {
+    let alias_err = generate_bindings_tokens_from_assumed_lifetimes_cc("using BadAlias = int& $a;")
+        .map(|_| ())
+        .expect_err("Expected fatal error for unbound type alias lifetime")
+        .to_string();
+    expect_that!(alias_err, contains_substring("Fatal errors:"));
+    expect_that!(
+        alias_err,
+        contains_substring(
+            "lifetime `'a'` in underlying type of type alias `BadAlias` is not bound"
+        )
+    );
+
+    let arity_err = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct Plain { int x; };
+        Plain $a f(int& $a x);
+        "#,
+    )
+    .map(|_| ())
+    .expect_err("Expected fatal error for wrong lifetime arity")
+    .to_string();
+    expect_that!(arity_err, contains_substring("Fatal errors:"));
+    expect_that!(
+        arity_err,
+        contains_substring("wrong number of lifetime arguments for `Plain`: expected 0, found 1")
+    );
+
+    let derived_err = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct Base { int& $a bad(); };
+        struct Derived : Base {};
+        "#,
+    )
+    .map(|_| ())
+    .expect_err("Expected fatal error for base method")
+    .to_string();
+    expect_that!(derived_err, contains_substring("Fatal errors:"));
+    expect_that!(
+        derived_err,
+        contains_substring("lifetime `'a'` in return type of `Base::bad` is not bound")
+    );
+    Ok(())
+}

@@ -873,6 +873,89 @@ fn api_func_shape_for_operator(
     }
 }
 
+/// Returns whether `ty` contains a non-pointer projection where a record requiring lifetime
+/// parameters was given the wrong number (formatted as `'static`).
+fn has_static_projection(db: &BindingsGenerator, ty: &RsTypeKind) -> bool {
+    match ty {
+        RsTypeKind::Record {
+            record,
+            uniform_repr_template_type,
+            customize_methods,
+            lifetimes,
+            ..
+        } => {
+            if !record.is_raw_string_view()
+                && db
+                    .decl_lifetime_arity(record.id())
+                    .is_ok_and(|arity| arity > 0 && lifetimes.len() != arity)
+            {
+                return true;
+            }
+            database::rs_snippet::record_template_params(
+                db,
+                record.as_ref(),
+                uniform_repr_template_type.as_deref(),
+                customize_methods.as_deref(),
+            )
+            .is_ok_and(|params| params.iter().any(|param| has_static_projection(db, param)))
+        }
+        RsTypeKind::TypeAlias { underlying_type: t, .. }
+        | RsTypeKind::Reference { referent: t, .. }
+        | RsTypeKind::RvalueReference { referent: t, .. }
+        | RsTypeKind::CArray { element_type: t, .. } => has_static_projection(db, t),
+        RsTypeKind::BridgeType { bridge_type, .. } => {
+            match bridge_type {
+                BridgeRsTypeKind::Bridge { generic_types, .. } => {
+                    generic_types.iter().any(|arg| has_static_projection(db, arg))
+                }
+                BridgeRsTypeKind::StdOptional(t)
+                | BridgeRsTypeKind::C9Co { result_type: t, .. } => has_static_projection(db, t),
+                BridgeRsTypeKind::StdPair(t1, t2) => {
+                    has_static_projection(db, t1) || has_static_projection(db, t2)
+                }
+                BridgeRsTypeKind::Callable(c) => c
+                    .param_types
+                    .iter()
+                    .chain(std::iter::once(c.return_type.as_ref()))
+                    .any(|t| has_static_projection(db, t)),
+                BridgeRsTypeKind::StdString { .. }
+                | BridgeRsTypeKind::ProtoMessageBridge { .. } => false,
+            }
+        }
+        RsTypeKind::Box { pointee, .. } => {
+            pointee.as_deref().is_some_and(|p| has_static_projection(db, p))
+        }
+        RsTypeKind::ExistingRustType { type_args, .. } => {
+            type_args.iter().any(|arg| has_static_projection(db, arg))
+        }
+        RsTypeKind::FuncPtr { return_type, param_types, .. } => param_types
+            .iter()
+            .chain(std::iter::once(return_type.as_ref()))
+            .any(|t| has_static_projection(db, t)),
+        RsTypeKind::Pointer { .. }
+        | RsTypeKind::Error { .. }
+        | RsTypeKind::IncompleteRecord { .. }
+        | RsTypeKind::Enum { .. }
+        | RsTypeKind::Primitive(..) => false,
+    }
+}
+
+/// Returns whether the result of `func` carries explicit `$unknown` lifetimes that projected a
+/// record result to `'static`, so the generated function must be `unsafe`.
+fn result_has_unknown_lifetime(
+    db: &BindingsGenerator,
+    func: &Func,
+    return_type: &RsTypeKind,
+) -> bool {
+    let assume_lifetimes = db
+        .ir()
+        .target_crubit_features(func.owning_target())
+        .contains(crubit_feature::CrubitFeature::AssumeLifetimes);
+    assume_lifetimes
+        && has_static_projection(db, return_type)
+        && lifetime_defaults_transform::result_has_explicit_unknown_lifetime(func)
+}
+
 fn api_func_shape_for_identifier(
     db: &BindingsGenerator,
     func: &Func,
@@ -894,6 +977,7 @@ fn api_func_shape_for_identifier(
             }
             param_type_iter.any(|p| db.rs_type_kind_safety(p.clone()).is_some())
                 || db.unknown_lifetime_safety(return_type.clone()).is_some()
+                || result_has_unknown_lifetime(db, func, return_type)
         }
         SafetyAnnotation::Unsafe => true,
         SafetyAnnotation::DisableUnsafe => false,
@@ -981,7 +1065,7 @@ fn api_func_shape_for_destructor(
 fn issue_unsafe_constructor_errors(
     db: &BindingsGenerator,
     func: &Func,
-    record: &Record,
+    record: &FfiRc<Record>,
     param_types: &[RsTypeKind],
     errors: &Errors,
 ) -> Option<String> {
@@ -1014,9 +1098,10 @@ fn issue_unsafe_constructor_errors(
                 .collect::<Vec<String>>()
                 .join("");
             if !unsafe_params.is_empty() {
-                return Some(unsafe_params);
+                Some(unsafe_params)
+            } else {
+                None
             }
-            None
         }
     }
 }
@@ -2238,17 +2323,74 @@ fn generate_func_safety_doc(
         if !param_unsafe_reasons.is_empty() {
             write!(doc, "The caller must ensure that the following unsafe arguments are not misused by the function:\n{param_unsafe_reasons}").unwrap();
         }
-        if db.unknown_lifetime_safety(return_type.clone()).is_some() {
+        if let Some(reason) = db.unknown_lifetime_safety(return_type.clone()) {
             if !doc.is_empty() {
                 doc += "\n";
             }
-            doc += "The return value borrows data whose lifetime Crubit does not know. The caller must ensure that the borrowed data outlives the return value: unwrap it (`::crubit_support::Unsafe::into_inner`) or drop it while that data is still alive.\n";
+            if contains_unknown_existing_rust_type(return_type) {
+                doc += "The return value borrows data whose lifetime Crubit does not know. The caller must ensure that the borrowed data outlives the return value: unwrap it (`::crubit_support::Unsafe::into_inner`) or drop it while that data is still alive.\n";
+            } else {
+                writeln!(
+                    doc,
+                    "The return value borrows data whose lifetime Crubit does not know: {reason}."
+                )
+                .unwrap();
+            }
+        }
+        if result_has_unknown_lifetime(db, func, return_type) {
+            if !doc.is_empty() {
+                doc += "\n";
+            }
+            doc += "The C++ function does not say what the return value borrows from (its lifetime is unknown), so it is bound as `'static`. The caller must ensure that the data it borrows outlives it.\n";
         }
         // Verify that we didn't generate an empty safety doc.
         assert!(!doc.is_empty());
         Some(doc)
     } else {
         None
+    }
+}
+
+/// Returns whether `rs_type_kind` directly or transitively contains an `ExistingRustType` with
+/// unknown lifetimes (lowered to `::crubit_support::Unsafe<T<'static>>` or `T<'_>`).
+fn contains_unknown_existing_rust_type(rs_type_kind: &RsTypeKind) -> bool {
+    match rs_type_kind {
+        RsTypeKind::ExistingRustType { lifetime_kind, type_args, .. } => {
+            *lifetime_kind != database::rs_snippet::ExistingRustTypeLifetimes::Known
+                || type_args.iter().any(contains_unknown_existing_rust_type)
+        }
+        RsTypeKind::TypeAlias { underlying_type: t, .. }
+        | RsTypeKind::Reference { referent: t, .. }
+        | RsTypeKind::RvalueReference { referent: t, .. }
+        | RsTypeKind::Pointer { pointee: t, .. }
+        | RsTypeKind::CArray { element_type: t, .. } => contains_unknown_existing_rust_type(t),
+        RsTypeKind::Box { pointee, .. } => {
+            pointee.as_deref().is_some_and(contains_unknown_existing_rust_type)
+        }
+        RsTypeKind::BridgeType { bridge_type, .. } => match bridge_type {
+            BridgeRsTypeKind::Bridge { generic_types, .. } => {
+                generic_types.iter().any(contains_unknown_existing_rust_type)
+            }
+            BridgeRsTypeKind::StdOptional(t) | BridgeRsTypeKind::C9Co { result_type: t, .. } => {
+                contains_unknown_existing_rust_type(t)
+            }
+            BridgeRsTypeKind::StdPair(t1, t2) => {
+                contains_unknown_existing_rust_type(t1) || contains_unknown_existing_rust_type(t2)
+            }
+            BridgeRsTypeKind::Callable(c) => c
+                .param_types
+                .iter()
+                .chain(std::iter::once(c.return_type.as_ref()))
+                .any(contains_unknown_existing_rust_type),
+            BridgeRsTypeKind::StdString { .. } | BridgeRsTypeKind::ProtoMessageBridge { .. } => {
+                false
+            }
+        },
+        RsTypeKind::FuncPtr { return_type, param_types, .. } => param_types
+            .iter()
+            .chain(std::iter::once(return_type.as_ref()))
+            .any(contains_unknown_existing_rust_type),
+        _ => false,
     }
 }
 
@@ -2479,13 +2621,16 @@ pub fn generate_function(
     );
     // A reserved name (`$solo`, ...) is ignored as if absent; warn, and record it.
     let reserved_names = reserved_lifetime_names(db, &func);
-    let doc_comment = if reserved_names.is_empty() {
+    if !reserved_names.is_empty() {
+        db.errors().add_category(error_report::Category::ReservedLifetimeName);
+    }
+    let warnings: Vec<String> = reserved_names
+        .iter()
+        .map(|name| lifetime_defaults_transform::reserved_lifetime_name_warning(name))
+        .collect();
+    let doc_comment = if warnings.is_empty() {
         quote! { #doc_comment }
     } else {
-        db.errors().add_category(error_report::Category::ReservedLifetimeName);
-        let warnings = reserved_names
-            .iter()
-            .map(|name| lifetime_defaults_transform::reserved_lifetime_name_warning(name));
         quote! {
             #( __COMMENT__ #warnings )*
             #doc_comment

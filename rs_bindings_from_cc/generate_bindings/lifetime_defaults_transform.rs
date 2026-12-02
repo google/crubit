@@ -15,6 +15,12 @@ use itertools::Itertools;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
+macro_rules! fatal_bail {
+    ($($arg:tt)*) => {
+        return Err(error_report::fatal(error_report::anyhow!($($arg)*)))
+    };
+}
+
 /// A binding for one (possibly renamed) variable.
 pub struct VariableBinding {
     /// A stack of renamings for this variable.
@@ -86,6 +92,49 @@ fn mentions_lifetime(ty: &CcType, name: &str) -> bool {
         CcTypeVariant::ConstantArray(arr) => mentions_lifetime(arr.element_type(), name),
         CcTypeVariant::Decl(_) => ty.template_args().iter().any(|arg| mentions_lifetime(arg, name)),
         _ => false,
+    }
+}
+
+/// Built-in lifetime names that do not need to be declared in `$lifetime_params(...)`.
+const BUILTIN_LIFETIMES: &[&str] = &["static", "unknown"];
+
+/// The built-in unknown lifetime name (`$unknown` / `$(unknown)` in C++).
+const UNKNOWN_LIFETIME: &str = "unknown";
+
+/// Appends every explicit lifetime name written anywhere in `ty` to `out`, in order, without
+/// duplicates.
+fn collect_lifetimes(ty: &CcType, out: &mut Vec<Rc<str>>) {
+    for l in ty.explicit_lifetimes() {
+        if !out.iter().any(|o| o.as_ref() == l.as_str()) {
+            out.push(Rc::from(l.as_str()));
+        }
+    }
+    match ty.variant() {
+        CcTypeVariant::Pointer(pty) => collect_lifetimes(pty.pointee_type(), out),
+        CcTypeVariant::ConstantArray(arr) => collect_lifetimes(arr.element_type(), out),
+        CcTypeVariant::FuncPointer(fp) => {
+            fp.param_and_return_types().iter().for_each(|t| collect_lifetimes(t, out));
+        }
+        _ => {}
+    }
+    ty.template_args().iter().for_each(|arg| collect_lifetimes(arg, out));
+}
+
+/// Returns true if any type level in the return type of `func` has an explicit `$unknown` lifetime.
+pub fn result_has_explicit_unknown_lifetime(func: &Func) -> bool {
+    let mut lifetimes = vec![];
+    collect_lifetimes(func.return_type(), &mut lifetimes);
+    lifetimes.iter().any(|l| l.as_ref() == UNKNOWN_LIFETIME)
+}
+
+/// Returns whether a value of type `ty` may carry a borrowed lifetime.
+///
+/// Function pointers only ever have a `'static` lifetime. Otherwise, if the arity cannot be
+/// determined, conservatively assumes the type may carry lifetimes.
+fn type_may_carry_lifetime(db: &BindingsGenerator<'_>, ty: &CcType) -> bool {
+    match ty.variant() {
+        CcTypeVariant::FuncPointer(_) => false,
+        _ => lifetime_arity(db, ty).unwrap_or(1) > 0,
     }
 }
 
@@ -266,7 +315,319 @@ pub fn strip_reserved_from_record(record: &Record) -> StrippedOfReserved<Record>
     for field in new_record.fields_mut().iter_mut() {
         strip_reserved_from_type(field.type_mut(), &mut found);
     }
+    let kept_field_lifetimes = strip_reserved_names(record.field_explicit_lifetimes(), &mut found);
+    *new_record.field_explicit_lifetimes_mut() = kept_field_lifetimes.into();
     StrippedOfReserved { item: new_record, reserved_names: found }
+}
+
+/// Validates that every explicit lifetime annotation on `ty` is syntactically/structurally valid
+/// and matches the lifetime arity of the referenced declaration.
+fn validate_cc_type_lifetimes(db: &BindingsGenerator<'_>, ty: &CcType) -> Result<()> {
+    match ty.variant() {
+        CcTypeVariant::Decl(id) => {
+            if !ty.explicit_lifetimes().is_empty() {
+                let arity = match db.decl_lifetime_arity(*id) {
+                    Ok(arity) => arity,
+                    Err(err) => {
+                        if error_report::is_fatal(&err) {
+                            return Err(err);
+                        }
+                        fatal_bail!(
+                            "invalid lifetime annotation on `{}`: {}",
+                            db.debug_name(*id),
+                            err
+                        );
+                    }
+                };
+                if ty.explicit_lifetimes().len() != arity {
+                    fatal_bail!(
+                        "wrong number of lifetime arguments for `{}`: expected {}, found {}",
+                        db.debug_name(*id),
+                        arity,
+                        ty.explicit_lifetimes().len()
+                    );
+                }
+            }
+            for arg in ty.template_args() {
+                validate_cc_type_lifetimes(db, arg)?;
+            }
+            Ok(())
+        }
+        CcTypeVariant::Pointer(pty) => {
+            if ty.explicit_lifetimes().len() > 1 {
+                fatal_bail!(
+                    "pointers and references may only have one lifetime, found {}: {}",
+                    ty.explicit_lifetimes().len(),
+                    ty.explicit_lifetimes().iter().map(|l| format!("'{}", l)).join(", ")
+                );
+            }
+            validate_cc_type_lifetimes(db, pty.pointee_type())
+        }
+        CcTypeVariant::ConstantArray(arr) => {
+            if !ty.explicit_lifetimes().is_empty() {
+                fatal_bail!(
+                    "array types cannot carry lifetime annotations, found: {}",
+                    ty.explicit_lifetimes().iter().map(|l| format!("'{}", l)).join(", ")
+                );
+            }
+            validate_cc_type_lifetimes(db, arr.element_type())
+        }
+        CcTypeVariant::FuncPointer(fp) => {
+            if !ty.explicit_lifetimes().is_empty() {
+                fatal_bail!(
+                    "function pointer types cannot carry lifetime annotations, found: {}",
+                    ty.explicit_lifetimes().iter().map(|l| format!("'{}", l)).join(", ")
+                );
+            }
+            for t in fp.param_and_return_types() {
+                validate_cc_type_lifetimes(db, t)?;
+            }
+            Ok(())
+        }
+        CcTypeVariant::Primitive(_) => {
+            if !ty.explicit_lifetimes().is_empty() {
+                fatal_bail!(
+                    "primitive type `{}` cannot carry lifetime annotations, found: {}",
+                    db.cc_type_debug_name(ty),
+                    ty.explicit_lifetimes().iter().map(|l| format!("'{}", l)).join(", ")
+                );
+            }
+            Ok(())
+        }
+        CcTypeVariant::Error(_) => Ok(()),
+    }
+}
+
+/// Returns explicit non-builtin lifetime names written on fields of `stripped_record` (already
+/// stripped of reserved names) that are not declared in `stripped_record.lifetime_inputs()`.
+fn collect_undeclared_record_field_lifetimes(stripped_record: &Record) -> Vec<Rc<str>> {
+    let declared: HashSet<&str> =
+        stripped_record.lifetime_inputs().iter().map(|s| s.as_str()).collect();
+    let mut all_field_lifetimes: Vec<Rc<str>> =
+        stripped_record.field_explicit_lifetimes().iter().map(|s| Rc::from(s.as_str())).collect();
+    // Defensively also check public field `CcType`s in case a synthetic IR record did not populate
+    // `field_explicit_lifetimes`.
+    for field in stripped_record.fields() {
+        collect_lifetimes(field.type_(), &mut all_field_lifetimes);
+    }
+    let mut undeclared: Vec<Rc<str>> = vec![];
+    for name in all_field_lifetimes {
+        let s = name.as_ref();
+        if BUILTIN_LIFETIMES.contains(&s) || declared.contains(s) {
+            continue;
+        }
+        if !undeclared.iter().any(|u| u.as_ref() == s) {
+            undeclared.push(name);
+        }
+    }
+    undeclared
+}
+
+/// Collects the synthesized template-argument lifetime names from all ancestor records of a
+/// function (walking `enclosing_item_id()` upward without cloning records).
+fn collect_ancestor_template_argument_lifetimes<'db>(
+    db: &BindingsGenerator<'db>,
+    mut enclosing_id: Option<ItemId>,
+) -> Vec<&'db str> {
+    let mut names = vec![];
+    while let Some(id) = enclosing_id {
+        let item = db.find_untyped_decl(id);
+        if let Item::Record(record) = item
+            && record.has_template_argument_lifetime()
+            && let Some(lifetime) = record.lifetime_inputs().last()
+        {
+            names.push(lifetime.as_str());
+        }
+        enclosing_id = item.enclosing_item_id();
+    }
+    names
+}
+
+/// Validates constructor lifetime annotations on `func` (already stripped of reserved names).
+fn validate_constructor_lifetimes(
+    func: &Func,
+    enclosing_record: Option<&Record>,
+    declared_record_lifetimes: &[&str],
+    ancestor_template_argument_lifetimes: &[&str],
+) -> Result<()> {
+    let record_cc_name = enclosing_record.map_or("<record>", |r| r.cc_name().as_str());
+    let func_declared_inputs: Vec<&str> =
+        func.lifetime_inputs().iter().map(|s| s.as_str()).collect();
+    if let Some(this_param) = func.params().first().filter(|p| p.identifier() == "__this") {
+        let mut this_lifetimes = vec![];
+        collect_lifetimes(this_param.type_(), &mut this_lifetimes);
+        for name in this_lifetimes {
+            let s = name.as_ref();
+            if BUILTIN_LIFETIMES.contains(&s)
+                || (ancestor_template_argument_lifetimes.contains(&s)
+                    && !func_declared_inputs.contains(&s))
+            {
+                continue;
+            }
+            if !declared_record_lifetimes.contains(&s) || func_declared_inputs.contains(&s) {
+                fatal_bail!(
+                    "constructor of `{}` uses undeclared lifetime `'{}'` on `this`; \
+                     add `$lifetime_params(\"{}\")` to `{}`",
+                    record_cc_name,
+                    s,
+                    s,
+                    record_cc_name,
+                );
+            }
+        }
+    }
+    let non_this_params = if func.params().first().is_some_and(|p| p.identifier() == "__this") {
+        &func.params()[1..]
+    } else {
+        func.params()
+    };
+    let mut per_param_lifetimes: Vec<Vec<Rc<str>>> = Vec::with_capacity(non_this_params.len());
+    let mut distinct_param_counts: HashMap<Rc<str>, usize> = HashMap::new();
+    for param in non_this_params {
+        let mut names = vec![];
+        collect_lifetimes(param.type_(), &mut names);
+        for name in &names {
+            *distinct_param_counts.entry(name.clone()).or_insert(0) += 1;
+        }
+        per_param_lifetimes.push(names);
+    }
+    for (param, names) in non_this_params.iter().zip(&per_param_lifetimes) {
+        for name in names {
+            let s = name.as_ref();
+            if BUILTIN_LIFETIMES.contains(&s)
+                || (ancestor_template_argument_lifetimes.contains(&s)
+                    && !func_declared_inputs.contains(&s))
+            {
+                continue;
+            }
+            let in_record =
+                declared_record_lifetimes.contains(&s) && !func_declared_inputs.contains(&s);
+            if param.clang_lifetimebound() {
+                if !in_record {
+                    fatal_bail!(
+                        "lifetime `'{}'` on [[clang::lifetimebound]] constructor parameter `{}` \
+                         of `{}` is not declared in `$lifetime_params(...)` on `{}`",
+                        s,
+                        param.identifier().as_str(),
+                        record_cc_name,
+                        record_cc_name,
+                    );
+                }
+            } else if !in_record && distinct_param_counts.get(name).copied().unwrap_or(0) < 2 {
+                fatal_bail!(
+                    "lifetime `'{}'` on constructor parameter `{}` of `{}` does not match any \
+                     lifetime parameter of `{}` or constrain another parameter (did you forget \
+                     `$lifetime_params(\"{}\")` on `{}`?)",
+                    s,
+                    param.identifier().as_str(),
+                    record_cc_name,
+                    record_cc_name,
+                    s,
+                    record_cc_name,
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Validates function/method lifetime annotations before lowering, given `func` already stripped
+/// of reserved names. `enclosing_record` need not be stripped.
+fn validate_func_annotations(
+    db: &BindingsGenerator<'_>,
+    func: &Func,
+    enclosing_record: Option<&Record>,
+    ancestor_template_argument_lifetimes: &[&str],
+) -> Result<()> {
+    let func_name = db.debug_name(func.id());
+    for param in func.params() {
+        validate_cc_type_lifetimes(db, param.type_())?;
+    }
+    validate_cc_type_lifetimes(db, func.return_type())?;
+
+    let mut used_lifetimes = vec![];
+    for param in func.params() {
+        collect_lifetimes(param.type_(), &mut used_lifetimes);
+    }
+    collect_lifetimes(func.return_type(), &mut used_lifetimes);
+    for declared in func.lifetime_inputs() {
+        if !used_lifetimes.iter().any(|u| u.as_ref() == declared.as_str()) {
+            fatal_bail!(
+                "declared lifetime `'{}'` in `$lifetime_params(...)` of `{}` is unused",
+                declared,
+                func_name,
+            );
+        }
+    }
+
+    if *func.cc_name() == ir::UnqualifiedIdentifier::Constructor {
+        let declared_record_lifetimes: Vec<&str> = enclosing_record
+            .map(|r| unreserved(r.lifetime_inputs()).map(|s| s.as_str()).collect())
+            .unwrap_or_default();
+        validate_constructor_lifetimes(
+            func,
+            enclosing_record,
+            &declared_record_lifetimes,
+            ancestor_template_argument_lifetimes,
+        )?;
+    }
+    Ok(())
+}
+
+/// Validates that every explicit non-builtin lifetime in `func.return_type()` is bound by at
+/// least one parameter (including `__this`), by an unshadowed lifetime parameter of the immediate
+/// enclosing record of an instance method, or by a synthesized ancestor template-argument lifetime.
+/// `enclosing_record` need not be stripped of reserved names.
+fn validate_bound_result_lifetimes(
+    db: &BindingsGenerator<'_>,
+    func: &Func,
+    enclosing_record: Option<&Record>,
+    func_declared_inputs: &[&str],
+    ancestor_template_argument_lifetimes: &[&str],
+) -> Result<()> {
+    let mut result_lifetimes = vec![];
+    collect_lifetimes(func.return_type(), &mut result_lifetimes);
+    if result_lifetimes.is_empty() {
+        return Ok(());
+    }
+    let is_constructor = *func.cc_name() == ir::UnqualifiedIdentifier::Constructor;
+    let is_instance_method = func.params().first().is_some_and(|p| p.identifier() == "__this");
+    let unshadowed_record_lifetimes: Vec<&str> = if is_instance_method && !is_constructor {
+        enclosing_record
+            .map(|r| {
+                unreserved(r.lifetime_inputs())
+                    .map(|s| s.as_str())
+                    .filter(|name| !func_declared_inputs.contains(name))
+                    .collect()
+            })
+            .unwrap_or_default()
+    } else {
+        vec![]
+    };
+    let func_name = db.debug_name(func.id());
+    for name in &result_lifetimes {
+        let is_unshadowed_builtin = BUILTIN_LIFETIMES.contains(&name.as_ref())
+            && !func_declared_inputs.contains(&name.as_ref())
+            && !unshadowed_record_lifetimes.contains(&name.as_ref());
+        if is_unshadowed_builtin {
+            continue;
+        }
+        let bound_by_param =
+            func.params().iter().any(|param| mentions_lifetime(param.type_(), name));
+        let bound_by_record = unshadowed_record_lifetimes.contains(&name.as_ref());
+        let bound_by_ancestor_template_arg = ancestor_template_argument_lifetimes
+            .contains(&name.as_ref())
+            && !func_declared_inputs.contains(&name.as_ref());
+        if !bound_by_param && !bound_by_record && !bound_by_ancestor_template_arg {
+            fatal_bail!(
+                "lifetime `'{}'` in return type of `{}` is not bound by any parameter or \
+                 enclosing type",
+                name,
+                func_name
+            );
+        }
+    }
+    Ok(())
 }
 
 /// Returns a copy of `type_alias` without reserved names, and the reserved names it had.
@@ -298,9 +659,21 @@ pub fn record_lifetime_arity(
         return Ok(0);
     }
 
+    let stripped = strip_reserved_from_record(rc).item;
+    let undeclared = collect_undeclared_record_field_lifetimes(&stripped);
+    if !undeclared.is_empty() {
+        let names = undeclared.iter().map(|l| format!("'{}", l)).join(", ");
+        fatal_bail!(
+            "field of `{}` uses undeclared lifetime(s) ({}); add `$lifetime_params(...)` to `{}`",
+            stripped.cc_name(),
+            names,
+            stripped.cc_name(),
+        );
+    }
+
     // If the record has explicit lifetime inputs set, use those. Reserved names are not
     // lifetimes (see `RESERVED_ATTRIBUTES`).
-    let declared = unreserved(rc.lifetime_inputs()).count();
+    let declared = stripped.lifetime_inputs().len();
     if declared > 0 {
         return Ok(declared);
     }
@@ -563,6 +936,14 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
         self.db.decl_lifetime_arity(*id).ok().filter(|&arity| arity > 0)
     }
 
+    fn resolves_to_unknown(&self, name: &str) -> bool {
+        self.bindings
+            .bindings
+            .get(name)
+            .and_then(|b| b.renamed.last())
+            .is_some_and(|renamed| renamed.as_ref() == UNKNOWN_LIFETIME)
+    }
+
     fn bind_explicit_lifetimes(
         &mut self,
         lifetimes: &[FfiString],
@@ -622,7 +1003,12 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                     if ty.explicit_lifetimes().len() == arity {
                         self.bind_explicit_lifetimes(ty.explicit_lifetimes(), new_bindings)
                     } else {
-                        (vec![], LifetimeState::Unknown)
+                        fatal_bail!(
+                            "wrong number of lifetime arguments for `{}`: expected {}, found {}",
+                            self.db.debug_name(*id),
+                            arity,
+                            ty.explicit_lifetimes().len()
+                        );
                     }
                 } else {
                     match this_lifetimebound_names {
@@ -777,7 +1163,12 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                             *new_ty.explicit_lifetimes_mut() =
                                 explicit_lifetimes.into_iter().collect();
                         } else {
-                            new_ty.explicit_lifetimes_mut().clear();
+                            fatal_bail!(
+                                "wrong number of lifetime arguments for `{}`: expected {}, found {}",
+                                self.db.debug_name(*id),
+                                arity,
+                                ty.explicit_lifetimes().len()
+                            );
                         }
                     } else if lifetime_hint.len() == arity {
                         *new_ty.explicit_lifetimes_mut() = lifetime_hint.iter().cloned().collect();
@@ -807,22 +1198,51 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                 };
                 Ok(new_ty)
             }
+            CcTypeVariant::Pointer(pty)
+                if matches!(
+                    pty.kind(),
+                    PointerTypeKind::LValueRef | PointerTypeKind::RValueRef
+                ) && ty
+                    .explicit_lifetimes()
+                    .iter()
+                    .any(|l| self.resolves_to_unknown(l.as_str())) =>
+            {
+                // A reference whose lifetime is explicitly `$unknown` cannot be a Rust reference:
+                // the caller could pick any lifetime for it. Bind it conservatively as a non-null
+                // raw pointer.
+                let mut new_ty = ty.clone();
+                let pointee_type = self.add_lifetime_to_output_type(
+                    &vec![],
+                    false,
+                    new_bindings,
+                    pty.pointee_type(),
+                )?;
+                *new_ty.variant_mut() = CcTypeVariant::Pointer(PointerType::new(
+                    PointerTypeKind::NonNull,
+                    pty.lifetime(),
+                    FfiRc::new(pointee_type),
+                ));
+                new_ty.explicit_lifetimes_mut().clear();
+                Ok(new_ty)
+            }
             CcTypeVariant::Pointer(pty) if pty.kind() == PointerTypeKind::LValueRef => {
                 let mut new_ty = ty.clone();
                 // If there's a previously-annotated lifetime, use that.
                 if !ty.explicit_lifetimes().is_empty() {
-                    *new_ty.explicit_lifetimes_mut() = ty
-                        .explicit_lifetimes()
-                        .iter()
-                        .map(|l| {
-                            let l_rc = Rc::from(l.as_str());
-                            self.bindings.get_or_push_new_binding(&l_rc, |name| {
-                                new_bindings.push(name.clone())
-                            })
-                        })
-                        .collect();
-
-                    // TODO(zarko): Recurse on pty.pointee_type and replace new_ty.variant.
+                    let (explicit_lifetimes, _) =
+                        self.bind_explicit_lifetimes(ty.explicit_lifetimes(), new_bindings);
+                    *new_ty.explicit_lifetimes_mut() = explicit_lifetimes.into_iter().collect();
+                    let pointee_type = self.add_lifetime_to_output_type(
+                        &vec![],
+                        false,
+                        new_bindings,
+                        pty.pointee_type(),
+                    )?;
+                    *new_ty.variant_mut() = CcTypeVariant::Pointer(PointerType::new(
+                        pty.kind(),
+                        pty.lifetime(),
+                        FfiRc::new(pointee_type),
+                    ));
                     return Ok(new_ty);
                 }
                 // If there is no viable inferred lifetime, we need to downgrade this to a raw
@@ -846,6 +1266,30 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
 
                 Ok(new_ty)
             }
+            CcTypeVariant::Pointer(pty)
+                if mentions_lifetime(pty.pointee_type(), UNKNOWN_LIFETIME)
+                    || ty
+                        .explicit_lifetimes()
+                        .iter()
+                        .any(|l| self.resolves_to_unknown(l.as_str())) =>
+            {
+                let mut new_ty = ty.clone();
+                if ty.explicit_lifetimes().iter().any(|l| self.resolves_to_unknown(l.as_str())) {
+                    new_ty.explicit_lifetimes_mut().clear();
+                }
+                let pointee_type = self.add_lifetime_to_output_type(
+                    &vec![],
+                    false,
+                    new_bindings,
+                    pty.pointee_type(),
+                )?;
+                *new_ty.variant_mut() = CcTypeVariant::Pointer(PointerType::new(
+                    pty.kind(),
+                    pty.lifetime(),
+                    FfiRc::new(pointee_type),
+                ));
+                Ok(new_ty)
+            }
             _ => Ok(ty.clone()),
         }
     }
@@ -867,7 +1311,7 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
         if !pty.pointee_type().explicit_lifetimes().is_empty()
             && pty.pointee_type().explicit_lifetimes() != lifetimes
         {
-            bail!("lifetime mismatch on implicit `this`: provided in code: {:#?} vs expected by inference: {:#?}", pty.pointee_type().explicit_lifetimes(), lifetimes);
+            fatal_bail!("lifetime mismatch on implicit `this`: provided in code: {:#?} vs expected by inference: {:#?}", pty.pointee_type().explicit_lifetimes(), lifetimes);
         }
         let mut pointee_type = pty.pointee_type().clone();
         *pointee_type.explicit_lifetimes_mut() = lifetimes.into();
@@ -887,6 +1331,8 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
     ) -> Result<()> {
         // TODO(b/475407556): Support lifetime_capture_by.
         let mut return_lifetime: Vec<FfiString> = func.return_type().explicit_lifetimes().to_vec();
+        let return_had_explicit_lifetimes = !return_lifetime.is_empty();
+        let mut lifetime_from_user = return_had_explicit_lifetimes;
         let mut has_lifetimebound = false;
         let is_constructor = *func.cc_name() == ir::UnqualifiedIdentifier::Constructor;
         // `c9::Co` is `[[clang::coro_lifetimebound]]`: every parameter of a function returning it
@@ -910,13 +1356,16 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                     // If a [[lifetimebound]] parameter already has a lifetime annotation and we
                     // don't have a lifetime for the return value yet, use the parameter's
                     // annotation.
-                    return_lifetime = param.type_().explicit_lifetimes().to_vec();
+                    if !param.type_().explicit_lifetimes().is_empty() {
+                        return_lifetime = param.type_().explicit_lifetimes().to_vec();
+                        lifetime_from_user = true;
+                    }
                 } else if !param.type_().explicit_lifetimes().is_empty()
                     && param.type_().explicit_lifetimes() != return_lifetime.as_slice()
                 {
                     // If there's a conflict between what we believe is the [[lifetimebound]]
-                    // lifetime and the one annotated on a parameter, return a diagnostic.
-                    bail!(
+                    // lifetime and the one annotated on a parameter, return a fatal diagnostic.
+                    fatal_bail!(
                         "lifetimebound: lifetime mismatch in function {:#?} between parameter {:#?} with lifetime {:#?} and return with lifetime {:#?}",
                         func.cc_name(),
                         param.identifier().as_str(),
@@ -954,6 +1403,7 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                     let this_param = &func.params()[0];
                     if !this_param.type_().explicit_lifetimes().is_empty() {
                         return_lifetime = this_param.type_().explicit_lifetimes().to_vec();
+                        lifetime_from_user = true;
                     } else {
                         return_lifetime = vec![FfiString::from(
                             self.bindings.fresh_name_for(&Rc::from("__this")),
@@ -970,6 +1420,7 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                 }
             }
         }
+        let func_name = self.db.debug_name(func.id());
         for (ix, param) in func.params_mut().iter_mut().enumerate() {
             if lifetimebound[ix] || (is_constructor && ix == 0) {
                 if is_member_function
@@ -977,19 +1428,63 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                     && !this_lifetimebound_names.is_empty()
                     && !coro_lifetimebound
                 {
+                    if lifetime_from_user {
+                        let matches_this_lifetimes = return_lifetime.len()
+                            == this_lifetimebound_names.len()
+                            && return_lifetime.iter().zip(this_lifetimebound_names).all(
+                                |(raw, bound)| {
+                                    self.bindings
+                                        .bindings
+                                        .get(raw.as_str())
+                                        .and_then(|b| b.renamed.last())
+                                        == Some(bound)
+                                },
+                            );
+                        if !matches_this_lifetimes {
+                            fatal_bail!(
+                                "`lifetimebound` lifetime(s) ({}) on `{}` do not match enclosing \
+                                 record's lifetime parameters ({})",
+                                return_lifetime.iter().map(|l| format!("'{}", l)).join(", "),
+                                func_name,
+                                this_lifetimebound_names
+                                    .iter()
+                                    .map(|l| format!("'{}", l))
+                                    .join(", "),
+                            );
+                        }
+                    }
                     self.inject_lifetimes_into_this(param, &return_lifetime)?;
-                } else {
-                    *param.type_mut().explicit_lifetimes_mut() = return_lifetime.as_slice().into();
+                } else if !return_lifetime.is_empty()
+                    && let Ok(param_arity) = lifetime_arity(self.db, param.type_())
+                {
+                    if param_arity == return_lifetime.len() {
+                        *param.type_mut().explicit_lifetimes_mut() =
+                            return_lifetime.as_slice().into();
+                    } else if !coro_lifetimebound && param_arity > 0 {
+                        fatal_bail!(
+                            "lifetimebound: parameter `{}` of `{}` expects {} lifetime(s), \
+                             but return/bound annotation has {}",
+                            param.identifier().as_str(),
+                            func_name,
+                            param_arity,
+                            return_lifetime.len()
+                        );
+                    }
                 }
             }
         }
         if !is_constructor {
-            // It's possible here that [[lifetimebound]] was used incorrectly, and that the
-            // return type doesn't bind |return_lifetime| lifetimes. Don't reject the program.
-            // Instead, if we can detect the arity mismatch, clear out the return type's lifetimes
-            // (effectively treating the return type as a raw type).
             let return_arity = self.get_lifetime_arity(func.return_type())?;
             if return_arity != return_lifetime.len() {
+                if return_had_explicit_lifetimes {
+                    fatal_bail!(
+                        "wrong number of lifetime arguments for return type of `{}`: expected {}, \
+                         found {}",
+                        func_name,
+                        return_arity,
+                        return_lifetime.len()
+                    );
+                }
                 func.return_type_mut().explicit_lifetimes_mut().clear();
             } else {
                 *func.return_type_mut().explicit_lifetimes_mut() = return_lifetime.into();
@@ -1078,13 +1573,7 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
             {
                 continue;
             }
-            // Function pointers only ever have a 'static lifetime. Otherwise, if we can't
-            // determine the arity, conservatively assume that the type carries lifetimes.
-            let carries_lifetimes = match ty.variant() {
-                CcTypeVariant::FuncPointer(_) => false,
-                _ => lifetime_arity(self.db, ty).unwrap_or(1) > 0,
-            };
-            if !carries_lifetimes {
+            if !type_may_carry_lifetime(self.db, ty) {
                 continue;
             }
             bail!(
@@ -1105,6 +1594,22 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
         // `generate_function` warns about them.
         let func = strip_reserved_from_func(func).item;
         let func = &func;
+        // Borrowed as-is: the validators below only read its name and unreserved lifetime
+        // parameters, so cloning it to strip reserved names would cost a `Record` clone per method.
+        let enclosing_record: Option<&Record> = func.enclosing_item_id().and_then(|record_id| {
+            match self.db.find_untyped_decl(record_id) {
+                Item::Record(r) => Some(r.as_ref()),
+                _ => None,
+            }
+        });
+        let ancestor_template_argument_lifetimes =
+            collect_ancestor_template_argument_lifetimes(self.db, func.enclosing_item_id());
+        validate_func_annotations(
+            self.db,
+            func,
+            enclosing_record,
+            &ancestor_template_argument_lifetimes,
+        )?;
         let template_argument_record = func
             .enclosing_item_id()
             .and_then(|record_id| record_with_template_argument_lifetime(self.db, record_id));
@@ -1153,6 +1658,19 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                 ));
             }
         }
+        let func_declared_inputs: Vec<&str> =
+            func.lifetime_inputs().iter().map(|s| s.as_str()).collect();
+        validate_bound_result_lifetimes(
+            self.db,
+            &new_func,
+            enclosing_record,
+            &func_declared_inputs,
+            &ancestor_template_argument_lifetimes,
+        )?;
+        for param in new_func.params() {
+            validate_cc_type_lifetimes(self.db, param.type_())?;
+        }
+        validate_cc_type_lifetimes(self.db, new_func.return_type())?;
         let mut lifetime_inputs: Vec<Rc<str>> =
             new_func.lifetime_inputs().iter().map(|s| Rc::from(s.as_str())).collect();
         for (ix, param) in new_func.params_mut().iter_mut().enumerate() {
@@ -1206,9 +1724,12 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
         let record = &record;
         let mut new_record = record.clone();
         self.bind_lifetime_inputs(record.enclosing_item_id())?;
+        let arity = record_lifetime_arity(self.db, record)?;
+        for field in record.fields() {
+            validate_cc_type_lifetimes(self.db, field.type_())?;
+        }
         if new_record.lifetime_inputs().is_empty() {
             // Record any implicit lifetime parameters.
-            let arity = record_lifetime_arity(self.db, record)?;
             for _ in 0..arity {
                 new_record
                     .lifetime_inputs_mut()
@@ -1233,14 +1754,23 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
         let mut new_type_alias = type_alias.clone();
         self.bind_lifetime_inputs(type_alias.enclosing_item_id())?;
         // TODO(b/517949862): Right now we don't allow users to explicitly bind lifetime parameters.
-        // If the underlying type has any explicit lifetime arguments, we preserve those; otherwise,
-        // we rebind all parameters.
         if !type_alias.lifetime_inputs().is_empty() {
-            bail!(
-                "b/517949862: type alias {} has explicit lifetime inputs: {:#?}",
+            fatal_bail!(
+                "b/517949862: type alias `{}` cannot declare `$lifetime_params(...)`",
                 type_alias.cc_name(),
-                type_alias.lifetime_inputs()
             );
+        }
+        validate_cc_type_lifetimes(self.db, type_alias.underlying_type())?;
+        let mut underlying_lifetimes = vec![];
+        collect_lifetimes(type_alias.underlying_type(), &mut underlying_lifetimes);
+        for name in underlying_lifetimes {
+            if !BUILTIN_LIFETIMES.contains(&name.as_ref()) {
+                fatal_bail!(
+                    "lifetime `'{}'` in underlying type of type alias `{}` is not bound",
+                    name,
+                    type_alias.cc_name(),
+                );
+            }
         }
         if type_alias.underlying_type().explicit_lifetimes().is_empty()
             && let Ok(lifetime_arity) = self.get_lifetime_arity(type_alias.underlying_type())

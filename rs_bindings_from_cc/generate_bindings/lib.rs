@@ -21,9 +21,10 @@ use database::code_snippet::{
 use database::db::BindingsGenerator;
 use database::intern;
 use database::rs_snippet::{
-    resolve_bridge_rust_name, BackingType, BridgeRsTypeKind, Callable, CustomizeMethodsKind,
-    ExistingRustTypeLifetimes, FnTrait, LifetimeOptions, Mutability, PassingConvention,
-    PrimitiveName, RsTypeKind, RustPtrKind, UniformReprTemplateType, UnsafeReason,
+    record_template_params, resolve_bridge_rust_name, BackingType, BridgeRsTypeKind, Callable,
+    CustomizeMethodsKind, ExistingRustTypeLifetimes, FnTrait, LifetimeOptions, Mutability,
+    PassingConvention, PrimitiveName, RsTypeKind, RustPtrKind, UniformReprTemplateType,
+    UnsafeReason,
 };
 use dyn_format::Format;
 use error_report::bail;
@@ -1152,87 +1153,6 @@ fn template_params_safety(
     } else {
         Some(UnsafeReason(intern!(db.interner(), "{}", reasons.join("; "))))
     }
-}
-
-/// Helper function to extract template parameters of a `Record`.
-fn record_template_params<'a>(
-    db: &BindingsGenerator<'a>,
-    record: &Record,
-    uniform_repr_template_type: Option<&UniformReprTemplateType>,
-    customize_methods: Option<&CustomizeMethodsKind>,
-) -> Result<Vec<RsTypeKind>> {
-    if let Some(uniform_repr) = uniform_repr_template_type {
-        return Ok(match uniform_repr {
-            UniformReprTemplateType::StdVector { element_type }
-            | UniformReprTemplateType::StdOptional { element_type }
-            | UniformReprTemplateType::StdUniquePtr { element_type, .. }
-            | UniformReprTemplateType::StdAtomic { element_type, .. }
-            | UniformReprTemplateType::StdSharedPtr { element_type, .. }
-            | UniformReprTemplateType::AbslSpan { element_type, .. } => {
-                vec![element_type.clone()]
-            }
-            UniformReprTemplateType::StdVariant { element_types } => element_types.to_vec(),
-            UniformReprTemplateType::StdStringView { .. } => vec![],
-        });
-    }
-
-    if let Some(customize) = customize_methods {
-        return Ok(match customize {
-            CustomizeMethodsKind::AbslFlatHashMap { key_type, value_type } => {
-                vec![key_type.clone(), value_type.clone()]
-            }
-        });
-    }
-
-    if let Some(ts) = record.template_specialization() {
-        return match ts.kind() {
-            TemplateSpecializationKind::StdVector(v) => {
-                let ty = db.rs_type_kind(v.element_type().clone())?;
-                Ok(vec![ty])
-            }
-            TemplateSpecializationKind::StdOptional(o) => {
-                let ty = db.rs_type_kind(o.element_type().clone())?;
-                Ok(vec![ty])
-            }
-            TemplateSpecializationKind::StdSharedPtr(p) => {
-                let ty = db.rs_type_kind(p.element_type().clone())?;
-                Ok(vec![ty])
-            }
-            TemplateSpecializationKind::StdUniquePtr(p) => {
-                let ty = db.rs_type_kind(p.element_type().clone())?;
-                Ok(vec![ty])
-            }
-            TemplateSpecializationKind::C9Co(c) => {
-                let ty = db.rs_type_kind(c.element_type().clone())?;
-                Ok(vec![ty])
-            }
-            TemplateSpecializationKind::StdAtomic(a) => {
-                let ty = db.rs_type_kind(a.element_type().clone())?;
-                Ok(vec![ty])
-            }
-            TemplateSpecializationKind::AbslSpan(s) => {
-                let ty = db.rs_type_kind(s.element_type().clone())?;
-                Ok(vec![ty])
-            }
-            TemplateSpecializationKind::StdVariant(v) => {
-                v.element_types().iter().map(|elem| db.rs_type_kind(elem.clone())).collect()
-            }
-            TemplateSpecializationKind::AbslFlatHashSet(s) => {
-                let ty = db.rs_type_kind(s.element_type().clone())?;
-                Ok(vec![ty])
-            }
-            TemplateSpecializationKind::AbslFlatHashMap(m) => {
-                let key_ty = db.rs_type_kind(m.key_type().clone())?;
-                let val_ty = db.rs_type_kind(m.value_type().clone())?;
-                Ok(vec![key_ty, val_ty])
-            }
-            TemplateSpecializationKind::StdStringView
-            | TemplateSpecializationKind::StdWStringView
-            | TemplateSpecializationKind::NonSpecial => Ok(vec![]),
-        };
-    }
-
-    Ok(vec![])
 }
 
 fn record_template_params_safety<'a>(

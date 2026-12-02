@@ -682,10 +682,11 @@ impl<'db> BindingsGenerator<'db> {
         path: Option<ir::UnsupportedItemPath>,
         cause: Error,
     ) -> ir::UnsupportedItem {
+        let must_bind = item.must_bind() || error_report::is_fatal(&cause);
         let message = ir::FfiString::from(cause.to_string());
         let error = ir::FormattedError { fmt: message.clone(), message };
         self.interner().record_cause(item.id(), error.clone(), cause);
-        self.new_unsupported_item(item, path, Some(error), item.must_bind())
+        self.new_unsupported_item(item, path, Some(error), must_bind)
     }
 
     pub fn error_item_name(&self, item_id: ir::ItemId) -> error_report::ItemName {

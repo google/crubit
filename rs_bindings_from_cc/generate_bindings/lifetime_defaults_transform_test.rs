@@ -8,7 +8,7 @@ use cc_api::new_database;
 use database::db::Interner;
 use error_report::{ErrorReport, FatalErrors, SourceLanguage};
 use googletest::matchers::contains_substring;
-use googletest::{assert_that, gtest};
+use googletest::{assert_that, expect_that, expect_true, gtest};
 use ir_matchers::assert_ir_matches;
 use ir_testing::{make_test_ir_dependency, retrieve_record};
 use lifetime_defaults_transform::{
@@ -26,6 +26,13 @@ fn transform_ir(ir: ir::IR) -> Result<ir::IR> {
 
 fn transform_from_proto(proto: &ir::ir_generated::IR) -> Result<ir::IR> {
     transform_ir(make_test_ir_dependency(proto, Some("assume_lifetimes"))?)
+}
+
+fn expect_fatal_transform_error(cc: &str) -> String {
+    let proto = ir_proto_from_assumed_lifetimes_cc(cc).unwrap();
+    let err = transform_from_proto(&proto).expect_err("Expected fatal transform error");
+    expect_true!(error_report::is_fatal(&err), "Expected fatal error, got: {err}");
+    err.to_string()
 }
 
 #[gtest]
@@ -130,33 +137,13 @@ fn test_unique_lifetime_ascribed_to_single_ref() -> Result<()> {
 }
 
 #[gtest]
-fn test_distinct_lifetime_returned_for_annotated_ref() -> Result<()> {
-    let proto = ir_proto_from_assumed_lifetimes_cc(
+fn test_unbound_return_lifetime_with_unrelated_param_is_fatal_error() -> Result<()> {
+    let err = expect_fatal_transform_error(
         r#"
       int& $b f(int& $a i1);
       "#,
-    )?;
-
-    let dir = transform_from_proto(&proto)?;
-    assert_ir_matches!(
-        dir,
-        quote! {
-            Func {
-                cc_name: "f",
-                rs_name: "f", ...
-                return_type: CcType { ... explicit_lifetimes: ["b"] ... }, ...
-                params: [
-                    FuncParam {
-                        type_: CcType { ... explicit_lifetimes: ["a"] ... },
-                        identifier: "i1", ...
-                    }
-                ],
-                ...
-                lifetime_inputs: ["a", "b"],
-                ...
-            }
-        }
     );
+    expect_that!(err, contains_substring("lifetime `'b'` in return type of `f` is not bound"));
     Ok(())
 }
 
@@ -849,35 +836,15 @@ fn test_this_lifetime_applied_for_constructor() -> Result<()> {
 }
 
 #[gtest]
-fn test_this_lifetime_annotation_applied_for_constructor() -> Result<()> {
-    let proto = ir_proto_from_assumed_lifetimes_cc(
+fn test_undeclared_this_lifetime_on_constructor_is_fatal_error() -> Result<()> {
+    let err = expect_fatal_transform_error(
         r#"
       struct S { S() $a; S(const S& o) = delete; S(const S&& o) = delete; };
       "#,
-    )?;
-
-    let dir = transform_from_proto(&proto)?;
-    assert_ir_matches!(
-        dir,
-        quote! {
-            Func {
-                cc_name: Constructor,
-                rs_name: Constructor, ...
-                return_type: CcType { ... variant: Primitive(Void) ... }, ...
-                params: [
-                    FuncParam {
-                        type_: CcType { ... explicit_lifetimes: ["a"] ... },
-                        identifier: "__this", ...
-                    }
-                ],
-                lifetime_params: [],
-                ...
-                // TODO(zarko): Either `a` should be a lifetime input here or we should remove the
-                // explicit_lifetime from `this` above.
-                lifetime_inputs: [],
-                ...
-            }
-        }
+    );
+    expect_that!(
+        err,
+        contains_substring("constructor of `S` uses undeclared lifetime `'a'` on `this`")
     );
     Ok(())
 }
@@ -977,8 +944,8 @@ fn test_param_lifetimebound_to_this_in_constructor() -> Result<()> {
 }
 
 #[gtest]
-fn test_param_lifetimebound_to_this_in_constructor_explicit_lifetime() -> Result<()> {
-    let proto = ir_proto_from_assumed_lifetimes_cc(
+fn test_undeclared_this_lifetime_with_lifetimebound_ctor_param_is_fatal_error() -> Result<()> {
+    let err = expect_fatal_transform_error(
         r#"
       struct S {
         S(int& i1 [[clang::lifetimebound]]) $a;
@@ -986,32 +953,10 @@ fn test_param_lifetimebound_to_this_in_constructor_explicit_lifetime() -> Result
         S(const S&& o) = delete;
       };
       "#,
-    )?;
-
-    let dir = transform_from_proto(&proto)?;
-    assert_ir_matches!(
-        dir,
-        quote! {
-            Func {
-                cc_name: Constructor,
-                rs_name: Constructor, ...
-                return_type: CcType { ... variant: Primitive(Void) ... }, ...
-                params: [
-                    FuncParam {
-                        type_: CcType { ... explicit_lifetimes: ["a"] ... },
-                        identifier: "__this", ...
-                    },
-                    FuncParam {
-                        type_: CcType { ... explicit_lifetimes: ["a"] ... },
-                        identifier: "i1", ...
-                    },
-                ],
-                lifetime_params: [],
-                ...
-                lifetime_inputs: ["a"],
-                ...
-            }
-        }
+    );
+    expect_that!(
+        err,
+        contains_substring("constructor of `S` uses undeclared lifetime `'a'` on `this`")
     );
     Ok(())
 }
@@ -1157,40 +1102,13 @@ fn test_struct_shadows_unknown_lifetime_param() -> Result<()> {
 }
 
 #[gtest]
-fn test_struct_does_not_shadow_unrelated_lifetime_param() -> Result<()> {
-    let proto = ir_proto_from_assumed_lifetimes_cc(
+fn test_unrelated_unbound_return_lifetime_on_method_is_fatal_error() -> Result<()> {
+    let err = expect_fatal_transform_error(
         r#"
       struct LIFETIME_PARAMS("b") S { int& $a f(); };
       "#,
-    )?;
-
-    let dir = transform_from_proto(&proto)?;
-    assert_ir_matches!(
-        dir,
-        quote! {
-            Record {
-                ...
-                cc_name: "S",
-                ...
-                lifetime_inputs: ["b"],
-                ...
-            }
-        }
     );
-    assert_ir_matches!(
-        dir,
-        quote! {
-            Func {
-                cc_name: "f",
-                rs_name: "f", ...
-                return_type: CcType { ... explicit_lifetimes: ["a"] ... }, ...
-                lifetime_params: [],
-                ...
-                lifetime_inputs: ["__this", "a"],
-                ...
-            }
-        }
-    );
+    expect_that!(err, contains_substring("lifetime `'a'` in return type of `S::f` is not bound"));
     Ok(())
 }
 
@@ -1198,7 +1116,7 @@ fn test_struct_does_not_shadow_unrelated_lifetime_param() -> Result<()> {
 fn test_struct_renames_shadowed_lifetime_param_in_function() -> Result<()> {
     let proto = ir_proto_from_assumed_lifetimes_cc(
         r#"
-      struct LIFETIME_PARAMS("a") S { LIFETIME_PARAMS("a") int& $a f(); };
+      struct LIFETIME_PARAMS("a") S { LIFETIME_PARAMS("a") int& $a f(int& $a x); };
       "#,
     )?;
 
@@ -1237,7 +1155,7 @@ fn test_struct_renames_multiple_shadowed_lifetime_param_in_function() -> Result<
     let proto = ir_proto_from_assumed_lifetimes_cc(
         r#"
       struct LIFETIME_PARAMS("a") T {
-        struct LIFETIME_PARAMS("a", "a") S { LIFETIME_PARAMS("a") int& $a f(); };
+        struct LIFETIME_PARAMS("a", "a") S { LIFETIME_PARAMS("a") int& $a f(int& $a x); };
       };
       "#,
     )?;
@@ -2255,6 +2173,368 @@ fn test_reserved_lifetime_param_is_dropped() -> Result<()> {
                 ...
                 lifetime_inputs: ["p"],
                 ...
+            }
+        }
+    );
+    Ok(())
+}
+
+/// Regression test for b/591505596: undeclared field and constructor lifetimes fail with
+/// fatal transform errors instead of synthesizing missing record lifetimes or degrading.
+#[gtest]
+fn test_undeclared_field_and_constructor_lifetimes_are_fatal_errors() -> Result<()> {
+    let field_err = expect_fatal_transform_error(
+        r#"
+      class S {
+        const int* $a p_;
+       public:
+        explicit S(const int& $a x) : p_(&x) {}
+      };
+      "#,
+    );
+    expect_that!(field_err, contains_substring("field of `S` uses undeclared lifetime(s) ('a)"));
+
+    let ctor_err = expect_fatal_transform_error(
+        r#"
+      class S {
+        const int* p_;
+       public:
+        explicit S(const int& $a x) : p_(&x) {}
+      };
+      "#,
+    );
+    expect_that!(
+        ctor_err,
+        contains_substring(
+            "lifetime `'a'` on constructor parameter `x` of `S` does not match any lifetime parameter of `S`"
+        )
+    );
+
+    let ctor_lb_err = expect_fatal_transform_error(
+        r#"
+      struct S {
+        explicit S(const int& $a x [[clang::lifetimebound]]);
+      };
+      "#,
+    );
+    expect_that!(
+        ctor_lb_err,
+        contains_substring(
+            "lifetime `'a'` on [[clang::lifetimebound]] constructor parameter `x` of `S` is not declared in `$lifetime_params(...)` on `S`"
+        )
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_unbound_result_lifetime_cases_are_fatal_errors() -> Result<()> {
+    // Free function without inputs.
+    expect_that!(
+        expect_fatal_transform_error("int& $a f();"),
+        contains_substring("lifetime `'a'` in return type of `f` is not bound")
+    );
+    // Return lifetime differs from single input.
+    expect_that!(
+        expect_fatal_transform_error(
+            r#"
+          struct LIFETIME_PARAMS("p") View { int* $p p; };
+          View $a f(int& $b x);
+          "#
+        ),
+        contains_substring("lifetime `'a'` in return type of `f` is not bound")
+    );
+    // Static member function cannot borrow enclosing record lifetime.
+    expect_that!(
+        expect_fatal_transform_error(
+            r#"
+          struct LIFETIME_PARAMS("a") S { static int& $a f(); };
+          "#
+        ),
+        contains_substring("lifetime `'a'` in return type of `S::f` is not bound")
+    );
+    // Method that shadows enclosing record lifetime without binding it on any parameter.
+    expect_that!(
+        expect_fatal_transform_error(
+            r#"
+          struct LIFETIME_PARAMS("a") S { LIFETIME_PARAMS("a") int& $a f(); };
+          "#
+        ),
+        contains_substring("lifetime `'a'` in return type of `S::f` is not bound")
+    );
+    // Pointer to view carrying unbound lifetime.
+    expect_that!(
+        expect_fatal_transform_error(
+            r#"
+          struct LIFETIME_PARAMS("p") View { int* $p p; };
+          View $a* f();
+          "#
+        ),
+        contains_substring("lifetime `'a'` in return type of `f` is not bound")
+    );
+    // Callback parameter does not bind enclosing function return lifetime.
+    expect_that!(
+        expect_fatal_transform_error("int& $a f(void (*cb)(int& $a));"),
+        contains_substring("lifetime `'a'` in return type of `f` is not bound")
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_wrong_lifetime_arity_and_placement_are_fatal_errors() -> Result<()> {
+    expect_that!(
+        expect_fatal_transform_error(
+            r#"
+          struct Plain { int x; };
+          Plain $a f(int& $a x);
+          "#
+        ),
+        contains_substring("wrong number of lifetime arguments for `Plain`: expected 0, found 1")
+    );
+    expect_that!(
+        expect_fatal_transform_error(
+            r#"
+          struct LIFETIME_PARAMS("a", "b") Pair { int* $a p; int* $b q; };
+          Pair $a f(int& $a x);
+          "#
+        ),
+        contains_substring("wrong number of lifetime arguments for `Pair`: expected 2, found 1")
+    );
+    expect_that!(
+        expect_fatal_transform_error("int $a * f();"),
+        contains_substring("primitive type `int` cannot carry lifetime annotations")
+    );
+    expect_that!(
+        expect_fatal_transform_error("void f(int& $a $b x);"),
+        contains_substring("pointers and references may only have one lifetime")
+    );
+    expect_that!(
+        expect_fatal_transform_error("int& $b f(int& $a x [[clang::lifetimebound]]);"),
+        contains_substring("lifetimebound: lifetime mismatch")
+    );
+    expect_that!(
+        expect_fatal_transform_error(
+            r#"
+          struct LIFETIME_PARAMS("b") S {
+            const int& $a get() const [[clang::lifetimebound]];
+          };
+          "#
+        ),
+        contains_substring("do not match enclosing record's lifetime parameters")
+    );
+    expect_that!(
+        expect_fatal_transform_error("LIFETIME_PARAMS(\"a\") void f();"),
+        contains_substring("declared lifetime `'a'` in `$lifetime_params(...)` of `f` is unused")
+    );
+    expect_that!(
+        expect_fatal_transform_error("using BadAlias = int& $a;"),
+        contains_substring(
+            "lifetime `'a'` in underlying type of type alias `BadAlias` is not bound"
+        )
+    );
+    expect_that!(
+        expect_fatal_transform_error(
+            r#"
+          struct Plain { int x; };
+          using BadAlias = Plain $a;
+          "#
+        ),
+        contains_substring("wrong number of lifetime arguments for `Plain`: expected 0, found 1")
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_explicit_unknown_outputs_are_bound_conservatively() -> Result<()> {
+    let proto = ir_proto_from_assumed_lifetimes_cc(
+        r#"
+      struct LIFETIME_PARAMS("p") View { int* $p p; };
+      int& $unknown ret_lref(int& x);
+      int&& $unknown ret_rref(int& x);
+      View $unknown ret_view(int& x);
+      View $unknown* ret_view_ptr();
+      const View $unknown& $a ret_ref_to_unknown_view(int& $a x);
+      "#,
+    )?;
+    let dir = transform_from_proto(&proto)?;
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "ret_lref", ...
+                return_type: CcType {
+                    variant: Pointer(PointerType { kind: NonNull, ... }),
+                    ...,
+                    explicit_lifetimes: [], ...
+                }, ...
+                lifetime_inputs: ["x"], ...
+            }
+        }
+    );
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "ret_rref", ...
+                return_type: CcType {
+                    variant: Pointer(PointerType { kind: NonNull, ... }),
+                    ...,
+                    explicit_lifetimes: [], ...
+                }, ...
+                lifetime_inputs: ["x"], ...
+            }
+        }
+    );
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "ret_view", ...
+                return_type: CcType {
+                    variant: Decl { ... },
+                    ...,
+                    explicit_lifetimes: [], ...
+                }, ...
+                lifetime_inputs: ["x"], ...
+            }
+        }
+    );
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "ret_view_ptr", ...
+                return_type: CcType {
+                    variant: Pointer(PointerType {
+                        ...
+                        pointee_type: CcType {
+                            variant: Decl { ... },
+                            ...,
+                            explicit_lifetimes: [], ...
+                        }, ...
+                    }), ...
+                }, ...
+            }
+        }
+    );
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "ret_ref_to_unknown_view", ...
+                return_type: CcType {
+                    variant: Pointer(PointerType {
+                        kind: LValueRef,
+                        ...
+                        pointee_type: CcType {
+                            variant: Decl { ... },
+                            ...,
+                            explicit_lifetimes: [], ...
+                        }, ...
+                    }),
+                    ...,
+                    explicit_lifetimes: ["a"], ...
+                }, ...
+                lifetime_inputs: ["a"], ...
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_nested_class_in_template_with_argument_lifetime() -> Result<()> {
+    let proto = ir_proto_from_assumed_lifetimes_cc(
+        r#"
+      template <typename T>
+      struct Outer {
+        struct Token {
+          Token(Outer* parent, T req);
+          T get() const;
+        };
+        Token make(T req);
+      };
+      struct Holder {
+        Outer<const int*>::Token t;
+      };
+      "#,
+    )?;
+    let dir = transform_from_proto(&proto)?;
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: Constructor, ...
+                params: [
+                    FuncParam { ... identifier: "__this", ... },
+                    FuncParam { ... identifier: "parent", ... },
+                    FuncParam {
+                        type_: CcType { ... explicit_lifetimes: ["T"], ... },
+                        identifier: "req", ...
+                    },
+                ], ...
+            }
+        }
+    );
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "get", ...
+                return_type: CcType { ... explicit_lifetimes: ["T"], ... }, ...
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_coro_and_lifetimebound_with_enum_parameter() -> Result<()> {
+    let proto = ir_proto_from_assumed_lifetimes_cc(&format!(
+        "{C9_CO_PRELUDE}\n\
+         enum class CacheKeyType {{ kA, kB }};\n\
+         struct Store {{ c9::Co<int> lookup(const int& key, CacheKeyType kind); }};\n\
+         const int& borrow(const int& x [[clang::lifetimebound]], CacheKeyType kind);\n"
+    ))?;
+    let dir = transform_from_proto(&proto)?;
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "lookup", ...
+                return_type: CcType { ... explicit_lifetimes: ["__rv"] ... }, ...
+                params: [
+                    FuncParam {
+                        type_: CcType { ... explicit_lifetimes: ["__rv"] ... },
+                        identifier: "__this", ...
+                    },
+                    FuncParam {
+                        type_: CcType { ... explicit_lifetimes: ["__rv"] ... },
+                        identifier: "key", ...
+                    },
+                    FuncParam {
+                        type_: CcType { ... explicit_lifetimes: [] ... },
+                        identifier: "kind", ...
+                    },
+                ], ...
+            }
+        }
+    );
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "borrow", ...
+                return_type: CcType { ... explicit_lifetimes: ["__rv"] ... }, ...
+                params: [
+                    FuncParam {
+                        type_: CcType { ... explicit_lifetimes: ["__rv"] ... },
+                        identifier: "x", ...
+                    },
+                    FuncParam {
+                        type_: CcType { ... explicit_lifetimes: [] ... },
+                        identifier: "kind", ...
+                    },
+                ], ...
             }
         }
     );

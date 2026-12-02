@@ -555,7 +555,7 @@ const _: () = {
 #[rustfmt::skip]
 #[cfg(target_pointer_width = "64")]
 const _: () = {
-    assert!(core::mem::size_of::<ir::ir_generated::Record>() == 1160);
+    assert!(core::mem::size_of::<ir::ir_generated::Record>() == 1192);
     assert!(core::mem::align_of::<ir::ir_generated::Record>() == 8);
     assert!(core::mem::offset_of!(ir::ir_generated::Record, rs_name) == 8);
     assert!(core::mem::offset_of!(ir::ir_generated::Record, cc_name) == 24);
@@ -599,13 +599,14 @@ const _: () = {
     assert!(core::mem::offset_of!(ir::ir_generated::Record, lifetime_inputs) == 1080);
     assert!(core::mem::offset_of!(ir::ir_generated::Record, impl_debug) == 1104);
     assert!(core::mem::offset_of!(ir::ir_generated::Record, has_private_pointer_or_reference_fields) == 1105);
-    assert!(core::mem::offset_of!(ir::ir_generated::Record, has_template_argument_lifetime) == 1106);
-    assert!(core::mem::offset_of!(ir::ir_generated::Record, detected_formatter) == 1107);
-    assert!(core::mem::offset_of!(ir::ir_generated::Record, detected_hasher) == 1108);
-    assert!(core::mem::offset_of!(ir::ir_generated::Record, deprecated) == 1112);
-    assert!(core::mem::offset_of!(ir::ir_generated::Record, is_thread_safe) == 1128);
-    assert!(core::mem::offset_of!(ir::ir_generated::Record, is_explicit_class_template_instantiation_definition) == 1129);
-    assert!(core::mem::offset_of!(ir::ir_generated::Record, children) == 1136);
+    assert!(core::mem::offset_of!(ir::ir_generated::Record, field_explicit_lifetimes) == 1112);
+    assert!(core::mem::offset_of!(ir::ir_generated::Record, has_template_argument_lifetime) == 1136);
+    assert!(core::mem::offset_of!(ir::ir_generated::Record, detected_formatter) == 1137);
+    assert!(core::mem::offset_of!(ir::ir_generated::Record, detected_hasher) == 1140);
+    assert!(core::mem::offset_of!(ir::ir_generated::Record, deprecated) == 1144);
+    assert!(core::mem::offset_of!(ir::ir_generated::Record, is_thread_safe) == 1160);
+    assert!(core::mem::offset_of!(ir::ir_generated::Record, is_explicit_class_template_instantiation_definition) == 1161);
+    assert!(core::mem::offset_of!(ir::ir_generated::Record, children) == 1168);
 };
 
 #[rustfmt::skip]

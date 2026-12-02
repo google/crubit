@@ -89,6 +89,7 @@ macro_rules! __proto_call_setter {
     ($msg:ident, expansion, $($arg:tt)*) => { $msg.set_expansion($($arg)*) };
     ($msg:ident, explicit_lifetimes, $($arg:tt)*) => { $msg.set_explicit_lifetimes($($arg)*) };
     ($msg:ident, fatal_errors, $($arg:tt)*) => { $msg.set_fatal_errors($($arg)*) };
+    ($msg:ident, field_explicit_lifetimes, $($arg:tt)*) => { $msg.set_field_explicit_lifetimes($($arg)*) };
     ($msg:ident, fields, $($arg:tt)*) => { $msg.set_fields($($arg)*) };
     ($msg:ident, filler, $($arg:tt)*) => { $msg.set_filler($($arg)*) };
     ($msg:ident, first_type, $($arg:tt)*) => { $msg.set_first_type($($arg)*) };
@@ -2721,6 +2722,7 @@ mod __defs {
         pub lifetime_inputs: FfiVec<FfiString>,
         pub impl_debug: bool,
         pub has_private_pointer_or_reference_fields: bool,
+        pub field_explicit_lifetimes: FfiVec<FfiString>,
         pub has_template_argument_lifetime: bool,
         pub detected_formatter: bool,
         pub detected_hasher: DetectedHasher,
@@ -2776,6 +2778,7 @@ mod __defs {
                     && self.lifetime_inputs == other.lifetime_inputs
                     && self.impl_debug == other.impl_debug
                     && self.has_private_pointer_or_reference_fields == other.has_private_pointer_or_reference_fields
+                    && self.field_explicit_lifetimes == other.field_explicit_lifetimes
                     && self.has_template_argument_lifetime == other.has_template_argument_lifetime
                     && self.detected_formatter == other.detected_formatter
                     && self.detected_hasher == other.detected_hasher
@@ -2836,6 +2839,7 @@ mod __defs {
                 .field("lifetime_inputs", &self.lifetime_inputs)
                 .field("impl_debug", &self.impl_debug)
                 .field("has_private_pointer_or_reference_fields", &self.has_private_pointer_or_reference_fields)
+                .field("field_explicit_lifetimes", &self.field_explicit_lifetimes)
                 .field("has_template_argument_lifetime", &self.has_template_argument_lifetime)
                 .field("detected_formatter", &self.detected_formatter)
                 .field("detected_hasher", &self.detected_hasher)
@@ -2901,6 +2905,7 @@ mod __defs {
             lifetime_inputs: FfiVec::EMPTY,
             impl_debug: false,
             has_private_pointer_or_reference_fields: false,
+            field_explicit_lifetimes: FfiVec::EMPTY,
             has_template_argument_lifetime: false,
             detected_formatter: false,
             detected_hasher: DetectedHasher::EMPTY,
@@ -3112,6 +3117,9 @@ mod __defs {
         pub fn has_private_pointer_or_reference_fields(&self) -> bool {
             self.has_private_pointer_or_reference_fields
         }
+        pub fn field_explicit_lifetimes(&self) -> &[FfiString] {
+            self.field_explicit_lifetimes.as_slice()
+        }
         pub fn has_template_argument_lifetime(&self) -> bool {
             self.has_template_argument_lifetime
         }
@@ -3308,6 +3316,9 @@ mod __defs {
         pub fn set_has_private_pointer_or_reference_fields(&mut self, val: bool) -> &mut bool {
             self.has_private_pointer_or_reference_fields = val;
             &mut self.has_private_pointer_or_reference_fields
+        }
+        pub fn set_field_explicit_lifetimes(&mut self, val: FfiVec<FfiString>) {
+            self.field_explicit_lifetimes = val;
         }
         pub fn set_has_template_argument_lifetime(&mut self, val: bool) -> &mut bool {
             self.has_template_argument_lifetime = val;

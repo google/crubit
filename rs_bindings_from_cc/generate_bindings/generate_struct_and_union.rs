@@ -17,7 +17,7 @@ use database::rs_snippet::{should_derive_clone, RsTypeKind};
 use database::{intern, BindingsGenerator};
 use error_report::ensure;
 use flagset::FlagSet;
-use generate_comment::generate_doc_comment;
+use generate_comment::{generate_doc_comment, generate_unsupported};
 use ir::*;
 use itertools::Itertools;
 use proc_macro2::{Ident, TokenStream};
@@ -995,9 +995,21 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
         let item = db.find_untyped_decl(unambiguous_base_class_member_function.id());
         let _scope = db.error_scope(item.id());
         let Item::Func(ir_func) = item else { panic!("Unexpected item type: {:?}", item) };
-        let generated_func =
-            db.generate_function(ir_func.clone(), Some(record.clone())).ok().flatten()?;
-        Some(generated_func.snippets.clone())
+        match db.generate_function(ir_func.clone(), Some(record.clone())) {
+            Ok(Some(generated_func)) => Some(generated_func.snippets.clone()),
+            Ok(None) => None,
+            Err(err) => {
+                if error_report::is_fatal(&err) {
+                    let unsupported_item = db.new_unsupported_item_with_cause(
+                        ir_func.as_ref(),
+                        /* path= */ None,
+                        err,
+                    );
+                    let _ = generate_unsupported(db, unsupported_item.into());
+                }
+                None
+            }
+        }
     })
     .for_each(|mut func_snippets| {
         // After generating the functions pertaining to our record, we pull them out of the
@@ -1029,18 +1041,19 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
     let has_repr_align = record_has_repr_align(db, &record);
     // A reserved name (`$solo`, ...) in the record's lifetime parameters or field types is ignored
     // as if absent; warn, and record it.
-    let reserved_name_warnings: Vec<String> = if assume_lifetimes {
-        lifetime_defaults_transform::strip_reserved_from_record(&record)
-            .reserved_names
+    let warning_comments: Vec<String> = if assume_lifetimes {
+        let reserved_names =
+            lifetime_defaults_transform::strip_reserved_from_record(&record).reserved_names;
+        if !reserved_names.is_empty() {
+            db.errors().add_category(error_report::Category::ReservedLifetimeName);
+        }
+        reserved_names
             .iter()
             .map(|name| lifetime_defaults_transform::reserved_lifetime_name_warning(name))
             .collect()
     } else {
         vec![]
     };
-    if !reserved_name_warnings.is_empty() {
-        db.errors().add_category(error_report::Category::ReservedLifetimeName);
-    }
     let record = if assume_lifetimes {
         db.lifetime_defaults_transform_record(record.clone())?
     } else {
@@ -1276,7 +1289,7 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
     let full_doc_opt = if full_doc.is_empty() { None } else { Some(full_doc.as_str()) };
 
     let record_tokens = database::code_snippet::Record {
-        warning_comments: reserved_name_warnings,
+        warning_comments,
         doc_comment_attr: generate_doc_comment(
             full_doc_opt,
             record_safety.as_deref(),

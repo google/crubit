@@ -237,12 +237,24 @@ pub fn has_bindings(db: &BindingsGenerator, item: Item) -> Result<(), NoBindings
                 // Only check those item kinds that decl_lifetime_arity explicitly supports.
                 if let Some(ot) = &item.owning_target()
                     && db.ir().target_crubit_features(ot).contains(CrubitFeature::AssumeLifetimes)
-                    && let Err(error) = db.decl_lifetime_arity(item.id())
                 {
-                    return Err(NoBindingsReason::Unsupported(error));
+                    if let Err(error) = db.decl_lifetime_arity(item.id()) {
+                        return Err(NoBindingsReason::Unsupported(error));
+                    }
+                    if let Item::Record(record) = &item
+                        && let Err(error) = db.lifetime_defaults_transform_record(record.clone())
+                    {
+                        return Err(NoBindingsReason::Unsupported(error));
+                    }
                 }
             }
             if let Item::TypeAlias(alias) = &item {
+                if let Some(ot) = &item.owning_target()
+                    && db.ir().target_crubit_features(ot).contains(CrubitFeature::AssumeLifetimes)
+                    && let Err(error) = db.lifetime_defaults_transform_type_alias(alias.clone())
+                {
+                    return Err(NoBindingsReason::Unsupported(error));
+                }
                 cc_type_has_bindings(db, alias.underlying_type(), alias.id())?;
             }
             // has_bindings is called from `rs_type_kind()`, so we can't use

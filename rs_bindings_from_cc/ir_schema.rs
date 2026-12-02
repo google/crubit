@@ -587,6 +587,7 @@ pub(crate) fn schema() -> Schema {
             lifetime_inputs: Vec(Str),
             impl_debug: Bool,
             has_private_pointer_or_reference_fields: Bool,
+            field_explicit_lifetimes: Vec(Str),
             has_template_argument_lifetime: Bool,
             detected_formatter: Bool,
             detected_hasher: DetectedHasher,

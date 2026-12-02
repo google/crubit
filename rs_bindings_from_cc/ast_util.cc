@@ -9,6 +9,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "common/annotation_reader.h"
@@ -460,6 +461,53 @@ bool ContainsExplicitLifetimes(clang::QualType type) {
   LifetimeFinder finder;
   finder.TraverseType(type);
   return finder.found;
+}
+
+llvm::Expected<std::vector<llvm::StringRef>> CollectAllExplicitLifetimes(
+    const clang::ASTContext& ast_context, clang::QualType type) {
+  struct LifetimeCollector
+      : public clang::RecursiveASTVisitor<LifetimeCollector> {
+    const clang::ASTContext& ast_context;
+    std::vector<llvm::StringRef> lifetimes;
+    llvm::Error error = llvm::Error::success();
+
+    explicit LifetimeCollector(const clang::ASTContext& ast_context)
+        : ast_context(ast_context) {}
+
+    // Traverse inner types before outer attributes so nested attributes on the
+    // same level (e.g. `int* $a $b`) and inner levels (e.g. `W<int* $a> $b`)
+    // are collected in left-to-right source order.
+    bool shouldTraversePostOrder() const { return true; }
+
+    bool VisitAttributedType(clang::AttributedType* attributed_type) {
+      const auto* annotate_type_attr =
+          clang::dyn_cast_or_null<clang::AnnotateTypeAttr>(
+              attributed_type->getAttr());
+      if (annotate_type_attr == nullptr ||
+          annotate_type_attr->getAnnotation() != "lifetime") {
+        return true;
+      }
+      for (const clang::Expr* arg : annotate_type_attr->args()) {
+        llvm::Expected<llvm::StringRef> lifetime =
+            EvaluateAsStringLiteral(ast_context, arg);
+        if (!lifetime) {
+          error = lifetime.takeError();
+          return false;
+        }
+        if (std::find(lifetimes.begin(), lifetimes.end(), *lifetime) ==
+            lifetimes.end()) {
+          lifetimes.push_back(*lifetime);
+        }
+      }
+      return true;
+    }
+  };
+  LifetimeCollector collector(ast_context);
+  collector.TraverseType(type);
+  if (collector.error) {
+    return std::move(collector.error);
+  }
+  return collector.lifetimes;
 }
 
 bool IsProto2Message(const clang::Decl& decl) {

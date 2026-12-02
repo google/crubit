@@ -161,6 +161,13 @@ llvm::Expected<std::vector<llvm::StringRef>> CollectExplicitLifetimes(
 // the underlying type of a typedef belongs to the typedef, not to this use.
 bool ContainsExplicitLifetimes(clang::QualType type);
 
+// Collects every explicit lifetime name written anywhere inside `type` (in
+// source order, without duplicates), using the same traversal as
+// `ContainsExplicitLifetimes`. Returns an error if any lifetime annotation
+// argument is invalid. Any returned StringRefs belong to `ast_context`.
+llvm::Expected<std::vector<llvm::StringRef>> CollectAllExplicitLifetimes(
+    const clang::ASTContext& ast_context, clang::QualType type);
+
 // Repeatedly strips pointers, references and arrays from `type`, returning the
 // innermost pointee / element type. For example, `Foo* const&` and `Foo*[3]`
 // both yield `Foo`.

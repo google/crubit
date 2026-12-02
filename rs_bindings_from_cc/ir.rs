@@ -1044,6 +1044,10 @@ impl Record {
         &mut self.lifetime_inputs
     }
 
+    pub fn field_explicit_lifetimes_mut(&mut self) -> &mut FfiVec<FfiString> {
+        &mut self.field_explicit_lifetimes
+    }
+
     /// Whether this type has Rust-like object semantics for mutating
     /// assignment, and can be passed by mut reference as a result.
     ///

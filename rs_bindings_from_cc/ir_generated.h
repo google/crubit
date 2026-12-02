@@ -2513,6 +2513,10 @@ struct CRUBIT_FFI_TRIVIAL_ABI Record {
   void set_impl_debug(bool value) { impl_debug_ = value; }
   bool has_private_pointer_or_reference_fields() const { return has_private_pointer_or_reference_fields_; }
   void set_has_private_pointer_or_reference_fields(bool value) { has_private_pointer_or_reference_fields_ = value; }
+  const FfiVec<FfiString>& field_explicit_lifetimes() const { return field_explicit_lifetimes_; }
+  FfiVec<FfiString>* mutable_field_explicit_lifetimes() { return &field_explicit_lifetimes_; }
+  void clear_field_explicit_lifetimes() { field_explicit_lifetimes_.clear(); }
+  void add_field_explicit_lifetimes(std::string_view value) { field_explicit_lifetimes_.push_back(FfiString(value)); }
   bool has_template_argument_lifetime() const { return has_template_argument_lifetime_; }
   void set_has_template_argument_lifetime(bool value) { has_template_argument_lifetime_ = value; }
   bool detected_formatter() const { return detected_formatter_; }
@@ -2575,6 +2579,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Record {
   FfiVec<FfiString> lifetime_inputs_{};
   bool impl_debug_{};
   bool has_private_pointer_or_reference_fields_{};
+  FfiVec<FfiString> field_explicit_lifetimes_{};
   bool has_template_argument_lifetime_{};
   bool detected_formatter_{};
   ::crubit::ffi::DetectedHasher detected_hasher_{};
@@ -4332,7 +4337,7 @@ inline ::crubit::ffi::Item* Record::add_children() { return &children_.emplace_b
 static_assert(std::is_standard_layout_v<Record>);
 static_assert(
   sizeof(size_t) != 8 ||
-  (sizeof(Record) == 1160 &&
+  (sizeof(Record) == 1192 &&
     alignof(Record) == 8));
 static_assert(
   sizeof(size_t) != 8 ||
@@ -4504,32 +4509,36 @@ static_assert(
     1105);
 static_assert(
   sizeof(size_t) != 8 ||
-  offsetof(Record, has_template_argument_lifetime_) ==
-    1106);
-static_assert(
-  sizeof(size_t) != 8 ||
-  offsetof(Record, detected_formatter_) ==
-    1107);
-static_assert(
-  sizeof(size_t) != 8 ||
-  offsetof(Record, detected_hasher_) ==
-    1108);
-static_assert(
-  sizeof(size_t) != 8 ||
-  offsetof(Record, deprecated_) ==
+  offsetof(Record, field_explicit_lifetimes_) ==
     1112);
 static_assert(
   sizeof(size_t) != 8 ||
+  offsetof(Record, has_template_argument_lifetime_) ==
+    1136);
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(Record, detected_formatter_) ==
+    1137);
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(Record, detected_hasher_) ==
+    1140);
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(Record, deprecated_) ==
+    1144);
+static_assert(
+  sizeof(size_t) != 8 ||
   offsetof(Record, is_thread_safe_) ==
-    1128);
+    1160);
 static_assert(
   sizeof(size_t) != 8 ||
   offsetof(Record, is_explicit_class_template_instantiation_definition_) ==
-    1129);
+    1161);
 static_assert(
   sizeof(size_t) != 8 ||
   offsetof(Record, children_) ==
-    1136);
+    1168);
 static_assert(std::is_standard_layout_v<IncompleteRecord>);
 static_assert(
   sizeof(size_t) != 8 ||

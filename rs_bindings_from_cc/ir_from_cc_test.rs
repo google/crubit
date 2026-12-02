@@ -9114,7 +9114,6 @@ fn test_param_noescape_ignored_attr_without_noescape() {
     expect_true!(!params[0].clang_noescape());
     expect_eq!(params[0].unknown_attr(), None);
 }
-
 #[gtest]
 fn test_absl_function_ref() {
     let proto = multiplatform_ir_testing::ir_proto_from_cc(
@@ -9197,4 +9196,24 @@ fn test_std_function_ref() {
             }
         }
     );
+}
+
+#[gtest]
+fn test_record_field_explicit_lifetimes_collected_from_private_and_public_fields() {
+    let proto = ir_proto_from_assumed_lifetimes_cc(
+        r#"
+        class MixedFields {
+          const int* $a priv_p_;
+          const int* $a dup_p_;
+         public:
+          const int* $b pub_p_;
+        };
+        "#,
+    )
+    .unwrap();
+    let ir = ir_testing::make_test_ir_dependency(&proto, Some("assume_lifetimes")).unwrap();
+    let record = retrieve_record(&ir, "MixedFields");
+    let lifetimes: Vec<&str> =
+        record.field_explicit_lifetimes().iter().map(|s| s.as_str()).collect();
+    expect_eq!(lifetimes, vec!["a", "b"]);
 }
