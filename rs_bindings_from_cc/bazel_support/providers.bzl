@@ -24,6 +24,8 @@ generated Rust bindings of this C++ target.
                    "will be linked to this library target.",
         "cpp_deps": "List of CcInfo of C++ dependencies of the generated C++ implementation " +
                     "(which also compiles `cpp_srcs`).",
+        "cpp_deps_for_bindings": "List of Crubit-enabled Target objects from `cpp_deps` whose " +
+                                 "bindings are made available locally when `cpp_srcs` is non-empty.",
         "unstable_rust_features": "List of unstable rustc features to enable via `#![feature(...)]`.",
         "crate_features": "List of features to enable for this crate via `--cfg feature=\"...\"`.",
         "rustc_flags": "List of additional compiler flags passed to `rustc`.",

@@ -159,6 +159,7 @@ def generate_and_compile_bindings(
         action_inputs,
         target_args,
         extra_rs_srcs,
+        local_target_args = None,
         unstable_rust_features = [],
         deps_for_cc_file = [],
         deps_for_rs_file = depset(),
@@ -169,6 +170,7 @@ def generate_and_compile_bindings(
         additional_rust_srcs = depset(),
         extra_cpp_srcs = [],
         extra_named_deps = depset(),
+        local_extra_named_deps = None,
         use_label_encoded_names_for_deps = False,
         extra_rs_compile_data = [],
         extra_rs_compile_data_targets = [],
@@ -192,6 +194,9 @@ def generate_and_compile_bindings(
       target_args: A depset of strings, each one representing mapping of target to
                         its per-target arguments (headers, features, crate name) in json format.
       extra_rs_srcs: list[tuple[file, str]]: Additional source file and module path pairs for the Rust crate.
+      local_target_args: An optional depset of per-target argument JSON strings passed only to this
+        target's `rs_bindings_from_cc` invocation (e.g. from `cpp_deps`), and not exported in
+        `RustBindingsFromCcInfo.target_args` to dependents.
       unstable_rust_features: list[str]: List of unstable rustc features to enable via `#![feature(...)]`.
       deps_for_cc_file: list[CcInfo]: CcInfos needed by the generated C++ source file.
       deps_for_rs_file: depset[DepVariantInfo]: DepVariantInfos needed by the generated Rust source file.
@@ -206,6 +211,9 @@ def generate_and_compile_bindings(
         Rust bindings.
       extra_cpp_srcs: list[File]: Additional C++ source files to concatenate to the generated C++ bindings.
       extra_named_deps: depset[AliasableDepInfo]: Extra dependencies with custom crate names.
+      local_extra_named_deps: An optional depset of AliasableDepInfo passed only to this target's
+        `compile_rust` invocation (e.g. from `cpp_deps`), and not exported in
+        `RustBindingsFromCcInfo.extra_named_deps` to dependents.
       use_label_encoded_names_for_deps: Whether to use label-encoded crate names for deps.
       extra_rs_compile_data: list[tuple[file, str]]: Files (and the module path of the
         `extra_rs_srcs` which may use them) that must be available when compiling the Rust crate,
@@ -293,7 +301,9 @@ def generate_and_compile_bindings(
         public_hdrs = public_hdrs,
         header_includes = header_includes,
         action_inputs = action_inputs,
-        target_args = target_args,
+        target_args = target_args if local_target_args == None else depset(
+            transitive = [target_args, local_target_args],
+        ),
         extra_rs_srcs = extra_rs_srcs,
         extra_cpp_srcs = extra_cpp_srcs,
         unstable_rust_features = unstable_rust_features,
@@ -410,7 +420,9 @@ def generate_and_compile_bindings(
         include_coverage = False,
         aliases = aliases,
         remap_path_prefix = remap_paths,
-        extra_named_deps = extra_named_deps,
+        extra_named_deps = extra_named_deps if local_extra_named_deps == None else depset(
+            transitive = [extra_named_deps, local_extra_named_deps],
+        ),
         compile_data = compile_data_relocated + [file for (file, _) in extra_rs_compile_data],
         compile_data_targets = extra_rs_compile_data_targets,
         crate_features = crate_features,

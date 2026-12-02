@@ -265,6 +265,18 @@ def _get_additional_rust_deps(aspect_ctx):
             )
     return collections.uniq(additional_rust_deps)
 
+def _get_cpp_deps_for_bindings(aspect_ctx):
+    """Returns Crubit-enabled `cpp_deps` `Target`s associated with the target."""
+    if not hasattr(aspect_ctx.rule.attr, "aspect_hints"):
+        return []
+    targets = []
+    for hint in aspect_ctx.rule.attr.aspect_hints:
+        if AdditionalRustSrcsProviderInfo in hint:
+            targets.extend(
+                getattr(hint[AdditionalRustSrcsProviderInfo], "cpp_deps_for_bindings", []),
+            )
+    return collections.uniq(targets)
+
 def _get_additional_aliases(aspect_ctx):
     aliases = {}
     for hint in aspect_ctx.rule.attr.aspect_hints:
@@ -512,6 +524,11 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
     extra_rs_compile_data = collections.uniq(extra_rs_compile_data + _get_additional_rust_compile_data(ctx))
     unstable_rust_features = _get_unstable_rust_features(ctx)
     extra_deps = collections.uniq(extra_deps + _get_additional_rust_deps(ctx))
+    cpp_deps_for_bindings = _get_cpp_deps_for_bindings(ctx)
+    cpp_deps_binding_infos = [
+        dep[RustBindingsFromCcInfo]
+        for dep in cpp_deps_for_bindings
+    ]
 
     extra_rs_bindings_from_cc_cli_flags = collect_rust_bindings_from_cc_cli_flags(target, ctx)
     root_namespaces = _get_root_namespaces(ctx)
@@ -562,11 +579,12 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
         }
 
         # Use label-encoded crate names for each direct dependency of the cc_library
-        # by default. These are already set up as extra_named_deps below, but here
-        # we need to still use some fully qualified name to avoid crate naming
-        # collisions, since, by default, each dependency is presented under its
-        # crate_info.name unless overridden by `aliases`.
-        for dep in all_deps:
+        # (and Crubit-enabled `cpp_deps`) by default. These are already set up as
+        # `extra_named_deps` / `local_extra_named_deps` below, but here we need to
+        # still use some fully qualified name to avoid crate naming collisions, since,
+        # by default, each dependency is presented under its `crate_info.name` unless
+        # overridden by `aliases`.
+        for dep in all_deps + cpp_deps_for_bindings:
             if RustBindingsFromCcInfo in dep:
                 dep_variant = dep[RustBindingsFromCcInfo].dep_variant_info
                 owner = dep_variant.crate_info.owner if (dep_variant and dep_variant.crate_info) else dep.label
@@ -597,6 +615,19 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
             if hasattr(b, "extra_named_deps")
         ],
     )
+    active_cpp_deps_binding_infos = (
+        cpp_deps_binding_infos if has_public_headers or extra_rs_srcs else []
+    )
+    local_target_args = depset(
+        transitive = [b.target_args for b in cpp_deps_binding_infos],
+    ) if cpp_deps_binding_infos else None
+    local_extra_named_deps = depset(
+        transitive = [
+            b.extra_named_deps
+            for b in active_cpp_deps_binding_infos
+            if hasattr(b, "extra_named_deps") and b.extra_named_deps != None
+        ],
+    ) if active_cpp_deps_binding_infos else None
 
     return generate_and_compile_bindings(
         ctx,
@@ -611,6 +642,7 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
             ],
         ),
         target_args = target_args,
+        local_target_args = local_target_args,
         extra_rs_srcs = extra_rs_srcs,
         extra_rs_compile_data = extra_rs_compile_data,
         extra_rs_compile_data_targets = _get_additional_rust_compile_data_targets(ctx),
@@ -621,18 +653,18 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
         unstable_rust_features = unstable_rust_features,
         deps_for_cc_file = [target[CcInfo]] + [
             d.cc_info
-            for d in binding_infos
+            for d in binding_infos + active_cpp_deps_binding_infos
             if d.cc_info
         ] + ctx.attr._deps_for_bindings[DepsForBindingsInfo].deps_for_cc_file + cpp_deps,
         deps_for_rs_file = depset(
-            direct = [
+            direct = collections.uniq([
                 d.dep_variant_info
-                for d in binding_infos
+                for d in binding_infos + active_cpp_deps_binding_infos
                 if d.dep_variant_info
-            ] + extra_deps + ctx.attr._deps_for_bindings[DepsForBindingsInfo].deps_for_rs_file,
+            ] + extra_deps) + ctx.attr._deps_for_bindings[DepsForBindingsInfo].deps_for_rs_file,
             transitive = [
                 d.pass_through_dep_variant_infos
-                for d in binding_infos
+                for d in binding_infos + active_cpp_deps_binding_infos
             ],
         ),
         extra_cc_compilation_action_inputs = extra_cc_compilation_action_inputs,
@@ -653,6 +685,7 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
         ),
         extra_cpp_srcs = extra_cpp_srcs,
         extra_named_deps = extra_named_deps,
+        local_extra_named_deps = local_extra_named_deps,
         use_label_encoded_names_for_deps = use_label_encoded_names_for_deps,
         exported_cc_infos = [target[CcInfo]],
         support_cc_infos = cpp_deps + _get_support_cc_infos(binding_infos),
