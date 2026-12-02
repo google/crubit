@@ -9,7 +9,7 @@ use database::code_snippet::BindingsTokens;
 use database::rs_snippet::{format_generic_params, Lifetime};
 use generate_function_thunk::{generate_function_thunk_impl, thunk_ident};
 use googletest::prelude::{
-    assert_that, contains_substring, eq, expect_that, gtest, not, OrFail as _,
+    assert_that, contains_substring, eq, expect_that, gtest, matches_regex, not, OrFail as _,
 };
 
 use ir::{Func, Item, UnqualifiedIdentifier};
@@ -2644,6 +2644,39 @@ fn test_thunk_ident_special_names() -> Result<()> {
         "__rust_thunk___ZN5ClassC1Ev".to_string()
     };
     assert_eq!(thunk_ident(&db, default_constructor), make_rs_ident(&expected));
+    Ok(())
+}
+
+#[gtest]
+fn test_thunk_ident_does_not_depend_on_macro_definition() -> Result<()> {
+    // The declaration of `f` begins with a macro that has two alternative definitions, like
+    // libc++'s `_LIBCPP_HIDE_FROM_ABI`. Which one the preprocessor picks shouldn't change the
+    // thunk name.
+    let thunk_name = |use_first_definition: bool| -> Result<String> {
+        let condition = u8::from(use_first_definition);
+        let proto = ir_proto_from_cc(&format!(
+            r#"
+            #pragma clang lifetime_elision
+            #if {condition}
+            #define MY_INLINE inline
+            #else
+            #define MY_INLINE inline
+            #endif
+            template <typename T>
+            struct [[clang::annotate("crubit_always_instantiate")]] S {{
+              MY_INLINE void f() const {{}}
+            }};
+            using SInt = S<int>;
+            "#
+        ))?;
+        let factory = TestDbFactory::new(make_test_ir(&proto)?);
+        let db = factory.make_db();
+        Ok(thunk_ident(&db, retrieve_func(factory.ir(), "f")).to_string())
+    };
+    let thunk_name_with_first_definition = thunk_name(true)?;
+    // Thunks of class template members are disambiguated with a hash.
+    expect_that!(thunk_name_with_first_definition, matches_regex("__rust_thunk__[0-9a-f]{8}_.*"));
+    expect_that!(thunk_name(false)?, eq(thunk_name_with_first_definition.as_str()));
     Ok(())
 }
 

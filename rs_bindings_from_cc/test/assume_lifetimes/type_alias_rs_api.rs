@@ -137,7 +137,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__2e045c9c__ZNSt3__u16reverse_iteratorIPKcEC1Ev(
+                crate::detail::__rust_thunk__c251bc95__ZNSt3__u16reverse_iteratorIPKcEC1Ev(
                     &raw mut tmp as *mut _,
                 );
                 tmp.assume_init()
@@ -157,7 +157,7 @@ pub mod zz_template_instantiations {
             let mut __x = args;
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__08100a92__ZNSt3__u16reverse_iteratorIPKcEC1ES2_(
+                crate::detail::__rust_thunk__8e787e6c__ZNSt3__u16reverse_iteratorIPKcEC1ES2_(
                     &raw mut tmp as *mut _,
                     __x,
                 );
@@ -208,7 +208,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__2e045c9c__ZNSt3__u16reverse_iteratorIPKwEC1Ev(
+                crate::detail::__rust_thunk__c251bc95__ZNSt3__u16reverse_iteratorIPKwEC1Ev(
                     &raw mut tmp as *mut _,
                 );
                 tmp.assume_init()
@@ -238,10 +238,10 @@ mod detail {
         pub(crate) unsafe fn __rust_thunk___ZN13TypeAliasCtorD1Ev<'__this>(
             __this: ::core::pin::Pin<&'__this mut crate::TypeAliasCtor>,
         );
-        pub(crate) unsafe fn __rust_thunk__2e045c9c__ZNSt3__u16reverse_iteratorIPKcEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__c251bc95__ZNSt3__u16reverse_iteratorIPKcEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__08100a92__ZNSt3__u16reverse_iteratorIPKcEC1ES2_(
+        pub(crate) unsafe fn __rust_thunk__8e787e6c__ZNSt3__u16reverse_iteratorIPKcEC1ES2_(
             __this: *mut ::core::ffi::c_void,
             __x: *const ::ffi_11::c_char,
         );
@@ -250,7 +250,7 @@ mod detail {
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorIPKcEE,
         ) -> *const ::ffi_11::c_char;
-        pub(crate) unsafe fn __rust_thunk__2e045c9c__ZNSt3__u16reverse_iteratorIPKwEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__c251bc95__ZNSt3__u16reverse_iteratorIPKwEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
     }

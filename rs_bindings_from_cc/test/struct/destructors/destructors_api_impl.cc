@@ -153,28 +153,28 @@ __rust_thunk___ZN21PrivateOperatorDeleteC1ENSt3__u10shared_ptrIiEE(
 static_assert(CRUBIT_SIZEOF(class std::weak_ptr<int>) == 16);
 static_assert(alignof(class std::weak_ptr<int>) == 8);
 
-extern "C" void __rust_thunk__aee881e6__ZNSt3__u8weak_ptrIiEC1Ev(
+extern "C" void __rust_thunk__8f862f74__ZNSt3__u8weak_ptrIiEC1Ev(
     class std::weak_ptr<int>* __this) {
   crubit::construct_at(__this);
 }
 
-extern "C" void __rust_thunk__603d2e7b__ZNSt3__u8weak_ptrIiEC1ERKS1_(
+extern "C" void __rust_thunk__25d7e702__ZNSt3__u8weak_ptrIiEC1ERKS1_(
     class std::weak_ptr<int>* __this, class std::weak_ptr<int> const* __r) {
   crubit::construct_at(__this, *__r);
 }
 
-extern "C" void __rust_thunk__c4d4a469__ZNSt3__u8weak_ptrIiEC1EOS1_(
+extern "C" void __rust_thunk__3c407373__ZNSt3__u8weak_ptrIiEC1EOS1_(
     class std::weak_ptr<int>* __this, class std::weak_ptr<int>* __r) {
   crubit::construct_at(__this, std::move(*__r));
 }
 
-extern "C" void __rust_thunk__0fa7c98c__ZNSt3__u8weak_ptrIiED1Ev(
+extern "C" void __rust_thunk__a7024a96__ZNSt3__u8weak_ptrIiED1Ev(
     class std::weak_ptr<int>* __this) {
   std::destroy_at(__this);
 }
 
 extern "C" class std::weak_ptr<int>*
-__rust_thunk__3056dfe4__ZNSt3__u8weak_ptrIiEaSERKS1_(
+__rust_thunk__36183f51__ZNSt3__u8weak_ptrIiEaSERKS1_(
     class std::weak_ptr<int>* __this, class std::weak_ptr<int> const* __r) {
   return std::addressof(__this->operator=(*__r));
 }
@@ -184,7 +184,7 @@ static_assert((class std::weak_ptr<int> &
               ::std::weak_ptr<int>::operator=);
 
 extern "C" class std::weak_ptr<int>*
-__rust_thunk__95fed9fb__ZNSt3__u8weak_ptrIiEaSEOS1_(
+__rust_thunk__c3f90420__ZNSt3__u8weak_ptrIiEaSEOS1_(
     class std::weak_ptr<int>* __this, class std::weak_ptr<int>* __r) {
   return std::addressof(__this->operator=(std::move(*__r)));
 }
@@ -193,7 +193,7 @@ static_assert((class std::weak_ptr<int> &
                (::std::weak_ptr<int>::*)(class std::weak_ptr<int>&&)) &
               ::std::weak_ptr<int>::operator=);
 
-extern "C" void __rust_thunk__362c7055__ZNSt3__u8weak_ptrIiE4swapERS1_(
+extern "C" void __rust_thunk__18355f13__ZNSt3__u8weak_ptrIiE4swapERS1_(
     class std::weak_ptr<int>* __this, class std::weak_ptr<int>* __r) {
   __this->swap(*__r);
 }
@@ -201,7 +201,7 @@ extern "C" void __rust_thunk__362c7055__ZNSt3__u8weak_ptrIiE4swapERS1_(
 static_assert((void (::std::weak_ptr<int>::*)(class std::weak_ptr<int>&)) &
               ::std::weak_ptr<int>::swap);
 
-extern "C" void __rust_thunk__d20e9826__ZNSt3__u8weak_ptrIiE5resetEv(
+extern "C" void __rust_thunk__7eb6baa3__ZNSt3__u8weak_ptrIiE5resetEv(
     class std::weak_ptr<int>* __this) {
   __this->reset();
 }

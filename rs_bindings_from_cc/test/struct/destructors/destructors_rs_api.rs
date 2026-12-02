@@ -418,12 +418,12 @@ pub mod zz_template_instantiations {
         #[inline(always)]
         pub fn swap<'__r, '__this>(&'__this mut self, __r: &'__r mut Self) {
             unsafe {
-                crate::detail::__rust_thunk__362c7055__ZNSt3__u8weak_ptrIiE4swapERS1_(self, __r)
+                crate::detail::__rust_thunk__18355f13__ZNSt3__u8weak_ptrIiE4swapERS1_(self, __r)
             }
         }
         #[inline(always)]
         pub fn reset<'__this>(&'__this mut self) {
-            unsafe { crate::detail::__rust_thunk__d20e9826__ZNSt3__u8weak_ptrIiE5resetEv(self) }
+            unsafe { crate::detail::__rust_thunk__7eb6baa3__ZNSt3__u8weak_ptrIiE5resetEv(self) }
         }
         #[must_use]
         #[inline(always)]
@@ -460,7 +460,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__aee881e6__ZNSt3__u8weak_ptrIiEC1Ev(
+                crate::detail::__rust_thunk__8f862f74__ZNSt3__u8weak_ptrIiEC1Ev(
                     &raw mut tmp as *mut _,
                 );
                 tmp.assume_init()
@@ -473,7 +473,7 @@ pub mod zz_template_instantiations {
         fn clone<'__r>(&'__r self) -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__603d2e7b__ZNSt3__u8weak_ptrIiEC1ERKS1_(
+                crate::detail::__rust_thunk__25d7e702__ZNSt3__u8weak_ptrIiEC1ERKS1_(
                     &raw mut tmp as *mut _,
                     self,
                 );
@@ -492,7 +492,7 @@ pub mod zz_template_instantiations {
             let mut __r = args;
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__c4d4a469__ZNSt3__u8weak_ptrIiEC1EOS1_(
+                crate::detail::__rust_thunk__3c407373__ZNSt3__u8weak_ptrIiEC1EOS1_(
                     &raw mut tmp as *mut _,
                     __r,
                 );
@@ -512,7 +512,7 @@ pub mod zz_template_instantiations {
     impl Drop for __CcTemplateInstNSt3__u8weak_ptrIiEE {
         #[inline(always)]
         fn drop<'__this>(&'__this mut self) {
-            unsafe { crate::detail::__rust_thunk__0fa7c98c__ZNSt3__u8weak_ptrIiED1Ev(self) }
+            unsafe { crate::detail::__rust_thunk__a7024a96__ZNSt3__u8weak_ptrIiED1Ev(self) }
         }
     }
 
@@ -520,7 +520,7 @@ pub mod zz_template_instantiations {
         #[inline(always)]
         fn unpin_assign<'__this>(&'__this mut self, __r: &'__r Self) {
             unsafe {
-                crate::detail::__rust_thunk__3056dfe4__ZNSt3__u8weak_ptrIiEaSERKS1_(self, __r);
+                crate::detail::__rust_thunk__36183f51__ZNSt3__u8weak_ptrIiEaSERKS1_(self, __r);
             }
         }
     }
@@ -531,7 +531,7 @@ pub mod zz_template_instantiations {
         #[inline(always)]
         fn unpin_assign<'__this>(&'__this mut self, __r: ::ctor::RvalueReference<'_, Self>) {
             unsafe {
-                crate::detail::__rust_thunk__95fed9fb__ZNSt3__u8weak_ptrIiEaSEOS1_(self, __r);
+                crate::detail::__rust_thunk__c3f90420__ZNSt3__u8weak_ptrIiEaSEOS1_(self, __r);
             }
         }
     }
@@ -602,39 +602,39 @@ mod detail {
             __this: *mut ::core::ffi::c_void,
             token: *mut ::cc_std::std::shared_ptr<::ffi_11::c_int>,
         );
-        pub(crate) unsafe fn __rust_thunk__aee881e6__ZNSt3__u8weak_ptrIiEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__8f862f74__ZNSt3__u8weak_ptrIiEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__603d2e7b__ZNSt3__u8weak_ptrIiEC1ERKS1_<'__r>(
+        pub(crate) unsafe fn __rust_thunk__25d7e702__ZNSt3__u8weak_ptrIiEC1ERKS1_<'__r>(
             __this: *mut ::core::ffi::c_void,
             __r: &'__r crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE,
         );
-        pub(crate) unsafe fn __rust_thunk__c4d4a469__ZNSt3__u8weak_ptrIiEC1EOS1_(
+        pub(crate) unsafe fn __rust_thunk__3c407373__ZNSt3__u8weak_ptrIiEC1EOS1_(
             __this: *mut ::core::ffi::c_void,
             __r: ::ctor::RvalueReference<
                 '_,
                 crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE,
             >,
         );
-        pub(crate) unsafe fn __rust_thunk__0fa7c98c__ZNSt3__u8weak_ptrIiED1Ev<'__this>(
+        pub(crate) unsafe fn __rust_thunk__a7024a96__ZNSt3__u8weak_ptrIiED1Ev<'__this>(
             __this: &'__this mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE,
         );
-        pub(crate) unsafe fn __rust_thunk__3056dfe4__ZNSt3__u8weak_ptrIiEaSERKS1_<'__r, '__this>(
+        pub(crate) unsafe fn __rust_thunk__36183f51__ZNSt3__u8weak_ptrIiEaSERKS1_<'__r, '__this>(
             __this: &'__this mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE,
             __r: &'__r crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE,
         ) -> &'__this mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE;
-        pub(crate) unsafe fn __rust_thunk__95fed9fb__ZNSt3__u8weak_ptrIiEaSEOS1_<'__this>(
+        pub(crate) unsafe fn __rust_thunk__c3f90420__ZNSt3__u8weak_ptrIiEaSEOS1_<'__this>(
             __this: &'__this mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE,
             __r: ::ctor::RvalueReference<
                 '_,
                 crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE,
             >,
         ) -> &'__this mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE;
-        pub(crate) unsafe fn __rust_thunk__362c7055__ZNSt3__u8weak_ptrIiE4swapERS1_<'__r, '__this>(
+        pub(crate) unsafe fn __rust_thunk__18355f13__ZNSt3__u8weak_ptrIiE4swapERS1_<'__r, '__this>(
             __this: &'__this mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE,
             __r: &'__r mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE,
         );
-        pub(crate) unsafe fn __rust_thunk__d20e9826__ZNSt3__u8weak_ptrIiE5resetEv<'__this>(
+        pub(crate) unsafe fn __rust_thunk__7eb6baa3__ZNSt3__u8weak_ptrIiE5resetEv<'__this>(
             __this: &'__this mut crate::zz_template_instantiations::__CcTemplateInstNSt3__u8weak_ptrIiEE,
         );
         pub(crate) unsafe fn __rust_thunk__12ba3f91__ZNKSt3__u8weak_ptrIiE9use_countEv<'__this>(

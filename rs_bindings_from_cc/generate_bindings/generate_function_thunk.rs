@@ -377,10 +377,21 @@ fn compute_disambiguator_hash(func: &Func) -> String {
 
     let mut hasher = StableSipHasher128::new();
     hasher.write(func.owning_target().as_str().as_bytes());
-    // Hash the location as it's displayed, so that the hash (and the thunk names it's part of)
-    // stays stable.
     if let Some(decl_loc) = func.decl_loc() {
-        HashDisplay(decl_loc).hash(&mut hasher);
+        // If the declaration begins with a macro, use the location where the macro is expanded:
+        // the spelling location is then inside the macro's definition, so it can depend on
+        // preprocessor flags. For example, `-D_LIBCPP_DISABLE_VISIBILITY_ANNOTATIONS` changes
+        // which line of libc++'s `__configuration/attributes.h` the first token of
+        // `_LIBCPP_HIDE_FROM_ABI` comes from.
+        //
+        // The location is hashed as it's displayed in a `DeclLocation` that only has a spelling
+        // location, so that the hash (and the thunk names it's part of) stays stable. The name
+        // range is left out, because it's only set when generating Kythe annotations.
+        let mut location = DeclLocation::default();
+        if let Some(source_loc) = decl_loc.expansion().or(decl_loc.spelling()) {
+            location.set_spelling(source_loc.clone());
+        }
+        HashDisplay(&location).hash(&mut hasher);
     }
     let hash: Hash64 = hasher.finish();
     format!("{:08x}_", hash.0 as u32)

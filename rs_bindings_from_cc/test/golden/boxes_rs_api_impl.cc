@@ -222,7 +222,7 @@ static_assert((unsigned long (*)(rs::StrBox)) & ::test::ConsumeStrBox);
 static_assert(CRUBIT_SIZEOF(class std::initializer_list<int>) == 16);
 static_assert(alignof(class std::initializer_list<int>) == 8);
 
-extern "C" void __rust_thunk__d3f8dea6__ZNSt16initializer_listIiEC1Ev(
+extern "C" void __rust_thunk__ff467e10__ZNSt16initializer_listIiEC1Ev(
     class std::initializer_list<int>* __this) {
   crubit::construct_at(__this);
 }
@@ -277,14 +277,14 @@ static_assert(
             class std::__wrap_iter<const struct test::NonTrivial*>>) == 8);
 
 extern "C" void
-__rust_thunk__9fcfbc27__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPKN4test10NonTrivialEEEEC1Ev(
+__rust_thunk__f434686a__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPKN4test10NonTrivialEEEEC1Ev(
     class std::reverse_iterator<
         class std::__wrap_iter<const struct test::NonTrivial*>>* __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__ed14f0b4__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPKN4test10NonTrivialEEEEC1ES6_(
+__rust_thunk__f40abd6f__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPKN4test10NonTrivialEEEEC1ES6_(
     class std::reverse_iterator<
         class std::__wrap_iter<const struct test::NonTrivial*>>* __this,
     class std::__wrap_iter<const struct test::NonTrivial*>* __x) {
@@ -315,13 +315,13 @@ static_assert(
     8);
 
 extern "C" void
-__rust_thunk__9fcfbc27__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPKiEEEC1Ev(
+__rust_thunk__f434686a__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPKiEEEC1Ev(
     class std::reverse_iterator<class std::__wrap_iter<const int*>>* __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__ed14f0b4__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPKiEEEC1ES4_(
+__rust_thunk__f40abd6f__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPKiEEEC1ES4_(
     class std::reverse_iterator<class std::__wrap_iter<const int*>>* __this,
     class std::__wrap_iter<const int*>* __x) {
   crubit::construct_at(__this, crubit::UnsafeTakeValueOnConversion(__x));
@@ -348,14 +348,14 @@ static_assert(alignof(class std::reverse_iterator<
                       class std::__wrap_iter<struct test::NonTrivial*>>) == 8);
 
 extern "C" void
-__rust_thunk__9fcfbc27__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPN4test10NonTrivialEEEEC1Ev(
+__rust_thunk__f434686a__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPN4test10NonTrivialEEEEC1Ev(
     class std::reverse_iterator<
         class std::__wrap_iter<struct test::NonTrivial*>>* __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__ed14f0b4__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPN4test10NonTrivialEEEEC1ES5_(
+__rust_thunk__f40abd6f__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPN4test10NonTrivialEEEEC1ES5_(
     class std::reverse_iterator<
         class std::__wrap_iter<struct test::NonTrivial*>>* __this,
     class std::__wrap_iter<struct test::NonTrivial*>* __x) {
@@ -384,13 +384,13 @@ static_assert(
     alignof(class std::reverse_iterator<class std::__wrap_iter<int*>>) == 8);
 
 extern "C" void
-__rust_thunk__9fcfbc27__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPiEEEC1Ev(
+__rust_thunk__f434686a__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPiEEEC1Ev(
     class std::reverse_iterator<class std::__wrap_iter<int*>>* __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__ed14f0b4__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPiEEEC1ES3_(
+__rust_thunk__f40abd6f__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPiEEEC1ES3_(
     class std::reverse_iterator<class std::__wrap_iter<int*>>* __this,
     class std::__wrap_iter<int*>* __x) {
   crubit::construct_at(__this, crubit::UnsafeTakeValueOnConversion(__x));
@@ -414,7 +414,7 @@ static_assert(alignof(class std::__wrap_iter<const struct test::NonTrivial*>) ==
               8);
 
 extern "C" void
-__rust_thunk__a737e951__ZNSt3__u11__wrap_iterIPKN4test10NonTrivialEEC1Ev(
+__rust_thunk__4cbefc4b__ZNSt3__u11__wrap_iterIPKN4test10NonTrivialEEC1Ev(
     class std::__wrap_iter<const struct test::NonTrivial*>* __this) {
   crubit::construct_at(__this);
 }
@@ -433,7 +433,7 @@ static_assert((class std::__wrap_iter<const struct test::NonTrivial*> (
               ::std::__wrap_iter<const struct test::NonTrivial*>::operator+);
 
 extern "C" class std::__wrap_iter<const struct test::NonTrivial*>*
-__rust_thunk__297a4c06__ZNSt3__u11__wrap_iterIPKN4test10NonTrivialEEpLEl(
+__rust_thunk__d9068c5b__ZNSt3__u11__wrap_iterIPKN4test10NonTrivialEEpLEl(
     class std::__wrap_iter<const struct test::NonTrivial*>* __this,
     ptrdiff_t __n) {
   return std::addressof(__this->operator+=(__n));
@@ -458,7 +458,7 @@ static_assert((class std::__wrap_iter<const struct test::NonTrivial*> (
               ::std::__wrap_iter<const struct test::NonTrivial*>::operator-);
 
 extern "C" class std::__wrap_iter<const struct test::NonTrivial*>*
-__rust_thunk__06934629__ZNSt3__u11__wrap_iterIPKN4test10NonTrivialEEmIEl(
+__rust_thunk__a0031fd6__ZNSt3__u11__wrap_iterIPKN4test10NonTrivialEEmIEl(
     class std::__wrap_iter<const struct test::NonTrivial*>* __this,
     ptrdiff_t __n) {
   return std::addressof(__this->operator-=(__n));
@@ -484,7 +484,7 @@ static_assert((struct test::NonTrivial const& (
 static_assert(CRUBIT_SIZEOF(class std::__wrap_iter<const int*>) == 8);
 static_assert(alignof(class std::__wrap_iter<const int*>) == 8);
 
-extern "C" void __rust_thunk__a737e951__ZNSt3__u11__wrap_iterIPKiEC1Ev(
+extern "C" void __rust_thunk__4cbefc4b__ZNSt3__u11__wrap_iterIPKiEC1Ev(
     class std::__wrap_iter<const int*>* __this) {
   crubit::construct_at(__this);
 }
@@ -500,7 +500,7 @@ static_assert((class std::__wrap_iter<const int*> (
               ::std::__wrap_iter<const int*>::operator+);
 
 extern "C" class std::__wrap_iter<const int*>*
-__rust_thunk__297a4c06__ZNSt3__u11__wrap_iterIPKiEpLEl(
+__rust_thunk__d9068c5b__ZNSt3__u11__wrap_iterIPKiEpLEl(
     class std::__wrap_iter<const int*>* __this, ptrdiff_t __n) {
   return std::addressof(__this->operator+=(__n));
 }
@@ -520,7 +520,7 @@ static_assert((class std::__wrap_iter<const int*> (
               ::std::__wrap_iter<const int*>::operator-);
 
 extern "C" class std::__wrap_iter<const int*>*
-__rust_thunk__06934629__ZNSt3__u11__wrap_iterIPKiEmIEl(
+__rust_thunk__a0031fd6__ZNSt3__u11__wrap_iterIPKiEmIEl(
     class std::__wrap_iter<const int*>* __this, ptrdiff_t __n) {
   return std::addressof(__this->operator-=(__n));
 }
@@ -543,7 +543,7 @@ static_assert(CRUBIT_SIZEOF(class std::__wrap_iter<struct test::NonTrivial*>) ==
 static_assert(alignof(class std::__wrap_iter<struct test::NonTrivial*>) == 8);
 
 extern "C" void
-__rust_thunk__a737e951__ZNSt3__u11__wrap_iterIPN4test10NonTrivialEEC1Ev(
+__rust_thunk__4cbefc4b__ZNSt3__u11__wrap_iterIPN4test10NonTrivialEEC1Ev(
     class std::__wrap_iter<struct test::NonTrivial*>* __this) {
   crubit::construct_at(__this);
 }
@@ -562,7 +562,7 @@ static_assert((class std::__wrap_iter<struct test::NonTrivial*> (
               ::std::__wrap_iter<struct test::NonTrivial*>::operator+);
 
 extern "C" class std::__wrap_iter<struct test::NonTrivial*>*
-__rust_thunk__297a4c06__ZNSt3__u11__wrap_iterIPN4test10NonTrivialEEpLEl(
+__rust_thunk__d9068c5b__ZNSt3__u11__wrap_iterIPN4test10NonTrivialEEpLEl(
     class std::__wrap_iter<struct test::NonTrivial*>* __this, ptrdiff_t __n) {
   return std::addressof(__this->operator+=(__n));
 }
@@ -585,7 +585,7 @@ static_assert((class std::__wrap_iter<struct test::NonTrivial*> (
               ::std::__wrap_iter<struct test::NonTrivial*>::operator-);
 
 extern "C" class std::__wrap_iter<struct test::NonTrivial*>*
-__rust_thunk__06934629__ZNSt3__u11__wrap_iterIPN4test10NonTrivialEEmIEl(
+__rust_thunk__a0031fd6__ZNSt3__u11__wrap_iterIPN4test10NonTrivialEEmIEl(
     class std::__wrap_iter<struct test::NonTrivial*>* __this, ptrdiff_t __n) {
   return std::addressof(__this->operator-=(__n));
 }
@@ -597,7 +597,7 @@ static_assert((class std::__wrap_iter<struct test::NonTrivial*> &
 static_assert(CRUBIT_SIZEOF(class std::__wrap_iter<int*>) == 8);
 static_assert(alignof(class std::__wrap_iter<int*>) == 8);
 
-extern "C" void __rust_thunk__a737e951__ZNSt3__u11__wrap_iterIPiEC1Ev(
+extern "C" void __rust_thunk__4cbefc4b__ZNSt3__u11__wrap_iterIPiEC1Ev(
     class std::__wrap_iter<int*>* __this) {
   crubit::construct_at(__this);
 }
@@ -613,7 +613,7 @@ static_assert((class std::__wrap_iter<int*> (::std::__wrap_iter<int*>::*)(
               ::std::__wrap_iter<int*>::operator+);
 
 extern "C" class std::__wrap_iter<int*>*
-__rust_thunk__297a4c06__ZNSt3__u11__wrap_iterIPiEpLEl(
+__rust_thunk__d9068c5b__ZNSt3__u11__wrap_iterIPiEpLEl(
     class std::__wrap_iter<int*>* __this, ptrdiff_t __n) {
   return std::addressof(__this->operator+=(__n));
 }
@@ -633,7 +633,7 @@ static_assert((class std::__wrap_iter<int*> (::std::__wrap_iter<int*>::*)(
               ::std::__wrap_iter<int*>::operator-);
 
 extern "C" class std::__wrap_iter<int*>*
-__rust_thunk__06934629__ZNSt3__u11__wrap_iterIPiEmIEl(
+__rust_thunk__a0031fd6__ZNSt3__u11__wrap_iterIPiEmIEl(
     class std::__wrap_iter<int*>* __this, ptrdiff_t __n) {
   return std::addressof(__this->operator-=(__n));
 }

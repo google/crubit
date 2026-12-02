@@ -125,13 +125,13 @@ static_assert(CRUBIT_SIZEOF(class std::reverse_iterator<struct NonTrivial*>) ==
 static_assert(alignof(class std::reverse_iterator<struct NonTrivial*>) == 8);
 
 extern "C" void
-__rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1Ev(
+__rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1Ev(
     class std::reverse_iterator<struct NonTrivial*>* __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1ES2_(
+__rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1ES2_(
     class std::reverse_iterator<struct NonTrivial*>* __this,
     struct NonTrivial* __x) {
   crubit::construct_at(__this, __x);
@@ -153,13 +153,13 @@ static_assert(alignof(class std::reverse_iterator<const struct NonTrivial*>) ==
               8);
 
 extern "C" void
-__rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1Ev(
+__rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1Ev(
     class std::reverse_iterator<const struct NonTrivial*>* __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1ES3_(
+__rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1ES3_(
     class std::reverse_iterator<const struct NonTrivial*>* __this,
     struct NonTrivial const* __x) {
   crubit::construct_at(__this, __x);
@@ -179,12 +179,12 @@ static_assert((struct NonTrivial const* (
 static_assert(CRUBIT_SIZEOF(class std::reverse_iterator<const int*>) == 8);
 static_assert(alignof(class std::reverse_iterator<const int*>) == 8);
 
-extern "C" void __rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIPKiEC1Ev(
+extern "C" void __rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIPKiEC1Ev(
     class std::reverse_iterator<const int*>* __this) {
   crubit::construct_at(__this);
 }
 
-extern "C" void __rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIPKiEC1ES2_(
+extern "C" void __rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIPKiEC1ES2_(
     class std::reverse_iterator<const int*>* __this, int const* __x) {
   crubit::construct_at(__this, __x);
 }
@@ -201,12 +201,12 @@ static_assert((int const* (::std::reverse_iterator<const int*>::*)() const) &
 static_assert(CRUBIT_SIZEOF(class std::reverse_iterator<int*>) == 8);
 static_assert(alignof(class std::reverse_iterator<int*>) == 8);
 
-extern "C" void __rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIPiEC1Ev(
+extern "C" void __rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIPiEC1Ev(
     class std::reverse_iterator<int*>* __this) {
   crubit::construct_at(__this);
 }
 
-extern "C" void __rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIPiEC1ES1_(
+extern "C" void __rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIPiEC1ES1_(
     class std::reverse_iterator<int*>* __this, int* __x) {
   crubit::construct_at(__this, __x);
 }

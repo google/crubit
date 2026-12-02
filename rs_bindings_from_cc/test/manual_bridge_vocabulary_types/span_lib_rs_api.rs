@@ -291,7 +291,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1Ev(&raw mut tmp as*mut _);
+                crate::detail::__rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1Ev(&raw mut tmp as*mut _);
                 tmp.assume_init()
             }
         }
@@ -309,7 +309,7 @@ pub mod zz_template_instantiations {
             let mut __x = args;
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1ES2_(&raw mut tmp as*mut _,__x);
+                crate::detail::__rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1ES2_(&raw mut tmp as*mut _,__x);
                 tmp.assume_init()
             }
         }
@@ -363,7 +363,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1Ev(&raw mut tmp as*mut _);
+                crate::detail::__rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1Ev(&raw mut tmp as*mut _);
                 tmp.assume_init()
             }
         }
@@ -381,7 +381,7 @@ pub mod zz_template_instantiations {
             let mut __x = args;
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1ES3_(&raw mut tmp as*mut _,__x);
+                crate::detail::__rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1ES3_(&raw mut tmp as*mut _,__x);
                 tmp.assume_init()
             }
         }
@@ -435,7 +435,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIPKiEC1Ev(
+                crate::detail::__rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIPKiEC1Ev(
                     &raw mut tmp as *mut _,
                 );
                 tmp.assume_init()
@@ -455,7 +455,7 @@ pub mod zz_template_instantiations {
             let mut __x = args;
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIPKiEC1ES2_(
+                crate::detail::__rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIPKiEC1ES2_(
                     &raw mut tmp as *mut _,
                     __x,
                 );
@@ -512,7 +512,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIPiEC1Ev(
+                crate::detail::__rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIPiEC1Ev(
                     &raw mut tmp as *mut _,
                 );
                 tmp.assume_init()
@@ -530,7 +530,7 @@ pub mod zz_template_instantiations {
             let mut __x = args;
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIPiEC1ES1_(
+                crate::detail::__rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIPiEC1ES1_(
                     &raw mut tmp as *mut _,
                     __x,
                 );
@@ -614,10 +614,10 @@ mod detail {
         pub(crate) unsafe fn __rust_thunk___ZN36StructWithLifetimeAnnotatedSpanFieldC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1ES2_(
+        pub(crate) unsafe fn __rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIP10NonTrivialEC1ES2_(
             __this: *mut ::core::ffi::c_void,
             __x: *mut crate::NonTrivial,
         );
@@ -626,10 +626,10 @@ mod detail {
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorIP10NonTrivialEE,
         ) -> *mut crate::NonTrivial;
-        pub(crate) unsafe fn __rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1ES3_(
+        pub(crate) unsafe fn __rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIPK10NonTrivialEC1ES3_(
             __this: *mut ::core::ffi::c_void,
             __x: *const crate::NonTrivial,
         );
@@ -638,10 +638,10 @@ mod detail {
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorIPK10NonTrivialEE,
         ) -> *const crate::NonTrivial;
-        pub(crate) unsafe fn __rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIPKiEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIPKiEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIPKiEC1ES2_(
+        pub(crate) unsafe fn __rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIPKiEC1ES2_(
             __this: *mut ::core::ffi::c_void,
             __x: *const ::ffi_11::c_int,
         );
@@ -650,10 +650,10 @@ mod detail {
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u16reverse_iteratorIPKiEE,
         ) -> *const ::ffi_11::c_int;
-        pub(crate) unsafe fn __rust_thunk__cbab09f8__ZNSt3__u16reverse_iteratorIPiEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__d06ba25d__ZNSt3__u16reverse_iteratorIPiEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__466dfd43__ZNSt3__u16reverse_iteratorIPiEC1ES1_(
+        pub(crate) unsafe fn __rust_thunk__f7d977dd__ZNSt3__u16reverse_iteratorIPiEC1ES1_(
             __this: *mut ::core::ffi::c_void,
             __x: *mut ::ffi_11::c_int,
         );
