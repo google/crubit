@@ -128,7 +128,7 @@ pub fn supports_nullable_trait_id(db: &BindingsGenerator<'_>) -> Result<Option<D
 /// Returns true if `ty` is a smart pointer that can be null, i.e. it implements
 /// `cc_std::std::SupportsNullable` (`unique_ptr`, `virtual_unique_ptr`, and `shared_ptr`).
 ///
-/// Under `nonnull_smart_pointers`, such a pointer is non-null unless it is wrapped in `Nullable`.
+/// Such a pointer is non-null unless it is wrapped in `Nullable`.
 fn is_smart_pointer<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> Result<bool> {
     let Some(trait_id) = db.supports_nullable_trait_id()? else {
         return Ok(false);
@@ -136,10 +136,10 @@ fn is_smart_pointer<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> Result<
     Ok(db.does_type_implement_trait(ty, trait_id))
 }
 
-/// Returns true if `did` is `cc_std::std::Nullable` or `cc_std::std::NonNull` (**not**
-/// `core::ptr::NonNull`): a wrapper that supplies the nullability of the smart pointer it wraps.
+/// Returns true if `did` is `cc_std::std::Nullable`: a wrapper that supplies the nullability of
+/// the smart pointer it wraps.
 fn is_nullability_wrapper(db: &BindingsGenerator<'_>, did: DefId) -> bool {
-    is_support_crate_item(db, did, "Nullable") || is_support_crate_item(db, did, "NonNull")
+    is_support_crate_item(db, did, "Nullable")
 }
 
 /// Implementation of `BindingsGenerator::delete_trait_id`.
@@ -413,8 +413,8 @@ fn ensure_cpp_relocatable_if_by_value<'tcx>(
 
 struct ExpandedCppType {
     tokens: TokenStream,
-    /// Whether `adt` is a nullability wrapper (`Nullable<Ptr>` or `NonNull<Ptr>`) whose inner
-    /// `Ptr` formats as a top-level C++ pointer type.
+    /// Whether `adt` is a nullability wrapper (`Nullable<Ptr>`) whose inner `Ptr` formats as a
+    /// top-level C++ pointer type.
     wrapper_inner_is_pointer: bool,
 }
 
@@ -511,8 +511,8 @@ fn format_existing_cpp_type_with_placeholders<'tcx>(
                 tcx.def_path_str(adt.did())
             );
         }
-        // Inside `Nullable<Ptr>` or `NonNull<Ptr>`, the wrapper's own `cpp_type` supplies the
-        // nullability annotation, so `Ptr` must not get its default one.
+        // Inside `Nullable<Ptr>`, the wrapper's own `cpp_type` supplies the nullability
+        // annotation, so `Ptr` must not get its default one.
         let formatted = format_ty_for_cc_impl(
             db,
             ty,
@@ -915,10 +915,10 @@ fn maybe_wrap_in_movable<'tcx>(
 
 /// Formats `ty` as a C++ type.
 ///
-/// Under `nonnull_smart_pointers`, a bare smart pointer (see [`is_smart_pointer`]) is non-null, so
-/// it is spelled `Ptr crubit_nonnull`. `apply_default_nullability` is false only when formatting
-/// the `Ptr` inside `Nullable<Ptr>` or `NonNull<Ptr>`, whose own `cpp_type` supplies the
-/// annotation instead: a C++ type has at most one nullability annotation.
+/// A bare smart pointer (see [`is_smart_pointer`]) is non-null, so it is spelled
+/// `Ptr crubit_nonnull`. `apply_default_nullability` is false only when formatting the `Ptr`
+/// inside `Nullable<Ptr>`, whose own `cpp_type` supplies the annotation instead: a C++ type has at
+/// most one nullability annotation.
 fn format_ty_for_cc_impl<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
