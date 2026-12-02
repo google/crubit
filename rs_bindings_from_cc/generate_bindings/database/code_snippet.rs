@@ -270,7 +270,7 @@ pub fn missing_feature_descriptions(db: &BindingsGenerator<'_>, item: &Item) -> 
             }
         }
         Item::IncompleteRecord(_) => {
-            if !have_feature(CrubitFeature::ForwardDeclarations) {
+            if !have_feature(CrubitFeature::Supported) {
                 missing_features.push(anyhow!("incomplete type"));
             }
         }
