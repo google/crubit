@@ -2,10 +2,49 @@
 # Exceptions. See /LICENSE for license information.
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-"""Module extension for downloading LLVM source and configuring host C dependencies."""
+"""Module extension for downloading and configuring LLVM source."""
 
 _GCS_LLVM_URL = "https://storage.googleapis.com/crubit-ci-bazel/llvm-project/v2/{commit}.tar.zst"
 _GITHUB_LLVM_URL = "https://github.com/llvm/llvm-project/archive/{commit}.tar.gz"
+
+def _disable_llvm_optional_third_party_deps(repository_ctx):
+    """Disable optional third-party deps in LLVM.
+
+       We know rust_api_from_cpp does not need these LLVM deps, so we remove them to speed up builds
+       and reduce how much llvm we have to cache. rust_api_from_cpp builds againt it's own LLVM, so
+       this won't impact a user's LLVM toolchain."""
+    build_path = "utils/bazel/llvm-project-overlay/third-party/BUILD.bazel"
+    content = repository_ctx.read(build_path)
+    required_replacements = [
+        (
+            '    name = "llvm_enable_zstd",\n    build_setting_default = True,',
+            '    name = "llvm_enable_zstd",\n    build_setting_default = False,',
+        ),
+        (
+            '    name = "llvm_enable_zlib",\n    build_setting_default = True,',
+            '    name = "llvm_enable_zlib",\n    build_setting_default = False,',
+        ),
+        (
+            '    name = "llvm_enable_lzma",\n    build_setting_default = True,',
+            '    name = "llvm_enable_lzma",\n    build_setting_default = False,',
+        ),
+    ]
+    for before, after in required_replacements:
+        if before not in content:
+            fail(
+                "Failed to patch %s: expected snippet not found:\n%s" % (
+                    build_path,
+                    before,
+                ),
+            )
+        content = content.replace(before, after, 1)
+
+    libxml2_before = '    name = "llvm_enable_libxml2",\n    build_setting_default = "auto",'
+    libxml2_after = '    name = "llvm_enable_libxml2",\n    build_setting_default = "disable",'
+    if libxml2_before in content:
+        content = content.replace(libxml2_before, libxml2_after, 1)
+
+    repository_ctx.file(build_path, content, executable = False)
 
 def _llvm_source_fetch_impl(repository_ctx):
     commit = repository_ctx.os.environ.get("CRUBIT_LLVM_COMMIT") or repository_ctx.attr.commit
@@ -27,6 +66,8 @@ def _llvm_source_fetch_impl(repository_ctx):
             url = _GITHUB_LLVM_URL.format(commit = commit),
             stripPrefix = "llvm-project-" + commit,
         )
+
+    _disable_llvm_optional_third_party_deps(repository_ctx)
 
     # Extract the LLVM commit date (YYYYmmDD UTC) from the archive's mtime (or Gitiles fallback).
     python = repository_ctx.which("python3")
@@ -64,35 +105,6 @@ llvm_source_fetch = repository_rule(
         "CRUBIT_LLVM_COMMIT",
         "CRUBIT_LLVM_DEV_DATE",
     ],
-)
-
-def _host_c_library_impl(repository_ctx):
-    repository_ctx.symlink(
-        repository_ctx.attr.include_src,
-        repository_ctx.attr.include_dst,
-    )
-    repository_ctx.file("BUILD.bazel", """
-load("@rules_cc//cc:cc_library.bzl", "cc_library")
-
-cc_library(
-    name = "{target_name}",
-    includes = ["include"],
-    linkopts = ["{linkopt}"],
-    visibility = ["//visibility:public"],
-)
-""".format(
-        target_name = repository_ctx.attr.target_name,
-        linkopt = repository_ctx.attr.linkopt,
-    ))
-
-host_c_library = repository_rule(
-    implementation = _host_c_library_impl,
-    attrs = {
-        "target_name": attr.string(mandatory = True),
-        "include_src": attr.string(mandatory = True),
-        "include_dst": attr.string(mandatory = True),
-        "linkopt": attr.string(mandatory = True),
-    },
 )
 
 def _stub_llvm_raw_impl(repository_ctx):
@@ -139,28 +151,6 @@ def _llvm_extension_impl(module_ctx):
 
         # Fetch LLVM source
         llvm_source_fetch(name = "llvm-raw", commit = commit)
-
-    host_c_library(
-        name = "llvm_zlib",
-        target_name = "zlib-ng",
-        include_src = "/usr/include/zlib.h",
-        include_dst = "include/zlib.h",
-        linkopt = "-lz",
-    )
-    host_c_library(
-        name = "llvm_libxml2",
-        target_name = "libxml2",
-        include_src = "/usr/include/libxml2",
-        include_dst = "include",
-        linkopt = "-lxml2",
-    )
-    host_c_library(
-        name = "llvm_zstd",
-        target_name = "zstd",
-        include_src = "/usr/include/zstd.h",
-        include_dst = "include/zstd.h",
-        linkopt = "-lzstd",
-    )
 
 llvm_extension = module_extension(
     implementation = _llvm_extension_impl,

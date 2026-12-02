@@ -1,5 +1,5 @@
 {
-  "checksum": "250d70a32d91ba35867b30cc324349624a5d9ada76bc20e97d7108ffd9b7c3cd",
+  "checksum": "1bea28e0c1a5caa077f9ffeb7a0543d8f1cfa04495a3ce324fb6199441a4ecc7",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -602,6 +602,10 @@
           {
             "id": "clap-cargo 0.18.3",
             "target": "clap_cargo"
+          },
+          {
+            "id": "itertools 0.13.0",
+            "target": "itertools"
           }
         ],
         "deps_dev": [
@@ -6281,10 +6285,6 @@
           {
             "id": "quote 1.0.47",
             "target": "quote"
-          },
-          {
-            "id": "syn 2.0.119",
-            "target": "syn"
           }
         ],
         "deps_dev": [

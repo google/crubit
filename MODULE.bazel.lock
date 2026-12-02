@@ -240,7 +240,7 @@
   "moduleExtensions": {
     "//bazel:llvm_extension.bzl%llvm_extension": {
       "general": {
-        "bzlTransitiveDigest": "uCnj3pI+YBCkztxyIK4LuXH6F0g2I/EUh4hOrVkRquY=",
+        "bzlTransitiveDigest": "EJJS2oW9nhUbAgSce03RJ/eKKrWmxL3/Xi7snyut10w=",
         "usagesDigest": "NwB0l5BhgXRU2v6naDPRop0ULoGpg7livFIbGyygQiY=",
         "recordedInputs": [],
         "generatedRepoSpecs": {
@@ -248,33 +248,6 @@
             "repoRuleId": "@@//bazel:llvm_extension.bzl%llvm_source_fetch",
             "attributes": {
               "commit": "b02dbdd4ef51d24d882cdd14112229144c05f9a1"
-            }
-          },
-          "llvm_zlib": {
-            "repoRuleId": "@@//bazel:llvm_extension.bzl%host_c_library",
-            "attributes": {
-              "target_name": "zlib-ng",
-              "include_src": "/usr/include/zlib.h",
-              "include_dst": "include/zlib.h",
-              "linkopt": "-lz"
-            }
-          },
-          "llvm_libxml2": {
-            "repoRuleId": "@@//bazel:llvm_extension.bzl%host_c_library",
-            "attributes": {
-              "target_name": "libxml2",
-              "include_src": "/usr/include/libxml2",
-              "include_dst": "include",
-              "linkopt": "-lxml2"
-            }
-          },
-          "llvm_zstd": {
-            "repoRuleId": "@@//bazel:llvm_extension.bzl%host_c_library",
-            "attributes": {
-              "target_name": "zstd",
-              "include_src": "/usr/include/zstd.h",
-              "include_dst": "include/zstd.h",
-              "linkopt": "-lzstd"
             }
           }
         }
