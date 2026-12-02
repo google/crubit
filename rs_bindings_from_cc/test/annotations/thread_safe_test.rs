@@ -6,6 +6,7 @@ use ctor::emplace;
 use ctor::Assign;
 use ctor::CtorNew;
 use ctor::UnpinAssign;
+use googletest::expect_eq;
 use googletest::gtest;
 use static_assertions::assert_not_impl_any;
 use thread_safe::crubit::test::ThreadSafeStruct;
@@ -80,4 +81,38 @@ fn test_thread_safe_pinned_assign() {
 
     let mut s3 = emplace!(ThreadSafePinned::ctor_new(()));
     s1.as_mut().assign(::ctor::mov!(s3));
+}
+
+#[gtest]
+fn test_thread_safe_interface_is_send_sync() {
+    use thread_safe::crubit::test::ThreadSafeInterface;
+
+    fn assert_send<T: Send>() {}
+    fn assert_sync<T: Sync>() {}
+    assert_send::<ThreadSafeInterface>();
+    assert_sync::<ThreadSafeInterface>();
+
+    // Test shared_ptr Send/Sync
+    assert_send::<cpp_std::shared_ptr<ThreadSafeInterface>>();
+    assert_sync::<cpp_std::shared_ptr<ThreadSafeInterface>>();
+
+    // Test virtual_unique_ptr Send/Sync
+    assert_send::<cpp_std::virtual_unique_ptr<ThreadSafeInterface>>();
+    assert_sync::<cpp_std::virtual_unique_ptr<ThreadSafeInterface>>();
+}
+
+#[gtest]
+fn test_thread_safe_interface_methods() {
+    use thread_safe::crubit::test::MakeThreadSafeInterfaceShared;
+    use thread_safe::crubit::test::MakeThreadSafeInterfaceUnique;
+
+    let shared = MakeThreadSafeInterfaceShared();
+    expect_eq!(shared.Get(), 0);
+    expect_eq!(shared.IncrementAndGet(), 1);
+    expect_eq!(shared.Get(), 1);
+
+    let unique = MakeThreadSafeInterfaceUnique();
+    expect_eq!(unique.Get(), 0);
+    expect_eq!(unique.IncrementAndGet(), 1);
+    expect_eq!(unique.Get(), 1);
 }
