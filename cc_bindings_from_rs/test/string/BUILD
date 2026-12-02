@@ -28,6 +28,7 @@ crubit_cc_test(
     srcs = ["string_test.cc"],
     deps = [
         ":string_cc_api",
+        "//support/rs:slice_ref",
         "//support/rs:str_box",
         "//support/rs_std",
         "//support/rs_std:str_ref",

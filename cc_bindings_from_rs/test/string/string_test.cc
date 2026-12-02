@@ -4,6 +4,7 @@
 
 #include "cc_bindings_from_rs/test/string/string.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -12,6 +13,7 @@
 
 #include "gtest/gtest.h"
 #include "absl/strings/string_view.h"
+#include "support/rs/slice_ref.h"
 #include "support/rs/str_box.h"
 #include "support/rs_std/rs_std.h"
 #include "support/rs_std/str_ref.h"
@@ -123,6 +125,13 @@ TEST(RustStringConversion, ToCppStrings) {
   EXPECT_EQ(view, "hello");
   std::string cpp_string(s.as_str());
   EXPECT_EQ(cpp_string, "hello");
+
+  // Comparing `rs::String` with byte/char `SliceRef`s must remain unambiguous.
+  const rs::SliceRef<const uint8_t> byte_slice = "hello";
+  EXPECT_TRUE(s == byte_slice);
+  EXPECT_TRUE(byte_slice == s);
+  EXPECT_FALSE(s != byte_slice);
+  EXPECT_FALSE(byte_slice != s);
 }
 
 }  // namespace

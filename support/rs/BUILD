@@ -489,6 +489,7 @@ cc_library(
     compatible_with = ["//buildenv/target:non_prod"],
     visibility = ["//visibility:public"],
     deps = [
+        "//support:annotations_internal",
         "//support/internal:bindings_support",
         "//support/internal:cpp_config",
     ],

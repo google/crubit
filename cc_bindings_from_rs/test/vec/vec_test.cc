@@ -15,6 +15,7 @@
 #include <ranges>  // NOLINT(build/c++20)
 #include <span>
 #include <sstream>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -22,6 +23,7 @@
 
 #include "gtest/gtest.h"
 #include "absl/types/span.h"
+#include "support/rs/str_ref.h"
 #include "support/rs_std/rs_alloc.h"
 #include "support/rs_std/slice_ref.h"
 
@@ -791,6 +793,135 @@ TEST(VecTest, NonDefaultAndMoveOnlyConstraints) {
     EXPECT_EQ(v2[0].strong_count(), 1);
     EXPECT_EQ(vec::take_move_only_vec(std::move(v2)), 3);
   }
+}
+
+template <typename V>
+concept HasToStringView = requires(const V& v) { v.to_string_view(); };
+
+TEST(VecTest, EmptyVecDataIsNull) {
+  rs::Vec<int32_t> empty;
+  EXPECT_TRUE(empty.empty());
+  EXPECT_EQ(empty.data(), nullptr);
+  EXPECT_EQ(static_cast<const rs::Vec<int32_t>&>(empty).data(), nullptr);
+  EXPECT_EQ(empty.begin(), nullptr);
+  EXPECT_EQ(empty.end(), nullptr);
+  EXPECT_EQ(std::span<const int32_t>(empty).data(), nullptr);
+
+  // Reserved-but-empty vectors also return `nullptr` from `data()`, while
+  // still allowing growth, insertion, assignment, and clean deallocation.
+  empty.reserve(10);
+  EXPECT_TRUE(empty.empty());
+  EXPECT_GE(empty.capacity(), 10);
+  EXPECT_EQ(empty.data(), nullptr);
+
+  empty.insert(0, 42);
+  ASSERT_EQ(empty.size(), 1);
+  ASSERT_NE(empty.data(), nullptr);
+  EXPECT_EQ(empty[0], 42);
+
+  empty.pop_back();
+  EXPECT_TRUE(empty.empty());
+  EXPECT_GE(empty.capacity(), 10);
+  EXPECT_EQ(empty.data(), nullptr);
+
+  empty.assign(2, 7);
+  ASSERT_EQ(empty.size(), 2);
+  EXPECT_NE(empty.data(), nullptr);
+  empty.clear();
+  EXPECT_TRUE(empty.empty());
+  EXPECT_GE(empty.capacity(), 10);
+  EXPECT_EQ(empty.data(), nullptr);
+
+  empty.resize(3, 9);
+  ASSERT_EQ(empty.size(), 3);
+  EXPECT_NE(empty.data(), nullptr);
+  empty.resize(0);
+  EXPECT_TRUE(empty.empty());
+  EXPECT_EQ(empty.data(), nullptr);
+
+  const std::vector<int32_t> src = {1, 2};
+  empty.append_range(src);
+  ASSERT_EQ(empty.size(), 2);
+  rs::Vec<int32_t> moved = std::move(empty);
+  EXPECT_EQ(empty.data(), nullptr);
+  EXPECT_EQ(vec::take_vec(std::move(moved)), 3);
+
+  // Non-trivial empty-with-capacity vector must destroy cleanly without leak.
+  vec::Tracked proto = vec::Tracked::new_();
+  {
+    rs::Vec<vec::Tracked> tracked;
+    tracked.reserve(8);
+    EXPECT_EQ(tracked.data(), nullptr);
+    tracked.push_back(proto);
+    EXPECT_EQ(proto.strong_count(), 2);
+    tracked.clear();
+    EXPECT_EQ(tracked.data(), nullptr);
+    EXPECT_EQ(proto.strong_count(), 1);
+    EXPECT_GE(tracked.capacity(), 8);
+  }
+  EXPECT_EQ(proto.strong_count(), 1);
+}
+
+TEST(VecTest, ByteVecStringViewConversion) {
+  static_assert(
+      std::is_convertible_v<const rs::Vec<uint8_t>&, std::string_view>);
+  static_assert(std::is_convertible_v<rs::Vec<uint8_t>&, std::string_view>);
+  static_assert(std::is_convertible_v<rs::Vec<uint8_t>, std::string_view>);
+  static_assert(HasToStringView<rs::Vec<uint8_t>>);
+  static_assert(
+      !std::is_convertible_v<const rs::Vec<int32_t>&, std::string_view>);
+  static_assert(!HasToStringView<rs::Vec<int32_t>>);
+
+  rs::Vec<uint8_t> u8_vec = vec::return_u8_vec();
+  std::string_view sv = u8_vec;
+  EXPECT_EQ(sv, "Hello");
+  EXPECT_EQ(u8_vec.to_string_view(), "Hello");
+  EXPECT_EQ(std::string(u8_vec), "Hello");
+  EXPECT_EQ(u8_vec, std::string_view("Hello"));
+  EXPECT_EQ(std::string_view("Hello"), u8_vec);
+
+  // Embedded NUL bytes preserve full length.
+  rs::Vec<uint8_t> with_nul = {'a', '\0', 'b'};
+  std::string_view nul_sv = with_nul;
+  EXPECT_EQ(nul_sv.size(), 3);
+  EXPECT_EQ(nul_sv, std::string_view("a\0b", 3));
+
+  // Empty byte vectors return `{nullptr, 0}`, matching `data()` and
+  // `rs::StrRef::to_string_view()`.
+  rs::Vec<uint8_t> empty;
+  EXPECT_EQ(empty.data(), nullptr);
+  std::string_view empty_sv = empty;
+  EXPECT_TRUE(empty_sv.empty());
+  EXPECT_EQ(empty_sv.data(), nullptr);
+  EXPECT_EQ(empty.to_string_view(), "");
+  EXPECT_EQ(empty.to_string_view().data(), nullptr);
+
+  empty.reserve(8);
+  EXPECT_EQ(empty.data(), nullptr);
+  std::string_view reserved_sv = empty;
+  EXPECT_TRUE(reserved_sv.empty());
+  EXPECT_EQ(reserved_sv.data(), nullptr);
+
+  // `rs::SliceRef<const uint8_t>` conversion must remain unambiguous for
+  // non-const, const, and rvalue `rs::Vec<uint8_t>`.
+  const rs::Vec<uint8_t>& const_u8_vec = u8_vec;
+  rs::SliceRef<const uint8_t> from_mut = u8_vec;
+  rs::SliceRef<const uint8_t> from_const = const_u8_vec;
+  rs::SliceRef<const uint8_t> from_empty = empty;
+  EXPECT_EQ(from_mut.size(), 5);
+  EXPECT_EQ(from_const.size(), 5);
+  EXPECT_EQ(from_const.data()[0], 'H');
+  EXPECT_EQ(from_empty.size(), 0);
+  EXPECT_EQ(from_empty.data(), nullptr);
+  EXPECT_TRUE(u8_vec == from_const);
+  EXPECT_TRUE(from_const == u8_vec);
+  EXPECT_FALSE(u8_vec != from_const);
+  EXPECT_FALSE(from_const != u8_vec);
+  EXPECT_TRUE(u8_vec == rs::StrRef("Hello"));
+  EXPECT_TRUE(rs::StrRef("Hello") == u8_vec);
+
+  auto take_slice = [](rs::SliceRef<const uint8_t> s) { return s.size(); };
+  EXPECT_EQ(take_slice(rs::Vec<uint8_t>{'x', 'y'}), 2);
 }
 
 }  // namespace
