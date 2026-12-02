@@ -223,3 +223,34 @@ fn test_blocked_by_error_type_blocker() -> Result<()> {
     );
     Ok(())
 }
+
+#[gtest]
+fn test_func_ptr_requiring_thunk_uses_static_fmt() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        struct SomeStruct { int x; };
+        SomeStruct (*ReturnsStruct())();
+        void TakesFuncPtr(void (*cb)(int, SomeStruct));
+        "#,
+    )?;
+    let entries = parse_report(&generate_error_report_json_for_test(make_test_ir(&proto)?)?);
+    let fmts_and_fulls = |name| -> Vec<(&str, &str)> {
+        find_entry(&entries, name).errors.iter().map(|e| (e.fmt(), e.full_error())).collect()
+    };
+
+    expect_that!(
+        fmts_and_fulls("ReturnsStruct"),
+        elements_are![eq(&(
+            "Function pointer return type `{}` requires an FFI thunk (and function pointers don't have a thunk)",
+            "Function pointer return type `SomeStruct` requires an FFI thunk (and function pointers don't have a thunk)",
+        ))]
+    );
+    expect_that!(
+        fmts_and_fulls("TakesFuncPtr"),
+        elements_are![eq(&(
+            "Function pointer parameter #{i} of type `{}` requires an FFI thunk (and function pointers don't have a thunk)",
+            "Function pointer parameter #1 of type `SomeStruct` requires an FFI thunk (and function pointers don't have a thunk)",
+        ))]
+    );
+    Ok(())
+}
