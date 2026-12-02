@@ -4562,6 +4562,7 @@ mod tests {
                 unimplemented_query!(_, _),
                 unimplemented_query!(_, _),
                 unimplemented_query!(_, _),
+                unimplemented_query!(_, _),
                 unimplemented_query!(_, _, _),
                 unimplemented_query!(_, _),
                 unimplemented_query!(_, _),
