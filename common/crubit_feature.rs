@@ -131,8 +131,10 @@ flagset::flags! {
         // TODO(b/447338748): Remove once Bazel and GN files no longer use this feature name.
         StrongOrderingTraits,
 
-        /// Generate Rust bindings for constant-size C-style arrays (`T[N]`) as `[T; N]` when
-        /// layout-compatible, instead of an opaque byte blob (b/575922365).
+        /// No-op: Crubit always generates Rust bindings for constant-size C-style arrays (`T[N]`)
+        /// as `[T; N]` when `Supported` is enabled and layout-compatible, instead of an opaque
+        /// byte blob (b/575922365).
+        // TODO(b/575922365): Remove once Bazel and GN files no longer use this feature name.
         ConstantArrays,
 
         /// Generate Rust constants for object-like C++ macros which expand to simple constant

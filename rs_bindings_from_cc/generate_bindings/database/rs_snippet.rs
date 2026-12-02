@@ -2468,7 +2468,7 @@ impl RsTypeKind {
 
         if let Some(c_array) = self.contains_c_array() {
             require_any_feature(
-                <flagset::FlagSet<CrubitFeature>>::from(CrubitFeature::ConstantArrays),
+                <flagset::FlagSet<CrubitFeature>>::from(CrubitFeature::Supported),
                 &|| {
                     error_report::anyhow!(
                         "C-style array types are not yet supported: {} (b/575922365)",

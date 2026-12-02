@@ -3472,11 +3472,11 @@ fn test_c_array_feature_gating() -> Result<()> {
         "#,
     )?;
 
-    // 1. Enabled with `:constant_arrays` (`CrubitFeature::Types | CrubitFeature::ConstantArrays`):
-    // typed array field is emitted.
+    // 1. Enabled with `:supported` (`CrubitFeature::Supported | CrubitFeature::Types`, even
+    // without `CrubitFeature::ConstantArrays`): typed array field is emitted.
     let mut ir_enabled = make_test_ir(&proto)?;
     *ir_enabled.target_crubit_features_mut(&ir_enabled.current_target().clone()) =
-        crubit_feature::CrubitFeature::Types | crubit_feature::CrubitFeature::ConstantArrays;
+        crubit_feature::CrubitFeature::Supported | crubit_feature::CrubitFeature::Types;
     let rs_api_enabled = generate_bindings_tokens_for_test(ir_enabled)?.rs_api;
     assert_rs_matches!(
         rs_api_enabled,
@@ -3487,21 +3487,25 @@ fn test_c_array_feature_gating() -> Result<()> {
         }
     );
 
-    // 2. Without `CrubitFeature::ConstantArrays` (`:types` alone), array fields are erased to
-    // opaque padding bytes.
-    let mut ir_types = make_test_ir(&proto)?;
-    *ir_types.target_crubit_features_mut(&ir_types.current_target().clone()) =
-        crubit_feature::CrubitFeature::Types.into();
-    let rs_api_types = generate_bindings_tokens_for_test(ir_types)?.rs_api;
-    assert_rs_matches!(
-        rs_api_types,
-        quote! {
-            pub struct ArrayStruct {
-                ...
-                pub(crate) data: [::core::mem::MaybeUninit<u8>; 16],
+    // 2. Without `CrubitFeature::Supported` (`:types` alone, or `:types` with the now no-op
+    // `CrubitFeature::ConstantArrays`), array fields are erased to opaque padding bytes.
+    for features in [
+        crubit_feature::CrubitFeature::Types.into(),
+        crubit_feature::CrubitFeature::Types | crubit_feature::CrubitFeature::ConstantArrays,
+    ] {
+        let mut ir_types = make_test_ir(&proto)?;
+        *ir_types.target_crubit_features_mut(&ir_types.current_target().clone()) = features;
+        let rs_api_types = generate_bindings_tokens_for_test(ir_types)?.rs_api;
+        assert_rs_matches!(
+            rs_api_types,
+            quote! {
+                pub struct ArrayStruct {
+                    ...
+                    pub(crate) data: [::core::mem::MaybeUninit<u8>; 16],
+                }
             }
-        }
-    );
+        );
+    }
 
     Ok(())
 }
