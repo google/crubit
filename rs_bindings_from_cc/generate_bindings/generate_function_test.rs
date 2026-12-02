@@ -6203,6 +6203,110 @@ fn test_explicit_unknown_nested_in_existing_rust_type_and_func_ptr() -> Result<(
     Ok(())
 }
 
+#[gtest]
+fn test_explicit_unknown_inside_func_ptr_and_nested_contexts() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("p") View { int* $p p; };
+        const View $unknown& (*get_view_ref_fn())();
+        int& $unknown (*get_int_ref_fn())();
+        void take_cb_view(void (*cb)(const View $unknown&));
+        void take_cb_int_ref(int& $unknown (*cb)());
+        struct FieldWithFnPtr {
+          int& $unknown (*get_int)();
+          void (*take_view)(const View $unknown&);
+          const View $unknown& (*get_view)();
+        };
+        using IntRefFnAlias = int& $unknown (*)();
+        using ViewRefFnAlias = const View $unknown& (*)();
+        using TakeViewFnAlias = void (*)(const View $unknown&);
+        int& $unknown (*(*get_nested_fn())())(const View $unknown&);
+        const View $unknown* const& (*get_view_ptr_ref_fn())();
+        LIFETIME_PARAMS("a") int& $a (*get_named_fn(int& $a x))();
+        LIFETIME_PARAMS("a") const View $unknown& $a (*get_named_view_ref_fn(int& $a x))();
+        "#,
+    )?;
+    let rs_api_str = rs_api.to_string();
+    expect_that!(rs_api_str, not(contains_substring("'unknown")));
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn get_view_ref_fn() -> Option<extern "C" fn() -> *const crate::View<'static>> { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn get_int_ref_fn() -> Option<extern "C" fn() -> *mut ::ffi_11::c_int> { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn take_cb_view(cb: Option<unsafe extern "C" fn(*const crate::View<'static>)>) { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn take_cb_int_ref(cb: Option<extern "C" fn() -> *mut ::ffi_11::c_int>) { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub struct FieldWithFnPtr {
+                pub get_int: Option<extern "C" fn() -> *mut ::ffi_11::c_int>,
+                pub take_view: Option<unsafe extern "C" fn(*const crate::View<'static>)>,
+                pub get_view: Option<extern "C" fn() -> *const crate::View<'static>>,
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub type IntRefFnAlias = Option<extern "C" fn() -> *mut ::ffi_11::c_int>;
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub type ViewRefFnAlias = Option<extern "C" fn() -> *const crate::View<'static>>;
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub type TakeViewFnAlias = Option<unsafe extern "C" fn(*const crate::View<'static>)>;
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn get_nested_fn() -> Option<extern "C" fn() -> Option<unsafe extern "C" fn(*const crate::View<'static>) -> *mut ::ffi_11::c_int>> { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn get_view_ptr_ref_fn() -> Option<extern "C" fn() -> *const *const crate::View<'static>> { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn get_named_fn<'a>(x: &'a mut ::ffi_11::c_int) -> Option<extern "C" fn() -> &'a mut ::ffi_11::c_int> { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn get_named_view_ref_fn<'a>(x: &'a mut ::ffi_11::c_int) -> Option<extern "C" fn() -> &'a crate::View<'static>> { ... }
+        }
+    );
+    Ok(())
+}
+
 /// Invalid type-alias and wrong-arity lifetime annotations also produce unconditional fatal build
 /// errors.
 #[gtest]

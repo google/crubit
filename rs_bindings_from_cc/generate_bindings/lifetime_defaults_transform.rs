@@ -120,11 +120,25 @@ fn collect_lifetimes(ty: &CcType, out: &mut Vec<Rc<str>>) {
     ty.template_args().iter().for_each(|arg| collect_lifetimes(arg, out));
 }
 
+/// Returns true if any type level in `ty` (including inside function-pointer signatures) has an
+/// explicit `$unknown` lifetime.
+fn contains_unknown_lifetime(ty: &CcType) -> bool {
+    if ty.explicit_lifetimes().iter().any(|l| l.as_str() == UNKNOWN_LIFETIME) {
+        return true;
+    }
+    match ty.variant() {
+        CcTypeVariant::Pointer(pty) => contains_unknown_lifetime(pty.pointee_type()),
+        CcTypeVariant::ConstantArray(arr) => contains_unknown_lifetime(arr.element_type()),
+        CcTypeVariant::FuncPointer(fp) => {
+            fp.param_and_return_types().iter().any(contains_unknown_lifetime)
+        }
+        _ => ty.template_args().iter().any(contains_unknown_lifetime),
+    }
+}
+
 /// Returns true if any type level in the return type of `func` has an explicit `$unknown` lifetime.
 pub fn result_has_explicit_unknown_lifetime(func: &Func) -> bool {
-    let mut lifetimes = vec![];
-    collect_lifetimes(func.return_type(), &mut lifetimes);
-    lifetimes.iter().any(|l| l.as_ref() == UNKNOWN_LIFETIME)
+    contains_unknown_lifetime(func.return_type())
 }
 
 /// Returns whether a value of type `ty` may carry a borrowed lifetime.
@@ -944,6 +958,85 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
             .is_some_and(|renamed| renamed.as_ref() == UNKNOWN_LIFETIME)
     }
 
+    /// Lowers explicit `$unknown` lifetimes inside `ty` without adding or renaming any other
+    /// lifetimes:
+    /// - `LValueRef` / `RValueRef` whose explicit lifetime resolves to `unknown`, or that has no
+    ///   written lifetime and whose pointee transitively contains a lifetime resolving to
+    ///   `unknown`, becomes `PointerTypeKind::NonNull` with `explicit_lifetimes` cleared.
+    /// - Other types (`Decl`, pointers, etc.) whose `explicit_lifetimes` contain a lifetime
+    ///   resolving to `unknown` have `explicit_lifetimes` cleared.
+    /// - Recurses into `Pointer` pointees, `ConstantArray` elements, `FuncPointer` param/return
+    ///   types, and `template_args`.
+    fn lower_unknown_lifetimes(&self, ty: &CcType) -> CcType {
+        self.lower_unknown_lifetimes_inner(ty).0
+    }
+
+    fn lower_unknown_lifetimes_inner(&self, ty: &CcType) -> (CcType, bool) {
+        let mut new_ty = ty.clone();
+        let has_unknown =
+            new_ty.explicit_lifetimes().iter().any(|l| self.resolves_to_unknown(l.as_str()));
+        let has_no_explicit_lifetimes = new_ty.explicit_lifetimes().is_empty();
+        let mut nested_has_unknown = false;
+        match new_ty.variant_mut() {
+            CcTypeVariant::Pointer(pty) => {
+                let (pointee_type, pointee_has_unknown) =
+                    self.lower_unknown_lifetimes_inner(pty.pointee_type());
+                nested_has_unknown = pointee_has_unknown;
+                let kind = if matches!(
+                    pty.kind(),
+                    PointerTypeKind::LValueRef | PointerTypeKind::RValueRef
+                ) && (has_unknown
+                    || (has_no_explicit_lifetimes && pointee_has_unknown))
+                {
+                    PointerTypeKind::NonNull
+                } else {
+                    pty.kind()
+                };
+                *pty = PointerType::new(kind, pty.lifetime(), FfiRc::new(pointee_type));
+                if has_unknown {
+                    new_ty.explicit_lifetimes_mut().clear();
+                }
+            }
+            CcTypeVariant::ConstantArray(arr) => {
+                let (element_type, element_has_unknown) =
+                    self.lower_unknown_lifetimes_inner(arr.element_type());
+                nested_has_unknown = element_has_unknown;
+                arr.set_element_type(element_type);
+                if has_unknown {
+                    new_ty.explicit_lifetimes_mut().clear();
+                }
+            }
+            CcTypeVariant::FuncPointer(fp) => {
+                let mut fp_has_unknown = false;
+                let types: Vec<CcType> = fp
+                    .param_and_return_types()
+                    .iter()
+                    .map(|t| {
+                        let (lowered, t_has_unknown) = self.lower_unknown_lifetimes_inner(t);
+                        fp_has_unknown |= t_has_unknown;
+                        lowered
+                    })
+                    .collect();
+                nested_has_unknown = fp_has_unknown;
+                fp.set_param_and_return_types(types.into());
+                if has_unknown {
+                    new_ty.explicit_lifetimes_mut().clear();
+                }
+            }
+            _ => {
+                if has_unknown {
+                    new_ty.explicit_lifetimes_mut().clear();
+                }
+            }
+        }
+        for arg in new_ty.template_args_mut().iter_mut() {
+            let (lowered, arg_has_unknown) = self.lower_unknown_lifetimes_inner(arg);
+            nested_has_unknown |= arg_has_unknown;
+            *arg = lowered;
+        }
+        (new_ty, has_unknown || nested_has_unknown)
+    }
+
     fn bind_explicit_lifetimes(
         &mut self,
         lifetimes: &[FfiString],
@@ -998,7 +1091,11 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                         None,
                     )?;
                     *new_ty.template_args_mut() = [type_arg].into();
-                };
+                } else {
+                    for arg in new_ty.template_args_mut().iter_mut() {
+                        *arg = self.lower_unknown_lifetimes(arg);
+                    }
+                }
                 let (explicit_lifetimes, state) = if !ty.explicit_lifetimes().is_empty() {
                     if ty.explicit_lifetimes().len() == arity {
                         self.bind_explicit_lifetimes(ty.explicit_lifetimes(), new_bindings)
@@ -1080,7 +1177,7 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                 }
             }
             _ => Ok(LifetimeResult {
-                ty: ty.clone(),
+                ty: self.lower_unknown_lifetimes(ty),
                 state: LifetimeState::Unseen,
                 this_state: LifetimeState::Unseen,
             }),
@@ -1195,7 +1292,11 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                         &elt,
                     )?;
                     *new_ty.template_args_mut() = [elt_lowered].into();
-                };
+                } else {
+                    for arg in new_ty.template_args_mut().iter_mut() {
+                        *arg = self.lower_unknown_lifetimes(arg);
+                    }
+                }
                 Ok(new_ty)
             }
             CcTypeVariant::Pointer(pty)
@@ -1267,7 +1368,7 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                 Ok(new_ty)
             }
             CcTypeVariant::Pointer(pty)
-                if mentions_lifetime(pty.pointee_type(), UNKNOWN_LIFETIME)
+                if contains_unknown_lifetime(pty.pointee_type())
                     || ty
                         .explicit_lifetimes()
                         .iter()
@@ -1290,7 +1391,7 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                 ));
                 Ok(new_ty)
             }
-            _ => Ok(ty.clone()),
+            _ => Ok(self.lower_unknown_lifetimes(ty)),
         }
     }
 
@@ -1744,6 +1845,10 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                 ));
             });
         }
+        for field in new_record.fields_mut().iter_mut() {
+            let lowered = self.lower_unknown_lifetimes(field.type_());
+            field.set_type(lowered);
+        }
         Ok(new_record)
     }
 
@@ -1783,6 +1888,8 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                 new_type_alias.underlying_type_mut().explicit_lifetimes_mut().push(new_name);
             }
         }
+        let lowered_underlying = self.lower_unknown_lifetimes(new_type_alias.underlying_type());
+        new_type_alias.set_underlying_type(lowered_underlying);
         Ok(new_type_alias)
     }
 
@@ -1800,6 +1907,26 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
             Item::TypeAlias(type_alias) => Ok(Item::TypeAlias(
                 self.db.lifetime_defaults_transform_type_alias(type_alias.clone())?,
             )),
+            Item::ExistingRustType(existing)
+                if existing.template_args().iter().any(
+                    |arg| matches!(arg, ir::TemplateArg::Type(ty) if contains_unknown_lifetime(ty)),
+                ) =>
+            {
+                let mut new_existing = (**existing).clone();
+                self.bind_lifetime_inputs(item.enclosing_item_id())?;
+                let template_args: Vec<ir::TemplateArg> = existing
+                    .template_args()
+                    .iter()
+                    .map(|arg| match arg {
+                        ir::TemplateArg::Type(ty) => {
+                            ir::TemplateArg::Type(self.lower_unknown_lifetimes(ty))
+                        }
+                        other => other.clone(),
+                    })
+                    .collect();
+                new_existing.set_template_args(template_args.into());
+                Ok(Item::ExistingRustType(FfiRc::new(new_existing)))
+            }
             _ => Ok(item.clone()),
         }
     }

@@ -769,6 +769,36 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
     }
 
     let ir = db.ir();
+    // Both the template definition and its instantiation should enable experimental
+    // features.
+    let mut crubit_features = ir.target_crubit_features(record.as_ref().owning_target());
+    if let Some(defining_target) = db.defining_target(record.id()) {
+        crubit_features |= ir.target_crubit_features(&defining_target);
+    }
+    let assume_lifetimes = crubit_features.contains(crubit_feature::CrubitFeature::AssumeLifetimes);
+    // Computed before `record` is shadowed by its lifetime-transformed copy, so that it agrees
+    // with `type_has_repr_align`, which sees the untransformed record.
+    let has_repr_align = record_has_repr_align(db, &record);
+    // A reserved name (`$solo`, ...) in the record's lifetime parameters or field types is ignored
+    // as if absent; warn, and record it.
+    let warning_comments: Vec<String> = if assume_lifetimes {
+        let reserved_names =
+            lifetime_defaults_transform::strip_reserved_from_record(&record).reserved_names;
+        if !reserved_names.is_empty() {
+            db.errors().add_category(error_report::Category::ReservedLifetimeName);
+        }
+        reserved_names
+            .iter()
+            .map(|name| lifetime_defaults_transform::reserved_lifetime_name_warning(name))
+            .collect()
+    } else {
+        vec![]
+    };
+    let record = if assume_lifetimes {
+        db.lifetime_defaults_transform_record(record.clone())?
+    } else {
+        record
+    };
     let crate_root_path = ir.crate_root_path_tokens();
     let ident = make_rs_ident(record.rs_name().as_str());
     let namespace_qualifier = db.namespace_qualifier(&record).format_for_rs();
@@ -1028,37 +1058,7 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
         api_snippets.append(func_snippets);
     });
 
-    // Both the template definition and its instantiation should enable experimental
-    // features.
-    let mut crubit_features = ir.target_crubit_features(record.as_ref().owning_target());
-    if let Some(defining_target) = db.defining_target(record.id()) {
-        crubit_features |= ir.target_crubit_features(&defining_target);
-    }
     let mut upcast_impls = vec![];
-    let assume_lifetimes = crubit_features.contains(crubit_feature::CrubitFeature::AssumeLifetimes);
-    // Computed before `record` is shadowed by its lifetime-transformed copy, so that it agrees
-    // with `type_has_repr_align`, which sees the untransformed record.
-    let has_repr_align = record_has_repr_align(db, &record);
-    // A reserved name (`$solo`, ...) in the record's lifetime parameters or field types is ignored
-    // as if absent; warn, and record it.
-    let warning_comments: Vec<String> = if assume_lifetimes {
-        let reserved_names =
-            lifetime_defaults_transform::strip_reserved_from_record(&record).reserved_names;
-        if !reserved_names.is_empty() {
-            db.errors().add_category(error_report::Category::ReservedLifetimeName);
-        }
-        reserved_names
-            .iter()
-            .map(|name| lifetime_defaults_transform::reserved_lifetime_name_warning(name))
-            .collect()
-    } else {
-        vec![]
-    };
-    let record = if assume_lifetimes {
-        db.lifetime_defaults_transform_record(record.clone())?
-    } else {
-        record
-    };
     let mut lifetime_params = vec![];
     if assume_lifetimes {
         lifetime_params =
