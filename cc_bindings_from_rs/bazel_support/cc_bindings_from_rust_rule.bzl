@@ -597,6 +597,38 @@ def _cc_bindings_from_rust_aspect_impl(target, ctx):
     encoded_crate_key = _encode_crate_key(crate_info, legacy_mangling_allowlist)
     self_crate_key = encoded_crate_key if use_label_encoded_names_for_deps else crate_info.name
 
+    if target.label == Label("//support:cpp_std"):
+        # `cpp_std` is a pure Rust re-export of `cc_std::std::*`. Its C++ bindings are the
+        # C++ standard library headers from `cc_std` in namespace `::std`, rather than a
+        # `cc_bindings_from_rs`-generated `cpp_std.h` header.
+        cc_std_infos = _get_dep_bindings_infos(ctx.rule.attr)
+        if len(cc_std_infos) != 1:
+            fail("Expected //support:cpp_std to have 1 bindings dep, got: %s" % cc_std_infos)
+        cc_std_info = cc_std_infos[0]
+        return [
+            CcBindingsFromRustInfo(
+                cc_info = cc_std_info.cc_info,
+                crate_key = crate_info.name,
+                encoded_crate_key = encoded_crate_key,
+                headers = cc_std_info.headers,
+                features = cc_std_info.features,
+                target_args = cc_std_info.target_args,
+                target_denied_features = getattr(cc_std_info, "target_denied_features", []),
+                configuration = CcBindingsFromRustLibraryConfigInfo(
+                    namespace = "std",
+                    extra_cc_hdrs = [],
+                    extra_cc_srcs = [],
+                ),
+                transitive_infos = depset(
+                    direct = [cc_std_info],
+                    transitive = [getattr(cc_std_info, "transitive_infos", depset())] if hasattr(cc_std_info, "transitive_infos") else [],
+                ),
+                extra_named_deps = depset(
+                    direct = [AliasableDepInfo(name = encoded_crate_key, dep = crate_info)],
+                    transitive = [cc_std_info.extra_named_deps],
+                ) if enable_label_encoded_deps else depset(),
+            ),
+        ]
     proto_crate_renames = []
 
     toolchain = find_toolchain(ctx)
