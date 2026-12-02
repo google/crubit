@@ -5,7 +5,6 @@
 use ctor::emplace;
 use ctor::CtorNew as _;
 use googletest::gtest;
-use item_exists::value_exists;
 
 #[gtest]
 fn test_int_accessor() {
@@ -18,10 +17,12 @@ fn test_int_accessor() {
 
 #[gtest]
 fn test_float_and_inherited_int_accessor() {
-    let t = emplace!(semantic_import::T::ctor_new((42, 1.23f32)));
+    let mut t = emplace!(semantic_import::T::ctor_new((42, 1.23f32)));
+    assert_eq!(t.x(), 42);
     assert_eq!(t.y(), 1.23f32);
-    assert!(!value_exists!(semantic_import::t::x));
-    assert!(!value_exists!(semantic_import::t::get_x));
+    t.set_x(100);
+    assert_eq!(t.x(), 100);
+    assert_eq!(t.get_x(), 100);
 }
 
 #[gtest]
