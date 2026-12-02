@@ -251,10 +251,10 @@ pub fn find_if_fn_ref<'v>(
 //   Return type is not supported: borrowed callable type `rs::FnRef<void ()>` cannot be used as a return type
 
 // error: function `return_fn_ref_from_dyn` could not be bound
-//   Return type is not supported: return type `rs_std :: DynCallable < class rs :: FnRef < void () > () const >` contains borrowed callable type `rs::FnRef<void ()>`, which cannot be used in a return type
+//   Return type is not supported: return type `rs_std::DynCallable<class rs::FnRef<void ()> () const>` contains borrowed callable type `rs::FnRef<void ()>`, which cannot be used in a return type
 
 // error: function `fn_ref_returning_fn_ref` could not be bound
-//   Return type is not supported: return type `rs :: FnRef < class rs :: FnRef < void () > () >` contains borrowed callable type `rs::FnRef<class rs::FnRef<void ()> ()>`, which cannot be used in a return type
+//   Return type is not supported: borrowed callable type `rs::FnRef<class rs::FnRef<void ()> ()>` cannot be used as a return type
 
 // error: function `accept_nested_fn_ref` could not be bound
 //   Unsupported parameter type `rs::FnRef<void (class rs::FnRef<void ()>)> f`:
