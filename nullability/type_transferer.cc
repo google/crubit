@@ -529,6 +529,7 @@ static void transferCastExpr(const CastExpr* absl_nonnull CE,
       case CK_CPointerToObjCPointerCast:
       case CK_ObjCObjectLValueCast:
       case CK_MatrixCast:
+      case CK_CoopMatrixCast:
       case CK_VectorSplat:
       case CK_BlockPointerToObjCPointerCast:
       case CK_AnyPointerToBlockPointerCast:
