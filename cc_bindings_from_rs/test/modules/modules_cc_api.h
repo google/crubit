@@ -16,12 +16,11 @@
 #pragma clang diagnostic ignored "-Wignored-attributes"
 #pragma clang diagnostic ignored "-Wshadow"
 #include "support/annotations_internal.h"
-#include "support/internal/slot.h"
+#include "support/return_via.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
-#include <utility>
 
 #pragma clang assume_nonnull begin
 
@@ -133,11 +132,8 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::modules::impl_in_separate_private_module::Foo(Foo::create)(
     ::std::int32_t i) {
-  crubit::Slot<::modules::impl_in_separate_private_module::Foo>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(i, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::modules::impl_in_separate_private_module::Foo>(
+      &__crubit_internal::__crubit_thunk_create, i);
 }
 
 namespace __crubit_internal {

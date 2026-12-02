@@ -547,6 +547,45 @@ fn cc_return_value_from_c_abi<'tcx>(
     }
 }
 
+/// If a thunk returning `ty` passes its result through a single out-pointer (`ValueAbi::Array` or
+/// `ValueAbi::ByPointer`), returns the C++ statements that invoke `qualifier::thunk_name` via
+/// `::crubit::ReturnVia` or `::rs::Movable::ReturnVia`.
+///
+/// Tuples and bridged return types return `None` and continue using `cc_return_value_from_c_abi`.
+fn try_generate_return_via_call<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    qualifier: &TokenStream,
+    thunk_name: &Ident,
+    thunk_args: &[TokenStream],
+    prereqs: &mut CcPrerequisites<'tcx>,
+) -> Result<Option<TokenStream>> {
+    if !matches!(
+        classify_value_abi(db, ty, /* is_constructor= */ false)?,
+        ValueAbi::Array | ValueAbi::ByPointer
+    ) {
+        return Ok(None);
+    }
+    let mut tokens = TokenStream::new();
+    if let Some((CcType::Other(_), _)) = cpp_layout_equivalent_type(db, ty)? {
+        let snippet = check_cpp_layout_equivalent_type_layout(db, ty)?;
+        tokens.extend(snippet.into_tokens(prereqs));
+    }
+    let cc_type = db.format_ty_for_cc(ty, TypeLocation::Other)?.into_tokens(prereqs);
+    if should_wrap_in_movable(db, ty, TypeLocation::FnReturn) {
+        prereqs.includes.insert(db.support_header("movable.h"));
+        tokens.extend(quote! {
+            return ::rs::Movable<#cc_type>::ReturnVia(&#qualifier::#thunk_name #(, #thunk_args )*);
+        });
+    } else {
+        prereqs.includes.insert(db.support_header("return_via.h"));
+        tokens.extend(quote! {
+            return ::crubit::ReturnVia<#cc_type>(&#qualifier::#thunk_name #(, #thunk_args )*);
+        });
+    }
+    Ok(Some(tokens))
+}
+
 /// Returns the kind of a function (free, method, etc.) or an error if the self type is unsupported.
 fn function_kind<'tcx>(
     tcx: TyCtxt<'tcx>,
@@ -825,6 +864,15 @@ pub fn generate_thunk_call<'tcx>(
         quote! {
             #return_expr #qualifier::#thunk_name(#( #thunk_args ),*);
         }
+    } else if let Some(return_via_tokens) = try_generate_return_via_call(
+        db,
+        rs_return_type,
+        &qualifier,
+        &thunk_name,
+        &thunk_args,
+        &mut prereqs,
+    )? {
+        return_via_tokens
     } else {
         let ReturnConversion { storage_name, unpack_expr } = cc_return_value_from_c_abi(
             db,

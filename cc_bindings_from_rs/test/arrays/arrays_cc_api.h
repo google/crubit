@@ -19,6 +19,7 @@
 #include "support/internal/memswap.h"
 #include "support/internal/slot.h"
 #include "support/movable.h"
+#include "support/return_via.h"
 #include "support/rs/tuple.h"
 
 #include <array>
@@ -404,11 +405,8 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::arrays::HasDrop* __ret_ptr);
 }
 inline ::rs::Movable<::arrays::HasDrop>(HasDrop::new_)(::std::int32_t x) {
-  crubit::Slot<::arrays::HasDrop> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(x, __return_value_storage);
-  return ::rs::Movable<::arrays::HasDrop>::TakeFromSlot(
-      ::std::move(__return_value_ret_val_holder));
+  return ::rs::Movable<::arrays::HasDrop>::ReturnVia(
+      &__crubit_internal::__crubit_thunk_new, x);
 }
 inline void ::arrays::HasDrop::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::arrays::HasDrop;
@@ -465,12 +463,9 @@ extern "C" void __crubit_thunk_create_uempty_uarray_udrop_ustruct(
 }
 inline ::rs::Movable<::arrays::EmptyArrayDropStruct>
 create_empty_array_drop_struct(::std::uint32_t x, ::std::uint16_t y) {
-  crubit::Slot<::arrays::EmptyArrayDropStruct> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create_uempty_uarray_udrop_ustruct(
-      x, y, __return_value_storage);
-  return ::rs::Movable<::arrays::EmptyArrayDropStruct>::TakeFromSlot(
-      ::std::move(__return_value_ret_val_holder));
+  return ::rs::Movable<::arrays::EmptyArrayDropStruct>::ReturnVia(
+      &__crubit_internal::__crubit_thunk_create_uempty_uarray_udrop_ustruct, x,
+      y);
 }
 
 namespace __crubit_internal {
@@ -479,11 +474,8 @@ extern "C" void __crubit_thunk_function_uwith_uarray_uid(void*,
 }
 inline ::std::array<::std::int32_t, 2> function_with_array_id(
     ::std::array<::std::int32_t, 2> array) {
-  crubit::Slot<::std::array<::std::int32_t, 2>> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_function_uwith_uarray_uid(
-      &array, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::std::array<::std::int32_t, 2>>(
+      &__crubit_internal::__crubit_thunk_function_uwith_uarray_uid, &array);
 }
 
 namespace __crubit_internal {
@@ -492,11 +484,9 @@ extern "C" void __crubit_thunk_function_uwith_uarray_ustruct_uid(
 }
 inline ::arrays::ArrayStruct function_with_array_struct_id(
     ::arrays::ArrayStruct array_struct) {
-  crubit::Slot<::arrays::ArrayStruct> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_function_uwith_uarray_ustruct_uid(
-      &array_struct, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::arrays::ArrayStruct>(
+      &__crubit_internal::__crubit_thunk_function_uwith_uarray_ustruct_uid,
+      &array_struct);
 }
 
 namespace __crubit_internal {
@@ -545,11 +535,8 @@ extern "C" void __crubit_thunk_function_uwith_uempty_uarray(void*,
 }
 inline ::std::array<::std::int32_t, 0> function_with_empty_array(
     ::std::array<::std::int32_t, 0> array) {
-  crubit::Slot<::std::array<::std::int32_t, 0>> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_function_uwith_uempty_uarray(
-      &array, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::std::array<::std::int32_t, 0>>(
+      &__crubit_internal::__crubit_thunk_function_uwith_uempty_uarray, &array);
 }
 
 namespace __crubit_internal {
@@ -561,13 +548,10 @@ inline ::std::array<::arrays::HasDropAndDefault, 2>
 function_with_has_drop_and_default_array_id(
     ::std::array<::arrays::HasDropAndDefault, 2> array) {
   crubit::Slot array_slot((::std::move(array)));
-  crubit::Slot<::std::array<::arrays::HasDropAndDefault, 2>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_function_uwith_uhas_udrop_uand_udefault_uarray_uid(
-          array_slot.Get(), __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::std::array<::arrays::HasDropAndDefault, 2>>(
+      &__crubit_internal::
+          __crubit_thunk_function_uwith_uhas_udrop_uand_udefault_uarray_uid,
+      array_slot.Get());
 }
 
 namespace __crubit_internal {
@@ -577,12 +561,9 @@ extern "C" void __crubit_thunk_function_uwith_uhas_udrop_uarray_uid(
 inline ::std::array<::arrays::HasDrop, 2> function_with_has_drop_array_id(
     ::std::array<::arrays::HasDrop, 2> array) {
   crubit::Slot array_slot((::std::move(array)));
-  crubit::Slot<::std::array<::arrays::HasDrop, 2>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_function_uwith_uhas_udrop_uarray_uid(
-      array_slot.Get(), __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::std::array<::arrays::HasDrop, 2>>(
+      &__crubit_internal::__crubit_thunk_function_uwith_uhas_udrop_uarray_uid,
+      array_slot.Get());
 }
 
 namespace __crubit_internal {
@@ -590,12 +571,8 @@ extern "C" void __crubit_thunk_function_uwith_uhas_udrop_uret_uonly(
     void* __ret_ptr);
 }
 inline ::std::array<::arrays::HasDrop, 2> function_with_has_drop_ret_only() {
-  crubit::Slot<::std::array<::arrays::HasDrop, 2>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_function_uwith_uhas_udrop_uret_uonly(
-      __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::std::array<::arrays::HasDrop, 2>>(
+      &__crubit_internal::__crubit_thunk_function_uwith_uhas_udrop_uret_uonly);
 }
 
 namespace __crubit_internal {
@@ -618,12 +595,9 @@ extern "C" void __crubit_thunk_function_uwith_unested_uarrays(void*,
 inline ::std::array<::std::array<::std::int32_t, 2>, 2>
 function_with_nested_arrays(
     ::std::array<::std::array<::std::int32_t, 2>, 2> array) {
-  crubit::Slot<::std::array<::std::array<::std::int32_t, 2>, 2>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_function_uwith_unested_uarrays(
-      &array, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::std::array<::std::array<::std::int32_t, 2>, 2>>(
+      &__crubit_internal::__crubit_thunk_function_uwith_unested_uarrays,
+      &array);
 }
 
 namespace __crubit_internal {
@@ -634,13 +608,11 @@ inline ::std::array<::std::array<::arrays::HasDropAndDefault, 2>, 2>
 function_with_nested_drop_default_arrays(
     ::std::array<::std::array<::arrays::HasDropAndDefault, 2>, 2> array) {
   crubit::Slot array_slot((::std::move(array)));
-  crubit::Slot<::std::array<::std::array<::arrays::HasDropAndDefault, 2>, 2>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_function_uwith_unested_udrop_udefault_uarrays(
-          array_slot.Get(), __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::std::array<::std::array<::arrays::HasDropAndDefault, 2>, 2>>(
+      &__crubit_internal::
+          __crubit_thunk_function_uwith_unested_udrop_udefault_uarrays,
+      array_slot.Get());
 }
 
 namespace __crubit_internal {
@@ -650,12 +622,10 @@ extern "C" void __crubit_thunk_function_uwith_utuple_uarray_uid(
 inline ::std::array<::rs::Tuple<::std::int32_t, ::std::int32_t>, 2>
 function_with_tuple_array_id(
     ::std::array<::rs::Tuple<::std::int32_t, ::std::int32_t>, 2> tup_array) {
-  crubit::Slot<::std::array<::rs::Tuple<::std::int32_t, ::std::int32_t>, 2>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_function_uwith_utuple_uarray_uid(
-      &tup_array, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::std::array<::rs::Tuple<::std::int32_t, ::std::int32_t>, 2>>(
+      &__crubit_internal::__crubit_thunk_function_uwith_utuple_uarray_uid,
+      &tup_array);
 }
 
 }

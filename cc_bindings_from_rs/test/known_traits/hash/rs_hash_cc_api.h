@@ -17,6 +17,7 @@
 #pragma clang diagnostic ignored "-Wshadow"
 #include "support/annotations_internal.h"
 #include "support/internal/slot.h"
+#include "support/return_via.h"
 #include "support/rs/enum.h"
 #include "support/rs/traits.h"
 
@@ -393,10 +394,8 @@ extern "C" void __crubit_thunk_create_ublue(
     ::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_blue() {
-  crubit::Slot<::rs_hash::derived_enum::Color> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create_ublue(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs_hash::derived_enum::Color>(
+      &__crubit_internal::__crubit_thunk_create_ublue);
 }
 
 namespace __crubit_internal {
@@ -404,10 +403,8 @@ extern "C" void __crubit_thunk_create_ugreen(
     ::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_green() {
-  crubit::Slot<::rs_hash::derived_enum::Color> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create_ugreen(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs_hash::derived_enum::Color>(
+      &__crubit_internal::__crubit_thunk_create_ugreen);
 }
 
 namespace __crubit_internal {
@@ -415,10 +412,8 @@ extern "C" void __crubit_thunk_create_ured(
     ::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_red() {
-  crubit::Slot<::rs_hash::derived_enum::Color> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create_ured(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs_hash::derived_enum::Color>(
+      &__crubit_internal::__crubit_thunk_create_ured);
 }
 
 }
@@ -476,10 +471,8 @@ extern "C" void __crubit_thunk_create_upoint(
 }
 inline ::rs_hash::derived_struct::Point create_point(::std::int32_t x,
                                                      ::std::int32_t y) {
-  crubit::Slot<::rs_hash::derived_struct::Point> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create_upoint(x, y, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs_hash::derived_struct::Point>(
+      &__crubit_internal::__crubit_thunk_create_upoint, x, y);
 }
 
 }
@@ -538,11 +531,8 @@ extern "C" void __crubit_thunk_create_utuple(
 }
 inline ::rs_hash::derived_tuple_struct::TupleStruct create_tuple(
     ::std::int32_t x, ::std::int32_t y) {
-  crubit::Slot<::rs_hash::derived_tuple_struct::TupleStruct>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create_utuple(x, y, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs_hash::derived_tuple_struct::TupleStruct>(
+      &__crubit_internal::__crubit_thunk_create_utuple, x, y);
 }
 
 }
@@ -599,12 +589,8 @@ extern "C" void __crubit_thunk_create_ucustom(
 }
 inline ::rs_hash::explicit_struct::CustomHashStruct create_custom(
     ::std::int32_t value) {
-  crubit::Slot<::rs_hash::explicit_struct::CustomHashStruct>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create_ucustom(value,
-                                                   __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::rs_hash::explicit_struct::CustomHashStruct>(
+      &__crubit_internal::__crubit_thunk_create_ucustom, value);
 }
 
 }

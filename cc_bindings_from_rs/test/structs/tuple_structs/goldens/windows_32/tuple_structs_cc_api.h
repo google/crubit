@@ -19,6 +19,7 @@
 #include "support/internal/slot.h"
 #include "support/lifetime_annotations.h"
 #include "support/movable.h"
+#include "support/return_via.h"
 #include "support/rs/box.h"
 #include "support/rs/traits.h"
 #include "support/rs/tuple.h"
@@ -688,10 +689,8 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::tuple_structs::CopyNoDefault(CopyNoDefault::create)(
     ::std::int32_t value) {
-  crubit::Slot<::tuple_structs::CopyNoDefault> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(value, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::tuple_structs::CopyNoDefault>(
+      &__crubit_internal::__crubit_thunk_create, value);
 }
 inline void ::tuple_structs::CopyNoDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuple_structs::CopyNoDefault;
@@ -824,11 +823,8 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::tuple_structs::TupleStructOnePrivateArg(
     TupleStructOnePrivateArg::create)(::std::int32_t arg) {
-  crubit::Slot<::tuple_structs::TupleStructOnePrivateArg>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(arg, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::tuple_structs::TupleStructOnePrivateArg>(
+      &__crubit_internal::__crubit_thunk_create, arg);
 }
 
 namespace __crubit_internal {
@@ -866,11 +862,8 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::tuple_structs::TupleStructOnePublicArg(
     TupleStructOnePublicArg::create)(::std::int32_t arg) {
-  crubit::Slot<::tuple_structs::TupleStructOnePublicArg>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(arg, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::tuple_structs::TupleStructOnePublicArg>(
+      &__crubit_internal::__crubit_thunk_create, arg);
 }
 
 namespace __crubit_internal {
@@ -917,12 +910,9 @@ extern "C" void __crubit_thunk_create(
 inline ::tuple_structs::TupleStructOnePublicArgOnePrivateArg(
     TupleStructOnePublicArgOnePrivateArg::create)(::std::int32_t first_arg,
                                                   ::std::int32_t second_arg) {
-  crubit::Slot<::tuple_structs::TupleStructOnePublicArgOnePrivateArg>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(first_arg, second_arg,
-                                           __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::tuple_structs::TupleStructOnePublicArgOnePrivateArg>(
+      &__crubit_internal::__crubit_thunk_create, first_arg, second_arg);
 }
 
 namespace __crubit_internal {
@@ -970,12 +960,8 @@ extern "C" void __crubit_thunk_create(
 inline ::tuple_structs::TupleStructTwoPrivateArgs(
     TupleStructTwoPrivateArgs::create)(::std::int32_t first_arg,
                                        ::std::int32_t second_arg) {
-  crubit::Slot<::tuple_structs::TupleStructTwoPrivateArgs>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(first_arg, second_arg,
-                                           __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::tuple_structs::TupleStructTwoPrivateArgs>(
+      &__crubit_internal::__crubit_thunk_create, first_arg, second_arg);
 }
 
 namespace __crubit_internal {
@@ -1025,12 +1011,8 @@ extern "C" void __crubit_thunk_create(
 inline ::tuple_structs::TupleStructTwoPublicArgs(
     TupleStructTwoPublicArgs::create)(::std::int32_t first_arg,
                                       ::std::int32_t second_arg) {
-  crubit::Slot<::tuple_structs::TupleStructTwoPublicArgs>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(first_arg, second_arg,
-                                           __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::tuple_structs::TupleStructTwoPublicArgs>(
+      &__crubit_internal::__crubit_thunk_create, first_arg, second_arg);
 }
 
 namespace __crubit_internal {
@@ -1085,12 +1067,8 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::rs::Movable<::tuple_structs::TupleStructWithCloneNoDefault>(
     TupleStructWithCloneNoDefault::create)(::std::int32_t value) {
-  crubit::Slot<::tuple_structs::TupleStructWithCloneNoDefault>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(value, __return_value_storage);
   return ::rs::Movable<::tuple_structs::TupleStructWithCloneNoDefault>::
-      TakeFromSlot(::std::move(__return_value_ret_val_holder));
+      ReturnVia(&__crubit_internal::__crubit_thunk_create, value);
 }
 
 namespace __crubit_internal {
@@ -1139,13 +1117,9 @@ extern "C" void __crubit_thunk_create(
 inline ::rs::Movable<::tuple_structs::TupleStructWithCppImmovableType>(
     TupleStructWithCppImmovableType::create)(::std::int32_t first_arg,
                                              ::std::int32_t second_arg) {
-  crubit::Slot<::tuple_structs::TupleStructWithCppImmovableType>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(first_arg, second_arg,
-                                           __return_value_storage);
   return ::rs::Movable<::tuple_structs::TupleStructWithCppImmovableType>::
-      TakeFromSlot(::std::move(__return_value_ret_val_holder));
+      ReturnVia(&__crubit_internal::__crubit_thunk_create, first_arg,
+                second_arg);
 }
 
 namespace __crubit_internal {
@@ -1191,11 +1165,9 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::tuple_structs::TupleStructWithDefaultAndCloneNoUnpin(
     TupleStructWithDefaultAndCloneNoUnpin::create)() {
-  crubit::Slot<::tuple_structs::TupleStructWithDefaultAndCloneNoUnpin>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<
+      ::tuple_structs::TupleStructWithDefaultAndCloneNoUnpin>(
+      &__crubit_internal::__crubit_thunk_create);
 }
 
 namespace __crubit_internal {
@@ -1288,12 +1260,8 @@ extern "C" void __crubit_thunk_create(
 inline ::tuple_structs::TupleStructWithNonExhaustiveCtor(
     TupleStructWithNonExhaustiveCtor::create)(::std::int32_t first_arg,
                                               ::std::int32_t second_arg) {
-  crubit::Slot<::tuple_structs::TupleStructWithNonExhaustiveCtor>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(first_arg, second_arg,
-                                           __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::tuple_structs::TupleStructWithNonExhaustiveCtor>(
+      &__crubit_internal::__crubit_thunk_create, first_arg, second_arg);
 }
 inline void ::tuple_structs::TupleStructWithNonExhaustiveCtor::
     __crubit_field_offset_assertions() {
@@ -1331,12 +1299,8 @@ inline ::tuple_structs::TupleStructWithTupleFieldType(
   auto&& __param_0_1 = ::std::get<1>(__param_0);
   auto&& __param_0_cabi_1 = __param_0_1;
   void* __param_0_cabi[] = {&__param_0_cabi_0, &__param_0_cabi_1};
-  crubit::Slot<::tuple_structs::TupleStructWithTupleFieldType>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(__param_0_cabi,
-                                           __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::tuple_structs::TupleStructWithTupleFieldType>(
+      &__crubit_internal::__crubit_thunk_create, __param_0_cabi);
 }
 
 namespace __crubit_internal {

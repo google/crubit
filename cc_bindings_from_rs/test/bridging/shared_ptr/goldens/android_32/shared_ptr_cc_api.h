@@ -17,10 +17,10 @@
 #pragma clang diagnostic ignored "-Wshadow"
 #include "support/annotations_internal.h"
 #include "support/internal/slot.h"
+#include "support/return_via.h"
 
 #include <cstdint>
 #include <memory>
-#include <utility>
 
 #pragma clang assume_nonnull begin
 
@@ -55,12 +55,8 @@ clone_shared_ptr(::std::shared_ptr<::std::int32_t> crubit_nonnull const& val) {
           alignof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 4,
       "Verify that C++ layout-equivalent type has the same size and alignment "
       "as the Rust type");
-  crubit::Slot<::std::shared_ptr<::std::int32_t> crubit_nonnull>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_clone_ushared_uptr(val,
-                                                       __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::std::shared_ptr<::std::int32_t> crubit_nonnull>(
+      &__crubit_internal::__crubit_thunk_clone_ushared_uptr, val);
 }
 
 namespace __crubit_internal {
@@ -98,12 +94,9 @@ roundtrip_nonnull_shared_ptr(
           alignof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 4,
       "Verify that C++ layout-equivalent type has the same size and alignment "
       "as the Rust type");
-  crubit::Slot<::std::shared_ptr<::std::int32_t> crubit_nonnull>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_roundtrip_unonnull_ushared_uptr(
-      val_slot.Get(), __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::std::shared_ptr<::std::int32_t> crubit_nonnull>(
+      &__crubit_internal::__crubit_thunk_roundtrip_unonnull_ushared_uptr,
+      val_slot.Get());
 }
 
 namespace __crubit_internal {
@@ -124,12 +117,9 @@ roundtrip_shared_ptr(::std::shared_ptr<::std::int32_t> crubit_nonnull val) {
           alignof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 4,
       "Verify that C++ layout-equivalent type has the same size and alignment "
       "as the Rust type");
-  crubit::Slot<::std::shared_ptr<::std::int32_t> crubit_nonnull>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_roundtrip_ushared_uptr(
-      val_slot.Get(), __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia<::std::shared_ptr<::std::int32_t> crubit_nonnull>(
+      &__crubit_internal::__crubit_thunk_roundtrip_ushared_uptr,
+      val_slot.Get());
 }
 
 }

@@ -9,6 +9,7 @@
 #include <type_traits>
 #include <utility>
 
+#include "support/annotations_internal.h"
 #include "support/internal/check.h"
 #include "support/internal/slot.h"
 #include "support/unsafe_relocate_tag.h"
@@ -99,6 +100,17 @@ class Movable {
   // Take ownership of a value stored in a Slot<T>.
   static Movable TakeFromSlot(crubit::Slot<T>&& slot) {
     return Movable(::std::move(slot));
+  }
+
+  // Calls `thunk(args..., out)`, where `out` points to this `Movable`'s
+  // uninitialized storage for a `T` that the thunk initializes, and returns
+  // the resulting `Movable<T>` without relocating `T`.
+  //
+  // SAFETY REQUIREMENTS: `thunk` must initialize `*out` before returning.
+  template <typename F, typename... Args>
+  CRUBIT_INTERNAL_ALWAYS_INLINE CRUBIT_INTERNAL_NO_SANITIZE_NULL static Movable
+  ReturnVia(F* thunk, Args&&... args) {
+    return Movable(ReturnViaTag{}, thunk, ::std::forward<Args>(args)...);
   }
 
   // Moves the contained value into a Slot and leaves this object valueless.
@@ -215,9 +227,19 @@ class Movable {
   explicit operator bool() const { return !valueless_after_move_; }
 
  private:
+  struct ReturnViaTag {};
+
   explicit Movable(crubit::Slot<T>&& slot) {
     internal::Relocate(&value_, slot.Get());
     valueless_after_move_ = false;
+  }
+
+  template <typename F, typename... Args>
+  CRUBIT_INTERNAL_ALWAYS_INLINE
+      CRUBIT_INTERNAL_NO_SANITIZE_NULL explicit Movable(ReturnViaTag, F* thunk,
+                                                        Args&&... args)
+      : valueless_after_move_(false) {
+    thunk(::std::forward<Args>(args)..., &value_);
   }
 
   union {

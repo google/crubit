@@ -148,6 +148,17 @@ class Movable<Box<T>> {
     return Movable(::std::move(slot));
   }
 
+  // Calls `thunk(args..., out)`, where `out` points to this `Movable`'s
+  // uninitialized storage for a `Box<T>` that the thunk initializes, and
+  // returns the resulting `Movable<Box<T>>` without relocating `Box<T>`.
+  //
+  // SAFETY REQUIREMENTS: `thunk` must initialize `*out` before returning.
+  template <typename F, typename... Args>
+  CRUBIT_INTERNAL_ALWAYS_INLINE CRUBIT_INTERNAL_NO_SANITIZE_NULL static Movable
+  ReturnVia(F* crubit_nonnull thunk, Args&&... args) {
+    return Movable(ReturnViaTag{}, thunk, ::std::forward<Args>(args)...);
+  }
+
   void MoveToSlot(::crubit::Slot<Box<T>>& slot) && {
     CheckHasValue();
     ::std::construct_at(slot.Get(), ::crubit::UnsafeRelocateTag{},
@@ -238,9 +249,19 @@ class Movable<Box<T>> {
   explicit operator bool() const noexcept { return !valueless_after_move(); }
 
  private:
+  struct ReturnViaTag {};
+
   explicit Movable(::crubit::Slot<Box<T>>&& slot) {
     ::std::construct_at(&value_, ::crubit::UnsafeRelocateTag{},
                         ::std::move(*slot.Get()));
+  }
+
+  template <typename F, typename... Args>
+  CRUBIT_INTERNAL_ALWAYS_INLINE
+      CRUBIT_INTERNAL_NO_SANITIZE_NULL explicit Movable(ReturnViaTag,
+                                                        F* crubit_nonnull thunk,
+                                                        Args&&... args) {
+    thunk(::std::forward<Args>(args)..., &value_);
   }
 
   void SetValueless() noexcept { ::std::construct_at(&storage_); }
