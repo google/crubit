@@ -297,7 +297,7 @@ static_assert(
     1);
 
 extern "C" void
-__rust_thunk__29f6a455__ZNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEC1Ev(
+__rust_thunk__248a6457__ZNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEC1Ev(
     struct std::default_delete<class crubit::test::ThreadSafeInterface>*
         __this) {
   crubit::construct_at(__this);
@@ -310,33 +310,33 @@ static_assert(
     alignof(class std::weak_ptr<class crubit::test::ThreadSafeInterface>) == 8);
 
 extern "C" void
-__rust_thunk__bc30795f__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1Ev(
+__rust_thunk__48673bf2__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1Ev(
     class std::weak_ptr<class crubit::test::ThreadSafeInterface>* __this) {
   crubit::construct_at(__this);
 }
 
 extern "C" void
-__rust_thunk__91618ddb__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1ERKS4_(
+__rust_thunk__c2da4de2__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1ERKS4_(
     class std::weak_ptr<class crubit::test::ThreadSafeInterface>* __this,
     class std::weak_ptr<class crubit::test::ThreadSafeInterface> const* __r) {
   crubit::construct_at(__this, *__r);
 }
 
 extern "C" void
-__rust_thunk__520825b6__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1EOS4_(
+__rust_thunk__a20f61cf__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1EOS4_(
     class std::weak_ptr<class crubit::test::ThreadSafeInterface>* __this,
     class std::weak_ptr<class crubit::test::ThreadSafeInterface>* __r) {
   crubit::construct_at(__this, std::move(*__r));
 }
 
 extern "C" void
-__rust_thunk__73606008__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEED1Ev(
+__rust_thunk__596ed1e4__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEED1Ev(
     class std::weak_ptr<class crubit::test::ThreadSafeInterface>* __this) {
   std::destroy_at(__this);
 }
 
 extern "C" class std::weak_ptr<class crubit::test::ThreadSafeInterface>*
-__rust_thunk__2169da5c__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSERKS4_(
+__rust_thunk__770cc651__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSERKS4_(
     class std::weak_ptr<class crubit::test::ThreadSafeInterface>* __this,
     class std::weak_ptr<class crubit::test::ThreadSafeInterface> const* __r) {
   return std::addressof(__this->operator=(*__r));
@@ -349,7 +349,7 @@ static_assert(
     ::std::weak_ptr<class crubit::test::ThreadSafeInterface>::operator=);
 
 extern "C" class std::weak_ptr<class crubit::test::ThreadSafeInterface>*
-__rust_thunk__186c8a6d__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSEOS4_(
+__rust_thunk__28f865b3__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEaSEOS4_(
     class std::weak_ptr<class crubit::test::ThreadSafeInterface>* __this,
     class std::weak_ptr<class crubit::test::ThreadSafeInterface>* __r) {
   return std::addressof(__this->operator=(std::move(*__r)));
@@ -362,7 +362,7 @@ static_assert(
     ::std::weak_ptr<class crubit::test::ThreadSafeInterface>::operator=);
 
 extern "C" void
-__rust_thunk__63802e5c__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE4swapERS4_(
+__rust_thunk__00c2bb12__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE4swapERS4_(
     class std::weak_ptr<class crubit::test::ThreadSafeInterface>* __this,
     class std::weak_ptr<class crubit::test::ThreadSafeInterface>* __r) {
   __this->swap(*__r);
@@ -374,7 +374,7 @@ static_assert(
     ::std::weak_ptr<class crubit::test::ThreadSafeInterface>::swap);
 
 extern "C" void
-__rust_thunk__c7b2970a__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE5resetEv(
+__rust_thunk__f0c2a540__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEE5resetEv(
     class std::weak_ptr<class crubit::test::ThreadSafeInterface>* __this) {
   __this->reset();
 }
