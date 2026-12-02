@@ -5714,6 +5714,265 @@ fn test_thread_safe_references_in_functions_and_methods() -> Result<()> {
     Ok(())
 }
 
+fn generate_bindings_tokens_with_cref_to_threadsafe_is_ref(header: &str) -> Result<BindingsTokens> {
+    let proto = ir_proto_from_assumed_lifetimes_cc(header)?;
+    let mut ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
+    let target = ir.current_target().clone();
+    *ir.target_crubit_features_mut(&target) |= CrubitFeature::CrefToThreadsafeIsRef;
+    generate_bindings_tokens_for_test(ir)
+}
+
+#[gtest]
+fn test_thread_safe_references_with_cref_to_threadsafe_is_ref() -> Result<()> {
+    let BindingsTokens { rs_api: assumed_rs_api, .. } =
+        generate_bindings_tokens_with_cref_to_threadsafe_is_ref(
+            r#"
+        struct [[clang::annotate("crubit_thread_safe")]] ThreadSafe final {
+            ~ThreadSafe();
+            int Method(ThreadSafe& other);
+            ThreadSafe& SelfRef();
+        };
+        using ThreadSafeAlias = ThreadSafe;
+        struct Regular final {
+            ThreadSafe& GetThreadSafe();
+            const ThreadSafe& GetConstThreadSafe() const;
+        };
+        struct [[clang::annotate("crubit_thread_safe")]] IncompleteThreadSafe;
+        int FreeFunc(ThreadSafe& s);
+        ThreadSafe& Identity(ThreadSafe& s);
+        const ThreadSafe& ConstIdentity(const ThreadSafe& s);
+        ThreadSafeAlias& AliasIdentity(ThreadSafeAlias& s);
+        ThreadSafe& [[clang::annotate_type("lifetime", "static")]] GetSingleton();
+        const ThreadSafe& [[clang::annotate_type("lifetime", "static")]] GetConstSingleton();
+        const IncompleteThreadSafe& IncompleteIdentity(const IncompleteThreadSafe& s);
+        Regular& RegularIdentity(Regular& r);
+        const Regular& ConstRegularIdentity(const Regular& r);
+        "#,
+        )?;
+    assert_rs_matches!(
+        assumed_rs_api,
+        quote! {
+            impl ThreadSafe {
+                ...
+                #[inline(always)]
+                pub fn SelfRef<'__this>(&'__this self) -> &'__this crate::ThreadSafe {
+                    unsafe { self::thread_safe::SelfRef(self) }
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        assumed_rs_api,
+        quote! {
+            impl Regular {
+                ...
+                #[inline(always)]
+                pub fn GetThreadSafe<'__this>(&'__this mut self) -> &'__this crate::ThreadSafe {
+                    unsafe { self::regular::GetThreadSafe(self) }
+                }
+                ...
+                #[inline(always)]
+                pub fn GetConstThreadSafe<'__this>(&'__this self) -> &'__this crate::ThreadSafe {
+                    unsafe { self::regular::GetConstThreadSafe(self) }
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        assumed_rs_api,
+        quote! {
+            #[inline(always)]
+            pub fn FreeFunc<'s>(s: &'s crate::ThreadSafe) -> ::ffi_11::c_int {
+                unsafe { crate::detail::...(s) }
+            }
+        }
+    );
+    assert_rs_matches!(
+        assumed_rs_api,
+        quote! {
+            #[inline(always)]
+            pub fn Identity<'s>(s: &'s crate::ThreadSafe) -> &'s crate::ThreadSafe {
+                unsafe { crate::detail::...(s) }
+            }
+        }
+    );
+    assert_rs_matches!(
+        assumed_rs_api,
+        quote! {
+            #[inline(always)]
+            pub fn ConstIdentity<'s>(s: &'s crate::ThreadSafe) -> &'s crate::ThreadSafe {
+                unsafe { crate::detail::...(s) }
+            }
+        }
+    );
+    assert_rs_matches!(
+        assumed_rs_api,
+        quote! {
+            #[inline(always)]
+            pub fn AliasIdentity<'s>(s: &'s crate::ThreadSafeAlias) -> &'s crate::ThreadSafeAlias {
+                unsafe { crate::detail::...(s) }
+            }
+        }
+    );
+    assert_rs_matches!(
+        assumed_rs_api,
+        quote! {
+            #[inline(always)]
+            pub fn GetSingleton() -> &'static crate::ThreadSafe {
+                unsafe { crate::detail::...() }
+            }
+        }
+    );
+    assert_rs_matches!(
+        assumed_rs_api,
+        quote! {
+            #[inline(always)]
+            pub fn GetConstSingleton() -> &'static crate::ThreadSafe {
+                unsafe { crate::detail::...() }
+            }
+        }
+    );
+    assert_rs_matches!(
+        assumed_rs_api,
+        quote! {
+            #[inline(always)]
+            pub fn IncompleteIdentity<'s>(
+                s: ::cref::CRef<'s, crate::IncompleteThreadSafe>
+            ) -> ::cref::CRef<'s, crate::IncompleteThreadSafe> {
+                unsafe { crate::detail::...(s) }
+            }
+        }
+    );
+    assert_rs_matches!(
+        assumed_rs_api,
+        quote! {
+            #[inline(always)]
+            pub fn RegularIdentity<'r>(r: &'r mut crate::Regular) -> ::cref::CMut<'r, crate::Regular> {
+                unsafe { crate::detail::...(r) }
+            }
+        }
+    );
+    assert_rs_matches!(
+        assumed_rs_api,
+        quote! {
+            #[inline(always)]
+            pub fn ConstRegularIdentity<'r>(r: &'r crate::Regular) -> ::cref::CRef<'r, crate::Regular> {
+                unsafe { crate::detail::...(r) }
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_thread_safe_c9_co_and_operators_assumed_lifetimes() -> Result<()> {
+    let BindingsTokens { rs_api, rs_api_impl } =
+        generate_bindings_tokens_with_cref_to_threadsafe_is_ref(
+            r#"
+        namespace c9 {
+        template <typename T>
+        struct Co {};
+        }  // namespace c9
+
+        struct [[clang::annotate("crubit_thread_safe")]] ThreadSafe final {
+            ~ThreadSafe();
+            ThreadSafe& operator=(const ThreadSafe& other);
+        };
+        struct Container final {
+            const ThreadSafe& operator[](int i) const;
+            ThreadSafe& operator[](int i);
+        };
+        c9::Co<const ThreadSafe&> CoReturnConstThreadSafe(const ThreadSafe& s);
+        c9::Co<ThreadSafe&> CoReturnMutThreadSafe(ThreadSafe& s);
+        "#,
+        )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'other> ::ctor::Assign<&'other Self> for ThreadSafe {
+                #[inline(always)]
+                fn assign<'__this>(self: ::core::pin::Pin<&'__this mut Self>, other: &'other Self) {
+                    unsafe {
+                        crate::detail::...(self, other);
+                    }
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl ::operator::CcIndex<::ffi_11::c_int> for Container {
+                type Output<'ctnr> = &'ctnr crate::ThreadSafe;
+                #[inline(always)]
+                fn cc_index<'ctnr>(&'ctnr self, i: ::ffi_11::c_int) -> Self::Output<'ctnr> {
+                    unsafe { crate::detail::...(self, i) }
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl ::operator::CcIndexMut<::ffi_11::c_int> for Container {
+                type Output<'ctnr> = ::core::pin::Pin<&'ctnr mut crate::ThreadSafe>;
+                #[inline(always)]
+                fn cc_index_mut<'ctnr>(
+                    self: ::core::pin::Pin<&'ctnr mut Self>,
+                    i: ::ffi_11::c_int
+                ) -> Self::Output<'ctnr> {
+                    unsafe { crate::detail::...(self.get_unchecked_mut(), i) }
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            #[inline(always)]
+            pub fn CoReturnConstThreadSafe<'__rv>(
+                s: &'__rv crate::ThreadSafe
+            ) -> ::co::Co<'__rv, &'__rv crate::ThreadSafe> {
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            #[inline(always)]
+            pub fn CoReturnMutThreadSafe<'__rv>(
+                s: &'__rv crate::ThreadSafe
+            ) -> ::co::Co<'__rv, ::cref::CMut<'__rv, crate::ThreadSafe>> {
+                ...
+            }
+        }
+    );
+    assert_cc_matches!(
+        rs_api_impl,
+        quote! {
+            extern "C" void ...(
+                unsigned char* __return_abi_buffer,
+                struct ThreadSafe const* s
+            ) {
+                ::crubit::Encoder __return_encoder(
+                    ::c9::internal::rust::CoCrubitAbi<
+                        ::crubit::TransmuteAbi<const struct ThreadSafe&>
+                    >::kSize,
+                    __return_abi_buffer
+                );
+                ::c9::internal::rust::CoCrubitAbi<
+                    ::crubit::TransmuteAbi<const struct ThreadSafe&>
+                >(&::c9::internal::rust::StartCoroutineFromRust<[]() {
+                    return ::crubit::TransmuteAbi<const struct ThreadSafe*>();
+                }>)
+                .Encode(CoReturnConstThreadSafe(*s), __return_encoder);
+            }
+        }
+    );
+    Ok(())
+}
+
 /// Returns the Rust bindings of `annotated` with the warnings about reserved names removed, after
 /// checking that every name in `reserved` is warned about and that none becomes a lifetime.
 fn rs_api_without_reserved_warnings(annotated: &str, reserved: &[&str]) -> Result<String> {

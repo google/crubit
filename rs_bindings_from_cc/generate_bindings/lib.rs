@@ -10,7 +10,7 @@ use code_gen_utils::{
 };
 use cpp_type_name::format_cpp_type_with_references;
 use crubit_abi_type::{
-    CrubitAbiType, CrubitAbiTypeToCppExprTokens, CrubitAbiTypeToCppTokens,
+    CrubitAbiPtrKind, CrubitAbiType, CrubitAbiTypeToCppExprTokens, CrubitAbiTypeToCppTokens,
     CrubitAbiTypeToRustExprTokens, CrubitAbiTypeToRustTokens, FullyQualifiedPath,
 };
 use database::code_snippet::{
@@ -1634,12 +1634,14 @@ pub fn crubit_abi_type(db: &BindingsGenerator, rs_type_kind: RsTypeKind) -> Resu
                 is_rust_slice: kind == RustPtrKind::Slice,
                 rust_type: rust_tokens,
                 cpp_type: cpp_tokens,
-                is_cref: false,
+                rust_kind: CrubitAbiPtrKind::RawPtr,
                 is_cpp_ref: kind == RustPtrKind::CcPtr(PointerTypeKind::LValueRef),
             })
         }
-        RsTypeKind::Reference { referent, mutability, lifetime: _, is_cref: true } => {
-            let rust_tokens = referent.to_token_stream(db);
+        RsTypeKind::Reference { referent, mutability, lifetime: _, is_cref }
+            if is_cref || mutability == Mutability::Const =>
+        {
+            let rust_tokens = referent.all_static_lifetimes(false).to_token_stream(db);
             let cpp_tokens = format_cpp_type_with_references(&referent, db)?;
 
             Ok(CrubitAbiType::Ptr {
@@ -1647,8 +1649,8 @@ pub fn crubit_abi_type(db: &BindingsGenerator, rs_type_kind: RsTypeKind) -> Resu
                 is_rust_slice: false,
                 rust_type: rust_tokens,
                 cpp_type: cpp_tokens,
-                is_cref: true,
-                is_cpp_ref: false,
+                rust_kind: if is_cref { CrubitAbiPtrKind::Cref } else { CrubitAbiPtrKind::RustRef },
+                is_cpp_ref: !is_cref,
             })
         }
         RsTypeKind::Enum { ref enum_, .. } => {

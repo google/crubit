@@ -221,9 +221,23 @@ fn rs_type_kind_with_lifetime_elision_impl(
             }
             Ok(match pointer.kind() {
                 PointerTypeKind::LValueRef => {
+                    // Complete `CRUBIT_THREAD_SAFE` records wrap their fields in `UnsafeCell` and
+                    // permit concurrent mutation through shared `&T`, so a const reference with a
+                    // lifetime can bind directly as `&'a T` rather than `CRef<'a, T>`.
+                    let is_thread_safe_const = mutability.is_const()
+                        && matches!(
+                            pointee.unalias(),
+                            RsTypeKind::Record { record, .. } if record.is_thread_safe()
+                        )
+                        && db
+                            .ir()
+                            .target_crubit_features(db.ir().current_target())
+                            .contains(crubit_feature::CrubitFeature::CrefToThreadsafeIsRef);
                     let is_cref = lifetime_options.assume_lifetimes
                         && (!pointee.is_complete()
-                            || (lifetime_options.is_return_type && !lifetime_options.is_operator));
+                            || (lifetime_options.is_return_type
+                                && !lifetime_options.is_operator
+                                && !is_thread_safe_const));
                     RsTypeKind::Reference {
                         referent: pointee,
                         mutability,

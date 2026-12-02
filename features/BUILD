@@ -423,6 +423,18 @@ crubit_feature_hint(
     visibility = ["//visibility:public"],
 )
 
+# A feature set under which const references with a lifetime to complete `CRUBIT_THREAD_SAFE` types
+# bind as `&'a T` instead of `CRef<'a, T>` under `assume_lifetimes`. This flag only impacts
+# rust_api_from_cpp users.
+#
+# See b/590917101
+crubit_feature_hint(
+    name = "cref_to_threadsafe_is_ref",
+    compatible_with = ["//buildenv/target:non_prod"],
+    crubit_features = SUPPORTED_FEATURES + ["cref_to_threadsafe_is_ref"],
+    visibility = ["//visibility:public"],
+)
+
 # Implementation details follow.
 
 bzl_library(
