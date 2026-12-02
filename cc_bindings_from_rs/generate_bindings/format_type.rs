@@ -18,7 +18,7 @@ extern crate rustc_type_ir;
 
 use arc_anyhow::{Context, Result};
 use code_gen_utils::{CcInclude, NamespaceQualifier};
-use crubit_abi_type::CrubitAbiType;
+use crubit_abi_type::{CrubitAbiPtrKind, CrubitAbiType};
 use crubit_attr::{CppConvertibleAttrs, CppLayoutEquivalentAttrs};
 use crubit_feature::CrubitFeature;
 use database::code_snippet::{
@@ -2309,7 +2309,7 @@ pub fn crubit_abi_type_from_ty<'tcx>(
                     is_rust_slice,
                     rust_type,
                     cpp_type,
-                    is_cref: false,
+                    rust_kind: CrubitAbiPtrKind::RawPtr,
                     is_cpp_ref: false,
                 },
                 prereqs,

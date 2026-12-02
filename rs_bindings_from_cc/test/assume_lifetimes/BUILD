@@ -313,3 +313,41 @@ crubit_rust_test(
         "@crate_index//:googletest",
     ],
 )
+
+crubit_test_cc_library(
+    name = "thread_safe",
+    srcs = ["thread_safe.cc"],
+    hdrs = ["thread_safe.h"],
+    aspect_hints = [
+        "//features:assume_lifetimes",
+        "//features:cref_to_threadsafe_is_ref",
+        "//features:supported",
+    ],
+    deps = [
+        "//support:annotations",
+        "//support:lifetime_annotations",
+    ],
+)
+
+rust_api_from_cpp(
+    name = "thread_safe_rust",
+    cpp_target = ":thread_safe",
+)
+
+golden_test(
+    name = "thread_safe_golden_test",
+    basename = "thread_safe",
+    cc_library = "thread_safe",
+    golden_cc = "thread_safe_api_impl.cc",
+    golden_rs = "thread_safe_rs_api.rs",
+)
+
+crubit_rust_test(
+    name = "thread_safe_test",
+    srcs = ["thread_safe_test.rs"],
+    deps = [
+        ":thread_safe_rust",
+        "//support:ctor",
+        "@crate_index//:googletest",
+    ],
+)

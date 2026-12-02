@@ -40,6 +40,17 @@ impl ToTokens for FullyQualifiedPath {
     }
 }
 
+/// How a pointer/reference [`CrubitAbiType::Ptr`] is represented on the Rust side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CrubitAbiPtrKind {
+    /// A raw pointer (`*const T` / `*mut T`).
+    RawPtr,
+    /// A `::cref::CRef` / `::cref::CMut`.
+    Cref,
+    /// A Rust reference (`&'static T` / `&'static mut T`).
+    RustRef,
+}
+
 /// Abstract representation of the type selector for bridge operations on a type.
 #[derive(Clone, Debug)]
 pub enum CrubitAbiType {
@@ -49,8 +60,8 @@ pub enum CrubitAbiType {
         /// Is this a Rust slice (*mut [T] / rs_std::SliceRef<T>),
         /// or just a pointer (*mut T / T*).
         is_rust_slice: bool,
-        /// Is this a CRef/CMut?
-        is_cref: bool,
+        /// How the pointer/reference is represented on the Rust side.
+        rust_kind: CrubitAbiPtrKind,
         /// Was this originally a C++ reference?
         is_cpp_ref: bool,
         rust_type: TokenStream,
@@ -146,21 +157,32 @@ pub struct CrubitAbiTypeToCppTokens<'a>(pub &'a CrubitAbiType);
 /// C++.
 pub struct CrubitAbiTypeToCppExprTokens<'a>(pub &'a CrubitAbiType);
 
+fn ptr_rust_type(
+    is_const: bool,
+    is_rust_slice: bool,
+    rust_kind: CrubitAbiPtrKind,
+    rust_type: &TokenStream,
+) -> TokenStream {
+    let mut ty = rust_type.clone();
+    if is_rust_slice {
+        ty = quote! { [#ty] };
+    }
+    match (is_const, rust_kind) {
+        // Lifetimes are intentionally 'static everywhere.
+        (true, CrubitAbiPtrKind::Cref) => quote! { ::cref::CRef<'static, #ty> },
+        (false, CrubitAbiPtrKind::Cref) => quote! { ::cref::CMut<'static, #ty> },
+        (true, CrubitAbiPtrKind::RustRef) => quote! { &'static #ty },
+        (false, CrubitAbiPtrKind::RustRef) => quote! { &'static mut #ty },
+        (true, CrubitAbiPtrKind::RawPtr) => quote! { *const #ty },
+        (false, CrubitAbiPtrKind::RawPtr) => quote! { *mut #ty },
+    }
+}
+
 impl ToTokens for CrubitAbiTypeToRustTokens<'_> {
     fn to_tokens(&self, tokens: &mut TokenStream) {
         match self.0 {
-            CrubitAbiType::Ptr { is_const, is_rust_slice, rust_type, is_cref, .. } => {
-                let mut ty = rust_type.clone();
-                if *is_rust_slice {
-                    ty = quote! { [#ty] };
-                }
-                ty = match (is_const, is_cref) {
-                    // This is intentionally 'static everywhere.
-                    (true, true) => quote! { ::cref::CRef<'static, #ty> },
-                    (false, true) => quote! { ::cref::CMut<'static, #ty> },
-                    (true, false) => quote! { *const #ty },
-                    (false, false) => quote! { *mut #ty },
-                };
+            CrubitAbiType::Ptr { is_const, is_rust_slice, rust_type, rust_kind, .. } => {
+                let ty = ptr_rust_type(*is_const, *is_rust_slice, *rust_kind, rust_type);
                 quote! { ::crubit_support::bridge::TransmuteAbi<#ty> }.to_tokens(tokens);
             }
             CrubitAbiType::Pair(first, second) => {
@@ -202,18 +224,8 @@ impl ToTokens for CrubitAbiTypeToRustTokens<'_> {
 impl ToTokens for CrubitAbiTypeToRustExprTokens<'_> {
     fn to_tokens(&self, tokens: &mut TokenStream) {
         match self.0 {
-            CrubitAbiType::Ptr { is_const, is_rust_slice, rust_type, is_cref, .. } => {
-                let mut ty = rust_type.clone();
-                if *is_rust_slice {
-                    ty = quote! { [#ty] };
-                }
-                ty = match (is_const, is_cref) {
-                    // This is intentionally 'static everywhere.
-                    (true, true) => quote! { ::cref::CRef<'static, #ty> },
-                    (false, true) => quote! { ::cref::CMut<'static, #ty> },
-                    (true, false) => quote! { *const #ty },
-                    (false, false) => quote! { *mut #ty },
-                };
+            CrubitAbiType::Ptr { is_const, is_rust_slice, rust_type, rust_kind, .. } => {
+                let ty = ptr_rust_type(*is_const, *is_rust_slice, *rust_kind, rust_type);
                 quote! { ::crubit_support::bridge::transmute_abi::<#ty>() }.to_tokens(tokens);
             }
             CrubitAbiType::Pair(first, second) => {
@@ -422,6 +434,37 @@ mod tests {
                 >
             }
             .to_string()
+        );
+    }
+
+    #[gtest]
+    fn rust_ref_to_cpp_ref_ptr_test() {
+        let abi = CrubitAbiType::Ptr {
+            is_const: true,
+            is_rust_slice: false,
+            rust_kind: CrubitAbiPtrKind::RustRef,
+            is_cpp_ref: true,
+            rust_type: quote! { crate::ThreadSafe },
+            cpp_type: quote! { struct ThreadSafe },
+        };
+
+        expect_eq!(
+            CrubitAbiTypeToRustTokens(&abi).to_token_stream().to_string(),
+            quote! { ::crubit_support::bridge::TransmuteAbi<&'static crate::ThreadSafe> }
+                .to_string()
+        );
+        expect_eq!(
+            CrubitAbiTypeToRustExprTokens(&abi).to_token_stream().to_string(),
+            quote! { ::crubit_support::bridge::transmute_abi::<&'static crate::ThreadSafe>() }
+                .to_string()
+        );
+        expect_eq!(
+            CrubitAbiTypeToCppTokens(&abi).to_token_stream().to_string(),
+            quote! { ::crubit::TransmuteAbi<const struct ThreadSafe&> }.to_string()
+        );
+        expect_eq!(
+            CrubitAbiTypeToCppExprTokens(&abi).to_token_stream().to_string(),
+            quote! { ::crubit::TransmuteAbi<const struct ThreadSafe*>() }.to_string()
         );
     }
 }

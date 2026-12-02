@@ -153,6 +153,11 @@ flagset::flags! {
         /// Implement `Hash` for C++ types that provide `AbslHashValue` (b/566184826). Only affects
         /// rust_api_from_cpp.
         AbslHashValue,
+
+        /// Bind const references with a lifetime to complete `CRUBIT_THREAD_SAFE` types as `&'a T`
+        /// instead of `CRef<'a, T>` under `assume_lifetimes` (b/590917101). Only affects
+        /// rust_api_from_cpp.
+        CrefToThreadsafeIsRef,
     }
 }
 
@@ -203,6 +208,7 @@ impl CrubitFeature {
             Self::ParamNameInsensitiveOperatorLookup => "param_name_insensitive_operator_lookup",
             Self::OptionReferences => "option_references",
             Self::AbslHashValue => "absl_hash_value",
+            Self::CrefToThreadsafeIsRef => "cref_to_threadsafe_is_ref",
         }
     }
 
@@ -262,6 +268,9 @@ impl CrubitFeature {
             }
             Self::OptionReferences => "//features:option_references",
             Self::AbslHashValue => "//features:absl_hash_value",
+            Self::CrefToThreadsafeIsRef => {
+                "//features:cref_to_threadsafe_is_ref"
+            }
         }
     }
 }
@@ -300,6 +309,9 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
                 // Out of `all` until manual `Hash` impls that conflict with the generated ones are
                 // migrated (e.g. b/581374616).
                 - CrubitFeature::AbslHashValue
+                // Out of `all` until callers expecting `CRef<'a, T>` for `CRUBIT_THREAD_SAFE`
+                // return types are migrated.
+                - CrubitFeature::CrefToThreadsafeIsRef
         }
         // `supported` automatically implies `types` and `impl_cxx_extern_type`.
         b"supported" => {
@@ -345,6 +357,7 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
         }
         b"option_references" => CrubitFeature::OptionReferences.into(),
         b"absl_hash_value" => CrubitFeature::AbslHashValue.into(),
+        b"cref_to_threadsafe_is_ref" => CrubitFeature::CrefToThreadsafeIsRef.into(),
         _ => return None,
         // importer.cc: make sure the logic for the "all" feature still makes sense: b/530193579
         // LINT.ThenChange(
@@ -456,7 +469,7 @@ impl<'de> Deserialize<'de> for SerializedCrubitFeatures {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use googletest::gtest;
+    use googletest::{expect_eq, gtest};
 
     #[gtest]
     fn test_serialized_crubit_feature() {
@@ -560,6 +573,14 @@ mod tests {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"option_references\"").unwrap();
         assert_eq!(features, CrubitFeature::OptionReferences);
+    }
+
+    #[gtest]
+    fn test_serialized_crubit_feature_cref_to_threadsafe_is_ref() {
+        let SerializedCrubitFeature(features) =
+            serde_json::from_str("\"cref_to_threadsafe_is_ref\"")
+                .expect("valid CrubitFeature short name");
+        expect_eq!(features, CrubitFeature::CrefToThreadsafeIsRef);
     }
 
     #[gtest]
