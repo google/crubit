@@ -323,6 +323,7 @@ cc_library(
     hdrs = ["frontend_action.h"],
     deps = [
         ":ast_consumer",
+        ":clang_compat_macros",
         ":decl_importer",
         "//common:check",
         "//lifetime_annotations",
