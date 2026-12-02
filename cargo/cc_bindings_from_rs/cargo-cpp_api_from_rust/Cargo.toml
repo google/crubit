@@ -26,5 +26,6 @@ arc_anyhow = { path = "../../../cargo/common/arc_anyhow"}
 cargo_metadata.workspace = true
 clap.workspace = true
 clap_cargo.workspace = true
+itertools.workspace = true
 [dev-dependencies]
 tempfile.workspace = true

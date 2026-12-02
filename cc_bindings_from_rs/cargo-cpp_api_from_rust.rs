@@ -26,8 +26,9 @@ use cargo_metadata::camino::{Utf8Path, Utf8PathBuf};
 use cargo_metadata::{Artifact, Message, Metadata, Package, PackageId, Resolve};
 use clap::Parser;
 use cmdline::Cmdline;
+use itertools::Itertools;
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::env;
 use std::ffi;
 use std::fs;
@@ -311,6 +312,39 @@ fn determine_profile_dir_from_path(
     }
 }
 
+#[derive(PartialOrd, Ord, PartialEq, Eq, Clone, Copy)]
+enum LibType {
+    Rmeta,
+    Rlib,
+}
+
+// The order of this enum is load bearing because we rely on the derived ordering.
+// It is important that core < alloc < std because they are the dependencies of each other.
+#[derive(Debug, PartialOrd, Ord, PartialEq, Eq, Hash, Copy, Clone)]
+enum StdlibCrate {
+    Core,
+    Alloc,
+    Std,
+    ProcMacro,
+}
+
+impl StdlibCrate {
+    fn name(&self) -> &str {
+        match self {
+            StdlibCrate::Core => "core",
+            StdlibCrate::Alloc => "alloc",
+            StdlibCrate::Std => "std",
+            StdlibCrate::ProcMacro => "proc_macro",
+        }
+    }
+
+    fn from_file_name(name: &str) -> Option<Self> {
+        [StdlibCrate::Core, StdlibCrate::Alloc, StdlibCrate::Std, StdlibCrate::ProcMacro]
+            .into_iter()
+            .find(|lib| name.starts_with(&format!("lib{}-", lib.name())))
+    }
+}
+
 impl BindingGenerationContext {
     fn new(
         build_artifacts: BuildArtifacts,
@@ -362,31 +396,62 @@ impl BindingGenerationContext {
         })
     }
 
-    fn find_stdlib_rmetas(lib_dir: &Utf8Path) -> Result<Vec<(String, Utf8PathBuf)>> {
-        let libs = ["core", "alloc", "std", "proc_macro"];
-        let mut rmetas = vec![(String::default(), Utf8PathBuf::default()); 4];
-        // This order is important because we rely on it to determine what standard library
-        // crates depend on each other. std depends on core and alloc, alloc depends on core, etc.
+    fn find_stdlib_rmetas(lib_dir: &Utf8Path) -> Result<BTreeMap<StdlibCrate, Utf8PathBuf>> {
+        let mut paths = Vec::new();
         for entry in std::fs::read_dir(lib_dir)? {
-            let entry = entry?;
-            let path = entry.path();
-            let Some(ext) = path.extension() else {
-                continue;
-            };
-            if ext != "rmeta" {
-                continue;
-            }
-            let Some(file_name) = path.file_name().and_then(|s| s.to_str()) else {
-                continue;
-            };
-            for (i, lib) in libs.iter().enumerate() {
-                if file_name.starts_with(&format!("lib{}-", lib)) {
-                    rmetas[i] = (lib.to_string(), Utf8PathBuf::from_path_buf(path).unwrap());
-                    break;
-                }
+            paths.push(Utf8PathBuf::try_from(entry?.path())?);
+        }
+        paths.sort();
+        struct Archive {
+            path: Utf8PathBuf,
+            ext: LibType,
+            krate: StdlibCrate,
+        }
+
+        let crate_chunks = paths
+            .into_iter()
+            .filter_map(|path| {
+                let Some(ext) = path.extension() else {
+                    return None;
+                };
+                let ext = match ext {
+                    "rmeta" => LibType::Rmeta,
+                    "rlib" => LibType::Rlib,
+                    _ => return None,
+                };
+                let stdlib_crate = path
+                    .file_name()
+                    .and_then(|file_name| StdlibCrate::from_file_name(file_name))?;
+                Some(Archive { path, ext: ext, krate: stdlib_crate })
+            })
+            .chunk_by(|archive| archive.krate);
+        let libs = crate_chunks
+            .into_iter()
+            .map(|(_, group)| {
+                // Select rmeta if available, otherwise rlib.
+                group
+                    .sorted_by_key(|archive| archive.ext)
+                    .next()
+                    .expect("chunks_by should not produce empty groups")
+            })
+            .sorted_by_key(|archive| archive.krate)
+            .map(|archive| (archive.krate, archive.path))
+            .collect();
+        Ok(libs)
+    }
+
+    fn stdlib_prelude(stdlib_crates: &BTreeMap<StdlibCrate, Utf8PathBuf>) -> String {
+        let mut content = String::from("\n");
+        if !stdlib_crates.contains_key(&StdlibCrate::Std) {
+            content.push_str("#![no_std]\n");
+        }
+        for crate_name in [StdlibCrate::Core, StdlibCrate::Alloc, StdlibCrate::ProcMacro] {
+            if stdlib_crates.contains_key(&crate_name) {
+                content.push_str(&format!("extern crate {};\n", crate_name.name()));
             }
         }
-        Ok(rmetas)
+        content.push('\n');
+        content
     }
 
     fn generate_crate_bindings(
@@ -524,23 +589,14 @@ impl BindingGenerationContext {
 
         // 1. Locate standard library crates and generate bindings for them first.
         let stdlib_crates = Self::find_stdlib_rmetas(&self.toolchain_paths.target_libdir)?;
-        let has_std = stdlib_crates.iter().any(|(name, _)| name == "std");
-        let no_std = if has_std { "" } else { "#![no_std]\n" };
-        let mut lib_rs_content = format!(
-            r#"
-{no_std}extern crate alloc;
-extern crate core;
-extern crate proc_macro;
-
-"#
-        );
+        let mut lib_rs_content = Self::stdlib_prelude(&stdlib_crates);
         let mut stdlib_externs = Vec::new();
         for (crate_name, rmeta_path) in &stdlib_crates {
-            let rs_crate_name = format!("{}_cc_api", crate_name.replace('-', "_"));
+            let rs_crate_name = format!("{}_cc_api", crate_name.name().replace('-', "_"));
             self.generate_crate_bindings(
                 CrateBindingInfo {
-                    pkg_id_repr: crate_name,
-                    crate_name,
+                    pkg_id_repr: crate_name.name(),
+                    crate_name: crate_name.name(),
                     rs_crate_name: &rs_crate_name,
                     artifact_path: rmeta_path,
                     hash: "",
@@ -551,7 +607,7 @@ extern crate proc_macro;
                 &mut pkg_to_header,
                 &mut lib_rs_content,
             )?;
-            stdlib_externs.push((crate_name.clone(), rmeta_path.clone()));
+            stdlib_externs.push((crate_name.name().to_string(), rmeta_path.to_owned()));
         }
 
         // 2. Generate bindings for user packages in topological order.
@@ -905,8 +961,6 @@ mod tests {
         assert_eq!(cmdline.target.as_deref(), Some("aarch64-unknown-linux-gnu"));
     }
 
-    use super::*;
-
     #[test] // allow_core_test
     fn test_determine_profile_dir_standard_layouts() {
         let target_dir = Utf8Path::new("/tmp/target");
@@ -1020,5 +1074,85 @@ mod tests {
         let resolved = resolve_target_dir(Utf8Path::new("rel/target")).unwrap();
         assert!(resolved.is_absolute());
         assert!(resolved.as_str().ends_with("rel/target"));
+    }
+
+    fn write_placeholder_files(dir: &std::path::Path, names: &[&str]) {
+        for name in names {
+            fs::write(dir.join(name), b"").unwrap();
+        }
+    }
+
+    #[test] // allow_core_test
+    fn test_find_stdlib_rmetas_prefers_rmeta_and_falls_back_to_rlib() {
+        let tmp = tempfile::tempdir().unwrap();
+        let lib_dir = Utf8PathBuf::try_from(tmp.path().to_path_buf()).unwrap();
+        write_placeholder_files(
+            tmp.path(),
+            &[
+                "libstd-4444.rlib",
+                "libcore-1111.rlib",
+                "libcore-1111.rmeta",
+                "liballoc-2222.rmeta",
+                "libproc_macro-3333.rlib",
+                "liblibc-5555.rlib",
+                "libcore_extra-6666.rmeta",
+                "libstd-4444.so",
+            ],
+        );
+
+        let found = BindingGenerationContext::find_stdlib_rmetas(&lib_dir).unwrap();
+        let summary: Vec<(StdlibCrate, &str)> =
+            found.iter().map(|(&krate, p)| (krate, p.file_name().unwrap())).collect();
+        assert_eq!(
+            summary,
+            vec![
+                (StdlibCrate::Core, "libcore-1111.rmeta"),
+                (StdlibCrate::Alloc, "liballoc-2222.rmeta"),
+                (StdlibCrate::Std, "libstd-4444.rlib"),
+                (StdlibCrate::ProcMacro, "libproc_macro-3333.rlib"),
+            ]
+        );
+    }
+
+    #[test] // allow_core_test
+    fn test_find_stdlib_rmetas_omits_absent_crates() {
+        let tmp = tempfile::tempdir().unwrap();
+        let lib_dir = Utf8PathBuf::try_from(tmp.path().to_path_buf()).unwrap();
+        write_placeholder_files(
+            tmp.path(),
+            &["libcore-1111.rlib", "libcompiler_builtins-9999.rlib"],
+        );
+
+        let found = BindingGenerationContext::find_stdlib_rmetas(&lib_dir).unwrap();
+        assert_eq!(found, BTreeMap::from([(StdlibCrate::Core, lib_dir.join("libcore-1111.rlib"))]));
+    }
+
+    #[test] // allow_core_test
+    fn test_stdlib_prelude_matches_present_crates() {
+        let full = BTreeMap::from([
+            (StdlibCrate::Core, Utf8PathBuf::from("libcore.rlib")),
+            (StdlibCrate::Alloc, Utf8PathBuf::from("liballoc.rlib")),
+            (StdlibCrate::Std, Utf8PathBuf::from("libstd.rlib")),
+            (StdlibCrate::ProcMacro, Utf8PathBuf::from("libproc_macro.rlib")),
+        ]);
+        assert_eq!(
+            BindingGenerationContext::stdlib_prelude(&full),
+            "\nextern crate core;\nextern crate alloc;\nextern crate proc_macro;\n\n"
+        );
+
+        let core_and_alloc = BTreeMap::from([
+            (StdlibCrate::Core, Utf8PathBuf::from("libcore.rlib")),
+            (StdlibCrate::Alloc, Utf8PathBuf::from("liballoc.rlib")),
+        ]);
+        assert_eq!(
+            BindingGenerationContext::stdlib_prelude(&core_and_alloc),
+            "\n#![no_std]\nextern crate core;\nextern crate alloc;\n\n"
+        );
+
+        let core_only = BTreeMap::from([(StdlibCrate::Core, Utf8PathBuf::from("libcore.rlib"))]);
+        assert_eq!(
+            BindingGenerationContext::stdlib_prelude(&core_only),
+            "\n#![no_std]\nextern crate core;\n\n"
+        );
     }
 }

@@ -121,6 +121,7 @@ dependencies = [
  "cc_bindings_from_rs_toposort",
  "clap",
  "clap-cargo",
+ "itertools",
  "tempfile",
 ]
 
