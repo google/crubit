@@ -263,6 +263,12 @@ impl Default for TemplatedOptOut {
 pub struct Enum(::ffi_11::c_int);
 impl Enum {
     pub const kOne: Enum = Enum(::ffi_11::new_c_int(1));
+    pub const fn from_raw(value: ::ffi_11::c_int) -> Self {
+        Self(value)
+    }
+    pub const fn into_raw(self) -> ::ffi_11::c_int {
+        self.0
+    }
 }
 impl From<::ffi_11::c_int> for Enum {
     fn from(value: ::ffi_11::c_int) -> Enum {
@@ -409,6 +415,12 @@ pub mod rust_keywords {
     impl Type {
         pub const kCereal: Type = Type(::ffi_11::new_c_int(0));
         pub const kFiber: Type = Type(::ffi_11::new_c_int(1));
+        pub const fn from_raw(value: ::ffi_11::c_int) -> Self {
+            Self(value)
+        }
+        pub const fn into_raw(self) -> ::ffi_11::c_int {
+            self.0
+        }
     }
     impl From<::ffi_11::c_int> for Type {
         fn from(value: ::ffi_11::c_int) -> Type {
@@ -430,6 +442,12 @@ pub mod rust_keywords {
         pub const kToEat: Use = Use(::ffi_11::new_c_int(0));
         pub const kToWear: Use = Use(::ffi_11::new_c_int(1));
         pub const kToSleep: Use = Use(::ffi_11::new_c_int(2));
+        pub const fn from_raw(value: ::ffi_11::c_int) -> Self {
+            Self(value)
+        }
+        pub const fn into_raw(self) -> ::ffi_11::c_int {
+            self.0
+        }
     }
     impl From<::ffi_11::c_int> for Use {
         fn from(value: ::ffi_11::c_int) -> Use {
@@ -538,6 +556,12 @@ pub mod has_anonymous_union {
         pub const kUninit: Tag = Tag(::ffi_11::new_c_int(0));
         pub const kInt: Tag = Tag(::ffi_11::new_c_int(1));
         pub const kDouble: Tag = Tag(::ffi_11::new_c_int(2));
+        pub const fn from_raw(value: ::ffi_11::c_int) -> Self {
+            Self(value)
+        }
+        pub const fn into_raw(self) -> ::ffi_11::c_int {
+            self.0
+        }
     }
     impl From<::ffi_11::c_int> for Tag {
         fn from(value: ::ffi_11::c_int) -> Tag {
@@ -734,6 +758,12 @@ pub struct UnscopedDebugEnum(::ffi_11::c_uint);
 impl UnscopedDebugEnum {
     pub const kFirst: UnscopedDebugEnum = UnscopedDebugEnum(::ffi_11::new_c_uint(10));
     pub const kSecond: UnscopedDebugEnum = UnscopedDebugEnum(::ffi_11::new_c_uint(20));
+    pub const fn from_raw(value: ::ffi_11::c_uint) -> Self {
+        Self(value)
+    }
+    pub const fn into_raw(self) -> ::ffi_11::c_uint {
+        self.0
+    }
 }
 impl From<::ffi_11::c_uint> for UnscopedDebugEnum {
     fn from(value: ::ffi_11::c_uint) -> UnscopedDebugEnum {
