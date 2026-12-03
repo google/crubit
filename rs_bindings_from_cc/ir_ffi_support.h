@@ -26,6 +26,7 @@
 #endif
 #include "common/check.h"
 #include "common/ffi_types.h"
+#include "common/strong_int.h"
 #include "support/rs_std/internal/is_utf8.h"
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/DenseMapInfo.h"
@@ -848,6 +849,12 @@ class CRUBIT_FFI_TRIVIAL_ABI FormattedError final {
 static_assert(std::is_standard_layout_v<FormattedError>);
 static_assert(sizeof(size_t) != 8 ||
               (sizeof(FormattedError) == 32 && alignof(FormattedError) == 8));
+
+// A numerical ID that uniquely identifies a lifetime.
+CRUBIT_DEFINE_STRONG_INT_TYPE(LifetimeId, int32_t);
+static_assert(sizeof(LifetimeId) == sizeof(int32_t));
+static_assert(alignof(LifetimeId) == alignof(int32_t));
+static_assert(std::is_standard_layout_v<LifetimeId>);
 
 }  // namespace crubit::ffi
 

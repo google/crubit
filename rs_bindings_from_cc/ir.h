@@ -68,9 +68,6 @@ inline std::string DebugStringFromDecl(const clang::Decl& decl) {
       .str();
 }
 
-// A numerical ID that uniquely identifies a lifetime.
-CRUBIT_DEFINE_STRONG_INT_TYPE(LifetimeId, int);
-
 using ffi::AccessSpecifier;
 using ffi::ArrayValue;
 using ffi::BaseClass;
@@ -99,6 +96,7 @@ using ffi::InstanceMethodMetadata;
 using ffi::IntegerConstant;
 using ffi::IR;
 using ffi::Item;
+using ffi::LifetimeId;
 using ffi::LifetimeName;
 using ffi::MemberFuncSemantic;
 using ffi::Namespace;

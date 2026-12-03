@@ -3919,9 +3919,10 @@ llvm::Expected<CcType> Importer::ConvertUnattributedType(
             pointee_type->getAs<clang::FunctionProtoType>()) {
       // Assert that the function pointers/references always either 1) have no
       // lifetime or 2) have `'static` lifetime (no other lifetime is allowed).
-      CRUBIT_CHECK(!lifetime.has_value() ||
-                   (lifetime->value() ==
-                    clang::tidy::lifetimes::Lifetime::Static().Id()));
+      CRUBIT_CHECK(
+          !lifetime.has_value() ||
+          (*lifetime ==
+           LifetimeId(clang::tidy::lifetimes::Lifetime::Static().Id())));
 
       CRUBIT_ASSIGN_OR_RETURN(
           CallingConv cc_call_conv,

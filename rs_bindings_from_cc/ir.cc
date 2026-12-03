@@ -26,7 +26,7 @@ CcType PointerOrReferenceTo(CcType pointee_type, PointerTypeKind pointer_kind,
   auto* p = result.mutable_variant()->mutable_pointer();
   p->set_kind(pointer_kind);
   if (lifetime.has_value()) {
-    p->set_lifetime(lifetime->value());
+    p->set_lifetime(*lifetime);
   }
   *p->mutable_pointee_type() = std::move(pointee_type);
   return result;

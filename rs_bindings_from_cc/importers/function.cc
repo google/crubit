@@ -1200,7 +1200,7 @@ std::unique_ptr<crubit::ffi::Item> FunctionDeclImporter::Import(
     CRUBIT_CHECK(name.has_value());
     crubit::ffi::LifetimeName l_name;
     l_name.set_name(name->str());
-    l_name.set_id(lifetime.Id());
+    l_name.set_id(LifetimeId(lifetime.Id()));
     lifetime_params.push_back(std::move(l_name));
   }
   llvm::sort(lifetime_params, [](const crubit::ffi::LifetimeName& l1,

@@ -245,11 +245,11 @@ enum MacroKind : int32_t {
 struct CRUBIT_FFI_TRIVIAL_ABI LifetimeName {
   std::string_view name() const { return name_.AsView(); }
   void set_name(std::string_view value) { name_ = FfiString(value); }
-  int32_t id() const { return id_; }
-  void set_id(int32_t value) { id_ = value; }
+  ::crubit::ffi::LifetimeId id() const { return id_; }
+  void set_id(::crubit::ffi::LifetimeId value) { id_ = value; }
   friend bool operator==(const LifetimeName&, const LifetimeName&) = default;
   FfiString name_{};
-  int32_t id_{};
+  ::crubit::ffi::LifetimeId id_{};
 };
 
 struct CRUBIT_FFI_TRIVIAL_ABI SourceLocation {
@@ -340,14 +340,14 @@ struct CRUBIT_FFI_TRIVIAL_ABI PointerType {
   void set_kind(::crubit::ffi::PointerTypeKind value) { kind_ = value; }
   bool has_lifetime() const { return (has_bits_ & 0x1ULL) != 0; }
   void clear_lifetime() { has_bits_ &= ~0x1ULL; lifetime_ = {}; }
-  int32_t lifetime() const { return lifetime_; }
-  void set_lifetime(int32_t value) { has_bits_ |= 0x1ULL; lifetime_ = value; }
+  ::crubit::ffi::LifetimeId lifetime() const { return lifetime_; }
+  void set_lifetime(::crubit::ffi::LifetimeId value) { has_bits_ |= 0x1ULL; lifetime_ = value; }
   const ::crubit::ffi::CcType& pointee_type() const;
   ::crubit::ffi::CcType* mutable_pointee_type();
   friend bool operator==(const PointerType&, const PointerType&) = default;
   uint64_t has_bits_ = 0;
   ::crubit::ffi::PointerTypeKind kind_{};
-  int32_t lifetime_{};
+  ::crubit::ffi::LifetimeId lifetime_{};
   FfiRc<::crubit::ffi::CcType> pointee_type_{};
 };
 }  // namespace cc_type
