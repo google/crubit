@@ -46,6 +46,53 @@
 namespace callables {
 
 // CRUBIT_ANNOTATE: must_bind=
+//  Hands out callables that share ownership of `self.token`, so that tests can
+//  observe when a returned callable is dropped.
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: callables_golden :: CallableSource") alignas(4) [[clang::trivial_abi]]
+CallableSource final {
+ public:
+  // Default::default
+  CallableSource();
+
+  // Drop::drop
+  ~CallableSource();
+
+  CallableSource(CallableSource&&) noexcept;
+  ::callables::CallableSource& operator=(CallableSource&&) noexcept;
+
+  // `callables_golden::CallableSource` doesn't implement the `Clone` trait
+  CallableSource(const CallableSource&) = delete;
+  CallableSource& operator=(const CallableSource&) = delete;
+  CallableSource(::crubit::UnsafeRelocateTag, CallableSource&& value);
+
+  // CRUBIT_ANNOTATE: must_bind=
+  static ::callables::CallableSource new_();
+
+  // CRUBIT_ANNOTATE: must_bind=
+  //  Returns the number of callables returned by `self` that have not been
+  //  dropped yet.
+  ::std::uintptr_t live_callables() const;
+
+  // CRUBIT_ANNOTATE: must_bind=
+  ::rs::Fn<void() const> make_fn() const;
+
+  // CRUBIT_ANNOTATE: must_bind=
+  ::rs::Fn<void() &&> make_fn_once() const;
+
+  // CRUBIT_ANNOTATE: must_bind=
+  ::rs::Fn<void() &&> make_impl_fn_once() const& $(__anon1)
+      CRUBIT_LIFETIME_BOUND;
+
+ private:
+  // Field type has been replaced with a blob of bytes: Field is private
+  ::std::array<unsigned char, 4> token;
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+// CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
     ":: callables_golden :: CallbackHolder") alignas(4) [[clang::trivial_abi]]
 CallbackHolder final {
@@ -332,6 +379,52 @@ void call_with_movable_drop(
         ::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>) &&>
         f);
 
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::std::int32_t(::std::int32_t) const> return_box_dyn_fn(
+    ::std::int32_t x);
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::std::int32_t(::std::int32_t)> return_box_dyn_fn_mut();
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::std::int32_t(::std::int32_t) &&> return_box_dyn_fn_once(
+    ::std::int32_t x);
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::callables::NonCppMovable(::std::int32_t) &&>
+return_fn_returning_non_movable();
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::std::int32_t(::callables::CppMovableDrop)>
+return_fn_taking_movable_drop();
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::std::int32_t(
+    ::callables::NonCppMovable const* $static crubit_nonnull) const>
+return_fn_with_ref_param();
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::rs::StrRef(::rs::StrRef) const> return_fn_with_str_types();
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::callables::Point(::callables::Point, ::std::int32_t) const>
+return_fn_with_struct_types();
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>(
+    ::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>) const>
+return_fn_with_tuple_option();
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::std::int32_t(::std::int32_t) const> return_impl_fn(::std::int32_t x);
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::std::int32_t(::std::int32_t)> return_impl_fn_mut();
+
+// CRUBIT_ANNOTATE: must_bind=
+::rs::Fn<::std::int32_t(::std::int32_t) &&> return_impl_fn_once(
+    ::std::int32_t x);
+
 }
 
 template <>
@@ -489,6 +582,99 @@ struct alignas(4)
 
 namespace callables {
 
+static_assert(
+    sizeof(::callables::CallableSource) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::callables::CallableSource) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Default_udefault_ucallables_ugolden_x0000003a_x0000003aCallableSource(
+    ::callables::CallableSource* __ret_ptr);
+}
+inline ::callables::CallableSource::CallableSource() {
+  __crubit_internal::
+      __crubit_thunk_Default_udefault_ucallables_ugolden_x0000003a_x0000003aCallableSource(
+          this);
+}
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Drop_udrop_ucallables_ugolden_x0000003a_x0000003aCallableSource(
+    ::callables::CallableSource&);
+}
+inline ::callables::CallableSource::~CallableSource() {
+  __crubit_internal::
+      __crubit_thunk_Drop_udrop_ucallables_ugolden_x0000003a_x0000003aCallableSource(
+          *this);
+}
+inline ::callables::CallableSource::CallableSource(
+    CallableSource&& other) noexcept
+    : CallableSource() {
+  *this = ::std::move(other);
+}
+inline ::callables::CallableSource& ::callables::CallableSource::operator=(
+    CallableSource&& other) noexcept {
+  crubit::MemSwap(*this, other);
+  return *this;
+}
+inline ::callables::CallableSource::CallableSource(::crubit::UnsafeRelocateTag,
+                                                   CallableSource&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+
+namespace __crubit_internal {
+extern "C" void __crubit_thunk_new(::callables::CallableSource* __ret_ptr);
+}
+inline ::callables::CallableSource(CallableSource::new_)() {
+  crubit::Slot<::callables::CallableSource> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+}
+
+namespace __crubit_internal {
+extern "C" ::std::uintptr_t __crubit_thunk_live_ucallables(
+    ::callables::CallableSource const&);
+}
+inline ::std::uintptr_t(CallableSource::live_callables)() const {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_live_ucallables(self);
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_make_ufn(::callables::CallableSource const&);
+}
+inline ::rs::Fn<void() const>(CallableSource::make_fn)() const {
+  auto&& self = *this;
+  return ::rs::Fn<void() const>(::rs::internal::RustCallable{
+      __crubit_internal::__crubit_thunk_make_ufn(self)});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_make_ufn_uonce(
+    ::callables::CallableSource const&);
+}
+inline ::rs::Fn<void() &&>(CallableSource::make_fn_once)() const {
+  auto&& self = *this;
+  return ::rs::Fn<void() &&>(::rs::internal::RustCallable{
+      __crubit_internal::__crubit_thunk_make_ufn_uonce(self)});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_make_uimpl_ufn_uonce(
+    ::callables::CallableSource const&);
+}
+inline ::rs::Fn<void() &&>(CallableSource::make_impl_fn_once)() const& $(
+    __anon1) CRUBIT_LIFETIME_BOUND {
+  auto&& self = *this;
+  return ::rs::Fn<void() &&>(::rs::internal::RustCallable{
+      __crubit_internal::__crubit_thunk_make_uimpl_ufn_uonce(self)});
+}
+inline void ::callables::CallableSource::__crubit_field_offset_assertions() {
+  using __crubit_assert_type = ::callables::CallableSource;
+  static_assert(0 == offsetof(__crubit_assert_type, token));
+}
 static_assert(
     sizeof(::callables::CallbackHolder) == 8,
     "Verify that ADT layout didn't change since this header got generated");
@@ -1315,6 +1501,156 @@ inline ::std::int32_t call_with_tuple_option(
   };
   return __crubit_internal::__crubit_thunk_call_uwith_utuple_uoption(
       __f_payload);
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_ubox_udyn_ufn(::std::int32_t);
+}
+inline ::rs::Fn<::std::int32_t(::std::int32_t) const> return_box_dyn_fn(
+    ::std::int32_t x) {
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  return ::rs::Fn<::std::int32_t(::std::int32_t) const>(
+      ::rs::internal::RustCallable{
+          __crubit_internal::__crubit_thunk_return_ubox_udyn_ufn(x)});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_ubox_udyn_ufn_umut();
+}
+inline ::rs::Fn<::std::int32_t(::std::int32_t)> return_box_dyn_fn_mut() {
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  return ::rs::Fn<::std::int32_t(::std::int32_t)>(::rs::internal::RustCallable{
+      __crubit_internal::__crubit_thunk_return_ubox_udyn_ufn_umut()});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_ubox_udyn_ufn_uonce(::std::int32_t);
+}
+inline ::rs::Fn<::std::int32_t(::std::int32_t) &&> return_box_dyn_fn_once(
+    ::std::int32_t x) {
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  return ::rs::Fn<::std::int32_t(::std::int32_t) &&>(
+      ::rs::internal::RustCallable{
+          __crubit_internal::__crubit_thunk_return_ubox_udyn_ufn_uonce(x)});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_ufn_ureturning_unon_umovable();
+}
+inline ::rs::Fn<::callables::NonCppMovable(::std::int32_t) &&>
+return_fn_returning_non_movable() {
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  static_assert(
+      !::rs::internal::kPassedToRustByValue<::callables::NonCppMovable>);
+  return ::rs::Fn<::callables::NonCppMovable(
+      ::std::int32_t) &&>(::rs::internal::RustCallable{
+      __crubit_internal::__crubit_thunk_return_ufn_ureturning_unon_umovable()});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_ufn_utaking_umovable_udrop();
+}
+inline ::rs::Fn<::std::int32_t(::callables::CppMovableDrop)>
+return_fn_taking_movable_drop() {
+  static_assert(
+      !::rs::internal::kPassedToRustByValue<::callables::CppMovableDrop>);
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  return ::rs::Fn<::std::int32_t(
+      ::callables::CppMovableDrop)>(::rs::internal::RustCallable{
+      __crubit_internal::__crubit_thunk_return_ufn_utaking_umovable_udrop()});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_ufn_uwith_uref_uparam();
+}
+inline ::rs::Fn<::std::int32_t(
+    ::callables::NonCppMovable const* $static crubit_nonnull) const>
+return_fn_with_ref_param() {
+  static_assert(
+      ::rs::internal::kPassedToRustByValue<::callables::NonCppMovable const *
+                                           $static crubit_nonnull>);
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  return ::rs::Fn<::std::int32_t(
+      ::callables::NonCppMovable const* $static crubit_nonnull) const>(
+      ::rs::internal::RustCallable{
+          __crubit_internal::__crubit_thunk_return_ufn_uwith_uref_uparam()});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_ufn_uwith_ustr_utypes();
+}
+inline ::rs::Fn<::rs::StrRef(::rs::StrRef) const> return_fn_with_str_types() {
+  static_assert(!::rs::internal::kPassedToRustByValue<::rs::StrRef>);
+  static_assert(!::rs::internal::kPassedToRustByValue<::rs::StrRef>);
+  return ::rs::Fn<::rs::StrRef(::rs::StrRef) const>(
+      ::rs::internal::RustCallable{
+          __crubit_internal::__crubit_thunk_return_ufn_uwith_ustr_utypes()});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_ufn_uwith_ustruct_utypes();
+}
+inline ::rs::Fn<::callables::Point(::callables::Point, ::std::int32_t) const>
+return_fn_with_struct_types() {
+  static_assert(!::rs::internal::kPassedToRustByValue<::callables::Point>);
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  static_assert(!::rs::internal::kPassedToRustByValue<::callables::Point>);
+  return ::rs::Fn<::callables::Point(::callables::Point, ::std::int32_t) const>(
+      ::rs::internal::RustCallable{
+          __crubit_internal::__crubit_thunk_return_ufn_uwith_ustruct_utypes()});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_ufn_uwith_utuple_uoption();
+}
+inline ::rs::Fn<::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>(
+    ::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>) const>
+return_fn_with_tuple_option() {
+  static_assert(!::rs::internal::kPassedToRustByValue<
+                ::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>>);
+  static_assert(!::rs::internal::kPassedToRustByValue<
+                ::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>>);
+  return ::rs::Fn<::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>(
+      ::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>) const>(
+      ::rs::internal::RustCallable{
+          __crubit_internal::__crubit_thunk_return_ufn_uwith_utuple_uoption()});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_uimpl_ufn(::std::int32_t);
+}
+inline ::rs::Fn<::std::int32_t(::std::int32_t) const> return_impl_fn(
+    ::std::int32_t x) {
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  return ::rs::Fn<::std::int32_t(::std::int32_t) const>(
+      ::rs::internal::RustCallable{
+          __crubit_internal::__crubit_thunk_return_uimpl_ufn(x)});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_uimpl_ufn_umut();
+}
+inline ::rs::Fn<::std::int32_t(::std::int32_t)> return_impl_fn_mut() {
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  return ::rs::Fn<::std::int32_t(::std::int32_t)>(::rs::internal::RustCallable{
+      __crubit_internal::__crubit_thunk_return_uimpl_ufn_umut()});
+}
+
+namespace __crubit_internal {
+extern "C" void* __crubit_thunk_return_uimpl_ufn_uonce(::std::int32_t);
+}
+inline ::rs::Fn<::std::int32_t(::std::int32_t) &&> return_impl_fn_once(
+    ::std::int32_t x) {
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+  return ::rs::Fn<::std::int32_t(::std::int32_t) &&>(
+      ::rs::internal::RustCallable{
+          __crubit_internal::__crubit_thunk_return_uimpl_ufn_uonce(x)});
 }
 
 }

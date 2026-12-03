@@ -31,7 +31,7 @@ use generate_comment::{
 use generate_function_thunk::{
     classify_param_abi, classify_value_abi, dyn_erased_future_output_ty, fn_arg_idents,
     format_dyn_erased_future_ty, function_symbol_name, generate_thunk_decl, generate_thunk_impl,
-    make_thunk_name, ParamAbi, ThunkKind, ValueAbi,
+    make_thunk_name, returned_callable_passes_by_value, ParamAbi, ThunkKind, ValueAbi,
 };
 use get_generic_args::GenericClausesExt;
 use itertools::Itertools;
@@ -810,6 +810,36 @@ pub fn generate_thunk_call<'tcx>(
             ::crubit::Slot<#future_ty> #local_name;
             #qualifier::#thunk_name(#( #thunk_args ),*);
             return ::std::move(#local_name).AssumeInitAndTakeValue();
+        }
+    } else if let Some(info) = format_type::get_callable_info(db.tcx(), rs_return_type)? {
+        // The thunk returns the pointer that owns the Rust callable; the `rs::Fn` takes
+        // ownership of it.
+        let cc_return_type =
+            db.format_ty_for_cc(rs_return_type, TypeLocation::FnReturn)?.into_tokens(&mut prereqs);
+        // Check that C++ passes each argument and the return value of the callable the way
+        // that the Rust invoker expects.
+        let mut checked_tys =
+            info.param_tys.iter().map(|&param_ty| (param_ty, TypeLocation::Other)).collect_vec();
+        if !info.return_ty.is_unit() && !info.return_ty.is_never() {
+            checked_tys.push((info.return_ty, TypeLocation::ClosureReturn));
+        }
+        let mut by_value_checks = quote! {};
+        for (ty, location) in checked_tys {
+            let cc_type = db.format_ty_for_cc(ty, location)?.into_tokens(&mut prereqs);
+            let negation = if returned_callable_passes_by_value(db, ty, location)? {
+                quote! {}
+            } else {
+                quote! { ! }
+            };
+            by_value_checks.extend(quote! {
+                static_assert(#negation ::rs::internal::kPassedToRustByValue<#cc_type>);
+            });
+        }
+        quote! {
+            #by_value_checks
+            return #cc_return_type(::rs::internal::RustCallable{
+                #qualifier::#thunk_name(#( #thunk_args ),*)
+            });
         }
     } else if matches!(
         classify_value_abi(db, rs_return_type, /* is_constructor= */ false)?,

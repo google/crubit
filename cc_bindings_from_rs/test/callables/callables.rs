@@ -250,3 +250,116 @@ pub fn call_and_return_borrowed_callable<'a>(f: &'a dyn Fn(i32) -> i32, x: &'a i
     let _y = f(*x);
     x
 }
+
+#[must_bind]
+pub fn return_box_dyn_fn(x: i32) -> Box<dyn Fn(i32) -> i32> {
+    Box::new(move |y| x + y)
+}
+
+#[must_bind]
+pub fn return_box_dyn_fn_mut() -> Box<dyn FnMut(i32) -> i32> {
+    let mut total = 0;
+    Box::new(move |x| {
+        total += x;
+        total
+    })
+}
+
+#[must_bind]
+pub fn return_box_dyn_fn_once(x: i32) -> Box<dyn FnOnce(i32) -> i32 + Send> {
+    Box::new(move |y| x + y)
+}
+
+#[must_bind]
+pub fn return_impl_fn(x: i32) -> impl Fn(i32) -> i32 {
+    move |y| x + y
+}
+
+#[must_bind]
+pub fn return_impl_fn_mut() -> impl FnMut(i32) -> i32 {
+    let mut total = 0;
+    move |x| {
+        total += x;
+        total
+    }
+}
+
+#[must_bind]
+pub fn return_impl_fn_once(x: i32) -> impl FnOnce(i32) -> i32 {
+    move |y| x + y
+}
+
+#[must_bind]
+pub fn return_fn_with_ref_param() -> Box<dyn Fn(&NonCppMovable) -> i32> {
+    Box::new(|x| x.0)
+}
+
+#[must_bind]
+pub fn return_fn_with_struct_types() -> impl Fn(Point, i32) -> Point {
+    |pt, dx| Point { x: pt.x + dx, y: pt.y }
+}
+
+#[must_bind]
+pub fn return_fn_with_tuple_option() -> Box<dyn Fn((i32, Option<i32>)) -> (i32, Option<i32>)> {
+    Box::new(|(a, b)| (a + 1, b.map(|b| b + 1)))
+}
+
+#[must_bind]
+pub fn return_fn_with_str_types() -> Box<dyn Fn(&str) -> &str> {
+    Box::new(|s| &s[1..])
+}
+
+#[must_bind]
+pub fn return_fn_returning_non_movable() -> Box<dyn FnOnce(i32) -> NonCppMovable> {
+    Box::new(NonCppMovable)
+}
+
+#[must_bind]
+pub fn return_fn_taking_movable_drop() -> impl FnMut(CppMovableDrop) -> i32 {
+    let mut total = 0;
+    move |x| {
+        total += x.0;
+        total
+    }
+}
+
+/// Hands out callables that share ownership of `self.token`, so that tests can observe when
+/// a returned callable is dropped.
+#[must_bind]
+#[derive(Default)]
+pub struct CallableSource {
+    token: std::sync::Arc<()>,
+}
+
+impl CallableSource {
+    #[must_bind]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Returns the number of callables returned by `self` that have not been dropped yet.
+    #[must_bind]
+    pub fn live_callables(&self) -> usize {
+        std::sync::Arc::strong_count(&self.token) - 1
+    }
+
+    #[must_bind]
+    pub fn make_fn(&self) -> Box<dyn Fn()> {
+        let token = self.token.clone();
+        Box::new(move || {
+            let _ = &token;
+        })
+    }
+
+    #[must_bind]
+    pub fn make_fn_once(&self) -> Box<dyn FnOnce()> {
+        let token = self.token.clone();
+        Box::new(move || drop(token))
+    }
+
+    #[must_bind]
+    pub fn make_impl_fn_once(&self) -> impl FnOnce() + 'static {
+        let token = self.token.clone();
+        move || drop(token)
+    }
+}

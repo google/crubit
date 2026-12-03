@@ -378,4 +378,113 @@ TEST(CallablesTest, FnAndFnRefCoexistWithRsStdNamespace) {
       Eq(42));
 }
 
+TEST(CallablesTest, ReturnBoxDynFn) {
+  rs::Fn<int32_t(int32_t) const> f = callables::return_box_dyn_fn(40);
+  EXPECT_THAT(f(2), Eq(42));
+  EXPECT_THAT(f(3), Eq(43));
+}
+
+TEST(CallablesTest, ReturnBoxDynFnMut) {
+  rs::Fn<int32_t(int32_t)> f = callables::return_box_dyn_fn_mut();
+  EXPECT_THAT(f(10), Eq(10));
+  EXPECT_THAT(f(32), Eq(42));
+}
+
+TEST(CallablesTest, ReturnBoxDynFnOnce) {
+  rs::Fn<int32_t(int32_t) &&> f = callables::return_box_dyn_fn_once(40);
+  EXPECT_THAT(std::move(f)(2), Eq(42));
+}
+
+TEST(CallablesTest, ReturnImplFn) {
+  rs::Fn<int32_t(int32_t) const> f = callables::return_impl_fn(40);
+  EXPECT_THAT(f(2), Eq(42));
+  EXPECT_THAT(f(3), Eq(43));
+}
+
+TEST(CallablesTest, ReturnImplFnMut) {
+  rs::Fn<int32_t(int32_t)> f = callables::return_impl_fn_mut();
+  EXPECT_THAT(f(10), Eq(10));
+  EXPECT_THAT(f(32), Eq(42));
+}
+
+TEST(CallablesTest, ReturnImplFnOnce) {
+  rs::Fn<int32_t(int32_t) &&> f = callables::return_impl_fn_once(40);
+  EXPECT_THAT(std::move(f)(2), Eq(42));
+}
+
+TEST(CallablesTest, ReturnFnWithRefParam) {
+  auto f = callables::return_fn_with_ref_param();
+  callables::NonCppMovable x(42);
+  EXPECT_THAT(f(&x), Eq(42));
+}
+
+TEST(CallablesTest, ReturnFnWithStructTypes) {
+  auto f = callables::return_fn_with_struct_types();
+  callables::Point pt = f(callables::Point{.x = 1, .y = 2}, 41);
+  EXPECT_THAT(pt.x, Eq(42));
+  EXPECT_THAT(pt.y, Eq(2));
+}
+
+TEST(CallablesTest, ReturnFnWithStrTypes) {
+  auto f = callables::return_fn_with_str_types();
+  rs::StrRef s = f(rs::StrRef("hello"));
+  EXPECT_THAT(s.size(), Eq(4));
+}
+
+TEST(CallablesTest, ReturnFnReturningNonMovable) {
+  auto f = callables::return_fn_returning_non_movable();
+  callables::NonCppMovable x = std::move(f)(42);
+  EXPECT_THAT(x.__field0, Eq(42));
+}
+
+TEST(CallablesTest, ReturnFnTakingMovableDrop) {
+  auto f = callables::return_fn_taking_movable_drop();
+  EXPECT_THAT(f(callables::CppMovableDrop(40)), Eq(40));
+  EXPECT_THAT(f(callables::CppMovableDrop(2)), Eq(42));
+}
+
+TEST(CallablesTest, ReturnedCallableCanBePassedBackToRust) {
+  EXPECT_THAT(callables::call_box_dyn_fn(callables::return_box_dyn_fn(40), 2),
+              Eq(42));
+  EXPECT_THAT(
+      callables::call_box_dyn_fn_once(callables::return_impl_fn_once(40), 2),
+      Eq(42));
+}
+
+TEST(CallablesTest, ReturnedCallableIsDroppedWithTheRsFn) {
+  auto source = callables::CallableSource::new_();
+  EXPECT_THAT(source.live_callables(), Eq(0));
+  {
+    rs::Fn<void() const> f = source.make_fn();
+    EXPECT_THAT(source.live_callables(), Eq(1));
+    f();
+    EXPECT_THAT(source.live_callables(), Eq(1));
+
+    rs::Fn<void() const> moved = std::move(f);
+    EXPECT_THAT(source.live_callables(), Eq(1));
+  }
+  EXPECT_THAT(source.live_callables(), Eq(0));
+}
+
+TEST(CallablesTest, ReturnedFnOnceIsDroppedExactlyOnce) {
+  auto source = callables::CallableSource::new_();
+  {
+    // Never called: dropped when the `rs::Fn` is destroyed.
+    rs::Fn<void() &&> unused = source.make_fn_once();
+    EXPECT_THAT(source.live_callables(), Eq(1));
+  }
+  EXPECT_THAT(source.live_callables(), Eq(0));
+  {
+    // Called: the call consumes the callable.
+    rs::Fn<void() &&> f = source.make_fn_once();
+    rs::Fn<void() &&> g = source.make_impl_fn_once();
+    EXPECT_THAT(source.live_callables(), Eq(2));
+    std::move(f)();
+    EXPECT_THAT(source.live_callables(), Eq(1));
+    std::move(g)();
+    EXPECT_THAT(source.live_callables(), Eq(0));
+  }
+  EXPECT_THAT(source.live_callables(), Eq(0));
+}
+
 }  // namespace
