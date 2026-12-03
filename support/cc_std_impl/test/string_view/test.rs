@@ -219,15 +219,6 @@ fn test_with_lifetime_empty_and_null() {
 }
 
 #[gtest]
-#[allow(deprecated)]
-fn test_deprecated_as_live() {
-    let rsv = GetHelloWorld();
-    // SAFETY: `GetHelloWorld()` points to static immutable bytes, which outlive `&rsv`.
-    let sv = unsafe { rsv.as_live() };
-    expect_eq!(sv.as_bytes(), b"Hello, world!");
-}
-
-#[gtest]
 fn test_invalid_utf8() {
     let rsv = GetInvalidUTF();
     // SAFETY: `GetInvalidUTF()` returns a `raw_string_view` pointing to static data.

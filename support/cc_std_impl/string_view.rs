@@ -361,25 +361,6 @@ impl raw_string_view {
     pub const unsafe fn with_lifetime<'a>(self) -> string_view<'a> {
         string_view { raw: self, phantom_data: core::marker::PhantomData }
     }
-
-    /// Returns a `string_view` with a lifetime linked to the lifetime of a reference to a raw
-    /// string view.
-    ///
-    /// Prefer [`raw_string_view::with_lifetime`], which takes `self` by value and lets the
-    /// caller specify the underlying data's lifetime directly.
-    ///
-    /// # Safety
-    ///
-    /// The caller must uphold all safety preconditions of
-    /// [`with_lifetime::<'s>`](Self::with_lifetime) for the lifetime `'s`.
-    ///
-    /// Note that despite `&'s self`, it is not sufficient for the `raw_string_view` itself to
-    /// exist for `'s`, nor does `&self` prevent concurrent mutation of the underlying bytes.
-    #[deprecated(note = "use `raw_string_view::with_lifetime` instead")]
-    pub unsafe fn as_live<'s>(&'s self) -> string_view<'s> {
-        // SAFETY: The caller upholds all safety preconditions of `with_lifetime::<'s>`.
-        unsafe { (*self).with_lifetime() }
-    }
 }
 
 /// Equivalent to `as_raw_bytes()`.
