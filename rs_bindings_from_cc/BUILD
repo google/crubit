@@ -343,9 +343,9 @@ cc_library(
     srcs = ["ast_consumer.cc"],
     hdrs = ["ast_consumer.h"],
     deps = [
+        ":bazel_types",
         ":decl_importer",
         ":importer",
-        ":logging",
         "//common:check",
         "@llvm-project//clang:ast",
         "@llvm-project//clang:frontend",

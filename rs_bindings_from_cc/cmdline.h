@@ -48,6 +48,7 @@ struct CmdlineArgs {
   std::string kythe_default_corpus;
   bool lazy_import_alien_decls = false;
   bool check_importer_invariants = false;
+  bool skip_dependency_function_bodies = true;
 
   std::vector<HeaderName> public_headers;
   // `{}` on each DenseMap: aggregate initialization that omits one needs an

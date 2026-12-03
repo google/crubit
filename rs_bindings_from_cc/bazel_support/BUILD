@@ -214,6 +214,20 @@ bool_flag(
     visibility = ["//visibility:public"],
 )
 
+# If true, `rs_bindings_from_cc` doesn't parse the bodies of non-templated
+# functions from other targets that it doesn't need. Setting it to False passes
+# `--skip_dependency_function_bodies=false`, which older `rs_bindings_from_cc`
+# binaries (which never skip bodies) don't accept.
+#
+# `scope = "universal"` makes a value set on the command line also apply to
+# tools built in the exec configuration.
+bool_flag(
+    name = "skip_dependency_function_bodies",
+    build_setting_default = True,
+    scope = "universal",
+    visibility = ["//visibility:public"],
+)
+
 # If true, `rs_bindings_from_cc` uses the precompiled `.pic.pcm` header modules
 # of the dependencies, for targets that use header modules (the
 # `use_header_modules` feature). Otherwise, it parses all transitive headers

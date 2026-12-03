@@ -93,6 +93,13 @@ bool FrontendAction::BeginInvocation(clang::CompilerInstance& instance) {
     // action, and `BeginInvocation` is meant for such modifications.
     opts.OutputFile.clear();
   }
+  // Enable selective function body skipping (controlled by
+  // `AstConsumer::shouldSkipFunctionBody`) so Clang does not parse or trigger
+  // template instantiations from unused non-templated, non-constexpr, non-auto
+  // function bodies in non-current-target headers.
+  if (invocation_.skip_dependency_function_bodies()) {
+    instance.getFrontendOpts().SkipFunctionBodies = true;
+  }
   return clang::ASTFrontendAction::BeginInvocation(instance);
 }
 
