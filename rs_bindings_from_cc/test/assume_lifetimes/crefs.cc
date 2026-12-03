@@ -6,3 +6,9 @@
 
 int& id_cmut(int& x) { return x; }
 const int& id_cref(const int& x) { return x; }
+
+RefOperator& RefOperator::operator+(int) const {
+  return const_cast<RefOperator&>(*this);
+}
+
+const int& RefOperator::operator-(int) const { return value; }

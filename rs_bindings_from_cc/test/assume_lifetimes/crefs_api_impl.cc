@@ -7,7 +7,9 @@
 
 #include "support/internal/cxx20_backports.h"
 #include "support/internal/offsetof.h"
+#include "support/internal/sizeof.h"
 
+#include <cstddef>
 #include <memory>
 
 // Public headers of the C++ library being wrapped.
@@ -20,5 +22,19 @@
 static_assert((int& (*)(int&)) & ::id_cmut);
 
 static_assert((int const& (*)(int const&)) & ::id_cref);
+
+static_assert(CRUBIT_SIZEOF(struct RefOperator) == 4);
+static_assert(alignof(struct RefOperator) == 4);
+static_assert(CRUBIT_OFFSET_OF(value, struct RefOperator) == 0);
+
+extern "C" void __rust_thunk___ZN11RefOperatorC1Ev(struct RefOperator* __this) {
+  crubit::construct_at(__this);
+}
+
+static_assert((struct RefOperator & (::RefOperator::*)(int) const) &
+              ::RefOperator::operator+);
+
+static_assert((int const& (::RefOperator::*)(int) const) &
+              ::RefOperator::operator-);
 
 #pragma clang diagnostic pop

@@ -122,7 +122,7 @@ fn rs_type_kind_with_lifetime_elision_impl(
                     is_return_type: lifetime_options.is_return_type
                         && lifetime_options.assume_lifetimes,
                     is_param: false,
-                    is_operator: lifetime_options.is_operator,
+                    allow_native_reference_return: lifetime_options.allow_native_reference_return,
                     requires_layout_compatible: true,
                     ..LifetimeOptions::default()
                 },
@@ -224,7 +224,8 @@ fn rs_type_kind_with_lifetime_elision_impl(
                 PointerTypeKind::LValueRef => {
                     let is_cref = lifetime_options.assume_lifetimes
                         && (!pointee.is_complete()
-                            || (lifetime_options.is_return_type && !lifetime_options.is_operator));
+                            || (lifetime_options.is_return_type
+                                && !lifetime_options.allow_native_reference_return));
                     RsTypeKind::Reference {
                         referent: pointee,
                         mutability,

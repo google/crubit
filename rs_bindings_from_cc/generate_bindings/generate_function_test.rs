@@ -6899,3 +6899,202 @@ fn test_invalid_type_alias_and_arity_lifetimes_are_fatal_build_failures() -> Res
     );
     Ok(())
 }
+
+#[gtest]
+fn test_assume_lifetimes_operator_returning_reference_uses_cref_and_cmut() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct Elem final {
+            int x;
+        };
+        struct Owner final {
+            Owner& operator+(int) const;
+            Owner& operator-(int) const;
+            Owner& operator*(int) const;
+            const Elem& operator&(int) const;
+            Owner& operator/(int);
+            Owner& operator+() const;
+            Owner& operator-() const;
+            Owner& operator+=(int);
+            const int& operator[](unsigned int index) const;
+            int& operator[](unsigned int index);
+            int items[4];
+        };
+        Owner& operator|(const Owner& lhs, int rhs);
+        Elem& operator^(Owner lhs, const Elem& rhs);
+
+        struct NonUnpin final {
+            ~NonUnpin();
+            NonUnpin& operator+(int) const;
+        };
+        "#,
+    )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__this> ::core::ops::Add<::ffi_11::c_int> for &'__this crate::Owner {
+                type Output = ::cref::CMut<'__this, crate::Owner>;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__this> ::core::ops::Sub<::ffi_11::c_int> for &'__this crate::Owner {
+                type Output = ::cref::CMut<'__this, crate::Owner>;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__this> ::core::ops::Mul<::ffi_11::c_int> for &'__this crate::Owner {
+                type Output = ::cref::CMut<'__this, crate::Owner>;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__this> ::core::ops::BitAnd<::ffi_11::c_int> for &'__this crate::Owner {
+                type Output = ::cref::CRef<'__this, crate::Elem>;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__this> ::core::ops::Div<::ffi_11::c_int> for &'__this mut crate::Owner {
+                type Output = ::cref::CMut<'__this, crate::Owner>;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn unary_plus<'__this>(&'__this self) -> ::cref::CMut<'__this, crate::Owner> {
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__this> ::core::ops::Neg for &'__this crate::Owner {
+                type Output = ::cref::CMut<'__this, crate::Owner>;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'lhs> ::core::ops::BitOr<::ffi_11::c_int> for &'lhs crate::Owner {
+                type Output = ::cref::CMut<'lhs, crate::Owner>;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'rhs> ::core::ops::BitXor<&'rhs crate::Elem> for crate::Owner {
+                type Output = ::cref::CMut<'rhs, crate::Elem>;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__this> ::core::ops::Add<::ffi_11::c_int> for &'__this crate::NonUnpin {
+                type Output = ::cref::CMut<'__this, crate::NonUnpin>;
+                ...
+            }
+        }
+    );
+    // Indexing operators must keep native Rust references for `core::ops::Index`/`IndexMut`.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl ::core::ops::Index<::ffi_11::c_uint> for Owner {
+                type Output = ::ffi_11::c_int;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl ::core::ops::IndexMut<::ffi_11::c_uint> for Owner {
+                ...
+            }
+        }
+    );
+    // Compound assignment drops its return value and keeps its `AddAssign` impl.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl ::core::ops::AddAssign<::ffi_11::c_int> for Owner {
+                #[inline(always)]
+                fn add_assign<'__this>(&'__this mut self, __param_0: ::ffi_11::c_int) {
+                    ...
+                }
+            }
+        }
+    );
+    // No reference-returning operator other than `[]` gets a native `&mut` `Output`.
+    assert_rs_not_matches!(rs_api, quote! { type Output = &'__this mut crate::Owner; });
+    assert_rs_not_matches!(rs_api, quote! { type Output = &'lhs mut crate::Owner; });
+    Ok(())
+}
+
+/// A free operator's reference result follows its own constness, not its parameters': a
+/// `const T&` result is `CRef` and a `T&` result is `CMut`, whether the parameter is `const Owner&`
+/// or `Owner&`. No reference-returning operator gets a native `&mut` `Output`.
+#[gtest]
+fn test_assume_lifetimes_free_operator_returning_reference_uses_cref_and_cmut() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct Owner final { int x; };
+        Owner& operator+(const Owner& o, int i);
+        Owner& operator-(Owner& o, int i);
+        const Owner& operator*(const Owner& o, int i);
+        "#,
+    )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'o> ::core::ops::Add<::ffi_11::c_int> for &'o crate::Owner {
+                type Output = ::cref::CMut<'o, crate::Owner>;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'o> ::core::ops::Sub<::ffi_11::c_int> for &'o mut crate::Owner {
+                type Output = ::cref::CMut<'o, crate::Owner>;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'o> ::core::ops::Mul<::ffi_11::c_int> for &'o crate::Owner {
+                type Output = ::cref::CRef<'o, crate::Owner>;
+                ...
+            }
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { type Output = &'o mut crate::Owner; });
+    assert_rs_not_matches!(rs_api, quote! { type Output = &'o crate::Owner; });
+    Ok(())
+}

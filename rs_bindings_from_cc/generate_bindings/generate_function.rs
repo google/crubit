@@ -2141,7 +2141,19 @@ fn rs_type_kinds_for_func(
     // lifetimes of `this`.
     let run_lifetime_transform =
         assume_lifetimes || matches!(func.cc_name(), ir::UnqualifiedIdentifier::ConversionOperator);
-    let is_operator = matches!(func.cc_name(), ir::UnqualifiedIdentifier::Operator(_));
+    // Only indexing operators (`std::ops::Index`/`IndexMut`, which require native `&`/`&mut`
+    // returns and separately enforce constness matching) and assignment/compound-assignment
+    // operators (whose return values are discarded by `drop_return`) keep native reference return
+    // types under `assume_lifetimes`. All other operators return `CRef`/`CMut` like regular
+    // functions.
+    let allow_native_reference_return = func.cc_name().as_operator().is_some_and(|op| {
+        op.name() == "[]"
+            || op.name() == "="
+            || OPERATOR_METADATA
+                .by_cc_name_and_params
+                .get(&(op.name(), func.params().len()))
+                .is_some_and(|m| m.is_compound_assignment)
+    });
 
     let func =
         if run_lifetime_transform { db.lifetime_defaults_transform_func(func)? } else { func };
@@ -2210,7 +2222,7 @@ fn rs_type_kinds_for_func(
                         // Only interesting for the return type.
                         have_reference_param: false,
                         assume_lifetimes: run_lifetime_transform,
-                        is_operator,
+                        allow_native_reference_return: false,
 
                         // A by-value parameter can hold a bridged type; whether it does is
                         // up to the target's features.
@@ -2286,7 +2298,7 @@ fn rs_type_kinds_for_func(
                         )
                     }),
                     assume_lifetimes: run_lifetime_transform,
-                    is_operator,
+                    allow_native_reference_return,
 
                     // A by-value return type can hold a bridged type; whether it does is up to
                     // the target's features.

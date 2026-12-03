@@ -293,8 +293,14 @@ pub struct LifetimeOptions {
     /// lifetime_defaults_transform.
     pub assume_lifetimes: bool,
 
-    /// Is the type we're lowering part of the type of an operator function?
-    pub is_operator: bool,
+    /// If true, return-position lvalue references to complete types are lowered as native Rust
+    /// references (`&T` / `&mut T`) instead of `CRef` / `CMut` under `assume_lifetimes`.
+    ///
+    /// Only set for operators whose Rust trait requires native references (`operator[]`) or whose
+    /// return value is discarded (`operator=` and compound assignment operators). Other operators
+    /// return `CRef`/`CMut` like regular functions so that e.g. a `const` operator returning `T&`
+    /// cannot produce aliased `&mut T` from `&self`.
+    pub allow_native_reference_return: bool,
 
     /// Is the type we're lowering in a position which cannot accept a bridged representation,
     /// such as a struct field, a pointee, or a template argument?
