@@ -1091,7 +1091,12 @@ fn test_impl_eq_for_free_function_with_lifetime_params() -> Result<()> {
             impl<'a, 'rhs> PartialEq<crate::ns::SomeView<'rhs>> for crate::ns::SomeView<'a> {
                 #[inline(always)]
                 fn eq<'lhs>(&self, rhs: &crate::ns::SomeView<'rhs>) -> bool {
-                    unsafe { crate::detail::...(&mut self.clone(), &mut rhs.clone()) }
+                    unsafe {
+                        crate::detail::...(
+                            ::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
@@ -1314,7 +1319,48 @@ fn test_impl_eq_for_free_function_by_value() -> Result<()> {
             impl PartialEq for crate::SomeStruct {
                 #[inline(always)]
                 fn eq(&self, rhs: &Self) -> bool {
-                    unsafe { crate::detail::...(&mut self.clone(), &mut rhs.clone()) }
+                    unsafe {
+                        crate::detail::...(
+                            ::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()
+                        )
+                    }
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+/// A by-value operand of a trivially relocatable record with a destructor is cloned into a
+/// `MaybeUninit`, because the thunk takes ownership of it (with `crubit::UnsafeTakeValue`) and
+/// destroys it. Rust must not drop it again.
+#[gtest]
+fn test_impl_eq_for_free_function_by_value_nontrivial_unpin() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct [[clang::trivial_abi]] Nontrivial final {
+            Nontrivial(const Nontrivial&);
+            ~Nontrivial();
+            int i;
+        };
+        bool operator==(Nontrivial lhs, Nontrivial rhs) {
+            return lhs.i == rhs.i;
+        }"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialEq for crate::Nontrivial {
+                #[inline(always)]
+                fn eq(&self, rhs: &Self) -> bool {
+                    unsafe {
+                        crate::detail::...(
+                            ::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
@@ -1363,7 +1409,12 @@ fn test_impl_ne_for_free_function_by_value() -> Result<()> {
             impl PartialEq for crate::SomeStruct {
                 #[inline(always)]
                 fn eq(&self, rhs: &Self) -> bool {
-                    unsafe { !crate::detail::...(&mut self.clone(), &mut rhs.clone()) }
+                    unsafe {
+                        !crate::detail::...(
+                            ::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
@@ -1418,7 +1469,12 @@ fn test_impl_eq_ne_for_free_function_by_value() -> Result<()> {
             impl PartialEq for crate::SomeStruct {
                 #[inline(always)]
                 fn eq(&self, rhs: &Self) -> bool {
-                    unsafe { crate::detail::...(&mut self.clone(), &mut rhs.clone()) }
+                    unsafe {
+                        crate::detail::...(
+                            ::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
@@ -1549,7 +1605,12 @@ fn test_impl_lt_for_free_function_by_value() -> Result<()> {
                 }
                 #[inline(always)]
                 fn lt(& self, rhs: &Self) -> bool {
-                    unsafe { crate::detail::...(&mut self.clone(), &mut rhs.clone()) }
+                    unsafe {
+                        crate::detail::...(
+                            ::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
@@ -2372,7 +2433,10 @@ fn test_impl_spaceship_operator_free_function_with_records_of_different_types_by
                 #[inline(always)]
                 fn partial_cmp(&self, rhs: &crate::Other) -> Option<core::cmp::Ordering> {
                     unsafe {
-                        match crate::detail::...(&mut self.clone(), &mut rhs.clone()) {
+                        match crate::detail::...(
+                            ::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()
+                        ) {
                             -1 => Some(core::cmp::Ordering::Less),
                             0 => Some(core::cmp::Ordering::Equal),
                             1 => Some(core::cmp::Ordering::Greater),
@@ -2969,7 +3033,12 @@ fn test_impl_eq_with_record_and_primitive_by_value() -> Result<()> {
             impl PartialEq<::ffi_11::c_int> for crate::SomeStruct {
                 #[inline(always)]
                 fn eq ... -> bool {
-                    unsafe { crate::detail::...(&mut self.clone(), *rhs) }
+                    unsafe {
+                        crate::detail::...(
+                            ::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(),
+                            *rhs
+                        )
+                    }
                 }
             }
         }
@@ -2991,7 +3060,12 @@ fn test_impl_eq_with_primitive_and_record_by_value() -> Result<()> {
             impl PartialEq<crate::SomeStruct> for ::ffi_11::c_int {
                 #[inline(always)]
                 fn eq ... -> bool {
-                    unsafe { crate::detail::...(*self, &mut rhs.clone()) }
+                    unsafe {
+                        crate::detail::...(
+                            *self,
+                            ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
