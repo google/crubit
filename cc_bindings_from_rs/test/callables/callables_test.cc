@@ -359,6 +359,61 @@ TEST(CallablesTest, CallWithMovableDrop) {
   EXPECT_THAT(observed, Eq(777));
 }
 
+TEST(CallablesTest, CallWithViewAndMut) {
+  int in = 31;
+  int out = 32;
+  int m = 41;
+  int observed = 0;
+  const int* ret = callables::call_with_view_and_mut(
+      [&](const int* view, int* mut) {
+        observed = *view;
+        *mut += 2;
+        return &out;
+      },
+      &in, &m);
+  EXPECT_THAT(observed, Eq(31));
+  EXPECT_THAT(m, Eq(43));
+  EXPECT_THAT(ret, Eq(&out));
+}
+
+TEST(CallablesTest, CallBoxFnMutWithViewAndNonNull) {
+  int view = 61;
+  std::int32_t in = 51;
+  std::int32_t out = 52;
+  int calls = 0;
+  std::int32_t* ret = callables::call_box_fn_mut_with_view_and_non_null(
+      [&](const int* v, std::int32_t* p) mutable {
+        ++calls;
+        *p += *v;
+        return &out;
+      },
+      &view, &in);
+  EXPECT_THAT(calls, Eq(1));
+  EXPECT_THAT(in, Eq(112));
+  EXPECT_THAT(ret, Eq(&out));
+}
+
+TEST(CallablesTest, CallReturningRefToRef) {
+  static const std::int32_t kValue = 71;
+  static const std::int32_t* const kPtr = &kValue;
+  EXPECT_THAT(callables::call_returning_ref_to_ref([] { return &kPtr; }),
+              Eq(71));
+}
+
+TEST(CallablesTest, CallReturningRefToView) {
+  std::int32_t x = 81;
+  std::int32_t y = 82;
+  const int* view = &y;
+  const void* ret = callables::call_returning_ref_to_view(
+      [&](const std::int32_t* a, const std::int32_t* b) {
+        EXPECT_THAT(*a, Eq(81));
+        EXPECT_THAT(*b, Eq(82));
+        return &view;
+      },
+      &x, &y);
+  EXPECT_THAT(ret, Eq(&y));
+}
+
 TEST(CallablesTest, FnAndFnRefCoexistWithRsStdNamespace) {
   int base = 5;
   EXPECT_THAT(callables::call_dyn_fn([base](int x) { return x + base; }, 37),

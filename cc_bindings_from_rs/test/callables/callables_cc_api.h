@@ -195,6 +195,15 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: callables_golden :: Point")
     ::rs::Fn<::std::int32_t(::std::int32_t) &&> f, ::std::int32_t x);
 
 // CRUBIT_ANNOTATE: must_bind=
+//  Same as [`call_with_view_and_mut`], but for an owning `FnMut` callable with
+//  a higher-ranked lifetime (as used by b/592824352), and for `NonNull`.
+::std::int32_t* crubit_nonnull call_box_fn_mut_with_view_and_non_null(
+    ::rs::Fn<::std::int32_t* crubit_nonnull(const int* crubit_nullable,
+                                            ::std::int32_t* crubit_nonnull)>
+        f,
+    const int* crubit_nullable view, ::std::int32_t* crubit_nonnull p);
+
+// CRUBIT_ANNOTATE: must_bind=
 ::std::int32_t call_dyn_fn(::rs::FnRef<::std::int32_t(::std::int32_t) const> f,
                            ::std::int32_t x);
 
@@ -246,6 +255,26 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: callables_golden :: Point")
 // CRUBIT_ANNOTATE: must_bind=
 void call_point_void(::rs::FnRef<void(::callables::Point) const> f,
                      ::callables::Point pt);
+
+// CRUBIT_ANNOTATE: must_bind=
+//  Regression test for returned references whose referent has a lifetime, with
+//  no input lifetimes in the `__invoker` signature (which used to fail with
+//  E0106).
+::std::int32_t call_returning_ref_to_ref(
+    ::rs::FnRef<::std::int32_t const * $static crubit_nonnull const *
+                $static crubit_nonnull() const>
+        f);
+
+// CRUBIT_ANNOTATE: must_bind=
+//  Same as [`call_returning_ref_to_ref`], but with two input lifetimes.
+const void* crubit_nullable call_returning_ref_to_view(
+    ::rs::FnRef<const int* crubit_nullable const *
+                $a crubit_nonnull(::std::int32_t const* $a crubit_nonnull,
+                                  ::std::int32_t const* $b crubit_nonnull)
+                    const>
+        f,
+    ::std::int32_t const* $a crubit_nonnull x,
+    ::std::int32_t const* $b crubit_nonnull y);
 
 // CRUBIT_ANNOTATE: must_bind=
 ::std::int32_t call_two_args(
@@ -331,6 +360,16 @@ void call_with_movable_drop(
     ::rs::Fn<::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>(
         ::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>) &&>
         f);
+
+// CRUBIT_ANNOTATE: must_bind=
+//  Regression test for cross-language CFI (b/592824352), like
+//  [`call_with_ref_to_ref`], but for `repr(transparent)` pointer wrappers with
+//  a `const` and a non-`const` C++ pointer `cpp_type`.
+const int* crubit_nullable call_with_view_and_mut(
+    ::rs::FnRef<const int* crubit_nullable(const int* crubit_nullable,
+                                           int* crubit_nullable) const>
+        f,
+    const int* crubit_nullable view, int* crubit_nullable m);
 
 }
 
@@ -769,6 +808,22 @@ inline ::std::int32_t call_box_dyn_fn_once(
 }
 
 namespace __crubit_internal {
+extern "C" ::std::int32_t* crubit_nonnull
+__crubit_thunk_call_ubox_ufn_umut_uwith_uview_uand_unon_unull(
+    ::rs::internal::FnPayload, const int* crubit_nullable,
+    ::std::int32_t* crubit_nonnull);
+}
+inline ::std::int32_t* crubit_nonnull call_box_fn_mut_with_view_and_non_null(
+    ::rs::Fn<::std::int32_t* crubit_nonnull(const int* crubit_nullable,
+                                            ::std::int32_t* crubit_nonnull)>
+        f,
+    const int* crubit_nullable view, ::std::int32_t* crubit_nonnull p) {
+  return __crubit_internal::
+      __crubit_thunk_call_ubox_ufn_umut_uwith_uview_uand_unon_unull(
+          ::std::move(f).release_payload(), view, p);
+}
+
+namespace __crubit_internal {
 extern "C" ::std::int32_t __crubit_thunk_call_udyn_ufn(
     ::rs::internal::FnRefPayload, ::std::int32_t);
 }
@@ -997,6 +1052,39 @@ inline void call_point_void(::rs::FnRef<void(::callables::Point) const> f,
   return __crubit_internal::
       __crubit_thunk_call_upoint_uvoid_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029(
           __f_payload, &pt);
+}
+
+namespace __crubit_internal {
+extern "C" ::std::int32_t
+    __crubit_thunk_call_ureturning_uref_uto_uref_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000029_x00000020_x0000002d_x0000003e_x00000020_x00000026_x00000027static_x00000020_x00000026_x00000027static_x00000020i32(
+        ::rs::internal::FnRefPayload);
+}
+inline ::std::int32_t call_returning_ref_to_ref(
+    ::rs::FnRef<::std::int32_t const * $static crubit_nonnull const *
+                $static crubit_nonnull() const>
+        f) {
+  return __crubit_internal::
+      __crubit_thunk_call_ureturning_uref_uto_uref_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000029_x00000020_x0000002d_x0000003e_x00000020_x00000026_x00000027static_x00000020_x00000026_x00000027static_x00000020i32(
+          f.payload());
+}
+
+namespace __crubit_internal {
+extern "C" const void* crubit_nullable
+__crubit_thunk_call_ureturning_uref_uto_uview_u_x00000027a_u_x00000027b_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000026_x00000027a_x00000020i32_x0000002c_x00000020_x00000026_x00000027b_x00000020i32_x00000029_x00000020_x0000002d_x0000003e_x00000020_x00000026_x00000027a_x00000020callables_ugolden_x0000003a_x0000003aIntView_x0000003c_x00000027b_x0000003e(
+    ::rs::internal::FnRefPayload, ::std::int32_t const* $a crubit_nonnull,
+    ::std::int32_t const* $b crubit_nonnull);
+}
+inline const void* crubit_nullable call_returning_ref_to_view(
+    ::rs::FnRef<const int* crubit_nullable const *
+                $a crubit_nonnull(::std::int32_t const* $a crubit_nonnull,
+                                  ::std::int32_t const* $b crubit_nonnull)
+                    const>
+        f,
+    ::std::int32_t const* $a crubit_nonnull x,
+    ::std::int32_t const* $b crubit_nonnull y) {
+  return __crubit_internal::
+      __crubit_thunk_call_ureturning_uref_uto_uview_u_x00000027a_u_x00000027b_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000026_x00000027a_x00000020i32_x0000002c_x00000020_x00000026_x00000027b_x00000020i32_x00000029_x00000020_x0000002d_x0000003e_x00000020_x00000026_x00000027a_x00000020callables_ugolden_x0000003a_x0000003aIntView_x0000003c_x00000027b_x0000003e(
+          f.payload(), x, y);
 }
 
 namespace __crubit_internal {
@@ -1292,6 +1380,22 @@ inline ::std::int32_t call_with_tuple_option(
   };
   return __crubit_internal::__crubit_thunk_call_uwith_utuple_uoption(
       __f_payload);
+}
+
+namespace __crubit_internal {
+extern "C" const int* crubit_nullable
+__crubit_thunk_call_uwith_uview_uand_umut_u_x00000027a_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aIntView_x0000003c_x00000027a_x0000003e_x0000002c_x00000020callables_ugolden_x0000003a_x0000003aIntMut_x0000003c_x00000027a_x0000003e_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aIntView_x0000003c_x00000027a_x0000003e(
+    ::rs::internal::FnRefPayload, const int* crubit_nullable,
+    int* crubit_nullable);
+}
+inline const int* crubit_nullable call_with_view_and_mut(
+    ::rs::FnRef<const int* crubit_nullable(const int* crubit_nullable,
+                                           int* crubit_nullable) const>
+        f,
+    const int* crubit_nullable view, int* crubit_nullable m) {
+  return __crubit_internal::
+      __crubit_thunk_call_uwith_uview_uand_umut_u_x00000027a_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aIntView_x0000003c_x00000027a_x0000003e_x0000002c_x00000020callables_ugolden_x0000003a_x0000003aIntMut_x0000003c_x00000027a_x0000003e_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aIntView_x0000003c_x00000027a_x0000003e(
+          f.payload(), view, m);
 }
 
 }
