@@ -182,6 +182,26 @@ cc_library(
 )
 
 crubit_test_cc_library(
+    name = "by_value_operand_destruction",
+    hdrs = ["by_value_operand_destruction.h"],
+    aspect_hints = ["//features:supported"],
+)
+
+rust_api_from_cpp(
+    name = "by_value_operand_destruction_rust",
+    cpp_target = ":by_value_operand_destruction",
+)
+
+crubit_rust_test(
+    name = "by_value_operand_destruction_test",
+    srcs = ["by_value_operand_destruction_test.rs"],
+    deps = [
+        ":by_value_operand_destruction_rust",
+        "@crate_index//:googletest",
+    ],
+)
+
+crubit_test_cc_library(
     name = "inherited_operators",
     hdrs = ["inherited_operators.h"],
     aspect_hints = ["//features:inherited_friend_operators"],

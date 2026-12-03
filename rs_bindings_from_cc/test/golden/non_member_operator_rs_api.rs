@@ -46,7 +46,12 @@ pub mod ns {
 impl PartialEq for crate::ns::X {
     #[inline(always)]
     fn eq(&self, b: &Self) -> bool {
-        unsafe { crate::detail::__rust_thunk___ZeqN2ns1XES0_(&mut self.clone(), &mut b.clone()) }
+        unsafe {
+            crate::detail::__rust_thunk___ZeqN2ns1XES0_(
+                ::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(),
+                ::core::mem::MaybeUninit::new(b.clone()).as_mut_ptr(),
+            )
+        }
     }
 }
 
