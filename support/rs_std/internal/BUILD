@@ -1,6 +1,7 @@
 """Internal C++ libraries that help work with Rust types."""
 
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("//common:crubit_wrapper_macros_oss.bzl", "crubit_cc_test")
 
 package(default_applicable_licenses = ["//:license"])
@@ -38,5 +39,15 @@ crubit_cc_test(
         ":is_utf8",
         "@abseil-cpp//absl/strings:string_view",
         "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "is_utf8_benchmark",
+    srcs = ["is_utf8_benchmark.cc"],
+    tags = ["benchmark"],
+    deps = [
+        ":is_utf8",
+        "@google_benchmark//:benchmark",
     ],
 )

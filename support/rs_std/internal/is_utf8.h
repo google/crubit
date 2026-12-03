@@ -43,8 +43,12 @@
 #ifndef THIRD_PARTY_CRUBIT_SUPPORT_RS_STD_INTERNAL_IS_UTF8_H_
 #define THIRD_PARTY_CRUBIT_SUPPORT_RS_STD_INTERNAL_IS_UTF8_H_
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <string_view>
+#include <type_traits>
 
 namespace rs::internal {
 
@@ -56,14 +60,43 @@ constexpr bool IsAscii(char c) {
   return static_cast<unsigned char>(c) <= kMaxAscii;
 }
 
-// Returns whether the given string is all ASCII.
-constexpr bool IsAscii(::std::string_view str) {
-  for (const char c : str) {
-    if (!IsAscii(c)) {
-      return false;
+// Returns the length of the leading ASCII prefix of `str`.
+constexpr size_t AsciiPrefixLength(::std::string_view str) {
+  const size_t original_size = str.size();
+  // `std::memcpy` reinterprets `char` bytes as `uint64_t`, which is not
+  // permitted during constant evaluation.
+  if (!::std::is_constant_evaluated()) {
+    // ASCII bytes have their most significant bit cleared (`<= 0x7f`), so
+    // masking 8-byte words with `kHighBits` detects any non-ASCII byte.
+    // We use `std::memcpy` to perform unaligned loads without strict-aliasing
+    // UB or raw pointer arithmetic.
+    constexpr uint64_t kHighBits = 0x8080808080808080ULL;
+    while (str.size() >= 32) {
+      ::std::array<uint64_t, 4> chunks;
+      ::std::memcpy(chunks.data(), str.data(), sizeof(chunks));
+      if (((chunks[0] | chunks[1] | chunks[2] | chunks[3]) & kHighBits) != 0) {
+        break;
+      }
+      str.remove_prefix(32);
+    }
+    while (str.size() >= 8) {
+      uint64_t chunk;
+      ::std::memcpy(&chunk, str.data(), sizeof(chunk));
+      if ((chunk & kHighBits) != 0) {
+        break;
+      }
+      str.remove_prefix(8);
     }
   }
-  return true;
+  while (!str.empty() && IsAscii(str[0])) {
+    str.remove_prefix(1);
+  }
+  return original_size - str.size();
+}
+
+// Returns whether the given string is all ASCII.
+constexpr bool IsAllAscii(::std::string_view str) {
+  return AsciiPrefixLength(str) == str.size();
 }
 
 // A mapping from the initial byte of a UTF-8 encoded code point to the number
@@ -199,11 +232,14 @@ constexpr bool IsUtf8Char(::std::string_view str) {
 
 // Returns whether the given string is a valid UTF-8.
 constexpr bool IsUtf8(::std::string_view str) {
-  // ASCII fast-path.
-  if (IsAscii(str)) {
-    return true;
-  }
   while (!str.empty()) {
+    // ASCII fast-path: skip runs of ASCII bytes in bulk.
+    if (IsAscii(str[0])) {
+      str.remove_prefix(AsciiPrefixLength(str));
+      if (str.empty()) {
+        return true;
+      }
+    }
     // Cast to `unsigned char` to ensure correctness if char is signed.
     const uint8_t char_size =
         kFirstByteToUtf8CharSize[static_cast<unsigned char>(str[0])];
