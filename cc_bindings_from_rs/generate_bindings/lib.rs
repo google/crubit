@@ -77,7 +77,7 @@ use rustc_span::symbol::{sym, Symbol};
 use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 fn check_unbindable_type(db: &BindingsGenerator, def_id: DefId) {
@@ -237,7 +237,10 @@ fn imported_crate_name(db: &BindingsGenerator<'_>, krate: CrateNum) -> Symbol {
     let tcx = db.tcx();
     if krate != LOCAL_CRATE {
         let extern_crate_names = db.extern_crate_names();
-        for &path in tcx.crate_extern_paths(krate) {
+        for path in tcx.crate_extern_paths(krate) {
+            // `crate_extern_paths` returned `&Vec<PathBuf>` in Rust <1.100 and returns `&[&Path]`
+            // starting in Rust 1.100.
+            let path: &Path = path;
             if let Some(name) = extern_crate_names.get(path) {
                 return Symbol::intern(name);
             }
