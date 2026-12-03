@@ -48,6 +48,9 @@ impl FieldType {
         if let Self::Newtype("LifetimeId", _) = self {
             return "::crubit::ffi::LifetimeId".to_string();
         }
+        if let Self::Newtype("ItemId", _) = self {
+            return "::crubit::ffi::ItemId".to_string();
+        }
         match self.cc_type() {
             Self::Unit => unreachable!("Unit has no C++ storage field"),
             Self::Bool => "bool".to_string(),
