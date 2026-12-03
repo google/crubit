@@ -1617,6 +1617,146 @@ fn test_propagate_explicit_lifetime_to_this_member() -> Result<()> {
     Ok(())
 }
 
+/// `lifetimebound` on `this` with a written result lifetime on a record with lifetimes: the
+/// result may borrow from the object itself, so `this` itself (the reference) gets the result's
+/// lifetime, not just the record's.
+#[gtest]
+fn test_this_lifetimebound_with_written_result_ties_this() -> Result<()> {
+    let proto = ir_proto_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("a") V {
+          int& $a f() const [[clang::lifetimebound]];
+          int* $a p;
+        };
+      "#,
+    )?;
+    let dir = transform_from_proto(&proto)?;
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "f",
+                rs_name: "f", ...
+                return_type: CcType { ... explicit_lifetimes: ["a"] ... }, ...
+                params: [
+                    FuncParam {
+                        type_: CcType {
+                            variant: Pointer(PointerType {
+                                ...
+                                pointee_type: CcType { ... explicit_lifetimes: ["a"], ... }, ...
+                            }),
+                            ...,
+                            explicit_lifetimes: ["a"], ...
+                        },
+                        identifier: "__this", ...
+                    }
+                ],
+                ...
+            }
+        }
+    );
+    Ok(())
+}
+
+/// With an elided result, `lifetimebound` on `this` of a view type keeps its existing reading
+/// (the result at the record's lifetime) and `this` keeps its own lifetime.
+/// TODO(b/562840657): Tie the result to `self` here too.
+#[gtest]
+fn test_this_lifetimebound_with_elided_result_does_not_tie_this() -> Result<()> {
+    let proto = ir_proto_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("a") V {
+          int& f() const [[clang::lifetimebound]];
+          int* $a p;
+        };
+      "#,
+    )?;
+    let dir = transform_from_proto(&proto)?;
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "f",
+                rs_name: "f", ...
+                return_type: CcType { ... explicit_lifetimes: ["a"] ... }, ...
+                params: [
+                    FuncParam {
+                        type_: CcType {
+                            variant: Pointer(PointerType {
+                                ...
+                                pointee_type: CcType { ... explicit_lifetimes: ["a"], ... }, ...
+                            }),
+                            ...,
+                            explicit_lifetimes: ["__this"], ...
+                        },
+                        identifier: "__this", ...
+                    }
+                ],
+                ...
+            }
+        }
+    );
+    Ok(())
+}
+
+/// On a non-`const` method the tie gives `&'a mut self` on `V<'a>`, which keeps the object
+/// mutably borrowed for all of `'a`.
+#[gtest]
+fn test_non_const_this_lifetimebound_with_written_result_ties_this() -> Result<()> {
+    let proto = ir_proto_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("a") V {
+          int& $a f() [[clang::lifetimebound]];
+          int* $a p;
+        };
+      "#,
+    )?;
+    let dir = transform_from_proto(&proto)?;
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "f",
+                rs_name: "f", ...
+                params: [
+                    FuncParam {
+                        type_: CcType {
+                            variant: Pointer(PointerType {
+                                ...
+                                pointee_type: CcType { ... explicit_lifetimes: ["a"], ... }, ...
+                            }),
+                            ...,
+                            explicit_lifetimes: ["a"], ...
+                        },
+                        identifier: "__this", ...
+                    }
+                ],
+                ...
+            }
+        }
+    );
+    Ok(())
+}
+
+/// `self` can be tied to only one lifetime, so a written result with two different lifetimes is
+/// not supported.
+#[gtest]
+fn test_this_lifetimebound_with_two_written_result_lifetimes_is_rejected() -> Result<()> {
+    let proto = ir_proto_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("a", "b") R { int* $a p; int* $b q; };
+        struct LIFETIME_PARAMS("a", "b") V {
+          R $a $b f() const [[clang::lifetimebound]];
+          int* $a p;
+          int* $b q;
+        };
+      "#,
+    )?;
+    let error_message = transform_from_proto(&proto).expect_err("Expected an error").to_string();
+    assert_that!(error_message, contains_substring("has more than one lifetime"));
+    Ok(())
+}
+
 #[gtest]
 fn test_unknown_lifetime_generates_non_null_pointer_input() -> Result<()> {
     let proto = ir_proto_from_assumed_lifetimes_cc(

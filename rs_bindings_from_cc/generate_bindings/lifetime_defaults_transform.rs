@@ -1420,6 +1420,30 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                 }
             }
         }
+        // C++ `lifetimebound` on `this` says the result may borrow from the object itself, not only
+        // from what the object points to. When the result's lifetime is written (e.g.
+        // `V $a f() [[clang::lifetimebound]]` on a `$lifetime_params("a")` record), nothing else
+        // ties it to `self`, so a result built from a member would outlive the object. Tie it to
+        // the borrow of `self` as well: `&'a self` for a result `V<'a>` (`&'a mut self` for a
+        // non-`const` method, which keeps the object borrowed for all of `'a`). A pointee accessor
+        // that does not borrow from the object should drop `lifetimebound` on `this` and keep the
+        // written lifetime.
+        let tie_this = return_had_explicit_lifetimes
+            && is_member_function
+            && lifetimebound[0]
+            && !is_constructor
+            && !coro_lifetimebound
+            && !this_lifetimebound_names.is_empty()
+            && func.params()[0].type_().explicit_lifetimes().is_empty();
+        // `self` has one lifetime, and constraints between lifetimes are not tracked, so a result
+        // with two or more lifetimes can't be tied to it.
+        if tie_this && return_lifetime.iter().any(|l| *l != return_lifetime[0]) {
+            bail!(
+                "lifetimebound: the result of member function {:#?} has more than one lifetime ({:#?}), and `self` can be tied to only one; the function is not supported",
+                func.cc_name(),
+                &return_lifetime
+            );
+        }
         let func_name = self.db.debug_name(func.id());
         for (ix, param) in func.params_mut().iter_mut().enumerate() {
             if lifetimebound[ix] || (is_constructor && ix == 0) {
@@ -1454,6 +1478,10 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                         }
                     }
                     self.inject_lifetimes_into_this(param, &return_lifetime)?;
+                    if tie_this {
+                        *param.type_mut().explicit_lifetimes_mut() =
+                            vec![return_lifetime[0].clone()].into();
+                    }
                 } else if !return_lifetime.is_empty()
                     && let Ok(param_arity) = lifetime_arity(self.db, param.type_())
                 {

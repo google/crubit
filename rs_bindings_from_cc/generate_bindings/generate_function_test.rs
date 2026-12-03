@@ -3335,6 +3335,49 @@ fn test_annotated_lifetimes() -> Result<()> {
     Ok(())
 }
 
+/// A `lifetimebound` method with a written result lifetime borrows `self` for that lifetime.
+#[gtest]
+fn test_this_lifetimebound_with_written_result_borrows_self() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("a") H final {
+          int& $a f() const [[clang::lifetimebound]];
+         private:
+          int* $a p;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { pub fn f(&'a self) -> ::cref::CMut<'a, ::ffi_11::c_int> });
+    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn f });
+    Ok(())
+}
+
+/// `self` can be tied to only one lifetime, so a `lifetimebound` method whose written result has
+/// two different lifetimes is not bound. The rest of the record still is.
+#[gtest]
+fn test_this_lifetimebound_with_two_written_result_lifetimes_is_not_bound() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("a", "b") R final { int* $a p; int* $b q; };
+        struct LIFETIME_PARAMS("a", "b") H final {
+          R $a $b Both() const [[clang::lifetimebound]];
+          int Size() const;
+         private:
+          int* $a p;
+          int* $b q;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { pub struct H });
+    assert_rs_matches!(rs_api, quote! { pub fn Size });
+    assert_rs_not_matches!(rs_api, quote! { fn Both });
+    // In its place is an error comment.
+    let rs_api = rs_api.to_string();
+    expect_that!(rs_api, contains_substring("function `H::Both` could not be bound"));
+    expect_that!(rs_api, contains_substring("has more than one lifetime"));
+    Ok(())
+}
+
 #[gtest]
 fn test_format_generic_params() -> Result<()> {
     assert!(format_generic_params(/* lifetimes= */ &[], /* types= */ &[]).is_empty());
