@@ -11,7 +11,7 @@ use ctor::{
     Emplace, FnCtor, ManuallyDropCtor, RecursivelyPinned, RvalueReference, SelfCtor, Slot,
     UnreachableCtor,
 };
-use googletest::gtest;
+use googletest::{expect_eq, expect_false, expect_true, gtest};
 use std::cell::{Cell, RefCell};
 use std::convert::Infallible;
 use std::mem::ManuallyDrop;
@@ -158,6 +158,148 @@ fn test_emplace_trait() {
 
     let x: Pin<Arc<u32>> = Arc::emplace(u32::ctor_new(()));
     assert_eq!(*x, 0);
+}
+
+#[gtest]
+fn test_try_emplace_smart_pointers_no_drop_on_err() {
+    struct InitThenErrCtor<'a>(DropCounter<'a>, i32);
+    impl !SelfCtor for InitThenErrCtor<'_> {}
+    // SAFETY: Always returns `Err`. Leaving the written `DropCounter` un-dropped satisfies
+    // `Ctor::ctor`'s drop contract because `DropCounter` is `Unpin`, so `Pin`'s drop guarantee
+    // does not apply. Initializing `dest` lets this test observe whether `try_emplace` mistakenly
+    // drops `*dest` without triggering UB.
+    unsafe impl<'a> Ctor for InitThenErrCtor<'a> {
+        type Output = DropCounter<'a>;
+        type Error = i32;
+        unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), i32> {
+            // SAFETY: `dest`'s write validity, alignment, and uninitialized state are forwarded
+            // from `InitThenErrCtor::ctor`'s `Ctor::ctor` `# Safety` preconditions, and
+            // `DropCounter` is `Unpin`.
+            unsafe { self.0.ctor(dest) }.unwrap();
+            Err(self.1)
+        }
+    }
+
+    let box_drops = Cell::new(0);
+    expect_eq!(Box::try_emplace(InitThenErrCtor(DropCounter(&box_drops), 11)).err(), Some(11));
+    expect_eq!(box_drops.get(), 0);
+
+    let rc_drops = Cell::new(0);
+    expect_eq!(Rc::try_emplace(InitThenErrCtor(DropCounter(&rc_drops), 22)).err(), Some(22));
+    expect_eq!(rc_drops.get(), 0);
+
+    let arc_drops = Cell::new(0);
+    expect_eq!(Arc::try_emplace(InitThenErrCtor(DropCounter(&arc_drops), 33)).err(), Some(33));
+    expect_eq!(arc_drops.get(), 0);
+}
+
+#[gtest]
+fn test_try_emplace_smart_pointers_no_drop_on_panic() {
+    let box_dropped = Mutex::new(false);
+    expect_true!(std::panic::catch_unwind(|| {
+        let _ = Box::try_emplace(PanicCtor(DropNotify(&box_dropped)));
+    })
+    .is_err());
+    expect_false!(*box_dropped.lock().unwrap());
+
+    let rc_dropped = Mutex::new(false);
+    expect_true!(std::panic::catch_unwind(|| {
+        let _ = Rc::try_emplace(PanicCtor(DropNotify(&rc_dropped)));
+    })
+    .is_err());
+    expect_false!(*rc_dropped.lock().unwrap());
+
+    let arc_dropped = Mutex::new(false);
+    expect_true!(std::panic::catch_unwind(|| {
+        let _ = Arc::try_emplace(PanicCtor(DropNotify(&arc_dropped)));
+    })
+    .is_err());
+    expect_false!(*arc_dropped.lock().unwrap());
+}
+
+#[gtest]
+fn test_emplace_smart_pointers_zst() {
+    let b: Pin<Box<()>> = Box::emplace(());
+    expect_eq!(*b, ());
+    let b_try: Result<Pin<Box<()>>, i32> = Box::try_emplace(().ctor_make_fallible());
+    expect_eq!(*b_try.unwrap(), ());
+
+    let r: Pin<Rc<()>> = Rc::emplace(());
+    expect_eq!(*r, ());
+    let r_try: Result<Pin<Rc<()>>, i32> = Rc::try_emplace(().ctor_make_fallible());
+    expect_eq!(*r_try.unwrap(), ());
+
+    let a: Pin<Arc<()>> = Arc::emplace(());
+    expect_eq!(*a, ());
+    let a_try: Result<Pin<Arc<()>>, i32> = Arc::try_emplace(().ctor_make_fallible());
+    expect_eq!(*a_try.unwrap(), ());
+}
+
+#[gtest]
+fn test_emplace_smart_pointers_alignment_and_not_unpin() {
+    use std::marker::PhantomPinned;
+
+    #[repr(align(64))]
+    struct AlignedZst64;
+    const { assert!(std::mem::size_of::<AlignedZst64>() == 0) };
+    const { assert!(std::mem::align_of::<AlignedZst64>() == 64) };
+
+    #[repr(align(64))]
+    struct AlignedVal64(u32);
+    const { assert!(std::mem::size_of::<AlignedVal64>() == 64) };
+    const { assert!(std::mem::align_of::<AlignedVal64>() == 64) };
+
+    struct PinnedVal {
+        value: u32,
+        _pin: PhantomPinned,
+    }
+
+    let bz: Pin<Box<AlignedZst64>> = Box::emplace(AlignedZst64);
+    expect_eq!(std::ptr::from_ref(&*bz) as usize % 64, 0);
+    let rz: Pin<Rc<AlignedZst64>> = Rc::emplace(AlignedZst64);
+    expect_eq!(std::ptr::from_ref(&*rz) as usize % 64, 0);
+    let az: Pin<Arc<AlignedZst64>> = Arc::emplace(AlignedZst64);
+    expect_eq!(std::ptr::from_ref(&*az) as usize % 64, 0);
+
+    let bv: Pin<Box<AlignedVal64>> = Box::emplace(AlignedVal64(41));
+    expect_eq!(std::ptr::from_ref(&*bv) as usize % 64, 0);
+    expect_eq!(bv.0, 41);
+    let rv: Pin<Rc<AlignedVal64>> = Rc::emplace(AlignedVal64(52));
+    expect_eq!(std::ptr::from_ref(&*rv) as usize % 64, 0);
+    expect_eq!(rv.0, 52);
+    let av: Pin<Arc<AlignedVal64>> = Arc::emplace(AlignedVal64(63));
+    expect_eq!(std::ptr::from_ref(&*av) as usize % 64, 0);
+    expect_eq!(av.0, 63);
+
+    fn pinned_ctor(
+        value: u32,
+        observed_addr: &Cell<usize>,
+    ) -> impl Ctor<Output = PinnedVal, Error = Infallible> {
+        let init = move |dest: *mut PinnedVal| {
+            observed_addr.set(dest as usize);
+            // SAFETY: `dest` is valid for writes and uninitialized per `FnCtor::new`.
+            unsafe {
+                dest.write(PinnedVal { value, _pin: PhantomPinned });
+            }
+        };
+        // SAFETY: `init` unconditionally initializes `dest`.
+        unsafe { FnCtor::new(init) }
+    }
+
+    let box_addr = Cell::new(0);
+    let bp = Box::emplace(pinned_ctor(101, &box_addr));
+    expect_eq!(bp.value, 101);
+    expect_eq!(std::ptr::from_ref(&*bp) as usize, box_addr.get());
+
+    let rc_addr = Cell::new(0);
+    let rp = Rc::emplace(pinned_ctor(202, &rc_addr));
+    expect_eq!(rp.value, 202);
+    expect_eq!(std::ptr::from_ref(&*rp) as usize, rc_addr.get());
+
+    let arc_addr = Cell::new(0);
+    let ap = Arc::emplace(pinned_ctor(303, &arc_addr));
+    expect_eq!(ap.value, 303);
+    expect_eq!(std::ptr::from_ref(&*ap) as usize, arc_addr.get());
 }
 
 #[gtest]
