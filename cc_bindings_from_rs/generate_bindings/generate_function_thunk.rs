@@ -11,21 +11,23 @@ extern crate rustc_span;
 use arc_anyhow::{Context, Result};
 use code_gen_utils::escape_non_identifier_chars;
 use code_gen_utils::make_rs_ident;
+use code_gen_utils::{is_cpp_pointer_type, CcConstQualifier};
 use crubit_abi_type::CrubitAbiTypeToRustExprTokens;
 use database::code_snippet::{CcPrerequisites, CcSnippet, CcSnippets, ExternCDecl, RsSnippet};
 use database::{AdtCoreBindings, BindingsGenerator, GenericArgs, TypeLocation};
 use error_report::{anyhow, bail, ensure};
 use format_type::CcType;
 use format_type::{
-    alias_ty_as_opaque_def_id, format_cc_ident, format_param_types_for_cc_thunk,
-    format_ty_for_closure_param_rs, is_bridged_type, replace_all_regions_with_static,
-    ty_as_alias_ty, BridgedType, CallableInfo, CallableKind,
+    alias_ty_as_opaque_def_id, cpp_layout_equivalent_type, format_cc_ident,
+    format_param_types_for_cc_thunk, format_ty_for_closure_param_rs, is_bridged_type,
+    replace_all_regions_with_static, ty_as_alias_ty, BridgedType, CallableInfo, CallableKind,
 };
 use itertools::Itertools;
 use proc_macro2::{Ident, TokenStream};
 use query_compiler::{
-    is_c_abi_compatible_by_value, liberate_and_deanonymize_late_bound_regions, normalize_ty,
-    try_normalize, try_normalize_non_body,
+    get_layout, is_c_abi_compatible_by_value, is_std_ptr_non_null,
+    liberate_and_deanonymize_late_bound_regions, normalize_ty, try_normalize,
+    try_normalize_non_body,
 };
 use quote::format_ident;
 use quote::quote;
@@ -741,36 +743,116 @@ pub fn generate_thunk_impl<'tcx>(
     ))
 }
 
-/// Returns the raw pointer spelling of `ty`, if `ty` is a thin Rust reference.
+/// How a pointer-like value is converted to and from the raw pointer that spells it in an
+/// `__invoker` signature (see [`format_raw_ptr_for_invoker`]).
+#[derive(Clone, Copy)]
+enum InvokerRawPtrKind {
+    /// A thin `&T` or `&mut T`, spelled as `*const T` or `*mut T`.
+    Ref(Mutability),
+    /// `NonNull<T>`, spelled as `*mut T` (matching the `T* crubit_nonnull` C++ type).
+    NonNull,
+    /// A `repr(transparent)` wrapper whose `cpp_type` is a C++ pointer (for example, a proto
+    /// view with `cpp_type = "const Msg*"`, spelled as `*const c_void`). Converted with
+    /// `transmute`.
+    CppTypeWrapper,
+}
+
+/// Returns whether pointers to `pointee` are wide (and thus not ABI-compatible with a thin
+/// pointer).
+fn is_unsized_pointee(pointee: Ty<'_>) -> bool {
+    matches!(pointee.kind(), ty::TyKind::Str | ty::TyKind::Slice(_) | ty::TyKind::Dynamic(..))
+}
+
+/// Returns the raw pointer spelling of `ty`, if `ty` is a thin pointer-like type whose CFI
+/// encoding in Rust differs from the CFI encoding of its C++ counterpart.
 ///
 /// The `__invoker` of a callable is an `extern "C"` function pointer that is shared with
 /// C++, so its signature has to be spelled in a way that both languages agree on for the
-/// purposes of cross-language CFI. A Rust reference `&T` is ABI-identical to `*const T`,
-/// but the two are *not* encoded identically in the CFI type id: rustc encodes references
-/// using a Rust-specific vendor extension (`u3refI..E`), whereas Clang encodes the
-/// corresponding C++ pointer as `P..`. Spelling references as raw pointers makes the two
-/// sides agree, so that the CFI check on the indirect call through `__invoker` passes.
+/// purposes of cross-language CFI. The following types are ABI-identical to a raw pointer,
+/// but are *not* encoded identically in the CFI type id:
 ///
-/// Returns `None` for non-references and for wide references (`&str`, `&[T]`,
+/// - A Rust reference `&T`: rustc encodes references using a Rust-specific vendor extension
+///   (`u3refI..E`), whereas Clang encodes the corresponding C++ pointer as `P..`.
+/// - `NonNull<T>`, and `repr(transparent)` wrappers around it (such as proto views and
+///   muts): rustc encodes `repr(transparent)` types as their non-ZST field, and `NonNull` as a
+///   pattern type (`u3patI..E`). The constness of the pointer has to come from the `cpp_type`
+///   of the wrapper, because the innermost Rust pointer is always `*const`.
+///
+/// Spelling these types as raw pointers makes the two sides agree, so that the CFI check on
+/// the indirect call through `__invoker` passes. The `c_void` pointee of a wrapper relies
+/// on pointer generalization (`-Zsanitizer-cfi-generalize-pointers` /
+/// `-fsanitize-cfi-icall-generalize-pointers`), as the C++ pointee type has no Rust spelling.
+///
+/// If `is_return` is true, lifetimes in the pointee of a reference or `NonNull` are spelled
+/// as `'static`, because a raw pointer return type of the `__invoker` fn pointer type can't
+/// borrow from its (raw pointer) parameters, so elided lifetimes would fail with E0106.
+///
+/// Returns `None` for other types, including wide references (`&str`, `&[T]`,
 /// `&dyn Trait`), which are not ABI-compatible with a thin pointer.
-fn format_ref_as_raw_ptr_for_invoker<'tcx>(
+///
+/// TODO: b/526962187 - Also handle `Pin<&T>` and other `repr(transparent)` pointer wrappers
+/// that have no `cpp_type`, which have the same CFI mismatch.
+///
+/// TODO: b/593183048 - Pass `NonNull` (but not `cpp_type` wrappers, whose constness only
+/// `cpp_type` knows) by value once rustc encodes pattern types as their base type for CFI.
+fn format_raw_ptr_for_invoker<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
-) -> Result<Option<(Mutability, TokenStream)>> {
-    let ty::TyKind::Ref(_, referent_ty, mutability) = ty.kind() else {
-        return Ok(None);
+    is_return: bool,
+) -> Result<Option<(InvokerRawPtrKind, TokenStream)>> {
+    let format_pointee = |pointee_ty: Ty<'tcx>| -> Result<TokenStream> {
+        if is_return {
+            Ok(db.format_ty_for_rs(pointee_ty)?.clone())
+        } else {
+            format_ty_for_closure_param_rs(db, pointee_ty)
+        }
     };
-    if matches!(
-        referent_ty.kind(),
-        ty::TyKind::Str | ty::TyKind::Slice(_) | ty::TyKind::Dynamic(..)
-    ) {
-        return Ok(None);
+    match ty.kind() {
+        ty::TyKind::Ref(_, referent_ty, mutability) => {
+            if is_unsized_pointee(*referent_ty) {
+                return Ok(None);
+            }
+            let referent = format_pointee(*referent_ty)?;
+            let raw_ptr_ty = match mutability {
+                Mutability::Mut => quote! { *mut #referent },
+                Mutability::Not => quote! { *const #referent },
+            };
+            Ok(Some((InvokerRawPtrKind::Ref(*mutability), raw_ptr_ty)))
+        }
+        ty::TyKind::Adt(adt, substs) if is_std_ptr_non_null(db.tcx(), adt.did()) => {
+            let pointee_ty = substs.type_at(0);
+            if is_unsized_pointee(pointee_ty) {
+                return Ok(None);
+            }
+            let pointee = format_pointee(pointee_ty)?;
+            Ok(Some((InvokerRawPtrKind::NonNull, quote! { *mut #pointee })))
+        }
+        ty::TyKind::Adt(..) => {
+            let Some((CcType::Pointer(cpp_type), _)) = cpp_layout_equivalent_type(db, ty)? else {
+                return Ok(None);
+            };
+            // For multi-level pointers, keep the old behavior (pass the wrapper by value). With
+            // pointer generalization, Clang keeps only the qualifiers of the outer pointee
+            // (`const T**` becomes `void*`, `T* const*` becomes `const void*`), but
+            // `is_cpp_pointer_type` reads the leading `const`. So we would emit `*const c_void`
+            // for `const T**`, which still does not match the C++ CFI type id.
+            if cpp_type.as_str().matches('*').count() > 1 {
+                return Ok(None);
+            }
+            let cpp_type_tokens = cpp_type
+                .as_str()
+                .parse::<TokenStream>()
+                .map_err(|e| anyhow!("Failed to parse `cpp_type` `{cpp_type}`: {e}"))?;
+            let raw_ptr_ty =
+                if is_cpp_pointer_type(cpp_type_tokens) == Some(CcConstQualifier::Const) {
+                    quote! { *const ::core::ffi::c_void }
+                } else {
+                    quote! { *mut ::core::ffi::c_void }
+                };
+            Ok(Some((InvokerRawPtrKind::CppTypeWrapper, raw_ptr_ty)))
+        }
+        _ => Ok(None),
     }
-    let referent = format_ty_for_closure_param_rs(db, *referent_ty)?;
-    Ok(Some(match mutability {
-        Mutability::Mut => (Mutability::Mut, quote! { *mut #referent }),
-        Mutability::Not => (Mutability::Not, quote! { *const #referent }),
-    }))
 }
 
 fn format_callable_thunk_arg<'tcx>(
@@ -794,13 +876,19 @@ fn format_callable_thunk_arg<'tcx>(
         closure_params.push(quote! { #arg_name: #rs_param_ty });
 
         if is_c_abi_compatible_by_value(db, param_ty) {
-            if let Some((mutability, raw_ptr_ty)) = format_ref_as_raw_ptr_for_invoker(db, param_ty)?
-            {
-                invoker_param_tys.push(raw_ptr_ty);
-                invoker_args.push(match mutability {
-                    Mutability::Mut => quote! { #arg_name as *mut _ },
-                    Mutability::Not => quote! { #arg_name as *const _ },
+            if let Some((kind, raw_ptr_ty)) = format_raw_ptr_for_invoker(db, param_ty, false)? {
+                invoker_args.push(match kind {
+                    InvokerRawPtrKind::Ref(Mutability::Mut) => quote! { #arg_name as *mut _ },
+                    InvokerRawPtrKind::Ref(Mutability::Not) => quote! { #arg_name as *const _ },
+                    InvokerRawPtrKind::NonNull => quote! { #arg_name.as_ptr() },
+                    // SAFETY: `transmute` checks at compile time that the value is pointer-sized,
+                    // and `is_c_abi_compatible_by_value` checked that it has pointer ABI (a
+                    // `repr(transparent)` wrapper around a pointer).
+                    InvokerRawPtrKind::CppTypeWrapper => {
+                        quote! { ::core::mem::transmute::<#rs_param_ty, #raw_ptr_ty>(#arg_name) }
+                    }
                 });
+                invoker_param_tys.push(raw_ptr_ty);
             } else {
                 invoker_param_tys.push(quote! { #rs_param_ty });
                 invoker_args.push(quote! { #arg_name });
@@ -830,17 +918,45 @@ fn format_callable_thunk_arg<'tcx>(
                     }
                 },
             )
-        } else if let Some((mutability, raw_ptr_ty)) =
-            format_ref_as_raw_ptr_for_invoker(db, info.return_ty)?
+        } else if let Some((kind, raw_ptr_ty)) =
+            format_raw_ptr_for_invoker(db, info.return_ty, true)?
         {
             let call = quote! { __invoker(#( #full_invoker_call_args ),*) };
-            (
-                raw_ptr_ty,
-                match mutability {
-                    Mutability::Mut => quote! { unsafe { &mut *#call } },
-                    Mutability::Not => quote! { unsafe { &*#call } },
-                },
-            )
+            let call_body = match kind {
+                // TODO: b/526962187 - If the referent is a wrapper whose layout rules out 0 (for
+                // example, a proto view), the C++ pointee is still declared `crubit_nullable` and
+                // is not checked here. Emit `crubit_nonnull` for such wrappers instead.
+                InvokerRawPtrKind::Ref(Mutability::Mut) => quote! { unsafe { &mut *#call } },
+                InvokerRawPtrKind::Ref(Mutability::Not) => quote! { unsafe { &*#call } },
+                // SAFETY: The C++ type of the return value is `T* crubit_nonnull`.
+                // `new_unchecked` asserts that the pointer is non-null if UB checks are enabled.
+                InvokerRawPtrKind::NonNull => {
+                    quote! { unsafe { ::core::ptr::NonNull::new_unchecked(#call) } }
+                }
+                // SAFETY: The raw pointer is the C++ representation of the return value (the
+                // `cpp_type` of the wrapper). The C++ callable is declared as returning a
+                // `crubit_nullable` pointer, so it may return `nullptr`. If the wrapper has a
+                // non-null niche (for example, it holds a `NonNull`, like a proto view),
+                // transmuting `nullptr` would be UB, so it is asserted against in all builds.
+                // TODO: b/526962187 - Emit `crubit_nonnull` for wrappers whose layout rules out 0
+                // instead of asserting at runtime.
+                InvokerRawPtrKind::CppTypeWrapper => {
+                    let is_non_null = get_layout(db.tcx(), info.return_ty)?
+                        .largest_niche()
+                        .is_some_and(|niche| !niche.valid_range.contains(0));
+                    let assert_non_null = is_non_null.then(|| {
+                        quote! { ::core::assert!(!__ret.is_null()); }
+                    });
+                    quote! {
+                        unsafe {
+                            let __ret = #call;
+                            #assert_non_null
+                            ::core::mem::transmute::<#raw_ptr_ty, #rs_ret_ty>(__ret)
+                        }
+                    }
+                }
+            };
+            (raw_ptr_ty, call_body)
         } else {
             (
                 rs_ret_ty,

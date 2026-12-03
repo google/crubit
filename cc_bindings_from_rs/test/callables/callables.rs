@@ -5,6 +5,9 @@
 //! Test crate for Rust functions taking callable parameters (`Fn`, `FnMut`, `FnOnce`).
 
 use crubit_annotate::must_bind;
+use std::ffi::c_void;
+use std::marker::PhantomData;
+use std::ptr::NonNull;
 
 #[must_bind]
 pub fn call_dyn_fn(f: &dyn Fn(i32) -> i32, x: i32) -> i32 {
@@ -229,6 +232,66 @@ pub fn call_with_mut_ref_to_mut_ref(
     x: &mut NonCppMovable,
 ) -> i32 {
     f(x).0
+}
+
+/// A `const int*`, viewed from Rust.
+///
+/// Like a proto view, this is a `repr(transparent)` wrapper around a `NonNull`, which rustc
+/// encodes in the CFI type id as a pattern type rather than as a C++ pointer.
+#[crubit_annotate::cpp_layout_equivalent(cpp_type = "const int*", include_path = "<cstdint>")]
+#[repr(transparent)]
+#[derive(Clone, Copy)]
+pub struct IntView<'a> {
+    pub ptr: NonNull<c_void>,
+    _phantom: PhantomData<&'a ()>,
+}
+
+/// Same as [`IntView`], but for a mutable `int*`.
+#[crubit_annotate::cpp_layout_equivalent(cpp_type = "int*", include_path = "<cstdint>")]
+#[repr(transparent)]
+pub struct IntMut<'a> {
+    pub ptr: NonNull<c_void>,
+    _phantom: PhantomData<&'a mut ()>,
+}
+
+/// Regression test for cross-language CFI (b/592824352), like [`call_with_ref_to_ref`], but
+/// for `repr(transparent)` pointer wrappers with a `const` and a non-`const` C++ pointer
+/// `cpp_type`.
+#[must_bind]
+pub fn call_with_view_and_mut<'a>(
+    f: impl Fn(IntView<'a>, IntMut<'a>) -> IntView<'a>,
+    view: IntView<'a>,
+    m: IntMut<'a>,
+) -> IntView<'a> {
+    f(view, m)
+}
+
+/// Same as [`call_with_view_and_mut`], but for an owning `FnMut` callable with a
+/// higher-ranked lifetime (as used by b/592824352), and for `NonNull`.
+#[must_bind]
+pub fn call_box_fn_mut_with_view_and_non_null(
+    mut f: Box<dyn FnMut(IntView<'_>, NonNull<i32>) -> NonNull<i32>>,
+    view: IntView<'_>,
+    p: NonNull<i32>,
+) -> NonNull<i32> {
+    f(view, p)
+}
+
+/// Regression test for returned references whose referent has a lifetime, with no input
+/// lifetimes in the `__invoker` signature (which used to fail with E0106).
+#[must_bind]
+pub fn call_returning_ref_to_ref(f: impl Fn() -> &'static &'static i32) -> i32 {
+    **f()
+}
+
+/// Same as [`call_returning_ref_to_ref`], but with two input lifetimes.
+#[must_bind]
+pub fn call_returning_ref_to_view<'a, 'b: 'a>(
+    f: impl Fn(&'a i32, &'b i32) -> &'a IntView<'b>,
+    x: &'a i32,
+    y: &'b i32,
+) -> *const c_void {
+    f(x, y).ptr.as_ptr()
 }
 
 #[must_bind]
