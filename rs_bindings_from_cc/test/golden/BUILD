@@ -133,9 +133,6 @@ ASPECT_HINTS = {
     "template_instantiation": [
         "//features:template_instantiation",
     ],
-    "typedef_incomplete_types": [
-        "//features:forward_declare",
-    ],
     "types_in_extra_cpp_srcs": [
         ":types_in_extra_cpp_srcs_aspect_hint",
     ],

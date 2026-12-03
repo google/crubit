@@ -14,9 +14,6 @@ crubit_test_cc_library(
         "forward_declaration.cc",
     ],
     hdrs = ["forward_declaration.h"],
-    aspect_hints = [
-        "//features:forward_declare",
-    ],
 )
 
 rust_api_from_cpp(

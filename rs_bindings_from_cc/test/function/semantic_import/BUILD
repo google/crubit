@@ -29,8 +29,6 @@ cc_library(
     hdrs = ["semantic_import.h"],
     aspect_hints = [
         "//features:supported",
-        # for `Incomplete*`, which is otherwise not bound at all.
-        "//features:forward_declare",
         "//features:thunkless_accessors",
     ],
 )

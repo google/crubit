@@ -7,7 +7,6 @@ package(default_applicable_licenses = ["//:license"])
 crubit_test_cc_library(
     name = "forward_declaration1",
     hdrs = ["forward_declaration1.h"],
-    aspect_hints = ["//features:forward_declare"],
 )
 
 rust_api_from_cpp(
@@ -18,7 +17,6 @@ rust_api_from_cpp(
 crubit_test_cc_library(
     name = "forward_declaration2",
     hdrs = ["forward_declaration2.h"],
-    aspect_hints = ["//features:forward_declare"],
     deps = [
         ":forward_declaration1",
     ],
@@ -32,7 +30,6 @@ rust_api_from_cpp(
 crubit_test_cc_library(
     name = "definition",
     hdrs = ["definition.h"],
-    aspect_hints = ["//features:forward_declare"],
 )
 
 rust_api_from_cpp(
