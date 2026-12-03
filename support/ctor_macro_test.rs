@@ -23,6 +23,13 @@ fn test_emplace_expr_hygiene() {
     let _ = ::ctor::emplace!(4);
 }
 
+/// Expand move_ctor!(expr) to test for hygiene, including shadowed `core`.
+#[gtest]
+fn test_move_ctor_expr_hygiene() {
+    mod core {}
+    let _ = ::ctor::emplace!(::ctor::move_ctor!(4));
+}
+
 /// Expand ctor!{Struct{...}} to test for hygiene.
 #[gtest]
 fn test_ctor_struct_hygiene() {

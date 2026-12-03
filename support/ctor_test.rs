@@ -7,9 +7,9 @@
 //! Unit tests for the `ctor` crate.
 
 use ctor::{
-    copy, ctor, emplace, mov, raw_ctor, recursively_pinned, try_emplace, Assign, Ctor, CtorNew,
-    Emplace, FnCtor, ManuallyDropCtor, RecursivelyPinned, RustMoveCtor, RvalueReference, SelfCtor,
-    Slot, UnreachableCtor,
+    copy, ctor, emplace, mov, move_ctor, raw_ctor, recursively_pinned, try_emplace, Assign, Ctor,
+    CtorNew, Emplace, FnCtor, ManuallyDropCtor, RecursivelyPinned, RustMoveCtor, RustMoveRefCtor,
+    RvalueReference, SelfCtor, Slot, UnreachableCtor,
 };
 use googletest::matchers::contains_substring;
 use googletest::{expect_death, expect_eq, gtest};
@@ -1107,4 +1107,534 @@ fn test_self_ctor_pointers_and_dyn_trait() {
     const { assert!(IsSelfCtor::<PhantomData<i32>>::VALUE) };
     const { assert!(!IsSelfCtor::<PhantomData<NotSelfCtor>>::VALUE) };
     const { assert!(!IsSelfCtor::<PhantomData<dyn Any>>::VALUE) };
+}
+
+/// A `!Unpin` payload that borrows local data and counts its drops.
+struct Payload<'a> {
+    value: u32,
+    label: &'a str,
+    _drop: DropCounter<'a>,
+    _pin: PhantomPinned,
+}
+
+/// Verifies that `P::emplace(move_ctor!(..))` moves a `!Unpin` value into `P` and drops it once.
+fn assert_move_ctor_emplace_drops_once<'a, P>(value: u32, label: &'a str, drops: &'a Cell<usize>)
+where
+    P: Emplace<Payload<'a>> + Deref<Target = Payload<'a>>,
+{
+    let emplaced = P::emplace(move_ctor!(Payload {
+        value,
+        label,
+        _drop: DropCounter(drops),
+        _pin: PhantomPinned,
+    }));
+    expect_eq!(emplaced.value, value);
+    expect_eq!(emplaced.label, label);
+    expect_eq!(drops.get(), 0);
+    drop(emplaced);
+    expect_eq!(drops.get(), 1);
+}
+
+#[gtest]
+fn test_move_ctor_box_emplace_drops_once() {
+    let label = String::from("box-label");
+    let drops = Cell::new(0);
+    assert_move_ctor_emplace_drops_once::<Box<_>>(17, &label, &drops);
+}
+
+#[gtest]
+fn test_move_ctor_rc_emplace_drops_once() {
+    let label = String::from("rc-label");
+    let drops = Cell::new(0);
+    assert_move_ctor_emplace_drops_once::<Rc<_>>(111, &label, &drops);
+}
+
+#[gtest]
+fn test_move_ctor_arc_emplace_drops_once() {
+    let label = String::from("arc-label");
+    let drops = Cell::new(0);
+    assert_move_ctor_emplace_drops_once::<Arc<_>>(222, &label, &drops);
+}
+
+#[gtest]
+fn test_move_ctor_bound_box_emplace_outlives_slot() {
+    let label = String::from("bound-label");
+    let drops = Cell::new(0);
+    let boxed = {
+        let c = move_ctor!(Payload {
+            value: 23,
+            label: &label,
+            _drop: DropCounter(&drops),
+            _pin: PhantomPinned,
+        });
+        let boxed = Box::emplace(c);
+        expect_eq!(boxed.value, 23);
+        expect_eq!(drops.get(), 0);
+        boxed
+    };
+    // The backing `super let` slot has gone out of scope, but ownership moved to `boxed`.
+    expect_eq!(drops.get(), 0);
+    expect_eq!(boxed.value, 23);
+    expect_eq!(boxed.label, "bound-label");
+    drop(boxed);
+    expect_eq!(drops.get(), 1);
+}
+
+#[gtest]
+fn test_rust_move_ref_ctor_layout() {
+    const {
+        assert!(
+            std::mem::size_of::<RustMoveRefCtor<'_, [u8; 65536]>>()
+                == std::mem::size_of::<&mut ()>()
+        )
+    };
+    const {
+        assert!(
+            std::mem::align_of::<RustMoveRefCtor<'_, [u8; 65536]>>()
+                == std::mem::align_of::<&mut ()>()
+        )
+    };
+    const {
+        assert!(
+            std::mem::size_of::<Option<RustMoveRefCtor<'_, u32>>>()
+                == std::mem::size_of::<&mut ()>()
+        )
+    };
+}
+
+#[gtest]
+fn test_move_ctor_unused_drops_once() {
+    let drops = Cell::new(0);
+    {
+        let ctor = move_ctor!(DropCounter(&drops));
+        expect_eq!(drops.get(), 0);
+        drop(ctor);
+        // Dropping an unused `RustMoveRefCtor` drops `T` immediately, before the block ends.
+        expect_eq!(drops.get(), 1);
+    }
+    expect_eq!(drops.get(), 1);
+}
+
+#[gtest]
+fn test_move_ctor_mem_forget() {
+    let drops = Cell::new(0);
+    {
+        let ctor = move_ctor!(DropCounter(&drops));
+        core::mem::forget(ctor);
+        expect_eq!(drops.get(), 0);
+    }
+    expect_eq!(drops.get(), 0);
+}
+
+/// Runs the wrapped check only when dropped during unwinding, so `#[should_panic]` tests can verify
+/// state after the expected panic.
+///
+/// The check must use `assert!`, not `expect_*!`: under `#[gtest]` + `#[should_panic]`, unwinding
+/// skips `TestOutcome::close_current_test_outcome`, so a non-fatal failure would let the test pass.
+/// Panicking during unwind aborts the test binary.
+struct AssertOnUnwind<F: Fn()>(F);
+impl<F: Fn()> Drop for AssertOnUnwind<F> {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            (self.0)();
+        }
+    }
+}
+
+#[gtest]
+#[should_panic(expected = "PanicOnFirstDrop")]
+fn test_move_ctor_drop_panic_drops_once() {
+    struct PanicOnFirstDrop<'a>(&'a AtomicUsize);
+    impl Drop for PanicOnFirstDrop<'_> {
+        fn drop(&mut self) {
+            if self.0.fetch_add(1, Ordering::Relaxed) == 0 {
+                panic!("PanicOnFirstDrop");
+            }
+        }
+    }
+
+    let drop_count = AtomicUsize::new(0);
+    let _guard = AssertOnUnwind(|| assert_eq!(drop_count.load(Ordering::Relaxed), 1));
+    drop(move_ctor!(PanicOnFirstDrop(&drop_count)));
+}
+
+#[gtest]
+fn test_move_ctor_ctor_then_err_drops_once() {
+    let inline_err_drops = Cell::new(0);
+    {
+        let res: Result<Pin<Box<DropCounter<'_>>>, i32> = Box::try_emplace(
+            move_ctor!(DropCounter(&inline_err_drops)).ctor_make_fallible().ctor_then(|_| Err(77)),
+        );
+        expect_eq!(res.err(), Some(77));
+        expect_eq!(inline_err_drops.get(), 1);
+    }
+    expect_eq!(inline_err_drops.get(), 1);
+
+    let bound_err_drops = Cell::new(0);
+    {
+        let c = move_ctor!(DropCounter(&bound_err_drops));
+        let res: Result<Pin<Box<DropCounter<'_>>>, i32> =
+            Box::try_emplace(c.ctor_make_fallible().ctor_then(|_| Err(88)));
+        expect_eq!(res.err(), Some(88));
+        expect_eq!(bound_err_drops.get(), 1);
+    }
+    expect_eq!(bound_err_drops.get(), 1);
+}
+
+#[gtest]
+#[should_panic(expected = "ctor_then")]
+fn test_move_ctor_ctor_then_panic_drops_once() {
+    let panic_drops = Cell::new(0);
+    let _guard = AssertOnUnwind(|| assert_eq!(panic_drops.get(), 1));
+    let _ = Box::emplace(move_ctor!(DropCounter(&panic_drops)).ctor_then(|_| panic!("ctor_then")));
+}
+
+/// A ZST cannot hold a local reference counter, so it panics in `Drop` to let tests verify drop
+/// behavior without global statics.
+struct PanicOnDropZst;
+impl Drop for PanicOnDropZst {
+    fn drop(&mut self) {
+        panic!("PanicOnDropZst dropped");
+    }
+}
+
+#[gtest]
+fn test_move_ctor_zst_and_overaligned() {
+    #[repr(align(64))]
+    struct AlignedZst64;
+
+    #[repr(align(64))]
+    struct AlignedVal64 {
+        first: u32,
+        second: u64,
+    }
+
+    const { assert!(std::mem::size_of::<()>() == 0) };
+    const { assert!(std::mem::size_of::<AlignedZst64>() == 0) };
+    const { assert!(std::mem::align_of::<AlignedZst64>() == 64) };
+    const { assert!(std::mem::size_of::<AlignedVal64>() == 64) };
+    const { assert!(std::mem::align_of::<AlignedVal64>() == 64) };
+    const { assert!(std::mem::size_of::<PanicOnDropZst>() == 0) };
+
+    let boxed_unit = Box::emplace(move_ctor!(()));
+    expect_eq!(*boxed_unit, ());
+
+    let boxed_zst = Box::emplace(move_ctor!(AlignedZst64));
+    expect_eq!(std::ptr::from_ref(&*boxed_zst) as usize % 64, 0);
+
+    let boxed_val = Box::emplace(move_ctor!(AlignedVal64 { first: 41, second: 97 }));
+    expect_eq!(std::ptr::from_ref(&*boxed_val) as usize % 64, 0);
+    expect_eq!(boxed_val.first, 41);
+    expect_eq!(boxed_val.second, 97);
+
+    core::mem::forget(move_ctor!(PanicOnDropZst));
+}
+
+#[gtest]
+#[should_panic(expected = "PanicOnDropZst dropped")]
+fn test_move_ctor_unused_zst_drop_panics() {
+    drop(move_ctor!(PanicOnDropZst));
+}
+
+#[gtest]
+#[should_panic(expected = "PanicOnDropZst dropped")]
+fn test_move_ctor_emplaced_zst_drop_panics() {
+    let emplaced = Cell::new(false);
+    let _guard = AssertOnUnwind(|| assert!(emplaced.get(), "`Box::emplace` dropped the ZST"));
+    let emplaced_zst = Box::emplace(move_ctor!(PanicOnDropZst));
+    emplaced.set(true);
+    drop(emplaced_zst);
+}
+
+#[gtest]
+fn test_move_ctor_padded_and_owning_types() {
+    #[repr(C)]
+    struct Padded {
+        tag: u8,
+        val: u64,
+    }
+
+    let boxed_padded = Box::emplace(move_ctor!(Padded { tag: 0x5a, val: 0x1234_5678_9abc_def0 }));
+    expect_eq!(boxed_padded.tag, 0x5a);
+    expect_eq!(boxed_padded.val, 0x1234_5678_9abc_def0);
+
+    let emplaced_box = Box::emplace(move_ctor!(Box::new(707_u64)));
+    expect_eq!(**emplaced_box, 707);
+
+    let mut target = 808_u64;
+    let mut emplaced_ref = Box::emplace(move_ctor!(&mut target));
+    expect_eq!(**emplaced_ref, 808);
+    **emplaced_ref = 909;
+    drop(emplaced_ref);
+    expect_eq!(target, 909);
+
+    let emplaced_cell = Box::emplace(move_ctor!(Cell::new(616_u32)));
+    expect_eq!(emplaced_cell.get(), 616);
+    Cell::set(&emplaced_cell, 626);
+    expect_eq!(emplaced_cell.get(), 626);
+
+    struct NotSelfCtorVal(u32);
+    impl !SelfCtor for NotSelfCtorVal {}
+    let emplaced_non_self_ctor = Box::emplace(move_ctor!(NotSelfCtorVal(404)));
+    expect_eq!(emplaced_non_self_ctor.0, 404);
+}
+
+#[gtest]
+fn test_rust_move_ref_ctor_auto_traits() {
+    use std::mem::MaybeUninit;
+    use std::sync::MutexGuard;
+
+    static_assertions::assert_impl_all!(RustMoveRefCtor<'static, u32>: Send, Sync, Unpin);
+    static_assertions::assert_impl_all!(RustMoveRefCtor<'static, Cell<u32>>: Send);
+    static_assertions::assert_not_impl_any!(RustMoveRefCtor<'static, Cell<u32>>: Sync);
+    static_assertions::assert_not_impl_any!(RustMoveRefCtor<'static, Rc<u32>>: Send, Sync);
+    static_assertions::assert_impl_all!(RustMoveRefCtor<'static, MutexGuard<'static, u32>>: Sync);
+    static_assertions::assert_not_impl_any!(RustMoveRefCtor<'static, MutexGuard<'static, u32>>: Send);
+    static_assertions::assert_impl_all!(RustMoveRefCtor<'static, PhantomPinned>: Unpin);
+    static_assertions::assert_not_impl_any!(MaybeUninit<PhantomPinned>: Unpin);
+    static_assertions::assert_impl_all!(u32: SelfCtor);
+    static_assertions::assert_not_impl_any!(RustMoveRefCtor<'static, u32>: SelfCtor);
+    static_assertions::assert_not_impl_any!(RustMoveRefCtor<'static, PhantomPinned>: SelfCtor);
+
+    fn shorten_lifetime<'long: 'short, 'short>(
+        c: RustMoveRefCtor<'long, u32>,
+    ) -> RustMoveRefCtor<'short, u32> {
+        c
+    }
+    let c = move_ctor!(123_u32);
+    expect_eq!(*Box::emplace(shorten_lifetime(c)), 123);
+}
+
+#[gtest]
+fn test_move_ctor_stack_emplace() {
+    let label = String::from("stack-label");
+
+    let stack_drops = Cell::new(0);
+    {
+        let pinned = emplace!(move_ctor!(Payload {
+            value: 333,
+            label: &label,
+            _drop: DropCounter(&stack_drops),
+            _pin: PhantomPinned,
+        }));
+        expect_eq!(pinned.value, 333);
+        expect_eq!(stack_drops.get(), 0);
+    }
+    expect_eq!(stack_drops.get(), 1);
+
+    let try_stack_drops = Cell::new(0);
+    {
+        let pinned: Result<Pin<&mut Payload<'_>>, i32> = try_emplace!(move_ctor!(Payload {
+            value: 444,
+            label: &label,
+            _drop: DropCounter(&try_stack_drops),
+            _pin: PhantomPinned,
+        })
+        .ctor_make_fallible());
+        expect_eq!(pinned.expect("infallible ctor should succeed").value, 444);
+        expect_eq!(try_stack_drops.get(), 0);
+    }
+    expect_eq!(try_stack_drops.get(), 1);
+}
+
+#[gtest]
+#[should_panic]
+fn test_move_ctor_macro_partial_init_unwind() {
+    #[recursively_pinned]
+    struct Triple<'a> {
+        first: DropCounter<'a>,
+        second: DropNotify<'a>,
+        third: DropCounter<'a>,
+    }
+
+    let first_drops = Cell::new(0);
+    let second_dropped = Mutex::new(false);
+    let third_drops = Cell::new(0);
+
+    let _guard = AssertOnUnwind(|| {
+        // `first` was moved into `dest` before the panic, so `ctor!`'s unwind guard drops it once.
+        assert_eq!(first_drops.get(), 1);
+        assert!(!*second_dropped.lock().expect("second_dropped mutex should not be poisoned"));
+        // `third` was never moved into `dest`, so `RustMoveRefCtor::drop` drops it once.
+        assert_eq!(third_drops.get(), 1);
+    });
+    let first = move_ctor!(DropCounter(&first_drops));
+    let third = move_ctor!(DropCounter(&third_drops));
+    let _triple = Box::emplace(ctor!(Triple {
+        first: first,
+        second: PanicCtor(DropNotify(&second_dropped)),
+        third: third,
+    }));
+}
+
+#[gtest]
+fn test_move_ctor_in_ctor_macro() {
+    #[recursively_pinned]
+    struct Wrapper<'a> {
+        header: u32,
+        payload: Payload<'a>,
+    }
+
+    let wrapper_label = String::from("wrapper-label");
+    let wrapper_drops = Cell::new(0);
+    {
+        let payload = move_ctor!(Payload {
+            value: 303,
+            label: wrapper_label.as_str(),
+            _drop: DropCounter(&wrapper_drops),
+            _pin: PhantomPinned,
+        });
+        let wrapper = Box::emplace(ctor!(Wrapper { header: 101, payload: payload }));
+        expect_eq!(wrapper.header, 101);
+        expect_eq!(wrapper.payload.value, 303);
+        expect_eq!(wrapper.payload.label, "wrapper-label");
+        expect_eq!(wrapper_drops.get(), 0);
+    }
+    expect_eq!(wrapper_drops.get(), 1);
+}
+
+#[gtest]
+fn test_move_ctor_make_fallible_inference() {
+    let boxed = Box::emplace(move_ctor!(314_u32));
+    expect_eq!(*boxed, 314);
+
+    let ok_infallible = Box::try_emplace(move_ctor!(159_u32));
+    expect_eq!(*ok_infallible.unwrap(), 159);
+
+    let ok_fallible: Result<Pin<Box<u32>>, &str> =
+        Box::try_emplace(move_ctor!(271_u32).ctor_make_fallible());
+    expect_eq!(*ok_fallible.unwrap(), 271);
+
+    let c = move_ctor!(828_u32);
+    let c = c.ctor_make_fallible();
+    let ok_split: Result<Pin<Box<u32>>, &str> = Box::try_emplace(c);
+    expect_eq!(*ok_split.unwrap(), 828);
+}
+
+#[gtest]
+fn test_move_ctor_direct_fn_arg_and_control_flow() {
+    fn emplace_arg<T>(c: impl Ctor<Output = T, Error = Infallible>) -> Pin<Box<T>> {
+        Box::emplace(c)
+    }
+    fn spawn_like<T>(value: T) -> Pin<Box<T>> {
+        emplace_arg(move_ctor!(value))
+    }
+
+    expect_eq!(*spawn_like(501_u32), 501);
+    expect_eq!(*emplace_arg(move_ctor!(512_u32,)), 512);
+    expect_eq!(emplace_arg(move_ctor!(&String::from("temp-ref"))).as_str(), "temp-ref");
+
+    let choose = |cond| {
+        let c = if cond { move_ctor!(10_u32) } else { move_ctor!(20_u32) };
+        *Box::emplace(c)
+    };
+    expect_eq!(choose(true), 10);
+    expect_eq!(choose(false), 20);
+
+    let pick = |cond| {
+        let c = match cond {
+            true => move_ctor!(30_u32),
+            false => move_ctor!(40_u32),
+        };
+        *Box::emplace(c)
+    };
+    expect_eq!(pick(true), 30);
+    expect_eq!(pick(false), 40);
+
+    let slot = 789_u32;
+    expect_eq!(*Box::emplace(move_ctor!(slot)), 789);
+
+    let x = 321_u32;
+    let c = move_ctor!(&x);
+    expect_eq!(**Box::emplace(c), 321);
+
+    let y = 654_u32;
+    let _unused = move_ctor!(&y);
+}
+
+#[gtest]
+#[forbid(unsafe_code, unused_unsafe)]
+fn test_move_ctor_in_forbid_unsafe_code() {
+    let boxed = Box::emplace(move_ctor!(42_u32));
+    expect_eq!(*boxed, 42);
+}
+
+#[gtest]
+#[forbid(unused_unsafe)]
+fn test_move_ctor_inside_unsafe_block_forbid_unused_unsafe() {
+    /// # Safety
+    ///
+    /// Test helper with no safety preconditions.
+    unsafe fn unsafe_value() -> u32 {
+        99
+    }
+    /// # Safety
+    ///
+    /// Test helper with no safety preconditions.
+    unsafe fn unsafe_emplace<T>(c: impl Ctor<Output = T, Error = Infallible>) -> Pin<Box<T>> {
+        Box::emplace(c)
+    }
+
+    // SAFETY: test helper has no safety preconditions.
+    let direct = unsafe { Box::emplace(move_ctor!(unsafe_value())) };
+    expect_eq!(*direct, 99);
+
+    let local = 77_u32;
+    // SAFETY: test helper has no safety preconditions.
+    let pinned = std::pin::pin!(unsafe { unsafe_emplace(move_ctor!(&local)) });
+    expect_eq!(***pinned, 77);
+}
+
+#[gtest]
+fn test_move_ctor_never_type() {
+    const {
+        assert!(
+            std::mem::size_of::<RustMoveRefCtor<'_, Infallible>>()
+                == std::mem::size_of::<&mut ()>()
+        )
+    };
+
+    fn accept_generic<T>(_: RustMoveRefCtor<'_, T>) {}
+    fn diverging_arg() -> u32 {
+        #[allow(unreachable_code, clippy::diverging_sub_expression)]
+        {
+            accept_generic(move_ctor!(return 42));
+            0
+        }
+    }
+    expect_eq!(diverging_arg(), 42);
+}
+
+#[gtest]
+#[should_panic(expected = "eval panic")]
+fn test_move_ctor_eval_panic_no_drop() {
+    let drops = Cell::new(0);
+    let _guard = AssertOnUnwind(|| assert_eq!(drops.get(), 0));
+    let eval_panic = |never_true| -> DropCounter<'_> {
+        if never_true {
+            return DropCounter(&drops);
+        }
+        panic!("eval panic");
+    };
+    let _ = Box::emplace(move_ctor!(eval_panic(false)));
+}
+
+#[gtest]
+fn test_rust_move_ref_ctor_unsafe_new_manual_slot() {
+    use std::mem::MaybeUninit;
+
+    let drops = Cell::new(0);
+    let mut slot = MaybeUninit::new(DropCounter(&drops));
+    // SAFETY: `slot` is initialized, unpinned, and not accessed as initialized after `'a`.
+    let boxed = Box::emplace(unsafe { RustMoveRefCtor::new(&mut slot) });
+    expect_eq!(drops.get(), 0);
+    drop(boxed);
+    expect_eq!(drops.get(), 1);
+
+    slot.write(DropCounter(&drops));
+    // SAFETY: `slot` was just reinitialized, is unpinned, and is not accessed afterward.
+    let unused = unsafe { RustMoveRefCtor::new(&mut slot) };
+    expect_eq!(drops.get(), 1);
+    drop(unused);
+    expect_eq!(drops.get(), 2);
 }

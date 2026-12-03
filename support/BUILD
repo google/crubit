@@ -155,6 +155,7 @@ rust_test(
     deps = [
         ":ctor",
         "@crate_index//:googletest",
+        "@crate_index//:static_assertions",  # v1
     ],
 )
 
