@@ -238,21 +238,6 @@
   },
   "selectedYankedVersions": {},
   "moduleExtensions": {
-    "//bazel:llvm_extension.bzl%llvm_extension": {
-      "general": {
-        "bzlTransitiveDigest": "EJJS2oW9nhUbAgSce03RJ/eKKrWmxL3/Xi7snyut10w=",
-        "usagesDigest": "NwB0l5BhgXRU2v6naDPRop0ULoGpg7livFIbGyygQiY=",
-        "recordedInputs": [],
-        "generatedRepoSpecs": {
-          "llvm-raw": {
-            "repoRuleId": "@@//bazel:llvm_extension.bzl%llvm_source_fetch",
-            "attributes": {
-              "commit": "b02dbdd4ef51d24d882cdd14112229144c05f9a1"
-            }
-          }
-        }
-      }
-    },
     "@@protobuf+//python/dist:system_python.bzl%system_python_extension": {
       "general": {
         "bzlTransitiveDigest": "qh0n9IrXU/xS94wxKQrG1J63zrLkA1Wy2Y3BQxptPcI=",

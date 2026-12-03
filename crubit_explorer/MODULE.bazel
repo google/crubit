@@ -39,6 +39,7 @@ crubit_toolchains = use_extension("@rules_crubit//bazel:extensions.bzl", "crubit
 crubit_toolchains.configure(
     llvm_version = "23.1.0",
     rust_version = "nightly/2026-09-29",
+    use_crubit_llvm = False,
 )
 
 register_toolchains("@rust_toolchains//:all", "@llvm_toolchain//:all")

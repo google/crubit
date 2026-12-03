@@ -18,6 +18,7 @@ load(
     "llvm_repo_attrs",
     "llvm_repo_impl",
 )
+load("//bazel:llvm_source.bzl", "llvm_source_fetch", "stub_llvm_raw")
 load("//bazel:llvm_version_check.bzl", "llvm_version_check")
 
 # buildifier: disable=bzl-visibility
@@ -62,6 +63,14 @@ _LLVM_TAG_ATTRS = {
     "llvm_urls": attr.string_list(doc = "Custom URLs for LLVM distribution."),
     "llvm_sha256": attr.string(doc = "SHA256 for LLVM distribution."),
     "llvm_strip_prefix": attr.string(doc = "Strip prefix for LLVM distribution."),
+    "llvm_source_commit": attr.string(
+        default = "",
+        doc = "LLVM commit SHA to fetch when building `rs_bindings_from_cc` from source.",
+    ),
+    "use_crubit_llvm": attr.bool(
+        default = True,
+        doc = "Whether to fetch Crubit's LLVM source tree for building `rs_bindings_from_cc` from source.",
+    ),
 }
 
 # Upstream LLVM's Linux x86_64 release tarballs (e.g. LLVM 23.1.0) are built on
@@ -157,25 +166,39 @@ def _crubit_llvm_toolchain(name, **kwargs):
     _crubit_llvm_toolchain_config(name = name, **toolchain_args)
 
 def _crubit_toolchains_impl(ctx):
-    # Prefer configuration from the root module.
-    config = None
+    root_cfg = None
+    crubit_cfg = None
     for mod in ctx.modules:
-        if mod.is_root and mod.tags.configure:
-            config = mod.tags.configure[0]
-            break
+        if not mod.tags.configure:
+            continue
+        if mod.is_root:
+            root_cfg = mod.tags.configure[0]
+        if mod.name == "rules_crubit":
+            crubit_cfg = mod.tags.configure[0]
+
+    # Prefer configuration from the root module, falling back to rules_crubit
+    # (or any other module that configured the extension).
+    config = root_cfg or crubit_cfg
     if not config:
         for mod in ctx.modules:
             if mod.tags.configure:
                 config = mod.tags.configure[0]
                 break
 
-    # 1. Coordinate versions
-    rust_version = getattr(config, "rust_version", None)
+    # 1. Coordinate versions (fall back to rules_crubit defaults if the root
+    # module only sets `use_crubit_llvm` or `llvm_source_commit`).
+    rust_version = (
+        getattr(config, "rust_version", "") or
+        getattr(crubit_cfg, "rust_version", "")
+    )
     if not rust_version:
         fail("Please specify a Rust version with the `rust_version` attribute.")
 
     # 2. Define LLVM repository
-    final_llvm_version = getattr(config, "llvm_version", None)
+    final_llvm_version = (
+        getattr(config, "llvm_version", "") or
+        getattr(crubit_cfg, "llvm_version", "")
+    )
     final_urls = getattr(config, "llvm_urls", None)
     final_sha256 = getattr(config, "llvm_sha256", None)
     final_strip_prefix = getattr(config, "llvm_strip_prefix", None)
@@ -235,6 +258,21 @@ def _crubit_toolchains_impl(ctx):
         compact_windows_names = True,
         **rust_kwargs
     )
+
+    # 4. Define LLVM source repository (for building `rs_bindings_from_cc` from source)
+    if not root_cfg or not root_cfg.use_crubit_llvm:
+        # Stub out LLVM so downstream projects that don't configure
+        # `crubit_toolchains` (or explicitly disable `use_crubit_llvm`)
+        # avoid downloading the full source archive unnecessarily.
+        stub_llvm_raw(name = "llvm-raw")
+    else:
+        commit = (
+            root_cfg.llvm_source_commit or
+            getattr(crubit_cfg, "llvm_source_commit", "")
+        )
+        if not commit:
+            fail("Please configure LLVM commit via crubit_toolchains.configure(llvm_source_commit = ...)")
+        llvm_source_fetch(name = "llvm-raw", commit = commit)
 
     return ctx.extension_metadata(reproducible = True)
 

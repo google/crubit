@@ -102,7 +102,7 @@ runs:
         read -r LLVM_COMMIT PIN_DATE <<< "$RAW"
 
         # This value is interpolated into a download URL by
-        # bazel/llvm_extension.bzl, so anything that is not a bare 40-hex-digit
+        # bazel/llvm_source.bzl, so anything that is not a bare 40-hex-digit
         # SHA is rejected rather than passed through. Falling back to the
         # MODULE.bazel pin (rather than to llvm-project main) keeps a network
         # blip from turning into an unbudgeted from-source LLVM build.
@@ -149,7 +149,7 @@ runs:
       run: |
         COMMIT="${CRUBIT_LLVM_COMMIT:-}"
         if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
-          COMMIT=$(sed -nE 's/.*llvm_ext\.configure\(commit = "([0-9a-f]{40})"\).*/\1/p' MODULE.bazel crubit/MODULE.bazel 2>/dev/null | head -n 1)
+          COMMIT=$(sed -nE '/crubit_toolchains\.configure\(/,/\)/s/^[^#]*llvm_source_commit[[:space:]]*=[[:space:]]*"([0-9a-f]{40})".*/\1/p' MODULE.bazel crubit/MODULE.bazel 2>/dev/null | head -n 1)
         fi
         if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
           echo "::warning::Could not determine LLVM commit to cache in GCS."
@@ -229,8 +229,8 @@ runs:
         # 160,000-file tree whenever test-matrix/llvm_commit.txt advances.
         external-cache: |
           manifest:
-            +llvm_extension+llvm-raw: false
-            rules_crubit++llvm_extension+llvm-raw: false
+            +crubit_toolchains+llvm-raw: false
+            rules_crubit++crubit_toolchains+llvm-raw: false
         disk-cache: false
 
     # Written to the *home* bazelrc rather than passed per-invocation. Bazel

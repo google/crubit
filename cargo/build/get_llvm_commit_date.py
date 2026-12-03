@@ -233,12 +233,14 @@ def get_llvm_commit_from_module_bazel() -> str:
   )
   content = module_bazel_path.read_text(encoding="utf-8")
   match = re.search(
-      r'llvm_ext\.configure\s*\(\s*commit\s*=\s*["\']([0-9a-fA-F]+)["\']',
+      r"crubit_toolchains\.configure\s*\("
+      r'[^)]*?\bllvm_source_commit\s*=\s*["\']([0-9a-fA-F]+)["\']',
       content,
   )
   if not match:
     print(
-        "Error: Could not find llvm_ext.configure(commit = ...) in"
+        "Error: Could not find"
+        " crubit_toolchains.configure(llvm_source_commit = ...) in"
         f" {module_bazel_path}",
         file=sys.stderr,
     )

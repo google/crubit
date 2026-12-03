@@ -363,19 +363,6 @@
         }
       }
     },
-    "@@rules_crubit+//bazel:llvm_extension.bzl%llvm_extension": {
-      "general": {
-        "bzlTransitiveDigest": "EJJS2oW9nhUbAgSce03RJ/eKKrWmxL3/Xi7snyut10w=",
-        "usagesDigest": "8NyJr1BcpYkln1IWE6AU8caRHp6nxM5VH2FwW2bmSt4=",
-        "recordedInputs": [],
-        "generatedRepoSpecs": {
-          "llvm-raw": {
-            "repoRuleId": "@@rules_crubit+//bazel:llvm_extension.bzl%stub_llvm_raw",
-            "attributes": {}
-          }
-        }
-      }
-    },
     "@@rules_python+//python/extensions:config.bzl%config": {
       "general": {
         "bzlTransitiveDigest": "L+2ZCpb7GIJqvWaXpzkfk/80d916sIFVmSPzrSm6of8=",

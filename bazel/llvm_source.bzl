@@ -2,7 +2,7 @@
 # Exceptions. See /LICENSE for license information.
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-"""Module extension for downloading and configuring LLVM source."""
+"""Repository rules for fetching or stubbing Crubit's LLVM source tree."""
 
 _GCS_LLVM_URL = "https://storage.googleapis.com/crubit-ci-bazel/llvm-project/v2/{commit}.tar.zst"
 _GITHUB_LLVM_URL = "https://github.com/llvm/llvm-project/archive/{commit}.tar.gz"
@@ -121,40 +121,3 @@ llvm_configure = repository_rule(
 """)
 
 stub_llvm_raw = repository_rule(implementation = _stub_llvm_raw_impl)
-
-llvm_commit_tag = tag_class(
-    attrs = {
-        "commit": attr.string(default = "", doc = "LLVM commit to fetch if building from source."),
-        "use_crubit_llvm": attr.bool(default = True, doc = "Whether to use Crubit's LLVM source build."),
-    },
-)
-
-def _llvm_extension_impl(module_ctx):
-    root_cfg = None
-    crubit_commit = None
-
-    for mod in module_ctx.modules:
-        for cfg in mod.tags.configure:
-            if mod.is_root:
-                root_cfg = cfg
-            elif mod.name == "rules_crubit":
-                crubit_commit = cfg.commit
-
-    if not root_cfg or not root_cfg.use_crubit_llvm:
-        # Stub out LLVM so downstream projects avoid downloading the
-        # full source archive unnecessarily.
-        stub_llvm_raw(name = "llvm-raw")
-    else:
-        commit = root_cfg.commit or crubit_commit
-        if not commit:
-            fail("Please configure LLVM commit via llvm_ext.configure(commit = ...)")
-
-        # Fetch LLVM source
-        llvm_source_fetch(name = "llvm-raw", commit = commit)
-
-llvm_extension = module_extension(
-    implementation = _llvm_extension_impl,
-    tag_classes = {
-        "configure": llvm_commit_tag,
-    },
-)
