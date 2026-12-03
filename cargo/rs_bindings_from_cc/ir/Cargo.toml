@@ -18,7 +18,6 @@ path = "../../../rs_bindings_from_cc/ir.rs"
 doctest = false
 
 [dependencies]
-bazel_label = { path = "../../../cargo/rs_bindings_from_cc/bazel_label", package = "rs_bindings_from_cc_bazel_label"}
 arc_anyhow = { path = "../../../cargo/common/arc_anyhow"}
 code_gen_utils = { path = "../../../cargo/common/code_gen_utils"}
 crubit_feature = { path = "../../../cargo/common/crubit_feature"}

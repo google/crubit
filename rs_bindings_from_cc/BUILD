@@ -469,13 +469,6 @@ cc_library(
 )
 
 rust_library(
-    name = "bazel_label",
-    srcs = ["bazel_label.rs"],
-    edition = "2024",
-    visibility = ["//:__subpackages__"],
-)
-
-rust_library(
     name = "ir",
     srcs = [
         "ir.rs",
@@ -486,7 +479,6 @@ rust_library(
     rustc_flags = _PROFILING_RUSTC_FLAGS,
     visibility = ["//:__subpackages__"],
     deps = [
-        ":bazel_label",
         "//common:arc_anyhow",
         "//common:code_gen_utils",
         "//common:crubit_feature",

@@ -907,8 +907,9 @@ impl quote::ToTokens for LifetimeId {
     }
 }
 
-/// Prefix of the synthetic label `rs_bindings_from_cc` assigns to declarations whose header is not
-/// owned by any Bazel target visible to Crubit.
+/// Prefix of the synthetic label `rs_bindings_from_cc` assigns to declarations
+/// whose header is not owned by any Bazel target visible to Crubit. The rest of
+/// the label is the header path.
 const UNKNOWN_TARGET_PREFIX: &str = "//_unknown_target:";
 
 /// An owned Bazel label, e.g. `//foo:bar`, backed by `FfiString` (`#[repr(transparent)]`, matching
@@ -933,10 +934,14 @@ impl BazelLabel {
         }
     }
 
+    /// If this label is a synthetic unknown-target label (see
+    /// `UNKNOWN_TARGET_PREFIX`), returns the path of the header that no visible
+    /// target owns. Otherwise returns `None`.
     pub fn as_unknown_target_header(&self) -> Option<&str> {
         self.as_str().strip_prefix(UNKNOWN_TARGET_PREFIX)
     }
 
+    /// Returns the target name. E.g. `bar` for `//foo:bar`.
     pub fn target_name(&self) -> &str {
         let s = self.as_str();
         if let Some((_package, target_name)) = s.split_once(':') {
@@ -948,6 +953,12 @@ impl BazelLabel {
         s
     }
 
+    /// Whether this label names Crubit's bindings for the C++ standard library.
+    ///
+    /// Only the target name is compared: the package differs between internal
+    /// builds (`//support/cc_std`), the toolchain copies, the
+    /// OSS repository (`//support/cc_std`), and downstream build systems that
+    /// use the OSS binary (e.g. Chromium).
     pub fn is_cc_std(&self) -> bool {
         self.target_name() == "cc_std"
     }
@@ -961,6 +972,13 @@ impl BazelLabel {
         self.package_name().rsplit_once('/').unwrap_or(("", "")).1
     }
 
+    // TODO(b/216587072): Remove this hacky escaping and use the import! macro once
+    // available.
+    // For now, use the simple escaping scheme of mapping all invalid characters
+    // to underscore, instead of the one similar to `convert_to_cc_identifier`, so
+    // that the escaped target name doesn't become longer (rustc currently produces
+    // .o artifacts that repeat the target name twice, which can easily cause
+    // the path length of artifacts to exceed the limit of the file system.)
     pub fn target_name_escaped(&self) -> String {
         let mut target_name = self.target_name().to_owned();
         if target_name == "core" {
@@ -971,12 +989,19 @@ impl BazelLabel {
         target_name.replace(|c: char| !c.is_ascii_alphanumeric(), "_")
     }
 
+    /// Returns the bazel label as a valid C++ identifier, with a leading underscore.
+    /// Non-alphanumeric characters are escaped as `_xx`, where `xx` is the byte
+    /// as hexadecimal.
+    ///
+    /// For instance, `//foo` becomes `__2f_2ffoo`.
     pub fn convert_to_cc_identifier(&self) -> String {
         use std::fmt::Write;
         let s = self.as_str();
         let mut result = "_".to_string();
         result.reserve_exact(s.len().checked_mul(2).unwrap_or(s.len()));
 
+        // This is yet another escaping scheme... :-/  Compare this with
+        // https://github.com/bazelbuild/rules_rust/blob/1f2e6231de29d8fad8d21486f0d16403632700bf/rust/private/utils.bzl#L459-L586
         for b in s.bytes() {
             if (b as char).is_ascii_alphanumeric() {
                 result.push(b as char);
@@ -1074,30 +1099,6 @@ impl From<&BazelLabel> for BazelLabel {
     }
 }
 
-impl From<&bazel_label::BazelLabel> for BazelLabel {
-    fn from(label: &bazel_label::BazelLabel) -> Self {
-        Self(FfiString::from_str(label.as_str()))
-    }
-}
-
-impl From<bazel_label::BazelLabel> for BazelLabel {
-    fn from(label: bazel_label::BazelLabel) -> Self {
-        Self(FfiString::from_str(label.as_str()))
-    }
-}
-
-impl From<&BazelLabel> for bazel_label::BazelLabel {
-    fn from(label: &BazelLabel) -> Self {
-        bazel_label::BazelLabel::from(label.as_str())
-    }
-}
-
-impl From<BazelLabel> for bazel_label::BazelLabel {
-    fn from(label: BazelLabel) -> Self {
-        bazel_label::BazelLabel::from(label.as_str())
-    }
-}
-
 impl From<BazelLabel> for FfiString {
     fn from(label: BazelLabel) -> Self {
         label.0
@@ -1112,6 +1113,7 @@ impl From<&BazelLabel> for FfiString {
 
 impl fmt::Display for BazelLabel {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // If this isn't actually a known bazel target, stringify for humans as the filename.
         if let Some(s) = self.as_unknown_target_header() {
             write!(f, "{}", s)
         } else {
