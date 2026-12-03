@@ -131,6 +131,50 @@ crubit_rust_test(
     ],
 )
 
+crubit_test_cc_library(
+    name = "primitive_comparisons",
+    hdrs = ["primitive_comparisons.h"],
+    aspect_hints = ["//features:supported"],
+)
+
+rust_api_from_cpp(
+    name = "primitive_comparisons_rust",
+    cpp_target = ":primitive_comparisons",
+)
+
+crubit_rust_test(
+    name = "primitive_comparisons_test",
+    srcs = ["primitive_comparisons_test.rs"],
+    deps = [
+        ":primitive_comparisons_rust",
+        "//support/ffi_11",
+        "@crate_index//:googletest",
+        "@crate_index//:static_assertions",  # v1
+    ],
+)
+
+crubit_test_cc_library(
+    name = "primitive_lhs_comparisons",
+    hdrs = ["primitive_lhs_comparisons.h"],
+    aspect_hints = ["//features:supported"],
+)
+
+rust_api_from_cpp(
+    name = "primitive_lhs_comparisons_rust",
+    cpp_target = ":primitive_lhs_comparisons",
+)
+
+crubit_rust_test(
+    name = "primitive_lhs_comparisons_test",
+    srcs = ["primitive_lhs_comparisons_test.rs"],
+    deps = [
+        ":primitive_lhs_comparisons_rust",
+        "//support/ffi_11",
+        "@crate_index//:googletest",
+        "@crate_index//:static_assertions",  # v1
+    ],
+)
+
 # Crubit is intentionally not enabled for this library.
 cc_library(
     name = "operator_mixins",

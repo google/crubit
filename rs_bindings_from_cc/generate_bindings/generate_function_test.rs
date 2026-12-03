@@ -2506,6 +2506,612 @@ fn test_impl_spaceship_operator_with_rhs_of_different_type_does_not_implement_eq
     Ok(())
 }
 
+/// Generates bindings for `declarations`, with lifetime elision and `FAKE_COMPARE_HEADER`.
+fn generate_comparison_bindings(declarations: &str) -> Result<BindingsTokens> {
+    let proto = ir_proto_from_cc(&format!(
+        r#"#pragma clang lifetime_elision
+        {FAKE_COMPARE_HEADER}
+        {declarations}"#
+    ))?;
+    generate_bindings_tokens_for_test(make_test_ir(&proto)?)
+}
+
+/// `operator==` with a primitive right-hand side, taken by value, implements `PartialEq` for that
+/// primitive. `PartialEq::eq` takes the right-hand side by reference, so it is dereferenced to call
+/// the operator.
+#[gtest]
+fn test_impl_eq_with_primitive_rhs_by_value() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator==(int other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialEq<::ffi_11::c_int> for SomeStruct {
+                #[inline(always)]
+                fn eq ... -> bool {
+                    unsafe { crate::detail::...(self, *other) }
+                }
+            }
+        }
+    );
+    assert_rs_matches!(rs_api, quote! { other: &::ffi_11::c_int });
+    // Comparing with a primitive doesn't make `SomeStruct` comparable with itself.
+    assert_rs_not_matches!(rs_api, quote! { impl PartialEq for SomeStruct });
+    Ok(())
+}
+
+/// `operator==` with a primitive right-hand side taken by const reference passes the reference
+/// through.
+#[gtest]
+fn test_impl_eq_with_primitive_rhs_by_const_ref() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final { int i; };
+        bool operator==(const SomeStruct& lhs, const int& rhs);"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialEq<::ffi_11::c_int> for crate::SomeStruct {
+                #[inline(always)]
+                fn eq<'a, 'b>(&'a self, rhs: &'b ::ffi_11::c_int) -> bool {
+                    unsafe { crate::detail::...(self, rhs) }
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+/// As for records, `operator!=` alone implements `PartialEq::eq` by negating the result.
+#[gtest]
+fn test_impl_ne_with_primitive_rhs() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator!=(int other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialEq<::ffi_11::c_int> for SomeStruct {
+                #[inline(always)]
+                fn eq ... -> bool {
+                    unsafe { !crate::detail::...(self, *other) }
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+/// As for records, if both `operator==` and `operator!=` are declared, only `operator==` is bound.
+#[gtest]
+fn test_impl_eq_and_ne_with_primitive_rhs() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator==(int other) const;
+            bool operator!=(int other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialEq<::ffi_11::c_int> for SomeStruct {
+                #[inline(always)]
+                fn eq ... -> bool {
+                    unsafe { crate::detail::...(self, *other) }
+                }
+            }
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { !crate::detail:: });
+    Ok(())
+}
+
+/// Each primitive right-hand side gets its own `PartialEq` impl, alongside the one for `Self`.
+#[gtest]
+fn test_impl_eq_with_several_primitive_rhs() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator==(const SomeStruct& other) const;
+            bool operator==(float other) const;
+            bool operator==(double other) const;
+            bool operator==(bool other) const;
+            bool operator==(char other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { impl PartialEq for SomeStruct });
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<f32> for SomeStruct });
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<f64> for SomeStruct });
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<bool> for SomeStruct });
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<::ffi_11::c_char> for SomeStruct });
+    Ok(())
+}
+
+/// A type alias of a primitive is named by its alias.
+#[gtest]
+fn test_impl_eq_with_primitive_alias_rhs() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"using Id = int;
+        struct SomeStruct final {
+            bool operator==(Id other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<crate::Id> for SomeStruct });
+    Ok(())
+}
+
+/// `operator==` with a primitive left-hand side implements `PartialEq<SomeStruct>` for the
+/// primitive (which the orphan rules allow, since `SomeStruct` is local).
+#[gtest]
+fn test_impl_eq_with_primitive_lhs() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final { int i; };
+        bool operator==(int lhs, const SomeStruct& rhs);"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialEq<crate::SomeStruct> for ::ffi_11::c_int {
+                #[inline(always)]
+                fn eq ... -> bool {
+                    unsafe { crate::detail::...(*self, rhs) }
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+/// As for records, a primitive right-hand side taken by mutable reference is an error.
+#[gtest]
+fn test_impl_eq_with_primitive_rhs_by_mutable_ref() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator==(int& other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    expect_that!(
+        rs_api.to_string(),
+        contains_substring("Expected second operator== param reference to be immutable")
+    );
+    Ok(())
+}
+
+/// Pointers aren't primitives: comparing with one isn't supported.
+#[gtest]
+fn test_impl_eq_with_pointer_rhs_is_not_bound() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator==(const int* other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_not_matches!(rs_api, quote! { impl PartialEq });
+    Ok(())
+}
+
+/// `operator==` with a primitive right-hand side, called through `inline_cpp!`.
+#[gtest]
+fn test_impl_eq_with_primitive_rhs_with_inline_cpp() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc_with_inline_cpp(
+        "struct SomeStruct final { \
+             inline bool operator==(int other) const { return i == other; } \
+             int i; \
+         };",
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialEq<::ffi_11::c_int> for SomeStruct {
+                #[inline(always)]
+                fn eq ... -> bool {
+                    unsafe {
+                        (::inline_cpp_macro::inline_cpp! { ... })(...)
+                    }
+                }
+            }
+        }
+    );
+    assert_rs_matches!(rs_api, quote! { other: &::ffi_11::c_int });
+    Ok(())
+}
+
+/// `operator<=>` with a primitive right-hand side implements `PartialOrd` for that primitive,
+/// alongside the `PartialEq` from the matching `operator==`.
+#[gtest]
+fn test_impl_spaceship_operator_with_primitive_rhs() -> Result<()> {
+    let BindingsTokens { rs_api, rs_api_impl } = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator==(int other) const;
+            std::strong_ordering operator<=>(int other) const;
+            int i;
+        };"#,
+    )?;
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<::ffi_11::c_int> for SomeStruct });
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialOrd<::ffi_11::c_int> for SomeStruct {
+                #[inline(always)]
+                fn partial_cmp ... -> Option<core::cmp::Ordering> {
+                    unsafe {
+                        match crate::detail::...(self, *other) {
+                            -1 => Some(core::cmp::Ordering::Less),
+                            0 => Some(core::cmp::Ordering::Equal),
+                            1 => Some(core::cmp::Ordering::Greater),
+                            _ => None,
+                        }
+                    }
+                }
+            }
+        }
+    );
+    assert_cc_matches!(
+        rs_api_impl,
+        quote! {
+            extern "C" signed char ...(struct SomeStruct const * __this, int other) {
+                return [](auto __crubit_ordering) -> signed char {
+                    ...
+                }(__this->operator<=>(other));
+            }
+        }
+    );
+    Ok(())
+}
+
+/// `PartialOrd<c_int>` requires `PartialEq<c_int>`, so `operator<=>` alone doesn't implement it.
+#[gtest]
+fn test_impl_spaceship_operator_with_primitive_rhs_without_eq() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            std::strong_ordering operator<=>(int other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_not_matches!(rs_api, quote! { impl PartialOrd });
+    expect_that!(rs_api.to_string(), contains_substring("operator<=> where operator== is missing"));
+    Ok(())
+}
+
+/// As for records, the `operator==` that provides `PartialEq<c_int>` must take the operands like
+/// `operator<=>` does: here it takes the `int` by const reference, while `operator<=>` takes it by
+/// value.
+#[gtest]
+fn test_impl_spaceship_operator_with_primitive_rhs_with_eq_by_const_ref() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator==(const int& other) const;
+            std::strong_ordering operator<=>(int other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<::ffi_11::c_int> for SomeStruct });
+    assert_rs_not_matches!(rs_api, quote! { impl PartialOrd });
+    expect_that!(rs_api.to_string(), contains_substring("operator<=> where operator== is missing"));
+    Ok(())
+}
+
+/// `Eq` and `Ord` only describe comparisons with `Self`, so they aren't implemented for an
+/// `operator<=>` comparing with a primitive, even if it returns `std::strong_ordering`.
+#[gtest]
+fn test_impl_spaceship_operator_with_primitive_rhs_does_not_implement_eq_nor_ord() -> Result<()> {
+    let proto = ir_proto_from_cc(&format!(
+        r#"#pragma clang lifetime_elision
+        {FAKE_COMPARE_HEADER}
+        struct SomeStruct final {{
+            bool operator==(int other) const;
+            std::strong_ordering operator<=>(int other) const;
+            int i;
+        }};"#
+    ))?;
+
+    let ir = make_test_ir_dependency(&proto, Some("strong_ordering_traits"))?;
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+    assert_rs_matches!(rs_api, quote! { impl PartialOrd<::ffi_11::c_int> for SomeStruct });
+    assert_rs_not_matches!(rs_api, quote! { impl Eq });
+    assert_rs_not_matches!(rs_api, quote! { impl Ord });
+    Ok(())
+}
+
+/// `operator<=>` with a primitive left-hand side implements `PartialOrd<SomeStruct>` for the
+/// primitive.
+#[gtest]
+fn test_impl_spaceship_operator_with_primitive_lhs() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final { int i; };
+        bool operator==(int lhs, const SomeStruct& rhs);
+        std::strong_ordering operator<=>(int lhs, const SomeStruct& rhs);"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<crate::SomeStruct> for ::ffi_11::c_int });
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialOrd<crate::SomeStruct> for ::ffi_11::c_int {
+                #[inline(always)]
+                fn partial_cmp ... -> Option<core::cmp::Ordering> {
+                    unsafe {
+                        match crate::detail::...(*self, rhs) {
+                            ...
+                        }
+                    }
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+/// The relational operators don't support operands of different types yet, including primitives
+/// (see `api_func_shape_for_operator_partial_ord`). `operator==` is still bound.
+#[gtest]
+fn test_impl_lt_with_primitive_rhs_is_not_bound() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator==(int other) const;
+            bool operator<(int other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<::ffi_11::c_int> for SomeStruct });
+    assert_rs_not_matches!(rs_api, quote! { impl PartialOrd });
+    expect_that!(
+        rs_api.to_string(),
+        contains_substring("operator< where lhs and rhs are not the same type")
+    );
+    Ok(())
+}
+
+/// Distinct C++ types can map to the same Rust type: `char16_t` is `u16`, and so is
+/// `unsigned short` (as `::ffi_11::c_ushort`, `pub type c_ushort = u16;`); likewise `char32_t` and
+/// `unsigned int` are both `u32`. Comparisons with them would implement the same trait twice, so,
+/// as for conversion operators, they are ambiguous and omitted, while the comparison with `int` is
+/// still bound.
+#[gtest]
+fn test_impl_eq_with_primitive_rhs_of_colliding_rust_types() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator==(char16_t other) const;
+            bool operator==(unsigned short other) const;
+            bool operator==(char32_t other) const;
+            bool operator==(unsigned int other) const;
+            bool operator==(int other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<::ffi_11::c_int> for SomeStruct });
+    assert_rs_not_matches!(rs_api, quote! { impl PartialEq<u16> });
+    assert_rs_not_matches!(rs_api, quote! { impl PartialEq<::ffi_11::c_ushort> });
+    assert_rs_not_matches!(rs_api, quote! { impl PartialEq<u32> });
+    assert_rs_not_matches!(rs_api, quote! { impl PartialEq<::ffi_11::c_uint> });
+    Ok(())
+}
+
+/// A member `operator==` and a hidden friend `operator<=>` with an `int` right-hand side. With
+/// `assume_lifetimes`, the lifetimes of their `SomeStruct` parameters have different names:
+/// `'__this` VS `'lhs`.
+const MEMBER_EQ_AND_FRIEND_SPACESHIP_WITH_PRIMITIVE_RHS: &str = r#"
+    struct SomeStruct final {
+        bool operator==(int other) const;
+        friend std::strong_ordering operator<=>(const SomeStruct& lhs, int rhs);
+        int i;
+    };"#;
+
+/// As for records, with `param_name_insensitive_operator_lookup`, `operator<=>` finds
+/// `operator==` even when the names of their parameters differ.
+#[gtest]
+fn test_impl_spaceship_operator_with_primitive_rhs_with_differently_named_params() -> Result<()> {
+    let rs_api = generate_bindings_tokens_for_operator_lookup(
+        &format!("{FAKE_COMPARE_HEADER}{MEMBER_EQ_AND_FRIEND_SPACESHIP_WITH_PRIMITIVE_RHS}"),
+        LookupFeatureStatus::Enabled,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<::ffi_11::c_int> for SomeStruct });
+    assert_rs_matches!(rs_api, quote! { impl PartialOrd<::ffi_11::c_int> for crate::SomeStruct });
+    Ok(())
+}
+
+/// As for records, without `param_name_insensitive_operator_lookup`, `operator<=>` doesn't find
+/// `operator==` when the names of their parameters differ.
+#[gtest]
+fn test_impl_spaceship_operator_with_primitive_rhs_with_differently_named_params_without_feature(
+) -> Result<()> {
+    let rs_api = generate_bindings_tokens_for_operator_lookup(
+        &format!("{FAKE_COMPARE_HEADER}{MEMBER_EQ_AND_FRIEND_SPACESHIP_WITH_PRIMITIVE_RHS}"),
+        LookupFeatureStatus::Disabled,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<::ffi_11::c_int> for SomeStruct });
+    assert_rs_not_matches!(rs_api, quote! { impl PartialOrd });
+    expect_that!(
+        rs_api.to_string(),
+        contains_substring("operator<=> where operator== is missing.")
+    );
+    Ok(())
+}
+
+/// A record and a primitive both taken by value: the record is cloned into the call, and the
+/// primitive is dereferenced.
+#[gtest]
+fn test_impl_eq_with_record_and_primitive_by_value() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final { int i; };
+        bool operator==(SomeStruct lhs, int rhs);"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialEq<::ffi_11::c_int> for crate::SomeStruct {
+                #[inline(always)]
+                fn eq ... -> bool {
+                    unsafe { crate::detail::...(&mut self.clone(), *rhs) }
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+/// A primitive left-hand side and a record right-hand side, both taken by value.
+#[gtest]
+fn test_impl_eq_with_primitive_and_record_by_value() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final { int i; };
+        bool operator==(int lhs, SomeStruct rhs);"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialEq<crate::SomeStruct> for ::ffi_11::c_int {
+                #[inline(always)]
+                fn eq ... -> bool {
+                    unsafe { crate::detail::...(*self, &mut rhs.clone()) }
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+/// `operator==` with a primitive left-hand side, called through `inline_cpp!`.
+#[gtest]
+fn test_impl_eq_with_primitive_lhs_with_inline_cpp() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc_with_inline_cpp(
+        "struct SomeStruct final { int i; }; \
+         inline bool operator==(int lhs, const SomeStruct& rhs) { return lhs == rhs.i; }",
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl PartialEq<crate::SomeStruct> for ::ffi_11::c_int {
+                #[inline(always)]
+                fn eq ... -> bool {
+                    unsafe {
+                        (::inline_cpp_macro::inline_cpp! { ... })(...)
+                    }
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+/// As for records, a primitive left-hand side taken by mutable reference is an error.
+#[gtest]
+fn test_impl_eq_with_primitive_lhs_by_mutable_ref() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final { int i; };
+        bool operator==(int& lhs, const SomeStruct& rhs);"#,
+    )?
+    .rs_api;
+    expect_that!(
+        rs_api.to_string(),
+        contains_substring("Expected first operator== param reference to be immutable")
+    );
+    Ok(())
+}
+
+/// Enums aren't primitives: comparing a record with one isn't supported, nor is comparing an enum
+/// with a primitive (which has no record operand at all).
+#[gtest]
+fn test_impl_eq_with_enum_operands_is_not_bound() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"enum class Color { kRed, kGreen };
+        struct SomeStruct final {
+            bool operator==(Color other) const;
+            int i;
+        };
+        bool operator==(Color lhs, const SomeStruct& rhs);
+        bool operator==(Color lhs, int rhs);"#,
+    )?
+    .rs_api;
+    assert_rs_not_matches!(rs_api, quote! { impl PartialEq<crate::Color> });
+    assert_rs_not_matches!(rs_api, quote! { impl PartialEq<crate::SomeStruct> });
+    assert_rs_not_matches!(rs_api, quote! { impl PartialEq<::ffi_11::c_int> });
+    Ok(())
+}
+
+/// A hidden friend with a primitive left-hand side is bound if it can be found by ADL, i.e. if it
+/// is declared in a record that it takes as a parameter, and not otherwise.
+#[gtest]
+fn test_impl_eq_with_primitive_lhs_hidden_friend() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            friend bool operator==(int lhs, const SomeStruct& rhs);
+            int i;
+        };
+        struct Other final {
+            friend bool operator==(long lhs, const SomeStruct& rhs);
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { impl PartialEq<crate::SomeStruct> for ::ffi_11::c_int });
+    assert_rs_not_matches!(
+        rs_api,
+        quote! { impl PartialEq<crate::SomeStruct> for ::ffi_11::c_long }
+    );
+    Ok(())
+}
+
+/// As for records, a non-const member operator (whose `this` is mutable) is an error.
+#[gtest]
+fn test_impl_eq_with_primitive_rhs_non_const_member() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator==(int other);
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    expect_that!(
+        rs_api.to_string(),
+        contains_substring("Expected first operator== param reference to be immutable")
+    );
+    Ok(())
+}
+
+/// A primitive taken by rvalue reference isn't supported.
+#[gtest]
+fn test_impl_eq_with_primitive_rhs_by_rvalue_ref_is_not_bound() -> Result<()> {
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
+            bool operator==(int&& other) const;
+            int i;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_not_matches!(rs_api, quote! { impl PartialEq });
+    Ok(())
+}
+
 /// When `operator<` is absent, `operator>` is the next most preferred relational operator and
 /// is bound in its place, while `<=` and `>=` defer to it.
 #[gtest]

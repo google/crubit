@@ -92,7 +92,7 @@ the other operators, Crubit synthesizes `partial_cmp` from the operator together
 with `operator==`.
 
 A `PartialOrd` impl is only generated if `operator==` is also available for the
-same operand types. `operator<=>` supports operands of different record types
+same operand types. `operator<=>` supports operands of different types
 (`impl PartialOrd<Rhs> for Lhs`), whereas `<`, `>`, `<=`, and `>=` require the
 left- and right-hand operands to have the same type.
 
@@ -164,12 +164,13 @@ following C++ signatures into the Rust trait `Hash`:
 of `T`. The generated `Hash` impl writes the
 [`absl::Hash`](https://abseil.io/docs/cpp/guides/hash) of the value into the
 Rust `Hasher`. Like `absl::Hash`, the result is only stable within one process.
-This matches Rust's expectations: `Hash` output is
-[not portable across platforms or compiler versions](https://doc.rust-lang.org/std/hash/trait.Hash.html#portability),
-`Hasher` provides
-[no guarantees about its implementations](https://doc.rust-lang.org/std/hash/trait.Hasher.html#:~:text=This%20trait%20provides%20no,possible%2C%20for%20example%2C%20that),
-and `HashMap` by default uses
-[a randomly seeded hasher](https://doc.rust-lang.org/std/collections/struct.HashMap.html#:~:text=The%20algorithm%20is%20randomly%20seeded).
+This matches Rust's expectations: `Hash` output is [not portable across
+platforms or compiler
+versions](https://doc.rust-lang.org/std/hash/trait.Hash.html#portability),
+`Hasher` provides [no guarantees about its
+implementations](https://doc.rust-lang.org/std/hash/trait.Hasher.html#:~:text=This%20trait%20provides%20no,possible%2C%20for%20example%2C%20that),
+and `HashMap` by default uses [a randomly seeded
+hasher](https://doc.rust-lang.org/std/collections/struct.HashMap.html#:~:text=The%20algorithm%20is%20randomly%20seeded).
 
 Known issues:
 

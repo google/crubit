@@ -248,42 +248,118 @@ fn is_friend_of_record_not_visible_by_adl(
     !is_visible_by_adl(adl_enclosing_record, param_types)
 }
 
-/// Ensures that `kind` is a record or a const reference to a record.
+/// An argument to a comparison operator.
+struct ComparisonOperatorArg<'b> {
+    /// The Rust type of the argument, with a reference removed, so `const T&` from C++ and `T`
+    /// both become the corresponding rust type `T` here.
+    unreferenced_type: &'b RsTypeKind,
+    /// If the argument is a record type, this is the underlying [`Record`].
+    record: Option<&'b FfiRc<Record>>,
+}
+
+/// Ensures that `kind` is a type that is accepted for a comparison operator (==, !=, <=>, <, <=,
+/// >=, >).
 ///
-/// Returns the `RsTypeKind` and `Record` of the underlying record type.
-fn type_by_value_or_under_const_ref<'b>(
+/// Returns the `RsTypeKind` of the type with reference removed, along with the underlying
+/// [`Record`] type, if it is a record.
+fn comparison_operator_arg<'b>(
     db: &BindingsGenerator,
     kind: &'b mut RsTypeKind,
     value_desc: &str,
     errors: &Errors,
-) -> ErrorsOr<(&'b RsTypeKind, &'b FfiRc<Record>)> {
+) -> ErrorsOr<ComparisonOperatorArg<'b>> {
     // Pre-record `kind_string` before any adjustments occur.
     let kind_string = kind.display(db).to_string();
-    match *kind {
-        RsTypeKind::Reference { referent: ref lhs, ref mut mutability, .. } => {
+    let unreferenced_type = match *kind {
+        RsTypeKind::Reference { ref referent, ref mut mutability, .. } => {
             if !mutability.is_const() {
                 // NOTE: bindings will never actually rely on this immutability, as we
                 // the resulting generated code will always result in a compiler error if used
                 // because of the `errors.add`.
-                errors.add(anyhow!("Expected {value_desc} reference to be immutable, but found mutable reference: {kind_string}"));
+                errors.add(anyhow!(
+                    "Expected {value_desc} reference to be immutable, but found \
+                    mutable reference: {kind_string}"
+                ));
                 *mutability = Mutability::Const;
             }
-            if let RsTypeKind::Record { record: lhs_record, .. } = lhs.unalias() {
-                Ok((lhs, lhs_record))
-            } else {
-                bail_to_errors!(errors, "Expected {value_desc} to be a record or a const reference to a record, found a reference that doesn't refer to a record: {kind_string}");
-            }
+            referent
         }
-        ref other => {
-            if let RsTypeKind::Record { record: lhs_record, .. } = other.unalias() {
-                Ok((kind, lhs_record))
-            } else {
-                bail_to_errors!(
-                    errors,
-                    "Expected {value_desc} to be a record or const reference to a record, found {kind_string}"
-                )
-            }
+        ref other => other,
+    };
+    match unreferenced_type.unalias() {
+        RsTypeKind::Record { record, .. } => {
+            Ok(ComparisonOperatorArg { unreferenced_type, record: Some(record) })
         }
+        RsTypeKind::Primitive(_) => Ok(ComparisonOperatorArg { unreferenced_type, record: None }),
+        _ => bail_to_errors!(
+            errors,
+            "Expected {value_desc} to be a record or primitive, or const reference to a record or \
+            primitive, found {kind_string}"
+        ),
+    }
+}
+
+/// Ensures that the types of `param_types` are both types that are accepted for a comparison
+/// operator (==, !=, <=>, <, <=, >=, >), and that at least one is a record type.
+///
+/// Returns the type kinds of the types along with the underlying `Record` types. At least one of
+/// the two returned comparison operator args will have `record = Some(_)`.
+///
+/// Panics if param_types does not have exactly 2 elements.
+fn comparison_operator_args<'b>(
+    db: &BindingsGenerator,
+    func: &Func,
+    param_types: &'b mut [RsTypeKind],
+    op_name: &str,
+    errors: &Errors,
+) -> ErrorsOr<(ComparisonOperatorArg<'b>, ComparisonOperatorArg<'b>)> {
+    // C++ requires all comparison operators to be binary.
+    let [param_1, param_2] = param_types else {
+        panic!("Expected operator{op_name} to have exactly two parameters. Found: {func:?}");
+    };
+    // comparison_operator_arg may mutate the params, so record the original params ahead of time so
+    // error messages correctly reflect the function being bound.
+    let param_1_string = param_1.display(db).to_string();
+    let param_2_string = param_2.display(db).to_string();
+    let lhs =
+        comparison_operator_arg(db, param_1, &format!("first operator{op_name} param"), errors);
+    let rhs =
+        comparison_operator_arg(db, param_2, &format!("second operator{op_name} param"), errors);
+    let (lhs, rhs) = (lhs?, rhs?);
+    if lhs.record.is_none() && rhs.record.is_none() {
+        bail_to_errors!(
+            errors,
+            "operator{op_name} requires at least one of lhs or rhs to be a record type, got \
+            {param_1_string} and {param_2_string}"
+        );
+    }
+    Ok((lhs, rhs))
+}
+
+/// Create the ImplKind for one of the comparison operators (==, !=, <=>, <, <=, >=, >).
+///
+/// At least one of `lhs` or `rhs` must have `record = Some(_)`.
+fn comparison_operator_impl_kind(
+    trait_name: TraitName,
+    lhs: ComparisonOperatorArg<'_>,
+    rhs: ComparisonOperatorArg<'_>,
+) -> ImplKind {
+    ImplKind::Trait {
+        record: lhs
+            .record
+            .or(rhs.record)
+            .expect("comparison_operator_args requires at least one record operand")
+            .clone(),
+        trait_name,
+        impl_for: if lhs.record.is_some() {
+            ImplFor::T
+        } else {
+            ImplFor::Type(Rc::new(lhs.unreferenced_type.clone()))
+        },
+        format_first_param_as_self: true,
+        force_const_reference_params: true,
+        drop_return: false,
+        associated_return_type: None,
     }
 }
 
@@ -304,21 +380,16 @@ fn api_func_shape_for_operator_ne(
         // operator== is present, skipping bindings for operator!=
         return Ok(None);
     }
-    // C++ requires that operator!= is binary.
-    let [param_1, param_2] = param_types else {
-        panic!("Expected operator!= to have exactly two parameters. Found: {func:?}");
-    };
-    let lhs_ty = type_by_value_or_under_const_ref(db, param_1, "first operator!= param", errors);
-    let rhs_ty = type_by_value_or_under_const_ref(db, param_2, "second operator!= param", errors);
-    let ((_, lhs_record), (param, _)) = (lhs_ty?, rhs_ty?);
-    let param = Rc::new(param.clone());
+    let (lhs, rhs) = comparison_operator_args(db, func, param_types, "!=", errors)?;
     // We generate eq instead of ne by negating the call to thunk.
     let func_name = make_rs_ident("eq");
-    let impl_kind = ImplKind::new_trait(
-        TraitName::PartialEq { param, negate_thunk_result: true },
-        lhs_record.clone(),
-        /* format_first_param_as_self= */ true,
-        /* force_const_reference_params= */ true,
+    let impl_kind = comparison_operator_impl_kind(
+        TraitName::PartialEq {
+            param: Rc::new(rhs.unreferenced_type.clone()),
+            negate_thunk_result: true,
+        },
+        lhs,
+        rhs,
     );
     Ok(Some(ApiFuncShape { func_name, impl_kind }))
 }
@@ -329,21 +400,15 @@ fn api_func_shape_for_operator_eq(
     param_types: &mut [RsTypeKind],
     errors: &Errors,
 ) -> ErrorsOr<ApiFuncShape> {
-    // C++ requires that operator== is binary.
-    let [param_1, param_2] = param_types else {
-        panic!("Expected operator== to have exactly two parameters. Found: {func:?}");
-    };
-
-    let lhs_ty = type_by_value_or_under_const_ref(db, param_1, "first operator== param", errors);
-    let rhs_ty = type_by_value_or_under_const_ref(db, param_2, "second operator== param", errors);
-    let ((_, lhs_record), (param, _)) = (lhs_ty?, rhs_ty?);
-    let param = Rc::new(param.clone());
+    let (lhs, rhs) = comparison_operator_args(db, func, param_types, "==", errors)?;
     let func_name = make_rs_ident("eq");
-    let impl_kind = ImplKind::new_trait(
-        TraitName::PartialEq { param, negate_thunk_result: false },
-        lhs_record.clone(),
-        /* format_first_param_as_self= */ true,
-        /* force_const_reference_params= */ true,
+    let impl_kind = comparison_operator_impl_kind(
+        TraitName::PartialEq {
+            param: Rc::new(rhs.unreferenced_type.clone()),
+            negate_thunk_result: false,
+        },
+        lhs,
+        rhs,
     );
     Ok(ApiFuncShape { func_name, impl_kind })
 }
@@ -565,36 +630,7 @@ fn api_func_shape_for_operator_partial_ord(
             );
         }
     }
-    let [param_1, param_2] = param_types else {
-        panic!("Expected operator{op_name} to have exactly two parameters. Found: {func:?}")
-    };
-    let lhs_ty = type_by_value_or_under_const_ref(
-        db,
-        param_1,
-        &format!("first operator{op_name} param"),
-        errors,
-    );
-    let rhs_ty = type_by_value_or_under_const_ref(
-        db,
-        param_2,
-        &format!("second operator{op_name} param"),
-        errors,
-    );
-    let ((_, lhs_record), (param, rhs_record)) = (lhs_ty?, rhs_ty?);
-    // `operator<=>` implements `partial_cmp` with a single call, so it can implement
-    // `PartialOrd<Rhs>` for any `Rhs`. The relational operators can't, at this moment: our
-    // implementation of `partial_cmp` for them calls the operator with the operands in both
-    // orders, which would require checking that both lt(&T1, &T2) and lt(&T2, &T1) are
-    // implemented. In other words, both lt implementations would need to query for the existence
-    // of the other, which would create a cyclic dependency.
-    if op != PartialOrdOp::Spaceship && lhs_record != rhs_record {
-        bail_to_errors!(
-            errors,
-            "operator{op_name} where lhs and rhs are not the same type. This is not yet supported."
-        );
-    }
-    let param = param.clone();
-    let lhs_record = lhs_record.clone();
+
     // PartialOrd requires PartialEq, so we need to make sure operator== is
     // implemented for this Record type.
     let partialeq_binding =
@@ -607,12 +643,29 @@ fn api_func_shape_for_operator_partial_ord(
         }) => {}
         _ => errors.add(anyhow!("operator{op_name} where operator== is missing.")),
     }
+
+    let (lhs, rhs) = comparison_operator_args(db, func, param_types, op_name, errors)?;
+    // `operator<=>` implements `partial_cmp` with a single call, so it can implement
+    // `PartialOrd<Rhs>` for any `Rhs`. The relational operators can't, at this moment: our
+    // implementation of `partial_cmp` for them calls the operator with the operands in both
+    // orders, which would require checking that both lt(&T1, &T2) and lt(&T2, &T1) are
+    // implemented. In other words, both lt implementations would need to query for the existence
+    // of the other, which would create a cyclic dependency.
+    //
+    // Note that this only compares the record types. This is fine as long as we keep the
+    // requirement that at least one side of the operator must be a record (which is enforced by
+    // comparison_operator_args).
+    if op != PartialOrdOp::Spaceship && lhs.record != rhs.record {
+        bail_to_errors!(
+            errors,
+            "operator{op_name} where lhs and rhs are not the same type. This is not yet supported."
+        );
+    }
     let func_name = make_rs_ident(op.rs_method_name());
-    let impl_kind = ImplKind::new_trait(
-        TraitName::PartialOrd { param: Rc::new(param), op },
-        lhs_record.clone(),
-        /* format_first_param_as_self= */ true,
-        /* force_const_reference_params= */ true,
+    let impl_kind = comparison_operator_impl_kind(
+        TraitName::PartialOrd { param: Rc::new(rhs.unreferenced_type.clone()), op },
+        lhs,
+        rhs,
     );
     Ok(ApiFuncShape { func_name, impl_kind })
 }
@@ -1575,7 +1628,8 @@ struct ParamValueAdjustments {
 /// If the Rust trait requires a function to take the params by const reference
 /// and the thunk takes some of its params by value then we should add a const
 /// reference around these Rust func params and clone the records when calling
-/// the thunk.
+/// the thunk. For primitive types (which always implement Copy), we just dereference the const
+/// reference when needed.
 ///
 /// This function mutates `param_types` in-place and returns a
 /// `param_types`-length list containing any necessary adjustments to the
@@ -1595,25 +1649,37 @@ fn adjust_param_types_for_trait_impl(
     let (clone_prefixes, clone_suffixes) = param_types
         .iter_mut()
         .enumerate()
-        .map(|(i, param_type)| {
-            let RsTypeKind::Record { record: param_record, .. } = param_type.unalias() else {
-                return Default::default();
-            };
-            if !is_record_clonable(db, param_record.clone()) {
-                errors.add(anyhow!(
-                    "Argument {i} of Rust trait `{trait_name}` requires a const reference, but the C++ implementation takes non-cloneable record `{}` by value",
-                    param_type.display(db),
-                ));
-                return Default::default();
+        .map(|(i, param_type)| match param_type.unalias() {
+            RsTypeKind::Record { record: param_record, .. } => {
+                if !is_record_clonable(db, param_record.clone()) {
+                    errors.add(anyhow!(
+                        "Argument {i} of Rust trait `{trait_name}` requires a const reference, but \
+                        the C++ implementation takes non-cloneable record `{}` by value",
+                        param_type.display(db),
+                    ));
+                    return Default::default();
+                }
+                *param_type = RsTypeKind::Reference {
+                    referent: Rc::new(param_type.clone()),
+                    mutability: Mutability::Const,
+                    lifetime: Lifetime::new("_"),
+                    // This is a parameter type, so we don't want to lower to CRef.
+                    is_cref: false,
+                };
+                (quote! {&mut }, quote! {.clone()})
             }
-            *param_type = RsTypeKind::Reference {
-                referent: Rc::new(param_type.clone()),
-                mutability: Mutability::Const,
-                lifetime: Lifetime::new("_"),
-                // This is a parameter type, so we don't want to lower to CRef.
-                is_cref: false,
-            };
-            (quote! {&mut }, quote! {.clone()})
+            RsTypeKind::Primitive(_) => {
+                *param_type = RsTypeKind::Reference {
+                    referent: Rc::new(param_type.clone()),
+                    mutability: Mutability::Const,
+                    lifetime: Lifetime::new("_"),
+                    // This is a parameter type, so we don't want to lower to CRef.
+                    is_cref: false,
+                };
+                // All primitives are Copy, so we can just dereference them.
+                (quote! { * }, TokenStream::new())
+            }
+            _ => Default::default(),
         })
         .unzip();
     ParamValueAdjustments { clone_prefixes, clone_suffixes }
@@ -3891,7 +3957,19 @@ fn function_signature(
                     thunk_args[0] = quote! { self };
                 }
             }
-            ImplKind::Trait { impl_for: ImplFor::Type(_), .. } => unreachable!(),
+            ImplKind::Trait { impl_for: ImplFor::Type(_), .. } => {
+                // The impl is for a type other than `record` (see `ImplFor::Type`), e.g. the
+                // primitive left-hand side of a comparison operator.
+                // `adjust_param_types_for_trait_impl` has already made the first parameter a
+                // reference if needed and supplied any necessary dereference of `self` for the
+                // thunk call.
+                let rs_snippet = first_api_param.format_as_self_param().with_context(|| {
+                    format!("for parameter type {}", first_api_param.display(db))
+                })?;
+                api_params[0] = rs_snippet.tokens;
+                features |= rs_snippet.features;
+                thunk_args[0] = quote! { self };
+            }
         }
     } else if let Some(arg_this) = thunk_args.first()
         && let Some(upcast_this) = maybe_upcast_this_to_base(

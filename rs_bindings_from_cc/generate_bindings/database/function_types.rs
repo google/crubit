@@ -269,7 +269,13 @@ pub enum ImplKind {
     /// Used for trait methods for which we need an `impl TraitName for
     /// SomeStruct { ... }` block.
     Trait {
-        /// For example, `SomeStruct`.
+        /// The record that the trait implementation belongs to.
+        ///
+        /// If `impl_for` is `ImplFor::T` or `ImplFor::RefT`, the trait will be implemented for
+        /// this record type or a reference to it. If `impl_for` is `ImplFor::Type(target)`, the
+        /// trait will be implemented for that `target` type, while `record` is the local type that
+        /// the implementation belongs to, for example `SomeStruct` in `impl From<SomeStruct> for
+        /// i32`.
         record: FfiRc<Record>,
         /// For example, `quote!{ From<i32> }`.
         trait_name: TraitName,
