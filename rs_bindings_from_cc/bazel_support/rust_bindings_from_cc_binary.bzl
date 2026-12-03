@@ -11,7 +11,7 @@ rust_bindings_from_cc_aspect -> rs_bindings_from_cc -> rust_library
 """
 
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_transition.bzl",
+    "//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_transition.bzl",
     "rust_bindings_from_cc_transition",
 )
 
@@ -47,13 +47,13 @@ rust_bindings_from_cc_binary = rule(
             cfg = "exec",
         ),
         "_rustfmt": attr.label(
-            default = "@rules_rust//tools/upstream_wrapper:rustfmt",
+            default = Label("@rules_rust//tools/upstream_wrapper:rustfmt"),
             executable = True,
             allow_single_file = True,
             cfg = "exec",
         ),
         "_rustfmt_cfg": attr.label(
-            default = "//:rustfmt.toml",
+            default = Label("//:rustfmt.toml"),
             allow_single_file = True,
         ),
     },

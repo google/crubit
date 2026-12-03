@@ -17,28 +17,30 @@ load(
     "find_crubit_features",
 )
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:encode_raw_string_as_crate_name.bzl",
+    "//rs_bindings_from_cc/bazel_support:encode_raw_string_as_crate_name.bzl",
     crubit_encode_raw_string_as_crate_name = "encode_raw_string_as_crate_name",
 )
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:providers.bzl",
+    "//rs_bindings_from_cc/bazel_support:providers.bzl",
     "AdditionalRustSrcsProviderInfo",
     "DepsForBindingsInfo",
     "RustBindingsFromCcInfo",
     "RustToolchainHeadersInfo",
 )
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_cli_flag_aspect_hint.bzl",
+    "//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_cli_flag_aspect_hint.bzl",
     "RustBindingsFromCcCliFlagInfo",
     "collect_rust_bindings_from_cc_cli_flags",
 )
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_utils.bzl",
+    "//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_utils.bzl",
     "bindings_attrs",
     "generate_and_compile_bindings",
     "get_alias_owner_label",
     "make_aliasable_dep_info",
 )
+
+_RS_BINDINGS_FROM_CC_TOOLCHAIN_TYPE = Label("//rs_bindings_from_cc/bazel_support:toolchain_type")
 
 # <internal link>/127#naming-header-files-h-and-inc recommends declaring textual headers either in the
 # `textual_hdrs` attribute of the Bazel C++ rules, or using the `.inc` file extension. Therefore
@@ -396,7 +398,7 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
 
     # We use a fake generator only when we are building the real one, in order to avoid
     # dependency cycles.
-    toolchain = ctx.toolchains["@rules_crubit//rs_bindings_from_cc/bazel_support:toolchain_type"]
+    toolchain = ctx.toolchains[_RS_BINDINGS_FROM_CC_TOOLCHAIN_TYPE]
     if toolchain != None:
         toolchain = toolchain.rs_bindings_from_cc_toolchain_info
     if toolchain != None and toolchain.binary.basename == "fake_rust_bindings_from_cc":
@@ -731,18 +733,18 @@ rust_bindings_from_cc_aspect = aspect(
     required_aspect_providers = [CcInfo],
     attrs = bindings_attrs | {
         "_std": attr.label(
-            default = "//support/cc_std",
+            default = Label("//support/cc_std"),
         ),
         # TODO: b/421934470 - Fix uses of exec groups and re-enable AEG
         "_use_auto_exec_groups": attr.bool(default = False),
     },
     toolchains = [
-        "@rules_rust//rust:toolchain_type",
-        "@bazel_tools//tools/cpp:toolchain_type",
+        Label("@rules_rust//rust:toolchain_type"),
+        Label("@bazel_tools//tools/cpp:toolchain_type"),
         # "optional" dependency on the Crubit toolchain. We'll still fail, but fail during
         # execution, not toolchain resolution, so that additional_rust_srcs can depend on targets
         # that use Crubit and Nothing Bad Happens.
-        config_common.toolchain_type("@rules_crubit//rs_bindings_from_cc/bazel_support:toolchain_type", mandatory = False),
+        config_common.toolchain_type(_RS_BINDINGS_FROM_CC_TOOLCHAIN_TYPE, mandatory = False),
     ],
     fragments = [
         "cpp",

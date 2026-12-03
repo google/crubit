@@ -14,7 +14,7 @@ load(
     "DepVariantInfo",
 )
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:providers.bzl",
+    "//rs_bindings_from_cc/bazel_support:providers.bzl",
     "DepsForBindingsInfo",
 )
 

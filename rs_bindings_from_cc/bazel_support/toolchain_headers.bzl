@@ -8,16 +8,18 @@ load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@bazel_skylib//lib:collections.bzl", "collections")
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:providers.bzl",
+    "//rs_bindings_from_cc/bazel_support:providers.bzl",
     "AdditionalRustSrcsProviderInfo",
     "DepsForBindingsInfo",
     "RustToolchainHeadersInfo",
 )
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_utils.bzl",
+    "//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_utils.bzl",
     "bindings_attrs",
     "generate_and_compile_bindings",
 )
+
+_RS_BINDINGS_FROM_CC_TOOLCHAIN_TYPE = Label("//rs_bindings_from_cc/bazel_support:toolchain_type")
 
 def _has_suffix(input, suffixes):
     for suffix in suffixes:
@@ -35,7 +37,7 @@ def _add_prefix(strings, prefix):
     return [prefix + s for s in strings]
 
 def _bindings_for_toolchain_headers_impl(ctx):
-    toolchain = ctx.toolchains["@rules_crubit//rs_bindings_from_cc/bazel_support:toolchain_type"]
+    toolchain = ctx.toolchains[_RS_BINDINGS_FROM_CC_TOOLCHAIN_TYPE]
     if toolchain == None:
         return RustToolchainHeadersInfo(headers = depset())
     toolchain = toolchain.rs_bindings_from_cc_toolchain_info
@@ -184,9 +186,9 @@ bindings_for_toolchain_headers = rule(
         "_use_auto_exec_groups": attr.bool(default = False),
     },
     toolchains = [
-        "@rules_rust//rust:toolchain_type",
-        "@bazel_tools//tools/cpp:toolchain_type",
-        config_common.toolchain_type("@rules_crubit//rs_bindings_from_cc/bazel_support:toolchain_type", mandatory = False),
+        Label("@rules_rust//rust:toolchain_type"),
+        Label("@bazel_tools//tools/cpp:toolchain_type"),
+        config_common.toolchain_type(_RS_BINDINGS_FROM_CC_TOOLCHAIN_TYPE, mandatory = False),
     ],
     fragments = [
         "cpp",

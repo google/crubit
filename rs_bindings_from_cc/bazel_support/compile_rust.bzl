@@ -24,6 +24,8 @@ load(
 load("@bazel_skylib//lib:collections.bzl", "collections")
 load("@bazel_skylib//lib:structs.bzl", "structs")
 
+_RUST_TOOLCHAIN_TYPE = Label("@rules_rust//rust:toolchain_type")
+
 _extra_rustc_flags = [
     # b/540237308: Hide thunk symbols to avoid unnecessary GOT/PLT overhead.
     "-Zdefault-visibility=hidden",
@@ -115,7 +117,7 @@ def compile_rust(
     Returns:
       A DepVariantInfo provider.
     """
-    toolchain = ctx.toolchains["@rules_rust//rust:toolchain_type"]
+    toolchain = ctx.toolchains[_RUST_TOOLCHAIN_TYPE]
 
     output_hash = repr(hash(src.path))
 

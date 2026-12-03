@@ -4,17 +4,20 @@
 
 """A transition that helps us build the rs_bindings_from_cc tool."""
 
+_USE_ACTUAL_BINDINGS_GENERATOR = str(Label("//rs_bindings_from_cc/bazel_support:use_actual_bindings_generator"))
+_USE_ACTUAL_DEPS = str(Label("//rs_bindings_from_cc/bazel_support:use_actual_deps"))
+
 def _rust_bindings_from_cc_transition_impl(_settings, _attr):
     return {
-        "@rules_crubit//rs_bindings_from_cc/bazel_support:use_actual_bindings_generator": False,
-        "@rules_crubit//rs_bindings_from_cc/bazel_support:use_actual_deps": False,
+        _USE_ACTUAL_BINDINGS_GENERATOR: False,
+        _USE_ACTUAL_DEPS: False,
     }
 
 rust_bindings_from_cc_transition = transition(
     implementation = _rust_bindings_from_cc_transition_impl,
     inputs = [],
     outputs = [
-        "@rules_crubit//rs_bindings_from_cc/bazel_support:use_actual_bindings_generator",
-        "@rules_crubit//rs_bindings_from_cc/bazel_support:use_actual_deps",
+        _USE_ACTUAL_BINDINGS_GENERATOR,
+        _USE_ACTUAL_DEPS,
     ],
 )

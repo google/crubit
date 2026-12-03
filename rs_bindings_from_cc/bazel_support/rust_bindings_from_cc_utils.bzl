@@ -22,16 +22,16 @@ load(
     "//common/bazel_support:cc_info_util.bzl",
     "get_static_library_files",
 )
-load("@rules_crubit//rs_bindings_from_cc/bazel_support:compile_cc.bzl", "compile_cc")
-load("@rules_crubit//rs_bindings_from_cc/bazel_support:compile_rust.bzl", "compile_rust")
-load("@rules_crubit//rs_bindings_from_cc/bazel_support:encode_raw_string_as_crate_name.bzl", "encode_raw_string_as_crate_name")
+load("//rs_bindings_from_cc/bazel_support:compile_cc.bzl", "compile_cc")
+load("//rs_bindings_from_cc/bazel_support:compile_rust.bzl", "compile_rust")
+load("//rs_bindings_from_cc/bazel_support:encode_raw_string_as_crate_name.bzl", "encode_raw_string_as_crate_name")
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:generate_bindings.bzl",
+    "//rs_bindings_from_cc/bazel_support:generate_bindings.bzl",
     "escape_cpp_target_name",
     "generate_bindings",
 )
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:providers.bzl",
+    "//rs_bindings_from_cc/bazel_support:providers.bzl",
     "GeneratedBindingsInfo",
     "RustBindingsFromCcInfo",
 )
@@ -498,11 +498,11 @@ def generate_and_compile_bindings(
 
 bindings_attrs = {
     "_cc_toolchain": attr.label(
-        default = "@bazel_tools//tools/cpp:current_cc_toolchain",
+        default = Label("@bazel_tools//tools/cpp:current_cc_toolchain"),
     ),
     "_deps_for_bindings": attr.label(
         doc = "Dependencies that are needed to compile the generated .cc and .rs file.",
-        default = "@rules_crubit//rs_bindings_from_cc/bazel_support:deps_for_bindings",
+        default = Label("//rs_bindings_from_cc/bazel_support:deps_for_bindings"),
     ),
     "_clang_format": attr.label(
         default = Label("@llvm_toolchain//:clang-format"),
@@ -511,62 +511,62 @@ bindings_attrs = {
         cfg = "exec",
     ),
     "_rustfmt": attr.label(
-        default = "@rules_rust//tools/upstream_wrapper:rustfmt",
+        default = Label("@rules_rust//tools/upstream_wrapper:rustfmt"),
         executable = True,
         allow_single_file = True,
         cfg = "exec",
     ),
     "_rustfmt_cfg": attr.label(
-        default = "//:rustfmt.toml",
+        default = Label("//:rustfmt.toml"),
         allow_single_file = True,
     ),
     # TODO(hlopko): Either 1) remove the unneeded `_error_format` and
     # `_extra_rustc_flags` attributes below *or* 2) actually start using them
     # (both for `rs_bindings_from_cc` and for `cc_bindings_from_rs`).
     "_error_format": attr.label(
-        default = "@rules_rust//:error_format",
+        default = Label("@rules_rust//:error_format"),
     ),
     "_extra_rustc_flag": attr.label(
-        default = "@rules_rust//:extra_rustc_flag",
+        default = Label("@rules_rust//:extra_rustc_flag"),
     ),
     "_extra_rustc_flags": attr.label(
-        default = "@rules_rust//:extra_rustc_flags",
+        default = Label("@rules_rust//:extra_rustc_flags"),
     ),
     "_process_wrapper": attr.label(
-        default = "@rules_rust//util/process_wrapper",
+        default = Label("@rules_rust//util/process_wrapper"),
         executable = True,
         allow_single_file = True,
         cfg = "exec",
     ),
     "_generate_error_report": attr.label(
-        default = "@rules_crubit//rs_bindings_from_cc/bazel_support:generate_error_report",
+        default = Label("//rs_bindings_from_cc/bazel_support:generate_error_report"),
     ),
     "_lazy_import_alien_decls": attr.label(
-        default = "@rules_crubit//rs_bindings_from_cc/bazel_support:lazy_import_alien_decls",
+        default = Label("//rs_bindings_from_cc/bazel_support:lazy_import_alien_decls"),
     ),
     "_use_header_modules": attr.label(
-        default = "@rules_crubit//rs_bindings_from_cc/bazel_support:use_header_modules",
+        default = Label("//rs_bindings_from_cc/bazel_support:use_header_modules"),
     ),
     "_is_golden_test": attr.label(
-        default = "//common/bazel_support:is_golden_test",
+        default = Label("//common/bazel_support:is_golden_test"),
     ),
     "_globally_enabled_features": attr.label(
-        default = "//common/bazel_support:globally_enabled_features",
+        default = Label("//common/bazel_support:globally_enabled_features"),
     ),
     "_crubit_feature_denylists": attr.label(
-        default = "//features/denylists:supported_feature_denylists",
+        default = Label("//features/denylists:supported_feature_denylists"),
     ),
     "_template_blocklist_path_regex": attr.label(
-        default = "//common/bazel_support:template_blocklist_path_regex",
+        default = Label("//common/bazel_support:template_blocklist_path_regex"),
     ),
     "_verbose_log_targets": attr.label(
-        default = "//common/bazel_support:verbose_log_targets",
+        default = Label("//common/bazel_support:verbose_log_targets"),
     ),
     "_use_label_encoded_names_for_deps": attr.label(
-        default = "//common/bazel_support:use_label_encoded_names_for_deps",
+        default = Label("//common/bazel_support:use_label_encoded_names_for_deps"),
     ),
     "_legacy_mangling_allowlist": attr.label(
-        default = "@rules_crubit//rs_bindings_from_cc/bazel_support:legacy_mangling_allowlist",
+        default = Label("//rs_bindings_from_cc/bazel_support:legacy_mangling_allowlist"),
     ),
 }
 

@@ -35,10 +35,22 @@ load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@rules_rust//rust:rust_common.bzl", "CrateInfo", "DepInfo")
 load("//cc_bindings_from_rs/bazel_support:providers.bzl", "CcBindingsFromRustInfo")
-load("@rules_crubit//rs_bindings_from_cc/bazel_support:additional_rust_srcs_for_crubit_bindings_aspect_hint.bzl", "additional_rust_srcs_for_crubit_bindings")
-load("@rules_crubit//rs_bindings_from_cc/bazel_support:providers.bzl", "GeneratedBindingsInfo", "RustBindingsFromCcInfo")
-load("@rules_crubit//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_aspect.bzl", "rust_bindings_from_cc_aspect")
+load("//rs_bindings_from_cc/bazel_support:additional_rust_srcs_for_crubit_bindings_aspect_hint.bzl", "additional_rust_srcs_for_crubit_bindings")
+load("//rs_bindings_from_cc/bazel_support:providers.bzl", "GeneratedBindingsInfo", "RustBindingsFromCcInfo")
+load("//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_aspect.bzl", "rust_bindings_from_cc_aspect")
 load("//support/extract_cpp_from_rust:extract_cpp.bzl", "extract_cpp")
+
+_SUPPORTED_FEATURE = Label("//features:supported")
+_TYPES_FEATURE = Label("//features:types")
+
+def _normalize_feature_label(f):
+    if type(f) == "string" and not (f.startswith("//") or f.startswith(":") or f.startswith("@")):
+        return Label("//features:" + f)
+    return native.package_relative_label(f)
+
+rust_api_from_cpp_testing = struct(
+    normalize_feature_label = _normalize_feature_label,
+)
 
 def _rust_api_from_cpp_generate_bindings_impl(ctx):
     """Implementation of the `rust_bindings_from_cc` rule."""
@@ -206,22 +218,20 @@ def rust_api_from_cpp(
     if "testonly" in kwargs:
         hint_kwargs["testonly"] = kwargs["testonly"]
 
-    if "supported" in crubit_features or "//features:supported" in crubit_features:
+    normalized_features = [_normalize_feature_label(f) for f in crubit_features]
+    if _SUPPORTED_FEATURE in normalized_features:
         fail("In rust_api_from_cpp target '%s': 'supported' is enabled by default and should not be specified in `crubit_features`." % name)
-    if "types" in crubit_features or "//features:types" in crubit_features:
+    if _TYPES_FEATURE in normalized_features:
         fail("In rust_api_from_cpp target '%s': use `types_only = True` instead of specifying 'types' in `crubit_features`." % name)
-    if types_only and crubit_features:
+    if types_only and normalized_features:
         fail("In rust_api_from_cpp target '%s': `types_only = True` cannot be combined with `crubit_features`." % name)
 
     if types_only:
-        crubit_features = ["//features:types"]
-    elif not crubit_features:
-        crubit_features = ["//features:supported"]
+        crubit_features = [_TYPES_FEATURE]
+    elif not normalized_features:
+        crubit_features = [_SUPPORTED_FEATURE]
     else:
-        crubit_features = [
-            f if (f.startswith("//") or f.startswith(":")) else "//features:" + f
-            for f in crubit_features
-        ]
+        crubit_features = normalized_features
 
     target_label = "//{}:{}".format(native.package_name(), name)
 

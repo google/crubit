@@ -8,10 +8,12 @@
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:encode_raw_string_as_crate_name.bzl",
+    "//rs_bindings_from_cc/bazel_support:encode_raw_string_as_crate_name.bzl",
     "encode_raw_string_as_crate_name",
 )
 load("@bazel_tools//tools/build_defs/cc:action_names.bzl", "ACTION_NAMES")
+
+_RS_BINDINGS_FROM_CC_TOOLCHAIN_TYPE = Label("//rs_bindings_from_cc/bazel_support:toolchain_type")
 
 def escape_cpp_target_name(package_name, crate_name):
     """Produce a valid crate name from the label of the cc_library (or other C++ library-like target).
@@ -142,7 +144,7 @@ def generate_bindings(
             error_report_output.path,
         ]
 
-    toolchain = ctx.toolchains["@rules_crubit//rs_bindings_from_cc/bazel_support:toolchain_type"]
+    toolchain = ctx.toolchains[_RS_BINDINGS_FROM_CC_TOOLCHAIN_TYPE]
     if toolchain == None:
         # Fail at action execution time.
         # Note: we can't just keep going with an error shell script as the binary,
@@ -150,7 +152,7 @@ def generate_bindings(
         # So instead, we directly error out on actions producing the output files.
         ctx.actions.run_shell(
             command = (
-                "echo 'Crubit (rs_bindings_from_cc) is not available on this platform.\n" + "To debug, rerun with --toolchain_resolution_debug=@rules_crubit//rs_bindings_from_cc/bazel_support:toolchain_type'" + " && false"
+                "echo 'Crubit (rs_bindings_from_cc) is not available on this platform.\n" + "To debug, rerun with --toolchain_resolution_debug=" + str(_RS_BINDINGS_FROM_CC_TOOLCHAIN_TYPE) + "'" + " && false"
             ),
             outputs = [cc_output, rs_output, namespaces_output] + ([error_report_output] if error_report_output != None else []),
             mnemonic = "RustBindingsFromCcUnsupported",

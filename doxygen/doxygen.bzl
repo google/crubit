@@ -83,7 +83,7 @@ crubit_doxygen = rule(
             mandatory = True,
         ),
         "_doxygen": attr.label(
-            default = "@doxygen//:doxygen",
+            default = Label("@doxygen//:doxygen"),
             executable = True,
             allow_single_file = True,
             cfg = "exec",

@@ -12,6 +12,9 @@ load("//bazel:rust_api_from_cpp.bzl", "rust_api_from_cpp")
 load("//cc_bindings_from_rs/bazel_support:cc_bindings_from_rust_library_config_aspect_hint.bzl", "cc_bindings_from_rust_library_config")
 load("//support/extract_cpp_from_rust:extract_cpp.bzl", "extract_cpp")
 
+_SUPPORTED_FEATURE = Label("//features:supported")
+_INLINE_CPP_MACRO = Label("//support/extract_cpp_from_rust:inline_cpp_macro")
+
 def _setup_embedded_cpp_targets(name, srcs, deps_of_cc_library, kwargs, default_testonly = False):
     cc_lib_name = name + "_extracted_cc"
     extracted_header = cc_lib_name + ".h"
@@ -40,7 +43,7 @@ def _setup_embedded_cpp_targets(name, srcs, deps_of_cc_library, kwargs, default_
         name = cc_lib_name,
         hdrs = [extracted_header],
         deps = deps_of_cc_library,
-        aspect_hints = ["//features:supported"],
+        aspect_hints = [_SUPPORTED_FEATURE],
         **helper_kwargs
     )
 
@@ -88,13 +91,11 @@ def rust_library_with_embedded_cpp(name, srcs, deps = [], deps_of_cc_library = [
         name = name,
         srcs = srcs,
         deps = deps + [bindings_label],
-        aspect_hints = kwargs.pop("aspect_hints", ["//features:supported"]) + [
+        aspect_hints = kwargs.pop("aspect_hints", [_SUPPORTED_FEATURE]) + [
             ":" + name + "_cc_bindings_from_rust_config",
         ],
         aliases = merged_aliases,
-        proc_macro_deps = kwargs.pop("proc_macro_deps", []) + [
-            "//support/extract_cpp_from_rust:inline_cpp_macro",
-        ],
+        proc_macro_deps = kwargs.pop("proc_macro_deps", []) + [_INLINE_CPP_MACRO],
         rustc_env = dict(kwargs.pop("rustc_env", {}), CRUBIT_TARGET = target),
         **kwargs
     )
@@ -122,9 +123,7 @@ def rust_test_with_embedded_cpp(name, srcs, deps = [], deps_of_cc_library = [], 
         srcs = srcs,
         deps = deps + [bindings_label],
         aliases = merged_aliases,
-        proc_macro_deps = kwargs.pop("proc_macro_deps", []) + [
-            "//support/extract_cpp_from_rust:inline_cpp_macro",
-        ],
+        proc_macro_deps = kwargs.pop("proc_macro_deps", []) + [_INLINE_CPP_MACRO],
         rustc_env = dict(kwargs.pop("rustc_env", {}), CRUBIT_TARGET = target),
         **kwargs
     )

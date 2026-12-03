@@ -73,9 +73,9 @@ load(
     "ADDITIONAL_RUST_SRCS_FOR_CRUBIT_BINDINGS_USERS",
 )
 load("//features:crubit_feature_hint.bzl", "CrubitFeaturesInfo")
-load("@rules_crubit//rs_bindings_from_cc/bazel_support:providers.bzl", "AdditionalRustSrcsProviderInfo", "RustBindingsFromCcInfo")
+load("//rs_bindings_from_cc/bazel_support:providers.bzl", "AdditionalRustSrcsProviderInfo", "RustBindingsFromCcInfo")
 load(
-    "@rules_crubit//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_aspect.bzl",
+    "//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_aspect.bzl",
     "rust_bindings_from_cc_aspect",
 )
 
@@ -260,7 +260,7 @@ _additional_rust_srcs_for_crubit_bindings_rule = rule(
         "crubit_features": attr.label_list(
             providers = [CrubitFeaturesInfo],
             mandatory = False,
-            default = ["//features:supported"],
+            default = [Label("//features:supported")],
         ),
         "root_namespaces": attr.string_list(
             mandatory = False,
@@ -389,7 +389,7 @@ def additional_rust_srcs_for_crubit_bindings(
         rustc_env = rustc_env,
         rustc_env_files = rustc_env_files,
         crubit_features = [
-            f if (f.startswith("//") or f.startswith(":")) else "//features:" + f
+            f if (type(f) != "string" or f.startswith("//") or f.startswith(":") or f.startswith("@")) else Label("//features:" + f)
             for f in crubit_features
         ],
         root_namespaces = root_namespaces,

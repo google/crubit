@@ -11,7 +11,13 @@ load(
 
 _FORWARDED_TEST_ATTRS = ("tags", "size", "timeout", "flaky", "shard_count", "local", "args", "env")
 
-_STDLIB_SETTING = "//support/rs_std:stdlib"
+_STDLIB_SETTING = str(Label("//support/rs_std:stdlib"))
+
+_STDLIB_TARGETS = {
+    "alloc": Label("//support/rs_std:rs_alloc"),
+    "core": Label("//support/rs_std:rs_core"),
+    "std": Label("//support/rs_std:rs_std"),
+}
 
 def _stdlib_transition_impl(_settings, attr):
     return {
@@ -67,7 +73,7 @@ crubit_stdlib_cc_test_wrapper_test = rule(
             doc = "Environment variables for the test.",
         ),
         "_allowlist_function_transition": attr.label(
-            default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
+            default = Label("@bazel_tools//tools/allowlists/function_transition_allowlist"),
         ),
     },
 )
@@ -89,9 +95,12 @@ def crubit_stdlib_cc_test(
       target: Optional test target to transition. Defaults to `":" + name` if srcs/deps not specified.
       **kwargs: Additional rule arguments.
     """
-    if stdlib in ("alloc", "core", "std"):
-        stdlib_target = "//support/rs_std:rs_" + stdlib
+    if stdlib in _STDLIB_TARGETS:
+        stdlib_target = _STDLIB_TARGETS[stdlib]
         stdlib_suffix = stdlib
+    elif type(stdlib) != "string":
+        stdlib_target = stdlib
+        stdlib_suffix = str(stdlib).lstrip("/:@").replace("/", "_").replace(":", "_")
     else:
         stdlib_target = stdlib if (stdlib.startswith(":") or stdlib.startswith("//") or stdlib.startswith("@")) else ":" + stdlib
         stdlib_suffix = stdlib.lstrip("/:@").replace("/", "_").replace(":", "_")

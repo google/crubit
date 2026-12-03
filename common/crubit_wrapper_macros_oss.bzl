@@ -17,8 +17,8 @@ def crubit_rust_test(**kwargs):
         **kwargs: Arguments forwarded to `rust_test`.
     """
     data = list(kwargs.pop("data", default = []))
-    std_libs = "@rules_rust//rust/toolchain:current_rust_stdlib_files"
-    if std_libs not in data:
+    std_libs = Label("@rules_rust//rust/toolchain:current_rust_stdlib_files")
+    if std_libs not in [native.package_relative_label(d) for d in data]:
         data.append(std_libs)
     env = dict(kwargs.pop("env", default = {}))
     env.setdefault(
@@ -51,15 +51,17 @@ crubit_flavor_transition = transition(
     outputs = [],
 )
 
+_IS_GOLDEN_TEST = str(Label("//common/bazel_support:is_golden_test"))
+
 def _crubit_golden_flavor_transition_impl(settings, attr):
     flags = _crubit_flavor_transition_impl(settings, attr)
-    flags["//common/bazel_support:is_golden_test"] = True
+    flags[_IS_GOLDEN_TEST] = True
     return flags
 
 crubit_golden_flavor_transition = transition(
     implementation = _crubit_golden_flavor_transition_impl,
     inputs = [],
-    outputs = ["//common/bazel_support:is_golden_test"],
+    outputs = [_IS_GOLDEN_TEST],
 )
 crubit_multiplatform_golden_transition = crubit_golden_flavor_transition
 crubit_make_analysis_test = analysistest.make
