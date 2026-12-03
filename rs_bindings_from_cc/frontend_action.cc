@@ -47,6 +47,9 @@ class DependencyFileGeneratorWithExclusions final
       : clang::DependencyFileGenerator(opts),
         excluded_files_(std::move(excluded_files)) {}
 
+#if LLVM_DEV_DATE_GE(20260407)
+  // `is_direct_module_import` was added in
+  // https://github.com/llvm/llvm-project/commit/8c389f3eb2e713c2195a4d3dd4b6894fab783a10
   void maybeAddDependency(llvm::StringRef filename, bool from_module,
                           bool is_system, bool is_module_file,
                           bool is_direct_module_import,
@@ -58,6 +61,17 @@ class DependencyFileGeneratorWithExclusions final
         filename, from_module, is_system, is_module_file,
         is_direct_module_import, is_missing);
   }
+#else
+  void maybeAddDependency(llvm::StringRef filename, bool from_module,
+                          bool is_system, bool is_module_file,
+                          bool is_missing) override {
+    if (excluded_files_.contains(filename)) {
+      return;
+    }
+    clang::DependencyFileGenerator::maybeAddDependency(
+        filename, from_module, is_system, is_module_file, is_missing);
+  }
+#endif
 
  private:
   llvm::StringSet<> excluded_files_;

@@ -7,13 +7,48 @@
 _GCS_LLVM_URL = "https://storage.googleapis.com/crubit-ci-bazel/llvm-project/v2/{commit}.tar.zst"
 _GITHUB_LLVM_URL = "https://github.com/llvm/llvm-project/archive/{commit}.tar.gz"
 
+_OVERLAY = "utils/bazel/llvm-project-overlay/"
+
+def _patch_overlay(repository_ctx):
+    """Brings an older overlay up to what Crubit's build expects.
+
+    Each edit leaves a current overlay untouched.
+    """
+
+    # llvm-project 0c8394de moved these selects from the `llvm` module, a dev
+    # dependency that Crubit cannot see, to rules_cc.
+    config = _OVERLAY + "llvm/config.bzl"
+    content = repository_ctx.read(config)
+    patched = content.replace(
+        '"@llvm//platforms/config:musl"',
+        '"@rules_cc//cc/libc:musl"',
+    ).replace(
+        '"@llvm//platforms/config:gnu"',
+        '"@rules_cc//cc/libc:glibc"',
+    )
+    if '"@llvm//' in patched or "'@llvm//" in patched:
+        fail("{} names @llvm in a way Crubit does not rewrite".format(config))
+    if patched != content:
+        repository_ctx.file(config, patched)
+
+    # llvm-project 65cb738f split USR generation out of clangIndex.
+    clang = _OVERLAY + "clang/BUILD.bazel"
+    content = repository_ctx.read(clang)
+    if 'name = "unified_symbol_resolution"' not in content:
+        repository_ctx.file(clang, content + """
+alias(
+    name = "unified_symbol_resolution",
+    actual = ":index",
+)
+""")
+
 def _disable_llvm_optional_third_party_deps(repository_ctx):
     """Disable optional third-party deps in LLVM.
 
        We know rust_api_from_cpp does not need these LLVM deps, so we remove them to speed up builds
        and reduce how much llvm we have to cache. rust_api_from_cpp builds againt it's own LLVM, so
        this won't impact a user's LLVM toolchain."""
-    build_path = "utils/bazel/llvm-project-overlay/third-party/BUILD.bazel"
+    build_path = _OVERLAY + "third-party/BUILD.bazel"
     content = repository_ctx.read(build_path)
     required_replacements = [
         (
@@ -24,12 +59,10 @@ def _disable_llvm_optional_third_party_deps(repository_ctx):
             '    name = "llvm_enable_zlib",\n    build_setting_default = True,',
             '    name = "llvm_enable_zlib",\n    build_setting_default = False,',
         ),
-        (
-            '    name = "llvm_enable_lzma",\n    build_setting_default = True,',
-            '    name = "llvm_enable_lzma",\n    build_setting_default = False,',
-        ),
     ]
     for before, after in required_replacements:
+        if after in content:
+            continue
         if before not in content:
             fail(
                 "Failed to patch %s: expected snippet not found:\n%s" % (
@@ -39,10 +72,31 @@ def _disable_llvm_optional_third_party_deps(repository_ctx):
             )
         content = content.replace(before, after, 1)
 
-    libxml2_before = '    name = "llvm_enable_libxml2",\n    build_setting_default = "auto",'
-    libxml2_after = '    name = "llvm_enable_libxml2",\n    build_setting_default = "disable",'
-    if libxml2_before in content:
-        content = content.replace(libxml2_before, libxml2_after, 1)
+    # `llvm_enable_lzma` and `llvm_enable_libxml2` were added after the LLVM
+    # floor in `bazel/llvm_floor.txt`, so older overlays don't define them.
+    optional_replacements = [
+        (
+            'name = "llvm_enable_lzma"',
+            '    name = "llvm_enable_lzma",\n    build_setting_default = True,',
+            '    name = "llvm_enable_lzma",\n    build_setting_default = False,',
+        ),
+        (
+            'name = "llvm_enable_libxml2"',
+            '    name = "llvm_enable_libxml2",\n    build_setting_default = "auto",',
+            '    name = "llvm_enable_libxml2",\n    build_setting_default = "disable",',
+        ),
+    ]
+    for marker, before, after in optional_replacements:
+        if marker not in content or after in content:
+            continue
+        if before not in content:
+            fail(
+                "Failed to patch %s: expected snippet not found:\n%s" % (
+                    build_path,
+                    before,
+                ),
+            )
+        content = content.replace(before, after, 1)
 
     repository_ctx.file(build_path, content, executable = False)
 
@@ -67,6 +121,7 @@ def _llvm_source_fetch_impl(repository_ctx):
             stripPrefix = "llvm-project-" + commit,
         )
 
+    _patch_overlay(repository_ctx)
     _disable_llvm_optional_third_party_deps(repository_ctx)
 
     # Extract the LLVM commit date (YYYYmmDD UTC) from the archive's mtime (or Gitiles fallback).

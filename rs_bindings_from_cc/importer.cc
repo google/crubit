@@ -80,7 +80,13 @@
 #include "clang/Lex/MacroInfo.h"
 #include "clang/Lex/Preprocessor.h"
 #include "clang/Sema/Sema.h"
+#if LLVM_DEV_DATE_GE(20260310)
+// The header moved in
+// https://github.com/llvm/llvm-project/commit/65cb738ff41995a06f18b6143d515af5e7653bfb
 #include "clang/UnifiedSymbolResolution/USRGeneration.h"
+#else
+#include "clang/Index/USRGeneration.h"
+#endif
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/STLExtras.h"
@@ -333,6 +339,9 @@ Importer::Importer(Invocation& invocation, clang::ASTContext& ctx,
       rs_core_fmt_debug_(LookupRsCoreFmtDebug(&ctx)),
       rs_impl_(LookupCanonicalImplInNamespace(&ctx, "rs")),
       rs_std_impl_(LookupCanonicalImplInNamespace(&ctx, "rs_std")) {
+#if LLVM_DEV_DATE_GE(20260219)
+  // The option arrived with pointer field protection in
+  // https://github.com/llvm/llvm-project/commit/370d7ce58011eccfab8105eddbc028cc09c4c5e5
   if (ctx.getLangOpts().PointerFieldProtectionTagged) {
     unsigned diag_id = ctx.getDiagnostics().getCustomDiagID(
         clang::DiagnosticsEngine::Error,
@@ -342,6 +351,7 @@ Importer::Importer(Invocation& invocation, clang::ASTContext& ctx,
         "Rust-moved");
     ctx.getDiagnostics().Report(diag_id);
   }
+#endif
   decl_importers_.push_back(std::make_unique<ExistingRustTypeImporter>(*this));
   decl_importers_.push_back(std::make_unique<ClassTemplateDeclImporter>(*this));
   decl_importers_.push_back(std::make_unique<CXXRecordDeclImporter>(*this));
@@ -1566,9 +1576,18 @@ const std::map<unsigned, clang::RawComment*>* _Nullable Importer::
     // conditional compilation (e.g. `#if 0`) are not skipped.
     const clang::CommentOptions& comment_options =
         ctx_.getLangOpts().CommentOpts;
+#if LLVM_DEV_DATE_GE(20261003)
+    // The option moved into CommentOptions in
+    // https://github.com/llvm/llvm-project/commit/6cd72b33224f0c3002b41e0e356eb2ab94ab3545
+    bool retain_system_header_comments =
+        comment_options.RetainCommentsFromSystemHeaders;
+#else
+    bool retain_system_header_comments =
+        ctx_.getLangOpts().RetainCommentsFromSystemHeaders;
+#endif
     std::optional<llvm::MemoryBufferRef> buffer = sm.getBufferOrNone(file);
     if (buffer.has_value() &&
-        (comment_options.RetainCommentsFromSystemHeaders ||
+        (retain_system_header_comments ||
          !IsInSystemHeader(sm.getLocForStartOfFile(file)))) {
       clang::Lexer lexer(file, *buffer, sm, ctx_.getLangOpts());
       lexer.SetCommentRetentionState(true);
