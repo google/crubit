@@ -682,6 +682,50 @@ impl Drop for FnPayload {
     }
 }
 
+/// The heap state of an owned Rust callable that is handed to C++, where an `rs::Fn` takes
+/// ownership of it.
+///
+/// The fields before `callable` are layout-compatible with `rs::internal::RustCallableHeader`,
+/// through which the `rs::Fn` invokes and destroys the callable.
+#[repr(C)]
+pub struct RustCallable<T> {
+    invoker: *const core::ffi::c_void,
+    destroyer: unsafe extern "C" fn(*mut core::ffi::c_void),
+    callable: T,
+}
+
+impl<T> RustCallable<T> {
+    /// Moves `callable` to the heap, and returns the pointer that owns it.
+    ///
+    /// `invoker` must be an `unsafe extern "C" fn(data, args...)`, where `data` is the returned
+    /// pointer. Integers, floats, `bool` and thin pointers and references are passed and
+    /// returned by value (see `rs::internal::kPassedToRustByValue`). Any other argument is
+    /// passed as a pointer that the invoker takes the value out of, and any other return value
+    /// is written to a pointer that is passed as the last argument.
+    pub fn into_raw(callable: T, invoker: *const core::ffi::c_void) -> *mut core::ffi::c_void {
+        let state = Self { invoker, destroyer: Self::destroy, callable };
+        ::alloc::boxed::Box::into_raw(::alloc::boxed::Box::new(state)) as *mut core::ffi::c_void
+    }
+
+    /// Returns a pointer to the callable that `data` owns.
+    ///
+    /// # Safety
+    ///
+    /// `data` must have been returned by `RustCallable::<T>::into_raw`, and not destroyed yet.
+    pub unsafe fn callable(data: *mut core::ffi::c_void) -> *mut T {
+        // SAFETY: The caller guarantees that `data` points to a live `Self`.
+        unsafe { &raw mut (*(data as *mut Self)).callable }
+    }
+
+    /// # Safety
+    ///
+    /// `data` must have been returned by `RustCallable::<T>::into_raw`, and not destroyed yet.
+    unsafe extern "C" fn destroy(data: *mut core::ffi::c_void) {
+        // SAFETY: The caller guarantees that `data` came from `Box::into_raw` in `into_raw`.
+        drop(unsafe { ::alloc::boxed::Box::from_raw(data as *mut Self) });
+    }
+}
+
 /// Allocates memory with the global allocator.
 ///
 /// # Safety

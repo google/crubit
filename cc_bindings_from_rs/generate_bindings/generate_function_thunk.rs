@@ -233,6 +233,14 @@ pub fn generate_thunk_decl<'tcx>(
         let future_ty = format_dyn_erased_future_ty(db, actual_output_ty, &mut prereqs)?;
         thunk_params.push(quote! { #future_ty* __ret_ptr });
         db.tokens().void.clone()
+    } else if format_type::get_callable_info(tcx, sig_mid.output())?.is_some() {
+        // An owned callable is returned as the pointer that owns it: see
+        // `format_returned_callable`. Formatting the type checks that the callable is supported
+        // as a return type.
+        let ret_ty = sig_mid.output();
+        db.format_cc_type(ret_ty, TypeLocation::FnReturn)
+            .with_context(|| format!("Error formatting function return type `{ret_ty}`"))?;
+        quote! { void* }
     } else {
         let ret_ty = sig_mid.output();
         let format_ret_ty = |location| {
@@ -662,9 +670,17 @@ pub fn generate_thunk_impl<'tcx>(
             }
         })
         .collect::<Result<Vec<TokenStream>>>()?;
+    let callable_data_type = quote! { *mut ::core::ffi::c_void };
     let thunk_return_type;
     let thunk_return_expression;
-    if is_async {
+    if !is_async && let Some(info) = format_type::get_callable_info(tcx, sig.output())? {
+        thunk_return_type = &callable_data_type;
+        thunk_return_expression = format_returned_callable(
+            db,
+            &info,
+            quote! { #fully_qualified_fn_name( #( #fn_args ),* ) },
+        )?;
+    } else if is_async {
         let return_ptr_ident = format_ident!("__ret_ptr");
         thunk_return_type = &db.tokens().unit;
         thunk_params.push(quote! {
@@ -884,6 +900,130 @@ fn format_callable_thunk_arg<'tcx>(
             }
         })
     }
+}
+
+/// Returns whether a parameter or the return value of a returned callable, of type `ty`, is
+/// passed by value to the callable's invoker, rather than by pointer.
+///
+/// `location` is the location that `ty` is formatted in as part of the `rs::Fn<Sig>` type.
+///
+/// This must agree with `rs::internal::kPassedToRustByValue` for the C++ type of `ty`, which is
+/// what the C++ caller of the invoker goes by. It is a small fixed set of types: integers,
+/// floats, `bool`, and the pointers and references that are C++ pointers. The generated bindings
+/// `static_assert` the agreement.
+pub fn returned_callable_passes_by_value<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    location: TypeLocation,
+) -> Result<bool> {
+    Ok(match ty.kind() {
+        ty::TyKind::Bool | ty::TyKind::Float(ty::FloatTy::F32 | ty::FloatTy::F64) => true,
+        ty::TyKind::Int(int_ty) => !matches!(int_ty, ty::IntTy::I128),
+        ty::TyKind::Uint(uint_ty) => !matches!(uint_ty, ty::UintTy::U128),
+        ty::TyKind::RawPtr(..) | ty::TyKind::Ref(..) => db.format_cc_type(ty, location)?.is_pointer,
+        _ => false,
+    })
+}
+
+/// Returns an expression that evaluates to the `*mut c_void` that owns the callable that
+/// `callable_expr` evaluates to, which a C++ `rs::Fn` takes ownership of.
+///
+/// The callable (a `Box<dyn Fn*>` or an `impl Fn*`) is moved into a
+/// `crubit_support::bridge::RustCallable`, along with the function that invokes it. That
+/// function is generic over the type of the callable, so an `impl Fn*` is stored without boxing
+/// it as a `dyn Fn*` first. A `FnOnce` is stored in an `Option`, which the invoker takes it out
+/// of.
+///
+/// The invoker passes integers, floats, `bool` and thin pointers by value (see
+/// `returned_callable_passes_by_value`). It takes every other argument by pointer and writes
+/// any other return value through a pointer, so that those types only have to be
+/// layout-compatible between Rust and C++.
+fn format_returned_callable<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    info: &CallableInfo<'tcx>,
+    callable_expr: TokenStream,
+) -> Result<TokenStream> {
+    let rs_param_tys = info
+        .param_tys
+        .iter()
+        .map(|&param_ty| db.format_ty_for_rs(param_ty))
+        .collect::<Result<Vec<_>>>()?;
+    let rs_return_ty = db.format_ty_for_rs(info.return_ty)?;
+    let arg_names =
+        (0..info.param_tys.len()).map(|i| format_ident!("__arg_{i}")).collect::<Vec<_>>();
+
+    let (fn_trait, stored_ty, stored_expr, callee) = match info.kind {
+        CallableKind::FnBox => (
+            quote! { Fn },
+            quote! { F },
+            quote! { __crubit_callable },
+            quote! { (&*__crubit_callable) },
+        ),
+        CallableKind::FnMutBox => (
+            quote! { FnMut },
+            quote! { F },
+            quote! { __crubit_callable },
+            quote! { (&mut *__crubit_callable) },
+        ),
+        CallableKind::FnOnceBox => (
+            quote! { FnOnce },
+            quote! { ::core::option::Option<F> },
+            quote! { ::core::option::Option::Some(__crubit_callable) },
+            quote! {
+                (*__crubit_callable).take().expect("a `FnOnce` callable was called more than once")
+            },
+        ),
+        CallableKind::FnRef | CallableKind::FnMutRef => {
+            bail!("crubit.rs-bug: borrowed callable in return position")
+        }
+    };
+    let bound = quote! { ::core::ops::#fn_trait(#( #rs_param_tys ),*) -> #rs_return_ty };
+
+    let mut invoker_params = Vec::new();
+    let mut call_args = Vec::new();
+    for ((&param_ty, rs_param_ty), arg_name) in
+        info.param_tys.iter().zip(&rs_param_tys).zip(&arg_names)
+    {
+        if returned_callable_passes_by_value(db, param_ty, TypeLocation::Other)? {
+            invoker_params.push(quote! { #arg_name: #rs_param_ty });
+            call_args.push(quote! { #arg_name });
+        } else {
+            invoker_params.push(quote! { #arg_name: *mut #rs_param_ty });
+            call_args.push(quote! { #arg_name.read() });
+        }
+    }
+    let call = quote! { #callee(#( #call_args ),*) };
+    let (invoker_ret, invoke) = if info.return_ty.is_unit() || info.return_ty.is_never() {
+        (quote! {}, quote! { #call; })
+    } else if returned_callable_passes_by_value(db, info.return_ty, TypeLocation::ClosureReturn)? {
+        (quote! { -> #rs_return_ty }, call)
+    } else {
+        invoker_params.push(quote! { __crubit_ret: *mut #rs_return_ty });
+        (quote! {}, quote! { __crubit_ret.write(#call); })
+    };
+
+    Ok(quote! {
+        {
+            fn __crubit_into_raw<F: #bound>(__crubit_callable: F) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<F: #bound>(
+                    __crubit_data: *mut ::core::ffi::c_void
+                    #( , #invoker_params )*
+                ) #invoker_ret {
+                    unsafe {
+                        let __crubit_callable = ::crubit_support::bridge::RustCallable::<
+                            #stored_ty,
+                        >::callable(__crubit_data);
+                        #invoke
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    #stored_expr,
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(#callable_expr)
+        }
+    })
 }
 
 pub struct TraitThunks<'tcx> {
