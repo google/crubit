@@ -262,7 +262,21 @@ runs:
             echo "build --google_default_credentials"
             echo "build --remote_default_exec_properties=OSFamily=Linux"
             echo "build --remote_default_exec_properties=container-image=docker://us-docker.pkg.dev/crubit-oss-ci-268835/ci/rbe-ubuntu2404@sha256:d4b8ad90249585bc240a5db39f68f9b843471737d33c26ae02223568051fae2d"
-            echo "build --jobs=50"
+            echo "build --modify_execution_info=CppCompile=+supports-path-mapping,CppModuleMap=+supports-path-mapping,CppArchive=+supports-path-mapping"
+            echo "build --features=cpp_link_path_mapping"
+            echo "build --nobuild_runfile_links"
+            echo "build --jobs=150"
+            echo "build --compilation_mode=opt"
+            # Order matters: -UNDEBUG must precede -g0 to match Bazel's automatic exec -g0
+            # placement so k8-opt and k8-opt-exec share 100% of CppCompile/CppArchive hits.
+            echo "build --copt=-UNDEBUG"
+            echo "build --host_copt=-UNDEBUG"
+            echo "build --copt=-g0"
+            echo "build --cxxopt=-g0"
+            # Keep Rust debug_assert!() enabled (and optionally keep target Rust compiles
+            # unoptimized for faster PR iteration while LLVM stays -O2):
+            echo "build --@rules_rust//rust/settings:extra_rustc_flag=-Cdebug-assertions=yes"
+            echo "build --@rules_rust//rust/settings:extra_rustc_flag=-Copt-level=0"
           } >> "$HOME/.bazelrc"
           echo "Bazel RBE: enabled"
         else

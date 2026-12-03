@@ -9,6 +9,7 @@ package(default_applicable_licenses = ["//:license"])
 bool_flag(
     name = "generate_error_report",
     build_setting_default = False,
+    scope = "target",
     visibility = ["//visibility:public"],
 )
 

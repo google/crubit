@@ -164,6 +164,7 @@ bzl_library(
 bool_flag(
     name = "use_actual_bindings_generator",
     build_setting_default = True,
+    scope = "target",
     visibility = ["//visibility:public"],
 )
 
@@ -192,6 +193,7 @@ config_setting(
 bool_flag(
     name = "use_actual_deps",
     build_setting_default = True,
+    scope = "target",
     visibility = ["//visibility:public"],
 )
 
@@ -202,6 +204,7 @@ deps_for_bindings(
 bool_flag(
     name = "generate_error_report",
     build_setting_default = False,
+    scope = "target",
     visibility = ["//visibility:public"],
 )
 
@@ -211,6 +214,7 @@ bool_flag(
 bool_flag(
     name = "lazy_import_alien_decls",
     build_setting_default = True,
+    scope = "target",
     visibility = ["//visibility:public"],
 )
 
@@ -253,6 +257,7 @@ string_list_flag(
         "//rs_bindings_from_cc/test/golden:unsupported_cc",
         "//rs_bindings_from_cc/test/proto:my_proto",
     ],
+    scope = "target",
     visibility = ["//visibility:public"],
 )
 
