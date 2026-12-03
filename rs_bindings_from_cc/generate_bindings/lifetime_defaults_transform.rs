@@ -1841,6 +1841,22 @@ pub fn lifetime_defaults_transform_func(
     Ok(FfiRc::new(LifetimeDefaults::new(db).add_lifetime_to_func(&func)?))
 }
 
+/// Returns the lifetime parameters of the transformed `record` that must be invariant
+/// (b/589368736): all of them, in the order of `record.lifetime_inputs()`.
+///
+/// A record lifetime that C++ can store into through a shared reference to the record, or
+/// through a copy of it, must not shrink, or safe Rust could store a short-lived value into a
+/// long-lived record. C++ can do that through a `mutable` field, a `const` method, a friend, a
+/// static member, another record's method, or any helper written against the public API, and
+/// such a writer can live in any target that sees the record. No rule that looks for writers in
+/// the record's declaration can prove a lifetime covariant, so every generated record lifetime is
+/// invariant.
+/// Hand-written views such as `cc_std::std::string_view` are not generated here and keep their
+/// own variance.
+pub fn invariant_record_lifetimes(record: &Record) -> Vec<Rc<str>> {
+    record.lifetime_inputs().iter().map(|l| Rc::from(l.as_str())).collect()
+}
+
 /// Creates a copy of `record` with default lifetimes filled in.
 pub fn lifetime_defaults_transform_record(
     db: &BindingsGenerator<'_>,

@@ -21,7 +21,7 @@
 #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
 pub struct SV<'a> {
     __non_field_data: [::core::mem::MaybeUninit<u8>; 1],
-    __marker_a: ::core::marker::PhantomData<&'a ()>,
+    __marker_a: ::core::marker::PhantomData<fn(&'a ()) -> &'a ()>,
 }
 unsafe impl<'a> ::cxx::ExternType for SV<'a> {
     type Id = ::cxx::type_id!("SV");
@@ -135,8 +135,8 @@ pub fn sva_lb<'__rv>(s: crate::SVA<'__rv>) -> crate::SVA<'__rv> {
 #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
 pub struct SVPair<'a, 'b> {
     pub count: ::ffi_11::c_int,
-    __marker_a: ::core::marker::PhantomData<&'a ()>,
-    __marker_b: ::core::marker::PhantomData<&'b ()>,
+    __marker_a: ::core::marker::PhantomData<fn(&'a ()) -> &'a ()>,
+    __marker_b: ::core::marker::PhantomData<fn(&'b ()) -> &'b ()>,
 }
 unsafe impl<'a, 'b> ::cxx::ExternType for SVPair<'a, 'b> {
     type Id = ::cxx::type_id!("SVPair");
