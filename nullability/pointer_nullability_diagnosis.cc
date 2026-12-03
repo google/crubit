@@ -51,7 +51,7 @@
 #include "clang/Basic/Lambda.h"
 #include "clang/Basic/SourceLocation.h"
 #include "clang/Basic/Specifiers.h"
-#include "clang/Tooling/Transformer/SourceCode.h"
+#include "clang/Lex/Lexer.h"
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/STLExtras.h"
@@ -111,9 +111,10 @@ using DiagTransferFunc =
 
 static CharSourceRange getRangeModuloMacros(CharSourceRange Range,
                                             const ASTContext& Ctx) {
-  if (auto RangeOpt =
-          tooling::getFileRange(Range, Ctx, /*IncludeMacroExpansion=*/true))
-    return RangeOpt.value();
+  if (CharSourceRange FileRange = Lexer::makeFileCharRange(
+          Range, Ctx.getSourceManager(), Ctx.getLangOpts());
+      FileRange.isValid())
+    return FileRange;
   return Range;
 }
 
