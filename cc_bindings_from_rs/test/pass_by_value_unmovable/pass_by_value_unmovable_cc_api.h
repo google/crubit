@@ -39,7 +39,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   CppMovable();
 
   // Synthesized tuple constructor
-  explicit CppMovable(::std::int32_t __field0)
+  constexpr explicit CppMovable(::std::int32_t __field0)
       : __field0(::std::move(__field0)) {}
 
   // Drop::drop
@@ -73,7 +73,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   NotCppMovable() = delete;
 
   // Synthesized tuple constructor
-  explicit NotCppMovable(::std::int32_t __field0)
+  constexpr explicit NotCppMovable(::std::int32_t __field0)
       : __field0(::std::move(__field0)) {}
 
   // Drop::drop
