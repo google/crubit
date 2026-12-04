@@ -219,6 +219,39 @@ unsafe extern "C" fn __crubit_thunk_call_ubox_udyn_ufn_uonce(
     }
 }
 #[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_call_ubox_ufn_umut_uwith_uview_uand_unon_unull(
+    f: ::crubit_support::bridge::FnPayload,
+    view: ::callables_golden::IntView<'static>,
+    p: ::core::ptr::NonNull<i32>,
+) -> ::core::ptr::NonNull<i32> {
+    unsafe {
+        ::callables_golden::call_box_fn_mut_with_view_and_non_null(
+            ::alloc::boxed::Box::new(
+                move |__arg_0: ::callables_golden::IntView<'_>,
+                      __arg_1: ::core::ptr::NonNull<i32>| {
+                    let __invoker: unsafe extern "C" fn(
+                        *mut core::ffi::c_void,
+                        *const ::core::ffi::c_void,
+                        *mut i32,
+                    ) -> *mut i32 = unsafe { ::core::mem::transmute(f.invoker()) };
+                    unsafe {
+                        ::core::ptr::NonNull::new_unchecked(__invoker(
+                            f.data(),
+                            ::core::mem::transmute::<
+                                ::callables_golden::IntView<'_>,
+                                *const ::core::ffi::c_void,
+                            >(__arg_0),
+                            __arg_1.as_ptr(),
+                        ))
+                    }
+                },
+            ),
+            view,
+            p,
+        )
+    }
+}
+#[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_call_udyn_ufn(
     f: ::crubit_support::bridge::FnRefPayload,
     x: i32,
@@ -467,6 +500,41 @@ unsafe extern "C" fn __crubit_thunk_call_upoint_uvoid_u_x00000026dyn_x00000020st
                 }
             },
             pt,
+        )
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_call_ureturning_uref_uto_uref_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000029_x00000020_x0000002d_x0000003e_x00000020_x00000026_x00000027static_x00000020_x00000026_x00000027static_x00000020i32(
+    f: ::crubit_support::bridge::FnRefPayload,
+) -> i32 {
+    unsafe {
+        ::callables_golden::call_returning_ref_to_ref(move || {
+            let __invoker: unsafe extern "C" fn(*mut core::ffi::c_void) -> *const &'static i32 =
+                unsafe { ::core::mem::transmute(f.invoker()) };
+            unsafe { &*__invoker(f.data()) }
+        })
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_call_ureturning_uref_uto_uview_u_x00000027a_u_x00000027b_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000026_x00000027a_x00000020i32_x0000002c_x00000020_x00000026_x00000027b_x00000020i32_x00000029_x00000020_x0000002d_x0000003e_x00000020_x00000026_x00000027a_x00000020callables_ugolden_x0000003a_x0000003aIntView_x0000003c_x00000027b_x0000003e(
+    f: ::crubit_support::bridge::FnRefPayload,
+    x: &'static i32,
+    y: &'static i32,
+) -> *const ::core::ffi::c_void {
+    unsafe {
+        ::callables_golden::call_returning_ref_to_view(
+            move |__arg_0: &i32, __arg_1: &i32| {
+                let __invoker: unsafe extern "C" fn(
+                    *mut core::ffi::c_void,
+                    *const i32,
+                    *const i32,
+                )
+                    -> *const ::callables_golden::IntView<'static> =
+                    unsafe { ::core::mem::transmute(f.invoker()) };
+                unsafe { &*__invoker(f.data(), __arg_0 as *const _, __arg_1 as *const _) }
+            },
+            x,
+            y,
         )
     }
 }
@@ -811,6 +879,45 @@ unsafe extern "C" fn __crubit_thunk_call_uwith_utuple_uoption(
                 }
             },
         ))
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_call_uwith_uview_uand_umut_u_x00000027a_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aIntView_x0000003c_x00000027a_x0000003e_x0000002c_x00000020callables_ugolden_x0000003a_x0000003aIntMut_x0000003c_x00000027a_x0000003e_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aIntView_x0000003c_x00000027a_x0000003e(
+    f: ::crubit_support::bridge::FnRefPayload,
+    view: ::callables_golden::IntView<'static>,
+    m: ::callables_golden::IntMut<'static>,
+) -> ::callables_golden::IntView<'static> {
+    unsafe {
+        ::callables_golden::call_with_view_and_mut(
+            move |__arg_0: ::callables_golden::IntView<'_>,
+                  __arg_1: ::callables_golden::IntMut<'_>| {
+                let __invoker: unsafe extern "C" fn(
+                    *mut core::ffi::c_void,
+                    *const ::core::ffi::c_void,
+                    *mut ::core::ffi::c_void,
+                ) -> *const ::core::ffi::c_void = unsafe { ::core::mem::transmute(f.invoker()) };
+                unsafe {
+                    let __ret = __invoker(
+                        f.data(),
+                        ::core::mem::transmute::<
+                            ::callables_golden::IntView<'_>,
+                            *const ::core::ffi::c_void,
+                        >(__arg_0),
+                        ::core::mem::transmute::<
+                            ::callables_golden::IntMut<'_>,
+                            *mut ::core::ffi::c_void,
+                        >(__arg_1),
+                    );
+                    ::core::assert!(!__ret.is_null());
+                    ::core::mem::transmute::<
+                        *const ::core::ffi::c_void,
+                        ::callables_golden::IntView<'static>,
+                    >(__ret)
+                }
+            },
+            view,
+            m,
+        )
     }
 }
 #[unsafe(no_mangle)]
