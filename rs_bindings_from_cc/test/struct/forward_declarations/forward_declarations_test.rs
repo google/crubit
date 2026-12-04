@@ -7,6 +7,7 @@ use ctor::emplace;
 use forward_declare::CppCast;
 use googletest::gtest;
 use static_assertions::{assert_impl_all, assert_not_impl_any};
+use std::pin::Pin;
 
 /// Given a complete UnpinStruct, all APIs accepting a (possibly incomplete)
 /// UnpinStruct work (with an cpp_cast()).
@@ -57,8 +58,10 @@ fn test_read_incomplete_unpin() {
     let s = definition::ns::UnpinStruct { field: 42 };
     let decl1_s: CRef<'_, declaration_1::ns::UnpinStruct> = (&s).cpp_cast();
 
-    // Cast from incomplete to complete:
-    assert_eq!(definition::ns::ReadUnpinStruct(decl1_s.cpp_cast()), 42);
+    // Cast from incomplete to complete.
+    let def_s: CRef<'_, definition::ns::UnpinStruct> = decl1_s.cpp_cast();
+    // SAFETY: `s` is not mutated during the call.
+    assert_eq!(definition::ns::ReadUnpinStruct(&*unsafe { CRef::unchanging(def_s) }), 42);
 
     // No cast necessary if it's the same forward declaration.
     assert_eq!(declaration_1::ns::ReadUnpinStruct(decl1_s), 42);
@@ -76,8 +79,10 @@ fn test_write_incomplete_unpin() {
     let mut s = definition::ns::UnpinStruct { field: 42 };
     let decl1_s: CMut<'_, declaration_1::ns::UnpinStruct> = (&mut s).cpp_cast();
 
-    // Cast from incomplete to complete:
-    definition::ns::WriteUnpinStruct(decl1_s.cpp_cast(), 0);
+    // Cast from incomplete to complete.
+    let def_s: CMut<'_, definition::ns::UnpinStruct> = decl1_s.cpp_cast();
+    // SAFETY: `s` is not accessed in any other way during the call.
+    definition::ns::WriteUnpinStruct(unsafe { CMut::unpin_unique(def_s) }, 0);
     assert_eq!(declaration_1::ns::ReadUnpinStruct(CMut::into_const(decl1_s)), 0);
 
     // No cast necessary if it's the same forward declaration.
@@ -139,8 +144,10 @@ fn test_read_incomplete_nonunpin() {
     let s = emplace!(ctor::ctor!(definition::ns::NonunpinStruct { field: 42 }));
     let decl1_s: CMut<'_, declaration_1::ns::NonunpinStruct> = s.cpp_cast();
 
-    // Cast from incomplete to complete:
-    assert_eq!(definition::ns::ReadNonunpinStruct(CMut::into_const(decl1_s).cpp_cast()), 42);
+    // Cast from incomplete to complete.
+    let def_s: CRef<'_, definition::ns::NonunpinStruct> = CMut::into_const(decl1_s).cpp_cast();
+    // SAFETY: `s` is not mutated during the call.
+    assert_eq!(definition::ns::ReadNonunpinStruct(&*unsafe { CRef::unchanging(def_s) }), 42);
 
     // No cast necessary if it's the same forward declaration.
     assert_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 42);
@@ -158,8 +165,10 @@ fn test_write_incomplete_nonunpin() {
     let s = emplace!(ctor::ctor!(definition::ns::NonunpinStruct { field: 42 }));
     let decl1_s: CMut<'_, declaration_1::ns::NonunpinStruct> = s.cpp_cast();
 
-    // Cast from incomplete to complete:
-    definition::ns::WriteNonunpinStruct(decl1_s.cpp_cast(), 0);
+    // Cast from incomplete to complete.
+    let def_s: CMut<'_, definition::ns::NonunpinStruct> = decl1_s.cpp_cast();
+    // SAFETY: `s` is not accessed in any other way during the call.
+    definition::ns::WriteNonunpinStruct(unsafe { CMut::unique(def_s) }, 0);
     assert_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 0);
 
     // No cast necessary if it's the same forward declaration.
@@ -200,6 +209,31 @@ fn test_namespaced_forward_declarations() {
 
     assert_not_impl_any!(Other: CppCast<Definition>);
     assert_not_impl_any!(Other: CppCast<Declaration>);
+}
+
+/// A Rust reference can be cast to a `CRef` or `CMut`, and a `CRef` or `CMut` can be cast to
+/// another `CRef` or `CMut`, but neither can be cast back to a Rust reference. The target of a
+/// `CRef` may be mutated, and a `CMut` may be aliased.
+#[gtest]
+fn test_cref_and_cmut_do_not_cast_to_rust_references() {
+    type DeclUnpin = declaration_1::ns::UnpinStruct;
+    type DefUnpin = definition::ns::UnpinStruct;
+    type DeclNonunpin = declaration_1::ns::NonunpinStruct;
+    type DefNonunpin = definition::ns::NonunpinStruct;
+
+    assert_impl_all!(&'static DefUnpin: CppCast<CRef<'static, DeclUnpin>>);
+    assert_impl_all!(Pin<&'static DefNonunpin>: CppCast<CRef<'static, DeclNonunpin>>);
+    assert_impl_all!(CRef<'static, DeclUnpin>: CppCast<CRef<'static, DefUnpin>>);
+    assert_not_impl_any!(CRef<'static, DeclUnpin>: CppCast<&'static DefUnpin>);
+    assert_not_impl_any!(CRef<'static, DefUnpin>: CppCast<&'static DefUnpin>);
+    assert_not_impl_any!(CRef<'static, DeclNonunpin>: CppCast<Pin<&'static DefNonunpin>>);
+
+    assert_impl_all!(&'static mut DefUnpin: CppCast<CMut<'static, DeclUnpin>>);
+    assert_impl_all!(Pin<&'static mut DefNonunpin>: CppCast<CMut<'static, DeclNonunpin>>);
+    assert_impl_all!(CMut<'static, DeclUnpin>: CppCast<CMut<'static, DefUnpin>>);
+    assert_not_impl_any!(CMut<'static, DeclUnpin>: CppCast<&'static mut DefUnpin>);
+    assert_not_impl_any!(CMut<'static, DefUnpin>: CppCast<&'static mut DefUnpin>);
+    assert_not_impl_any!(CMut<'static, DeclNonunpin>: CppCast<Pin<&'static mut DefNonunpin>>);
 }
 
 #[gtest]

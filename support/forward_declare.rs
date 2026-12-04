@@ -131,6 +131,14 @@
 //!   * `& T` <-> `Pin<&T>`
 //!   * `&mut T` <-> `Pin<&mut T>` (only if `T: Unpin`).
 //!
+//! References can also be cast to the corresponding C++-style reference from the `cref` crate:
+//!
+//!   * `& T` or `Pin<&T>` -> `CRef<T>`
+//!   * `&mut T` (only if `T: Unpin`) or `Pin<&mut T>` -> `CMut<T>`
+//!
+//! To get a Rust reference from a `CRef` or a `CMut`, use the unsafe functions that `cref`
+//! provides, such as `CRef::unchanging` and `CMut::unique`.
+//!
 //! ### Containers
 //!
 //! If container's element type supports casting, then casting is also supported
@@ -255,6 +263,23 @@ pub mod internal {
 }
 
 use internal::*;
+
+/// One way coercions: If type `FromType` implements `CppType<Name = FromName>`, `ToType` implements
+/// `CppType<Name = ToName>`, and `FromName` implements `NameCoercibleTo<ToName>`, then a value of
+/// type `FromType` can be coerced to a value of type `ToType` via `cpp_coerce()`.
+///
+/// Every name is coercible to itself. A name is coercible to a *different* name when the
+/// conversion is safe in only one direction. (If it were safe in both directions, it would be
+/// better to give them the same name.) For example, a `&mut T` can become a `CMut<T>`, but a
+/// `CMut<T>` is not known to be unique, and so it cannot safely become a `&mut T`.
+///
+/// # Safety
+///
+/// Calls to `cpp_coerce()` as described above must not cause undefined behavior.
+unsafe trait NameCoercibleTo<Name> {}
+
+/// Safety: types with the same name can be transmuted to one another: see `CppType`.
+unsafe impl<Name> NameCoercibleTo<Name> for Name {}
 
 // TODO: cramertj - Move this to `extern "C"` type when extern types and the Sized heirarchy have
 // stabilized.
@@ -432,6 +457,11 @@ where
 /// T`, `&'a U`, `Pin<&'a T>`, and `Pin<&'a U>`.  The corresponding CppType uses
 /// `RefName` as the `Name` of the transmutability equivalence class.
 ///
+/// `CRef<'a, T>` and `CRef<'a, U>` can also be transmuted into each other. They
+/// form their own equivalence class. References can be transmuted into `CRef`s,
+/// but `CRef`s cannot be transmuted into references, as `CRef` does not
+/// guarantee immutability.
+///
 /// # Safety
 ///
 /// 1. `&T` => `&U`: Pointers to transmutable things are themselves
@@ -440,6 +470,8 @@ where
 ///
 /// 2. `&T` => `Pin<&T>`: `Pin` is `repr(transparent)` and `Pin::new` is
 /// safe.
+/// TODO(b/591101674): This is unsound, the pin guarantee requires that if you convert
+/// to a `Pin<&T>`, it will never be moved until it is dropped.
 ///
 /// 3. `Pin<&T>` => `&T`: `Pin` is `repr(transparent)` and `Pin::get_ref` is
 /// safe.
@@ -449,6 +481,16 @@ where
 /// 5. `&T` => `Pin<&U>`: This combines transmutes 1 and 2.
 ///
 /// 6. `Pin<&T>` => `&U`: This combines transmutes 4 and 3.
+///
+/// For `CRef`:
+///
+/// 7. `CRef<'a, T>` => `CRef<'a, U>`: Pointers to transmutable things are themselves
+/// transmutable.
+///
+/// 8. `&'a T` => `CRef<'a, T>`: This is the safe `CRef::from_ref`.
+/// TODO(b/591101674): This is unsound for the same reason as #2 is unsound.
+///
+/// 9. `Pin<&'a T>` => `CRef<'a, T>`: This is the safe `CRef::from_pin`.
 ///
 /// # Transmuting to the unpinned variant
 ///
@@ -475,12 +517,13 @@ where
 /// to keep the list of unpinnable types in sync with the list of "pointers to
 /// transmutable things" above.
 mod ref_transmutability {
-    use super::CppType;
+    use super::{CppType, NameCoercibleTo};
     use std::pin::Pin;
 
     type RefName<'a, Name> = (&'a (), Name);
+    type CRefName<'a, Name> = (cref::CRef<'a, ()>, Name);
 
-    /// Safety: See the doc comment for the `ref_transmutability` module.
+    /// SAFETY: See the doc comment for the `ref_transmutability` module.
     unsafe impl<'a, T: ?Sized> CppType for &'a T
     where
         T: CppType,
@@ -488,7 +531,7 @@ mod ref_transmutability {
         type Name = RefName<'a, T::Name>;
     }
 
-    /// Safety: See the doc comment for the `ref_transmutability` module.
+    /// SAFETY: See the doc comment for the `ref_transmutability` module.
     unsafe impl<'a, T: ?Sized> CppType for Pin<&'a T>
     where
         T: CppType,
@@ -496,13 +539,22 @@ mod ref_transmutability {
         type Name = RefName<'a, T::Name>;
     }
 
-    /// Safety: See the doc comment for the `ref_transmutability` module.
+    /// SAFETY: `CRef` is `repr(transparent)` over a pointer, and pointers to transmutable things
+    /// are themselves transmutable.
     unsafe impl<'a, T: ?Sized> CppType for cref::CRef<'a, T>
     where
         T: CppType,
     {
-        type Name = RefName<'a, T::Name>;
+        type Name = CRefName<'a, T::Name>;
     }
+
+    /// SAFETY: every type named `RefName<'a, Name>` can be transmuted into a `Pin<&'a T>` (see
+    /// the doc comment for the `ref_transmutability` module), and `Pin<&'a T>` => `CRef<'a, T>`
+    /// is the safe `CRef::from_pin`.
+    ///
+    /// There is no impl in the other direction: `CRef<'a, T>` => `Pin<&'a T>` is unsafe.
+    /// (See e.g. `CRef::unchanging`.)
+    unsafe impl<'a, Name> NameCoercibleTo<CRefName<'a, Name>> for RefName<'a, Name> {}
 }
 
 /// If `T` can be transmuted into `U`, then one can also transmute
@@ -516,6 +568,10 @@ mod ref_transmutability {
 /// The corresponding CppType uses `MutRefName` as the `Name` of the
 /// transmutability equivalence class.
 ///
+/// `CMut<'a, T>` and `CMut<'a, U>` can be transmuted into each other. They form their own
+/// equivalence class. However, since `CMut` does not guarantee uniqueness, it cannot be transmuted
+/// back into a `&'a mut T` using `cpp_coerce`.
+///
 /// # Safety
 ///
 /// The list below is very similar to the safety notes for `RefName`, except
@@ -528,7 +584,7 @@ mod ref_transmutability {
 /// 2. `&mut T` => `Pin<&mut T>`: `Pin` is `repr(transparent)` and `Pin::new` is safe.
 ///
 /// 3. `Pin<&mut T>` => `&mut T`: `Pin` is `repr(transparent)` and
-/// `Pin::into_inner` is safe    and allowed for `T: Unpin`.
+/// `Pin::into_inner` is safe and allowed for `T: Unpin`.
 ///
 /// 4. `Pin<&mut T>` => `Pin<&mut U>`: This combines transmutes 3, 1, and 2.
 ///
@@ -536,15 +592,25 @@ mod ref_transmutability {
 ///
 /// 6. `Pin<&mut T>` => `&mut U`: This combines transmutes 4 and 3.
 ///
+/// For `CMut`:
+///
+/// 7. `CMut<'a, T>` => `CMut<'a, U>`: Pointers to transmutable things are themselves
+/// transmutable.
+///
+/// 8. `&'a mut T` => `CMut<'a, T>`: This is the safe `CMut::from_ref`. We require `Unpin`.
+///
+/// 9. `Pin<&'a mut T>` => `CMut<'a, T>`: This is the safe `CMut::from_pin`.
+///
 /// # Transmuting to the unpinned variant
 ///
 /// Transmuting to the unpinned variant is described in more details in the doc
 /// comment of `RefName`.
 mod mut_ref_transmutability {
-    use super::CppType;
+    use super::{CppType, NameCoercibleTo};
     use std::pin::Pin;
 
     type MutRefName<'a, Name> = (&'a mut (), Name);
+    type CMutName<'a, Name> = (cref::CMut<'a, ()>, Name);
 
     /// Safety: See the doc comment for the `mut_ref_transmutability` module.
     unsafe impl<'a, T: ?Sized> CppType for &'a mut T
@@ -563,13 +629,22 @@ mod mut_ref_transmutability {
         type Name = MutRefName<'a, T::Name>;
     }
 
-    /// Safety: See the doc comment for the `mut_ref_transmutability` module.
+    /// Safety: `CMut` is `repr(transparent)` over a pointer, and pointers to transmutable things
+    /// are themselves transmutable.
     unsafe impl<'a, T: ?Sized> CppType for cref::CMut<'a, T>
     where
         T: CppType,
     {
-        type Name = MutRefName<'a, T::Name>;
+        type Name = CMutName<'a, T::Name>;
     }
+
+    /// Safety: every type named `MutRefName<'a, Name>` can be transmuted into a
+    /// `Pin<&'a mut T>` (see the doc comment for the `mut_ref_transmutability` module), and
+    /// `Pin<&'a mut T>` => `CMut<'a, T>` is the safe `CMut::from_pin`.
+    ///
+    /// There is deliberately no impl in the other direction: `CMut<'a, T>` => `Pin<&'a mut T>`
+    /// is `CMut::unique`, which is unsafe.
+    unsafe impl<'a, Name> NameCoercibleTo<CMutName<'a, Name>> for MutRefName<'a, Name> {}
 }
 
 /// Converts from `Self` to `T`, where `Self` *is* `T` in C++.
@@ -594,7 +669,8 @@ fn cpp_coerce_size_mismatch(lhs: usize, rhs: usize) -> ! {
 impl<T, U> CppCoerce<U> for T
 where
     T: CppType,
-    U: CppType<Name = T::Name>,
+    U: CppType,
+    T::Name: NameCoercibleTo<U::Name>,
 {
     #[track_caller]
     fn cpp_coerce(self) -> U {
