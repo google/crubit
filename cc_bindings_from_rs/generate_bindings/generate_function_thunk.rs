@@ -13,7 +13,7 @@ use code_gen_utils::escape_non_identifier_chars;
 use code_gen_utils::make_rs_ident;
 use crubit_abi_type::CrubitAbiTypeToRustExprTokens;
 use database::code_snippet::{CcPrerequisites, CcSnippet, CcSnippets, ExternCDecl, RsSnippet};
-use database::{AdtCoreBindings, BindingsGenerator, GenericArgs, TypeLocation};
+use database::{AdtCoreBindings, BindingsGenerator, GenericArgs, SpecializableKind, TypeLocation};
 use error_report::{anyhow, bail, ensure};
 use format_type::CcType;
 use format_type::{
@@ -79,12 +79,12 @@ pub fn classify_value_abi<'db, 'tcx>(
     if is_c_abi_compatible_by_value(db, ty) {
         return Ok(ValueAbi::ByValue);
     }
-    if let ty::TyKind::Tuple(tuple_tys) = ty.kind()
+    if let Some(SpecializableKind::Tuple { types }) = db.classify_ty(ty).specializable_kind()
         && !db
             .crate_features(db.source_crate_num())
             .contains(crubit_feature::CrubitFeature::LayoutCompatTuple)
     {
-        return Ok(ValueAbi::LegacyTuple(tuple_tys));
+        return Ok(ValueAbi::LegacyTuple(types));
     }
     if let ty::TyKind::Array(inner_ty, _) = ty.kind() {
         // TODO: b/451981992 - Nested arrays containing types that are Drop but not Default do not

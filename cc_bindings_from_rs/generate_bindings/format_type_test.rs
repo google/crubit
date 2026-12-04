@@ -1529,7 +1529,7 @@ fn test_format_cc_type_is_pointer() {
             "NonMovableLayoutPtr",
             &[(fn_return, true), (TypeLocation::Other, true), (fn_param, false)],
         ),
-        ("core::pin::Pin<NonMovableLayoutPtr>", &[(fn_return, false)]),
+        ("core::pin::Pin<NonMovableLayoutPtr>", &[(fn_return, true), (fn_param, false)]),
         ("cc_std::std::unique_ptr<SomeStruct>", &[(fn_param, false)]),
         ("cc_std::std::Nullable<cc_std::std::unique_ptr<SomeStruct>>", &[(fn_param, false)]),
         ("cc_std::std::Nullable<MovableLayoutPtr>", &[(fn_param, true)]),

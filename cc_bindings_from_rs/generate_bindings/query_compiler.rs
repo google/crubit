@@ -32,25 +32,20 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::{self, Display, Formatter};
 use std::path::Path;
 
-use database::BindingsGenerator;
+use database::{
+    AdtCategory, BindingsGenerator, BoxKind, CtorWrapperKind, GenericArgs, SpecializableKind,
+    TyCategory,
+};
 
 rustversion::select! {
     before(2026-08-09) => {
-        use rustc_hir::lang_items::LangItem;
+        use rustc_hir::LangItem;
     }
     before(2026-09-27) => {
         use rustc_hir::attrs::lang_items::LangItem;
     }
     _ => {
         use rustc_attr_ir::lang_items::LangItem;
-    }
-}
-
-/// Returns true if `did` is `core::ptr::NonNull`.
-pub fn is_std_ptr_non_null(tcx: TyCtxt<'_>, did: DefId) -> bool {
-    rustversion::select! {
-        before(2026-08-18) => tcx.get_diagnostic_item(rustc_span::symbol::sym::NonNull) == Some(did),
-        _ => tcx.is_lang_item(did, LangItem::NonNull),
     }
 }
 
@@ -72,135 +67,283 @@ fn is_abi_compatible_pointee<'tcx>(db: &BindingsGenerator<'tcx>, pointee: Ty<'tc
         || pointee.is_sized(db.tcx(), ty::TypingEnv::fully_monomorphized())
 }
 
-/// If `ty` is a reference `&T` or `&mut T`, or `Pin<&T>` or `Pin<&mut T>`, returns the region,
-/// referent type, and mutability.
-pub fn as_ref_or_pinned_ref<'tcx>(
+fn is_c_abi_compatible_unbridged_adt<'tcx>(
+    db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
-) -> Option<(ty::Region<'tcx>, Ty<'tcx>, ty::Mutability)> {
-    match ty.kind() {
-        ty::TyKind::Ref(region, referent, mutability) => Some((*region, *referent, *mutability)),
-        _ if let Some(inner) = ty.pinned_ty()
-            && let ty::TyKind::Ref(region, referent, mutability) = inner.kind() =>
-        {
-            Some((*region, *referent, *mutability))
-        }
-        _ => None,
+    adt: ty::AdtDef<'tcx>,
+    substs: GenericArgs<'tcx>,
+) -> bool {
+    let tcx = db.tcx();
+    if !db.is_cpp_move_constructible(ty) || !db.is_bitwise_relocatable(ty) {
+        return false;
+    }
+    let attrs = crubit_attr::get_attrs(tcx, adt.did()).unwrap_or_default();
+    if attrs.same_abi {
+        return true;
+    }
+    // NOTE: the below categorizes repr(transparent) types, but that only
+    // works if the C++ side uses the _underlying_ type. If it uses the actual
+    // same type as Rust, repr(transparent) actually makes it _less_ ABI compatible!
+    if db.portable_abi_compatible() || !adt.repr().transparent() {
+        return false;
+    }
+    let Some(field) = adt.all_fields().next() else {
+        // TODO: b/258259459 - Support zero sized types.
+        return false;
+    };
+    let mut ty = tcx.type_of(field.did).instantiate(tcx, substs).skip_normalization();
+
+    // Pattern types can be considered by value when they're embedded within an ADT.
+    // We dont' want to do that for pattern types at large because they might mean they're
+    // in a function signature, and we cannot uphold a pattern types invariants across the
+    // FFI boundary leading to UB.
+    if let ty::TyKind::Pat(pat_ty, _) = ty.kind() {
+        ty = *pat_ty;
+    }
+    is_c_abi_compatible_by_value(db, ty)
+}
+
+fn is_rvalue_reference(db: &BindingsGenerator<'_>, did: DefId) -> bool {
+    matches_qualified_name(db, did, &["ctor", "RvalueReference"])
+        || matches_qualified_name(db, did, &["rust_out", "ctor", "RvalueReference"])
+}
+
+fn is_ctor_by_value(db: &BindingsGenerator<'_>, did: DefId) -> bool {
+    matches_qualified_name(db, did, &["ctor", "ByValue"])
+        || matches_qualified_name(db, did, &["rust_out", "ctor", "ByValue"])
+}
+
+fn is_ctor_wrapper(db: &BindingsGenerator<'_>, did: DefId) -> Option<CtorWrapperKind> {
+    is_rvalue_reference(db, did)
+        .then_some(CtorWrapperKind::RvalueReference)
+        .or_else(|| is_ctor_by_value(db, did).then_some(CtorWrapperKind::ByValue))
+}
+
+fn is_std_ptr_non_null(tcx: TyCtxt<'_>, did: DefId) -> bool {
+    rustversion::select! {
+        before(2026-08-18) => tcx.get_diagnostic_item(rustc_span::symbol::sym::NonNull) == Some(did),
+        _ => tcx.is_lang_item(did, LangItem::NonNull),
     }
 }
 
-/// Returns true if `ty` is `Box<T>` or `Pin<Box<T>>`.
-pub fn is_owned_box_or_pinned_box<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> bool {
-    let ty::TyKind::Adt(adt, substs) = ty.kind() else { return false };
-    if tcx.is_lang_item(adt.did(), LangItem::OwnedBox) {
-        return true;
+/// Classifies a Rust `Ty` (implementation of `BindingsGenerator::classify_ty`).
+///
+/// This is the single, location-independent classification used by the formatters and the
+/// predicates. It never parses a C++ template specialization; use
+/// `BindingsGenerator::template_specialization` for that.
+///
+/// ADTs are tested in a fixed priority order so that special standard-library and support types
+/// (such as `Box<T>`, `Pin<P>`, and `Coproduct`) are recognized before user-defined generic
+/// specialization, even when `generics` is enabled for `core`, `alloc`, or the support crates.
+pub fn classify_ty<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> TyCategory<'tcx> {
+    let (adt, substs) = match *ty.kind() {
+        ty::TyKind::Adt(adt, substs) => (adt, substs),
+        ty::TyKind::Tuple(types) => {
+            return if types.is_empty() {
+                TyCategory::Unit
+            } else {
+                TyCategory::Specialized { kind: SpecializableKind::Tuple { types } }
+            }
+        }
+        _ => return TyCategory::Other,
+    };
+    let tcx = db.tcx();
+    let did = adt.did();
+    let not_specialized = |category: AdtCategory<'tcx>| TyCategory::Adt { adt, substs, category };
+
+    if let Some(kind) = is_ctor_wrapper(db, did)
+        && let Some(region) = substs.first().and_then(|a| a.as_region())
+        && let Some(referent) = substs.get(1).and_then(|a| a.as_type())
+    {
+        return not_specialized(AdtCategory::CtorWrapper { kind, region, referent });
     }
-    if !adt.is_pin() {
-        return false;
+
+    if is_std_ptr_non_null(tcx, did) {
+        return not_specialized(AdtCategory::NonNull { pointee: substs.type_at(0) });
     }
-    let ty::TyKind::Adt(inner_adt, _) = substs.type_at(0).kind() else { return false };
-    tcx.is_lang_item(inner_adt.did(), LangItem::OwnedBox)
+
+    if tcx.is_lang_item(did, LangItem::OwnedBox) {
+        let pointee = substs.type_at(0);
+        return not_specialized(match *pointee.kind() {
+            ty::TyKind::Slice(element_ty) => AdtCategory::Box(BoxKind::SliceBox { element_ty }),
+            ty::TyKind::Str => AdtCategory::Box(BoxKind::StrBox),
+            _ if pointee.is_sized(tcx, ty::TypingEnv::fully_monomorphized()) => {
+                AdtCategory::Box(BoxKind::Box { pointee })
+            }
+            _ => AdtCategory::UnsizedBox { pointee },
+        });
+    }
+
+    if adt.is_pin() {
+        let inner = substs.type_at(0);
+        if let ty::TyKind::Ref(region, referent, mutability) = *inner.kind() {
+            return not_specialized(AdtCategory::PinRef { region, referent, mutability, inner });
+        }
+        if let ty::TyKind::Adt(inner_adt, inner_substs) = *inner.kind()
+            && tcx.is_lang_item(inner_adt.did(), LangItem::OwnedBox)
+            && let box_pointee = inner_substs.type_at(0)
+            && box_pointee.is_sized(tcx, ty::TypingEnv::fully_monomorphized())
+        {
+            return not_specialized(AdtCategory::Box(BoxKind::PinBox { pointee: box_pointee }));
+        }
+        return not_specialized(AdtCategory::OtherPin { inner });
+    }
+
+    if is_support_crate_item(db, did, "Coproduct") {
+        let head_and_tail = if substs.len() == 2
+            && let (ty::GenericArgKind::Type(head), ty::GenericArgKind::Type(tail)) =
+                (substs[0].kind(), substs[1].kind())
+        {
+            Some((head, tail))
+        } else {
+            None
+        };
+        return not_specialized(AdtCategory::Coproduct { head_and_tail });
+    }
+    if is_support_crate_item(db, did, "CNil") {
+        return not_specialized(AdtCategory::CNil);
+    }
+
+    if adt.is_struct() {
+        if tcx.is_diagnostic_item(rustc_span::symbol::sym::Vec, did)
+            || matches_qualified_name(db, did, &["alloc", "vec", "Vec"])
+        {
+            return TyCategory::Specialized {
+                kind: SpecializableKind::Vec { element_ty: substs.type_at(0) },
+            };
+        }
+    } else if let Some(variant) = adt.variants().iter().next() {
+        match tcx.lang_items().from_def_id(variant.def_id) {
+            Some(LangItem::OptionSome | LangItem::OptionNone) => {
+                return TyCategory::Specialized {
+                    kind: SpecializableKind::Option { some_ty: substs.type_at(0) },
+                };
+            }
+            Some(LangItem::ResultOk | LangItem::ResultErr) => {
+                return TyCategory::Specialized {
+                    kind: SpecializableKind::Result {
+                        ok_ty: substs.type_at(0),
+                        err_ty: substs.type_at(1),
+                    },
+                };
+            }
+            _ => {}
+        }
+    }
+
+    if let Ok(attrs) = crubit_attr::get_attrs(tcx, did)
+        && let Some(cpp_type) = attrs.cpp_type
+    {
+        return not_specialized(AdtCategory::CppType { cpp_type, attrs });
+    }
+
+    if has_non_lifetime_generics(tcx, did) {
+        let canonical_krate =
+            db.symbol_canonical_name(did).map_or(did.krate, |name| name.krate_num);
+        if db.are_generics_enabled(canonical_krate) {
+            return TyCategory::Specialized {
+                kind: SpecializableKind::UserDefined { adt, substs },
+            };
+        }
+    }
+
+    not_specialized(AdtCategory::Other)
+}
+
+/// Returns the region, referent, and mutability of `ty` if it is a reference (`&T` / `&mut T`) or
+/// a pinned reference (`Pin<&T>` / `Pin<&mut T>`).
+pub fn as_ref_or_pinned_ref<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+) -> Option<(ty::Region<'tcx>, Ty<'tcx>, ty::Mutability)> {
+    match db.classify_ty(ty) {
+        TyCategory::Adt {
+            category: AdtCategory::PinRef { region, referent, mutability, .. },
+            ..
+        } => Some((*region, *referent, *mutability)),
+        TyCategory::Other => match *ty.kind() {
+            ty::TyKind::Ref(region, referent, mutability) => Some((region, referent, mutability)),
+            _ => None,
+        },
+        TyCategory::Adt { .. } | TyCategory::Specialized { .. } | TyCategory::Unit => None,
+    }
 }
 
 /// Whether functions using `extern "C"` ABI can safely handle values of type
 /// `ty` (e.g. when passing by value arguments or return values of such type).
 pub fn is_c_abi_compatible_by_value<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> bool {
     let tcx = db.tcx();
-    if let Some((_, pointee, _)) = as_ref_or_pinned_ref(ty) {
-        return is_abi_compatible_pointee(db, pointee);
-    }
-    match ty.kind() {
-        // `improper_ctypes_definitions` warning doesn't complain about the following types:
-        ty::TyKind::Bool
-        | ty::TyKind::Float { .. }
-        | ty::TyKind::Int { .. }
-        | ty::TyKind::Uint { .. }
-        | ty::TyKind::Never
-        | ty::TyKind::FnPtr { .. } => true,
+    match db.classify_ty(ty) {
+        TyCategory::Unit => true,
+        TyCategory::Specialized { kind } => match kind {
+            SpecializableKind::Option { .. }
+            | SpecializableKind::Result { .. }
+            | SpecializableKind::Vec { .. }
+            | SpecializableKind::Tuple { .. } => false,
+            SpecializableKind::UserDefined { adt, substs } => {
+                is_c_abi_compatible_unbridged_adt(db, ty, *adt, *substs)
+            }
+        },
+        TyCategory::Adt { adt, substs, category } => match category {
+            AdtCategory::PinRef { referent, .. } | AdtCategory::NonNull { pointee: referent } => {
+                is_abi_compatible_pointee(db, *referent)
+            }
+            AdtCategory::Box(_) | AdtCategory::UnsizedBox { .. } => false,
+            AdtCategory::CppType { attrs, .. } => {
+                if !db.is_cpp_move_constructible(ty) || !db.is_bitwise_relocatable(ty) {
+                    return false;
+                }
+                if attrs.same_abi {
+                    return true;
+                }
+                if let Some(layout_equiv) = attrs
+                    .get_cpp_layout_equivalent_attrs(db.crubit_support_path_format())
+                    .ok()
+                    .flatten()
+                    && layout_equiv
+                        .cpp_type
+                        .as_str()
+                        .parse()
+                        .is_ok_and(|ts| database::is_cpp_pointer_type(ts).is_some())
+                {
+                    return adt.repr().transparent()
+                        && get_layout(tcx, ty)
+                            .is_ok_and(|layout| has_pointer_abi(layout, tcx.data_layout()));
+                }
+                false
+            }
+            AdtCategory::CtorWrapper { .. }
+            | AdtCategory::OtherPin { .. }
+            | AdtCategory::Coproduct { .. }
+            | AdtCategory::CNil
+            | AdtCategory::Other => is_c_abi_compatible_unbridged_adt(db, ty, *adt, *substs),
+        },
+        TyCategory::Other => match ty.kind() {
+            // `improper_ctypes_definitions` warning doesn't complain about the following types:
+            ty::TyKind::Bool
+            | ty::TyKind::Float { .. }
+            | ty::TyKind::Int { .. }
+            | ty::TyKind::Uint { .. }
+            | ty::TyKind::Never
+            | ty::TyKind::FnPtr { .. } => true,
 
-        ty::TyKind::RawPtr(pointee, ..) => is_abi_compatible_pointee(db, *pointee),
-        ty::TyKind::Tuple(types) if types.is_empty() => true,
-        ty::TyKind::Char => !db.portable_abi_compatible(),
+            ty::TyKind::Ref(_, pointee, _) | ty::TyKind::RawPtr(pointee, ..) => {
+                is_abi_compatible_pointee(db, *pointee)
+            }
+            ty::TyKind::Char => !db.portable_abi_compatible(),
 
-        // Crubit's C++ bindings for tuples, structs, and other ADTs may not preserve
-        // their ABI (even if they *do* preserve their memory layout).  For example:
-        // - In System V ABI replacing a field with a fixed-length array of bytes may affect
-        //   whether the whole struct is classified as an integer and passed in general purpose
-        //   registers VS classified as SSE2 and passed in floating-point registers like xmm0).
-        //   See also b/270454629.
-        // - To replicate field offsets, Crubit may insert explicit padding fields. These
-        //   extra fields may also impact the ABI of the generated bindings.
-        //
-        // TODO(lukasza): In the future, some additional performance gains may be realized by
-        // returning `true` in a few limited cases (this may require additional complexity to
-        // ensure that `generate_adt` never injects explicit padding into such structs):
-        // - `#[repr(C)]` structs and unions,
-        // - Discriminant-only enums (b/259984090).
-        ty::TyKind::Tuple { .. } => false, // An empty tuple (`()` - the unit type) is handled above.
-        &ty::TyKind::Adt(adt, substs) => {
-            if is_std_ptr_non_null(tcx, adt.did()) {
-                let pointee = substs[0].expect_ty();
-                return is_abi_compatible_pointee(db, pointee);
-            }
-            if !db.is_cpp_move_constructible(ty) || !db.is_bitwise_relocatable(ty) {
-                return false;
-            }
-            let attrs = crubit_attr::get_attrs(tcx, adt.did()).unwrap_or_default();
-            if attrs.same_abi {
-                return true;
-            }
-            if let Some(layout_equiv) = attrs
-                .get_cpp_layout_equivalent_attrs(db.crubit_support_path_format())
-                .ok()
-                .flatten()
-                && layout_equiv
-                    .cpp_type
-                    .as_str()
-                    .parse()
-                    .is_ok_and(|ts| database::is_cpp_pointer_type(ts).is_some())
-            {
-                return adt.repr().transparent()
-                    && get_layout(tcx, ty)
-                        .is_ok_and(|layout| has_pointer_abi(layout, tcx.data_layout()));
-            }
-            if attrs.cpp_type.is_some() {
-                return false;
-            }
-            // NOTE: the below categorizes repr(transparent) types, but that only
-            // works if the C++ side uses the _underlying_ type. If it uses the actual
-            // same type as Rust, repr(transparent) actually makes it _less_ ABI compatible!
-            if db.portable_abi_compatible() {
-                return false;
-            }
-            if !adt.repr().transparent() {
-                // If our adt is not transparent, it is not abi compatible by value.
-                return false;
-            }
-            let Some(field) = adt.all_fields().next() else {
-                // TODO: b/258259459 - Support zero sized types.
-                return false;
-            };
-            let mut ty = tcx.type_of(field.did).instantiate(tcx, substs).skip_normalization();
+            ty::TyKind::Pat { .. } | ty::TyKind::Coroutine { .. } |
+            // Arrays are explicitly not ABI-compatible (though they are layout-compatible).
+            ty::TyKind::Array { .. } | ty::TyKind::Alias { .. } |
+            // In case we were visited via a repr(transparent) wrapper, instead of `Ref` etc.
+            ty::TyKind::Slice { .. } | ty::TyKind::Str => false,
+            ty::TyKind::Param { .. } => false,
 
-            // Pattern types can be considered by value when they're embedded within an ADT.
-            // We dont' want to do that for pattern types at large because they might mean they're
-            // in a function signature, and we cannot uphold a pattern types invariants across the
-            // FFI boundary leading to UB.
-            if let ty::TyKind::Pat(pat_ty, _) = ty.kind() {
-                ty = *pat_ty;
-            }
-            is_c_abi_compatible_by_value(db, ty)
-        }
-        ty::TyKind::Pat { .. } | ty::TyKind::Coroutine { .. } |
-        // Arrays are explicitly not ABI-compatible (though they are layout-compatible).
-        ty::TyKind::Array { .. } | ty::TyKind::Alias { .. } |
-        // In case we were visited via a repr(transparent) wrapper, instead of `Ref` etc.
-        ty::TyKind::Slice { .. } | ty::TyKind::Str => false,
-        ty::TyKind::Param { .. } => false,
-
-        // `format_ty_for_cc` is expected to fail for other kinds of types
-        // and therefore `is_c_abi_compatible_by_value` should never be called for
-        // these other types
-        ty => panic!("unsupported type kind: {ty:?}"),
+            // `format_ty_for_cc` is expected to fail for other kinds of types
+            // and therefore `is_c_abi_compatible_by_value` should never be called for
+            // these other types
+            ty => panic!("unsupported type kind: {ty:?}"),
+        },
     }
 }
 

@@ -15,8 +15,7 @@ extern crate rustc_trait_selection;
 
 use avoid_colliding_types::{AvoidCollidingTypes, TypeCollisionRisk};
 use format_type::{
-    format_cc_ident, get_cc_template_args, replace_all_regions_with_static, BridgedBuiltin,
-    CcParamTy,
+    format_cc_ident, get_cc_template_args, replace_all_regions_with_static, CcParamTy,
 };
 use generate_comment::{
     capture_for_kythe, generate_deprecated_tag, generate_doc_comment, generate_must_use_tag,
@@ -46,16 +45,15 @@ use database::code_snippet::{
     TemplateSpecialization, TraitImplTemplateSpecialization,
 };
 use database::{
-    AdtCoreBindings, BindingsGenerator, CoreBindingsCommon, GenericArgs, StaticMethodMode,
-    TypeLocation,
+    AdtCategory, AdtCoreBindings, BindingsGenerator, CoreBindingsCommon, GenericArgs,
+    SpecializableKind, StaticMethodMode, TyCategory, TypeLocation,
 };
 use error_report::{anyhow, bail, ensure};
 use itertools::{Either, Itertools};
 use proc_macro2::{Ident, Literal, TokenStream};
 use query_compiler::{
-    as_ref_or_pinned_ref, field_def_is_pub_and_stable, get_layout, get_tag_size_with_padding,
-    get_validated_layout, is_copy, is_std_ptr_non_null, normalize_ty, should_receive_bindings,
-    SortedByDef,
+    field_def_is_pub_and_stable, get_layout, get_tag_size_with_padding, get_validated_layout,
+    is_copy, normalize_ty, should_receive_bindings, SortedByDef,
 };
 use quote::{format_ident, quote};
 use rustc_abi::{Endian, FieldIdx, FieldsShape, LayoutData, VariantIdx, Variants};
@@ -1847,61 +1845,87 @@ impl std::fmt::Display for NotAggregateReason {
     }
 }
 
+fn is_ref_default_constructible_in_cpp<'tcx>(
+    referent: Ty<'tcx>,
+    mutability: ty::Mutability,
+) -> bool {
+    match *referent.kind() {
+        // `&str` references are formatted as `::rs::StrRef`, which is default-constructible
+        // in C++ (representing an empty string with a non-null dangling pointer).
+        // Mutable references to `str` are unsupported.
+        TyKind::Str => mutability.is_not(),
+        // `&[T]` and `&mut [T]` slice references are formatted as `::rs::SliceRef`, which is
+        // default-constructible in C++ (representing an empty slice with a non-null
+        // dangling pointer).
+        TyKind::Slice(..) => true,
+        // Sized references have no "empty" default in C++, and default-initializing them
+        // to nullptr would cause undefined behavior.
+        _ => false,
+    }
+}
+
+fn is_adt_default_constructible_in_cpp<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    adt_def: ty::AdtDef<'tcx>,
+    ty: Ty<'tcx>,
+) -> bool {
+    let tcx = db.tcx();
+    // Errors are treated as layout-compatible here; they will be reported when the
+    // type is actually formatted.
+    if !db.can_be_made_layout_compatible(ty).unwrap_or(true) {
+        return false;
+    }
+    if let Some(default_trait_id) = tcx.get_diagnostic_item(sym::Default)
+        && db.does_type_implement_trait(ty, default_trait_id)
+    {
+        return true;
+    }
+    adt_def.is_struct() && is_struct_aggregate(db, Some(adt_def.did()), ty).is_ok()
+}
+
 fn is_type_default_constructible_in_cpp<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> bool {
     let tcx = db.tcx();
-    if let Some((_, referent, mutability)) = as_ref_or_pinned_ref(ty) {
-        return match *referent.kind() {
-            // `&str` references are formatted as `::rs::StrRef`, which is default-constructible
-            // in C++ (representing an empty string with a non-null dangling pointer).
-            // Mutable references to `str` are unsupported.
-            TyKind::Str => mutability.is_not(),
-            // `&[T]` and `&mut [T]` slice references are formatted as `::rs::SliceRef`, which is
-            // default-constructible in C++ (representing an empty slice with a non-null
-            // dangling pointer).
-            TyKind::Slice(..) => true,
-            // Sized references have no "empty" default in C++, and default-initializing them
-            // to nullptr would cause undefined behavior.
+    let implements_default = || {
+        tcx.get_diagnostic_item(sym::Default)
+            .is_some_and(|default_trait_id| db.does_type_implement_trait(ty, default_trait_id))
+    };
+    match db.classify_ty(ty) {
+        TyCategory::Unit => implements_default(),
+        TyCategory::Specialized { kind } => match kind {
+            SpecializableKind::Option { .. } | SpecializableKind::Vec { .. } => true,
+            SpecializableKind::Result { .. } => false,
+            SpecializableKind::Tuple { .. } => implements_default(),
+            SpecializableKind::UserDefined { adt, .. } => {
+                is_adt_default_constructible_in_cpp(db, *adt, ty)
+            }
+        },
+        TyCategory::Adt { adt, category, .. } => match category {
+            AdtCategory::PinRef { referent, mutability, .. } => {
+                is_ref_default_constructible_in_cpp(*referent, *mutability)
+            }
+            AdtCategory::NonNull { .. } => false,
+            AdtCategory::Box(_)
+            | AdtCategory::UnsizedBox { .. }
+            | AdtCategory::CtorWrapper { .. }
+            | AdtCategory::OtherPin { .. }
+            | AdtCategory::Coproduct { .. }
+            | AdtCategory::CNil
+            | AdtCategory::CppType { .. }
+            | AdtCategory::Other => is_adt_default_constructible_in_cpp(db, *adt, ty),
+        },
+        TyCategory::Other => match *ty.kind() {
+            TyKind::Bool
+            | TyKind::Char
+            | TyKind::Int(_)
+            | TyKind::Uint(_)
+            | TyKind::Float(_)
+            | TyKind::RawPtr(..) => true,
+            TyKind::Ref(_, referent, mutability) => {
+                is_ref_default_constructible_in_cpp(referent, mutability)
+            }
+            TyKind::Array(..) => implements_default(),
             _ => false,
-        };
-    }
-    match *ty.kind() {
-        TyKind::Bool
-        | TyKind::Char
-        | TyKind::Int(_)
-        | TyKind::Uint(_)
-        | TyKind::Float(_)
-        | TyKind::RawPtr(..) => true,
-        TyKind::Ref(..) => false,
-        TyKind::Array(..) | TyKind::Tuple(..) => {
-            if let Some(default_trait_id) = tcx.get_diagnostic_item(sym::Default) {
-                db.does_type_implement_trait(ty, default_trait_id)
-            } else {
-                false
-            }
-        }
-        TyKind::Adt(adt_def, _) => {
-            if is_std_ptr_non_null(tcx, adt_def.did()) {
-                return false;
-            }
-            if let Some(bridged_builtin) = BridgedBuiltin::new(db, adt_def) {
-                return match bridged_builtin {
-                    BridgedBuiltin::Option | BridgedBuiltin::Vec => true,
-                    BridgedBuiltin::Result => false,
-                };
-            }
-            // Errors are treated as layout-compatible here; they will be reported when the
-            // type is actually formatted.
-            if !db.can_be_made_layout_compatible(ty).unwrap_or(true) {
-                return false;
-            }
-            if let Some(default_trait_id) = tcx.get_diagnostic_item(sym::Default)
-                && db.does_type_implement_trait(ty, default_trait_id)
-            {
-                return true;
-            }
-            adt_def.is_struct() && is_struct_aggregate(db, Some(adt_def.did()), ty).is_ok()
-        }
-        _ => false,
+        },
     }
 }
 
@@ -1985,6 +2009,40 @@ pub fn is_struct_aggregate<'tcx>(
     Ok(())
 }
 
+fn is_unbridged_adt_cpp_constexpr_move_constructible<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    adt_def: ty::AdtDef<'tcx>,
+    substs: GenericArgs<'tcx>,
+) -> bool {
+    let tcx = db.tcx();
+    let attrs = crubit_attr::get_attrs(tcx, adt_def.did()).unwrap_or_default();
+    if attrs.cpp_enum.is_some() {
+        return true;
+    }
+    match adt_def.adt_kind() {
+        ty::AdtKind::Struct => {
+            is_struct_aggregate(db, Some(adt_def.did()), ty).is_ok()
+                && adt_def.non_enum_variant().fields.iter().all(|f| {
+                    let field_ty = f.ty(tcx, substs);
+                    let field_ty = normalize_ty(tcx, tcx.param_env(f.did), field_ty);
+                    db.is_cpp_constexpr_move_constructible(field_ty)
+                })
+        }
+        ty::AdtKind::Enum => {
+            !adt_def.repr().c()
+                && adt_def.variants().iter().any(|variant| {
+                    variant.fields.iter().all(|f| {
+                        let field_ty = f.ty(tcx, substs);
+                        let field_ty = normalize_ty(tcx, tcx.param_env(f.did), field_ty);
+                        db.is_cpp_constexpr_move_constructible(field_ty)
+                    })
+                })
+        }
+        ty::AdtKind::Union => false,
+    }
+}
+
 /// Returns true if the type is a C++20 literal type with a `constexpr` move constructor, so
 /// a `constexpr` C++ constructor can take it by value and move-initialize a member with it.
 ///
@@ -2000,50 +2058,46 @@ pub fn is_cpp_constexpr_move_constructible<'tcx>(
     if ty.needs_drop(tcx, typing_env) {
         return false;
     }
-    match *ty.kind() {
-        ty::Bool
-        | ty::Char
-        | ty::Int(_)
-        | ty::Uint(_)
-        | ty::Float(_)
-        | ty::RawPtr(..)
-        | ty::FnPtr(..)
-        | ty::Ref(..) => true,
-        ty::Array(elem_ty, _) => db.is_cpp_constexpr_move_constructible(elem_ty),
-        ty::Adt(adt_def, substs) => {
-            if is_std_ptr_non_null(tcx, adt_def.did()) || adt_def.is_pin() {
-                return true;
+    match db.classify_ty(ty) {
+        TyCategory::Unit => false,
+        TyCategory::Specialized { kind } => match kind {
+            // `Option::None` has no fields, and `!ty.needs_drop()` is already verified above.
+            SpecializableKind::Option { .. } => true,
+            SpecializableKind::Result { ok_ty, err_ty } => {
+                db.is_cpp_constexpr_move_constructible(*ok_ty)
+                    || db.is_cpp_constexpr_move_constructible(*err_ty)
             }
-            let attrs = crubit_attr::get_attrs(tcx, adt_def.did()).unwrap_or_default();
-            if attrs.cpp_type.is_some() {
-                return false;
+            SpecializableKind::Vec { .. } | SpecializableKind::Tuple { .. } => false,
+            SpecializableKind::UserDefined { adt, substs } => {
+                is_unbridged_adt_cpp_constexpr_move_constructible(db, ty, *adt, *substs)
             }
-            if attrs.cpp_enum.is_some() {
-                return true;
+        },
+        TyCategory::Adt { adt, substs, category } => match category {
+            AdtCategory::NonNull { .. }
+            | AdtCategory::PinRef { .. }
+            | AdtCategory::OtherPin { .. } => true,
+            AdtCategory::Box(_) | AdtCategory::UnsizedBox { .. } | AdtCategory::CppType { .. } => {
+                false
             }
-            match adt_def.adt_kind() {
-                ty::AdtKind::Struct => {
-                    is_struct_aggregate(db, Some(adt_def.did()), ty).is_ok()
-                        && adt_def.non_enum_variant().fields.iter().all(|f| {
-                            let field_ty = f.ty(tcx, substs);
-                            let field_ty = normalize_ty(tcx, tcx.param_env(f.did), field_ty);
-                            db.is_cpp_constexpr_move_constructible(field_ty)
-                        })
-                }
-                ty::AdtKind::Enum => {
-                    !adt_def.repr().c()
-                        && adt_def.variants().iter().any(|variant| {
-                            variant.fields.iter().all(|f| {
-                                let field_ty = f.ty(tcx, substs);
-                                let field_ty = normalize_ty(tcx, tcx.param_env(f.did), field_ty);
-                                db.is_cpp_constexpr_move_constructible(field_ty)
-                            })
-                        })
-                }
-                ty::AdtKind::Union => false,
+            AdtCategory::CtorWrapper { .. }
+            | AdtCategory::Coproduct { .. }
+            | AdtCategory::CNil
+            | AdtCategory::Other => {
+                is_unbridged_adt_cpp_constexpr_move_constructible(db, ty, *adt, *substs)
             }
-        }
-        _ => false,
+        },
+        TyCategory::Other => match *ty.kind() {
+            ty::Bool
+            | ty::Char
+            | ty::Int(_)
+            | ty::Uint(_)
+            | ty::Float(_)
+            | ty::RawPtr(..)
+            | ty::FnPtr(..)
+            | ty::Ref(..) => true,
+            ty::Array(elem_ty, _) => db.is_cpp_constexpr_move_constructible(elem_ty),
+            _ => false,
+        },
     }
 }
 
@@ -2628,7 +2682,7 @@ pub fn get_generic_adt_header<'tcx>(
     );
 
     ensure!(
-        are_generics_enabled(db, def_id.krate),
+        db.are_generics_enabled(def_id.krate),
         "crubit.rs/errors/unsupported_type: Generic types are not supported yet (b/259749095)"
     );
 
@@ -4644,11 +4698,6 @@ pub fn create_type_alias_with_rs_type<'tcx>(
     snippet.prereqs.includes.extend(lifetime_params_include);
 
     Ok(snippet)
-}
-
-pub fn are_generics_enabled<'tcx>(db: &BindingsGenerator<'tcx>, krate: CrateNum) -> bool {
-    db.crate_features(db.source_crate_num()).contains(crubit_feature::CrubitFeature::Generics)
-        && db.crate_features(krate).contains(crubit_feature::CrubitFeature::Generics)
 }
 
 pub fn ref_trait_impls_by_referent<'tcx>(
