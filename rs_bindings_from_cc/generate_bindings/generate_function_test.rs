@@ -6618,8 +6618,149 @@ fn test_missing_record_lifetime_params_ctor_only() -> Result<()> {
         err,
         contains_substring(
             "lifetime `'a'` on constructor parameter `x` of `CtorOnlyLifetime` does not match any \
-             lifetime parameter of `CtorOnlyLifetime`"
+             lifetime parameter of `CtorOnlyLifetime`, so it does not say whether \
+             `CtorOnlyLifetime` keeps the borrow; if `CtorOnlyLifetime` keeps the borrow, add \
+             `$lifetime_params(\"a\")` to `CtorOnlyLifetime`; otherwise declare `\"a\"` on the \
+             constructor"
         )
+    );
+    Ok(())
+}
+
+/// An explicit `$a` shared by several constructor parameters of an arity-0 class is fatal like the
+/// one-parameter case unless some parameter is a writable destination for it (a non-const pointee
+/// or a template argument of a by-value record that mentions `$a`): sharing `$a` between inputs
+/// does not tie them to the record, which could keep either borrow. A generated record carrying
+/// `$a` by value or by const reference is deliberately not a writable destination.
+#[gtest]
+fn test_missing_record_lifetime_params_ctor_shared_inputs() -> Result<()> {
+    let err = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("p") View { const int* $p p; };
+        class SharedConstRefs {
+          const int* p_;
+         public:
+          SharedConstRefs(const int& $a x, const int& $a y) : p_(&x) {}
+        };
+        class SharedRefAndView {
+          const int* p_;
+         public:
+          SharedRefAndView(const int& $a x, View $a v) : p_(&x) {}
+        };
+        class SharedMutRef {
+          int x_;
+         public:
+          SharedMutRef(int& $a out, const int& $a in) : x_(in) { out = in; }
+        };
+        class SharedConstViewRef {
+          int x_;
+         public:
+          SharedConstViewRef(const View $a& v, const int& $a in) : x_(in) {}
+        };
+        "#,
+    )
+    .map(|_| ())
+    .expect_err("Expected fatal error for shared undeclared constructor parameter lifetimes")
+    .to_string();
+    expect_that!(
+        err,
+        contains_substring(
+            "lifetime `'a'` is shared by constructor parameters of `SharedConstViewRef`, but no \
+             parameter is a writable destination for it"
+        )
+    );
+    expect_that!(err, contains_substring("Fatal errors:"));
+    expect_that!(
+        err,
+        contains_substring(
+            "lifetime `'a'` is shared by constructor parameters of `SharedConstRefs`, but no \
+             parameter is a writable destination for it (a non-const pointee or a template \
+             argument of a by-value record), so it does not say whether `SharedConstRefs` keeps \
+             the borrow; if `SharedConstRefs` keeps the borrow, add `$lifetime_params(\"a\")` to \
+             `SharedConstRefs`; otherwise declare `\"a\"` on the constructor"
+        )
+    );
+    expect_that!(
+        err,
+        contains_substring(
+            "lifetime `'a'` is shared by constructor parameters of `SharedRefAndView`, but no \
+             parameter is a writable destination for it"
+        )
+    );
+    expect_that!(
+        err,
+        contains_substring(
+            "lifetime `'a'` is shared by constructor parameters of `SharedMutRef`, but no \
+             parameter is a writable destination for it"
+        )
+    );
+    expect_that!(err, not(contains_substring("does not match any lifetime parameter")));
+    Ok(())
+}
+
+/// An undeclared-on-the-record lifetime on constructor parameters of an arity-0 class is accepted
+/// when it is declared on the constructor itself (the record keeps no borrow, like Rust's
+/// `fn new<'a>`), or when a template argument of a by-value record (`absl::Span<View $a>`) is a
+/// writable destination for it.
+#[gtest]
+fn test_missing_record_lifetime_params_ctor_opt_out_and_span() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        namespace absl {
+        template <typename T>
+        class Span {
+          T* ptr;
+          unsigned long len;
+        };
+        }  // namespace absl
+        class LIFETIME_PARAMS("p") View {
+          const int* $p p_ = nullptr;
+         public:
+          void set(const int* $p p) { p_ = p; }
+        };
+        class CtorDeclaredShared {
+          int x_;
+         public:
+          LIFETIME_PARAMS("a") CtorDeclaredShared(const int& $a x, const int& $a y) : x_(x + y) {}
+        };
+        class CtorDeclaredSingle {
+          int x_;
+         public:
+          LIFETIME_PARAMS("a") explicit CtorDeclaredSingle(const int& $a x) : x_(x) {}
+        };
+        class SpanOutParam {
+          int x_;
+         public:
+          SpanOutParam(absl::Span<View $a> out, const int& $a in) : x_(in) {}
+        };
+        "#,
+    )?;
+    let rs_api_str = rs_api.to_string();
+    expect_that!(rs_api_str, not(contains_substring("is a writable destination")));
+    expect_that!(rs_api_str, not(contains_substring("does not match any lifetime parameter")));
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a> From<(&'a ::ffi_11::c_int, &'a ::ffi_11::c_int)> for CtorDeclaredShared { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a> ::ctor::CtorNew<(&'a ::ffi_11::c_int, &'a ::ffi_11::c_int)> for CtorDeclaredShared { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a> From<&'a ::ffi_11::c_int> for CtorDeclaredSingle { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a, 'out> ::ctor::CtorNew<(::span::absl::SpanMut<'out, crate::View<'a> >, &'a ::ffi_11::c_int)> for SpanOutParam { ... }
+        }
     );
     Ok(())
 }
@@ -6661,12 +6802,17 @@ fn test_missing_record_lifetime_params_public_and_partial() -> Result<()> {
 }
 
 /// Positive controls for b/591505596: declared `$lifetime_params`, built-in `$static`, reserved
-/// `$solo`, and two-parameter shared lifetimes on arity-0 constructors must not trigger
-/// undeclared-lifetime warnings or false unsafety.
+/// `$solo`, and lifetimes shared by an out-parameter and another parameter of arity-0
+/// constructors must not trigger undeclared-lifetime warnings or false unsafety.
 #[gtest]
 fn test_record_lifetime_params_valid_and_controls() -> Result<()> {
     let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
         r#"
+        class LIFETIME_PARAMS("p") View {
+          const int* $p p_ = nullptr;
+         public:
+          void set(const int* $p p) { p_ = p; }
+        };
         class LIFETIME_PARAMS("a") ProperlyAnnotated {
           const int* $a p_;
          public:
@@ -6688,7 +6834,7 @@ fn test_record_lifetime_params_valid_and_controls() -> Result<()> {
         class SharedParamCtor {
           int x_;
          public:
-          SharedParamCtor(int& $a out, const int& $a in) : x_(in) { out = in; }
+          SharedParamCtor(View $a& out, const int& $a in) : x_(in) { out.set(&in); }
         };
         "#,
     )?;
@@ -6732,7 +6878,7 @@ fn test_record_lifetime_params_valid_and_controls() -> Result<()> {
     assert_rs_matches!(
         rs_api,
         quote! {
-            impl<'a> ::ctor::CtorNew<(&'a mut ::ffi_11::c_int, &'a ::ffi_11::c_int)> for SharedParamCtor { ... }
+            impl<'a, 'out> ::ctor::CtorNew<(&'out mut crate::View<'a>, &'a ::ffi_11::c_int)> for SharedParamCtor { ... }
         }
     );
     Ok(())

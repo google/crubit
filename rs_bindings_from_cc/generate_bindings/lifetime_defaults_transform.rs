@@ -95,6 +95,29 @@ fn mentions_lifetime(ty: &CcType, name: &str) -> bool {
     }
 }
 
+/// Returns true if the lifetime `name` is written inside the non-const pointee of a pointer or
+/// reference in `ty`, i.e. somewhere a borrow of another argument could be stored.
+fn mentions_lifetime_behind_mutable_indirection(ty: &CcType, name: &str) -> bool {
+    match ty.variant() {
+        CcTypeVariant::Pointer(pty) => {
+            let pointee = pty.pointee_type();
+            (!pointee.is_const() && mentions_lifetime(pointee, name))
+                || mentions_lifetime_behind_mutable_indirection(pointee, name)
+        }
+        _ => false,
+    }
+}
+
+/// Returns true if the lifetime `name` is written in a writable destination of the parameter type
+/// `ty`, i.e. where the C++ syntax shows that a borrow of another argument can be stored through
+/// it: inside a non-const pointee, or inside the template arguments of a by-value record (e.g.
+/// `absl::Span<View $a>`, whose elements may be mutable). The latter errs toward acceptance.
+fn mentions_lifetime_in_writable_destination(ty: &CcType, name: &str) -> bool {
+    mentions_lifetime_behind_mutable_indirection(ty, name)
+        || (matches!(ty.variant(), CcTypeVariant::Decl(_))
+            && ty.template_args().iter().any(|arg| mentions_lifetime(arg, name)))
+}
+
 /// Built-in lifetime names that do not need to be declared in `$lifetime_params(...)`.
 const BUILTIN_LIFETIMES: &[&str] = &["static", "unknown"];
 
@@ -491,6 +514,29 @@ fn validate_constructor_lifetimes(
         }
         per_param_lifetimes.push(names);
     }
+    // Writable-destination rule: a lifetime that is not a record lifetime is exempt only if it is
+    // shared by at least two parameters and one of them is a writable destination for it, i.e. the
+    // C++ syntax shows somewhere a borrow of another argument can be stored: a non-const pointee
+    // (`R(View $a& out, const int& $a in)`), or a template argument of a by-value record
+    // (`R(absl::Span<View $a> out, const int& $a in)`). Otherwise the annotation does not say
+    // whether the record keeps the borrow, and, as for a single parameter, a safe binding would
+    // let it (`R(const int& $a x, const int& $a y)` would give a safe
+    // `impl<'a> From<(&'a c_int, &'a c_int)> for R`).
+    //
+    // A generated record carrying the lifetime by value or by const reference
+    // (`R(const int& $a x, View $a v)`, `R(const View $a& v, const int& $a in)`) is deliberately
+    // not a writable destination here, although every generated record lifetime is invariant and
+    // C++ could store through it: that shape most often means that `R` keeps the borrow.
+    //
+    // Opt-out: a lifetime declared on the constructor itself (`$lifetime_params("a")` on the
+    // constructor) states that the record keeps no borrow of it, like Rust's `fn new<'a>`, and is
+    // exempt from this rule.
+    let has_writable_destination = |name: &Rc<str>| {
+        distinct_param_counts.get(name).copied().unwrap_or(0) >= 2
+            && non_this_params
+                .iter()
+                .any(|p| mentions_lifetime_in_writable_destination(p.type_(), name))
+    };
     for (param, names) in non_this_params.iter().zip(&per_param_lifetimes) {
         for name in names {
             let s = name.as_ref();
@@ -500,8 +546,8 @@ fn validate_constructor_lifetimes(
             {
                 continue;
             }
-            let in_record =
-                declared_record_lifetimes.contains(&s) && !func_declared_inputs.contains(&s);
+            let declared_on_ctor = func_declared_inputs.contains(&s);
+            let in_record = declared_record_lifetimes.contains(&s) && !declared_on_ctor;
             if param.clang_lifetimebound() {
                 if !in_record {
                     fatal_bail!(
@@ -513,17 +559,38 @@ fn validate_constructor_lifetimes(
                         record_cc_name,
                     );
                 }
-            } else if !in_record && distinct_param_counts.get(name).copied().unwrap_or(0) < 2 {
+            } else if in_record || declared_on_ctor || has_writable_destination(name) {
+                continue;
+            } else if distinct_param_counts.get(name).copied().unwrap_or(0) >= 2 {
+                fatal_bail!(
+                    "lifetime `'{}'` is shared by constructor parameters of `{}`, but no parameter \
+                     is a writable destination for it (a non-const pointee or a template argument \
+                     of a by-value record), so it does not say whether `{}` keeps the borrow; if \
+                     `{}` keeps the borrow, add `$lifetime_params(\"{}\")` to `{}`; otherwise \
+                     declare `\"{}\"` on the constructor",
+                    s,
+                    record_cc_name,
+                    record_cc_name,
+                    record_cc_name,
+                    s,
+                    record_cc_name,
+                    s,
+                );
+            } else {
                 fatal_bail!(
                     "lifetime `'{}'` on constructor parameter `{}` of `{}` does not match any \
-                     lifetime parameter of `{}` or constrain another parameter (did you forget \
-                     `$lifetime_params(\"{}\")` on `{}`?)",
+                     lifetime parameter of `{}`, so it does not say whether `{}` keeps the \
+                     borrow; if `{}` keeps the borrow, add `$lifetime_params(\"{}\")` to `{}`; \
+                     otherwise declare `\"{}\"` on the constructor",
                     s,
                     param.identifier().as_str(),
                     record_cc_name,
                     record_cc_name,
+                    record_cc_name,
+                    record_cc_name,
                     s,
                     record_cc_name,
+                    s,
                 );
             }
         }
