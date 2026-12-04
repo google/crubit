@@ -5,7 +5,16 @@
 //! This crate is used as a test input for `cc_bindings_from_rs` and the
 //! generated C++ bindings are then tested via `arrays_test.cc`.
 
+use core::sync::atomic::{AtomicUsize, Ordering};
 use crubit_annotate::must_bind;
+
+static HAS_DROP_DROP_COUNT: AtomicUsize = AtomicUsize::new(0);
+
+/// Returns the number of times `HasDrop::drop` has run.
+#[must_bind]
+pub fn has_drop_drop_count() -> usize {
+    HAS_DROP_DROP_COUNT.load(Ordering::SeqCst)
+}
 
 #[must_bind]
 pub fn function_with_const_array_ptr_id(array_ptr: *const [i32; 2]) -> *const [i32; 2] {
@@ -58,7 +67,9 @@ impl HasDrop {
 }
 
 impl Drop for HasDrop {
-    fn drop(&mut self) {}
+    fn drop(&mut self) {
+        HAS_DROP_DROP_COUNT.fetch_add(1, Ordering::SeqCst);
+    }
 }
 
 #[must_bind]
@@ -78,8 +89,21 @@ pub struct HasDropAndDefault {
     pub x: i32,
 }
 
+static HAS_DROP_AND_DEFAULT_NONZERO_DROP_COUNT: AtomicUsize = AtomicUsize::new(0);
+
+/// Returns the number of times `HasDropAndDefault::drop` has run on a value whose `x` is not 0
+/// (i.e. not a default value).
+#[must_bind]
+pub fn has_drop_and_default_nonzero_drop_count() -> usize {
+    HAS_DROP_AND_DEFAULT_NONZERO_DROP_COUNT.load(Ordering::SeqCst)
+}
+
 impl Drop for HasDropAndDefault {
-    fn drop(&mut self) {}
+    fn drop(&mut self) {
+        if self.x != 0 {
+            HAS_DROP_AND_DEFAULT_NONZERO_DROP_COUNT.fetch_add(1, Ordering::SeqCst);
+        }
+    }
 }
 
 #[must_bind]
@@ -94,13 +118,12 @@ pub fn function_with_nested_arrays(array: [[i32; 2]; 2]) -> [[i32; 2]; 2] {
     array
 }
 
-// TODO: b/451981992 - we don't support nested arrays with types that are Drop but not Default.
+#[must_bind]
 pub fn function_with_nested_droponly_arrays(array: [[HasDrop; 2]; 2]) -> [[HasDrop; 2]; 2] {
     array
 }
 
-// TODO: b/451981992 - we don't support nested arrays with types that are Drop but not Default.
-// (Here, we test that the check on nested array payloads works recursively.)
+#[must_bind]
 pub fn function_with_nested_nested_droponly_arrays(
     array: [[[HasDrop; 2]; 2]; 2],
 ) -> [[[HasDrop; 2]; 2]; 2] {
@@ -118,7 +141,6 @@ pub fn function_with_nested_drop_default_arrays(
 pub fn function_with_empty_array(array: [i32; 0]) -> [i32; 0] {
     array
 }
-
 #[must_bind]
 pub struct EmptyArrayStruct {
     pub x: u32,
@@ -139,4 +161,81 @@ impl Drop for EmptyArrayDropStruct {
 #[must_bind]
 pub fn create_empty_array_drop_struct(x: u32, y: u16) -> EmptyArrayDropStruct {
     EmptyArrayDropStruct { x, y, empty: [] }
+}
+
+// Combinations of arrays and tuples containing a type that is not C++-movable.
+
+#[must_bind]
+pub fn function_with_has_drop_tuple_array_id(array: [(HasDrop, i32); 2]) -> [(HasDrop, i32); 2] {
+    array
+}
+
+#[must_bind]
+pub fn function_with_has_drop_array_tuple_id(
+    tuple: ([HasDrop; 2], [[HasDrop; 2]; 2]),
+) -> ([HasDrop; 2], [[HasDrop; 2]; 2]) {
+    tuple
+}
+
+#[must_bind]
+pub fn function_with_has_drop_array_tuple_array_id(
+    array: [([HasDrop; 2], i32); 2],
+) -> [([HasDrop; 2], i32); 2] {
+    array
+}
+
+#[must_bind]
+pub fn function_with_has_drop_nested_tuple_nested_array_id(
+    array: [[((HasDrop, i32), HasDrop); 2]; 2],
+) -> [[((HasDrop, i32), HasDrop); 2]; 2] {
+    array
+}
+
+#[must_bind]
+pub fn function_with_has_drop_tuple_array_tuple_id(
+    tuple: ([(HasDrop, i32); 2], i32),
+) -> ([(HasDrop, i32); 2], i32) {
+    tuple
+}
+
+pub struct HasDropArrayStruct {
+    pub array: [HasDrop; 2],
+}
+
+#[must_bind]
+pub fn function_with_has_drop_array_struct_array_id(
+    array: [HasDropArrayStruct; 2],
+) -> [HasDropArrayStruct; 2] {
+    array
+}
+
+// Constructors for the values above, which can't be built in C++ because `HasDrop` isn't
+// C++-movable.
+
+#[must_bind]
+pub fn make_has_drop_tuple_array(first: i32) -> [(HasDrop, i32); 2] {
+    [(HasDrop::new(first), first), (HasDrop::new(first + 1), first + 1)]
+}
+
+#[must_bind]
+pub fn make_has_drop_array_tuple_array(first: i32) -> [([HasDrop; 2], i32); 2] {
+    [
+        ([HasDrop::new(first), HasDrop::new(first + 1)], first),
+        ([HasDrop::new(first + 2), HasDrop::new(first + 3)], first + 2),
+    ]
+}
+
+#[must_bind]
+pub fn make_has_drop_nested_tuple_nested_array(first: i32) -> [[((HasDrop, i32), HasDrop); 2]; 2] {
+    let element =
+        |i: i32| ((HasDrop::new(first + 2 * i), first + 2 * i), HasDrop::new(first + 2 * i + 1));
+    [[element(0), element(1)], [element(2), element(3)]]
+}
+
+#[must_bind]
+pub fn make_has_drop_array_struct_array(first: i32) -> [HasDropArrayStruct; 2] {
+    [
+        HasDropArrayStruct { array: [HasDrop::new(first), HasDrop::new(first + 1)] },
+        HasDropArrayStruct { array: [HasDrop::new(first + 2), HasDrop::new(first + 3)] },
+    ]
 }

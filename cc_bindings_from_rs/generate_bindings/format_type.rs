@@ -893,9 +893,16 @@ pub fn should_wrap_in_movable<'tcx>(
     ty: Ty<'tcx>,
     location: TypeLocation,
 ) -> bool {
-    matches!(ty.kind(), ty::TyKind::Adt(..))
-        && !db.is_cpp_move_constructible(ty)
-        && location.admits_movable(db.crate_features(db.source_crate_num()))
+    let crate_features = db.crate_features(db.source_crate_num());
+    let is_wrappable = match ty.kind() {
+        ty::TyKind::Adt(..) | ty::TyKind::Array(..) => true,
+        ty::TyKind::Tuple(types) => {
+            !types.is_empty()
+                && crate_features.contains(crubit_feature::CrubitFeature::LayoutCompatTuple)
+        }
+        _ => false,
+    };
+    is_wrappable && !db.is_cpp_move_constructible(ty) && location.admits_movable(crate_features)
 }
 
 fn maybe_wrap_in_movable<'tcx>(
@@ -1045,7 +1052,12 @@ fn format_ty_for_cc_impl<'tcx>(
                 let adt_spec = adt_spec.as_ref().map_err(Clone::clone)?;
                 let mut snippet = adt_spec.self_ty_cc.clone();
                 snippet.prereqs.depend_on_spec(db, location, adt_spec);
-                return Ok(FormattedCcType::non_pointer(snippet));
+                return Ok(maybe_wrap_in_movable(
+                    db,
+                    ty,
+                    location,
+                    FormattedCcType::non_pointer(snippet),
+                ));
             } else {
                 let mut prereqs = CcPrerequisites::default();
                 prereqs.includes.insert(CcInclude::tuple());
@@ -1081,7 +1093,10 @@ fn format_ty_for_cc_impl<'tcx>(
                 .format_ty_for_cc(element_type, TypeLocation::Other)?
                 .map_snippets(|cc_element_ty| quote! { ::std::array<#cc_element_ty, #c_int> });
             snippet.prereqs.includes.insert(CcInclude::array());
-            FormattedCcType::non_pointer(snippet)
+            // An array of non-C++-movable elements is not C++-movable either. Like ADTs and
+            // tuples, wrap it in `rs::Movable`, so that it can be moved into Rust without leaving
+            // behind a value that C++ would destroy again.
+            maybe_wrap_in_movable(db, ty, location, FormattedCcType::non_pointer(snippet))
         }
 
         // https://rust-lang.github.io/unsafe-code-guidelines/layout/scalars.html#bool documents

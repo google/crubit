@@ -86,16 +86,7 @@ pub fn classify_value_abi<'db, 'tcx>(
     {
         return Ok(ValueAbi::LegacyTuple(tuple_tys));
     }
-    if let ty::TyKind::Array(inner_ty, _) = ty.kind() {
-        // TODO: b/451981992 - Nested arrays containing types that are Drop but not Default do not
-        // behave well in std::arrays.
-        if let ty::TyKind::Array(nested_ty, _) = inner_ty.kind()
-            && is_drop_not_default(db, *nested_ty)
-        {
-            bail!(
-                "b/260128806 - nested array {inner_ty} is not supported because it contains a type that implements Drop but not Default"
-            );
-        }
+    if let ty::TyKind::Array(..) = ty.kind() {
         return Ok(ValueAbi::Array);
     }
     Ok(ValueAbi::ByPointer)
@@ -125,16 +116,6 @@ pub fn generate_ctor_thunk_call<'tcx>(
             }
         },
     )
-}
-
-fn is_drop_not_default<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> bool {
-    let tcx = db.tcx();
-    if !ty.needs_drop(tcx, TypingEnv::fully_monomorphized()) {
-        return false;
-    }
-    let trait_id =
-        tcx.get_diagnostic_item(sym::Default).expect("Couldn't find `core::default::Default`");
-    !db.does_type_implement_trait(ty, trait_id)
 }
 
 /// Appends a thunk-level indirection `*` to `pointee`, adding `crubit_nonnull` when
@@ -206,12 +187,16 @@ pub fn generate_thunk_decl<'tcx>(
                     }
                     ParamAbi::Value(ValueAbi::Array) => Ok(quote! { void* }),
                     ParamAbi::Value(ValueAbi::ByPointer) => {
-                        let formatted =
-                            if ty.ty_adt_def().is_some() && !db.is_cpp_move_constructible(ty) {
-                                db.format_cc_type(ty, TypeLocation::Other)?
-                            } else {
-                                cpp_type
-                            };
+                        let formatted = if (ty.ty_adt_def().is_some()
+                            || matches!(ty.kind(), ty::TyKind::Tuple(_)))
+                            && !db.is_cpp_move_constructible(ty)
+                        {
+                            // The parameter is an `rs::Movable` (see `format_ty_for_cc`), but the
+                            // thunk takes a pointer to the underlying type.
+                            db.format_cc_type(ty, TypeLocation::Other)?
+                        } else {
+                            cpp_type
+                        };
                         let pointee = formatted.into_tokens(&mut prereqs);
                         Ok(format_thunk_ptr(db, &mut prereqs, pointee, formatted.is_pointer))
                     }
