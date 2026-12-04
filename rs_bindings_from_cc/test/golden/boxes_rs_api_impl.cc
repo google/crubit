@@ -222,12 +222,12 @@ static_assert((unsigned long (*)(rs::StrBox)) & ::test::ConsumeStrBox);
 static_assert(CRUBIT_SIZEOF(class std::initializer_list<int>) == 16);
 static_assert(alignof(class std::initializer_list<int>) == 8);
 
-extern "C" void __rust_thunk__ff467e10__ZNSt16initializer_listIiEC1Ev(
+extern "C" void __rust_thunk__ced95ae5__ZNSt16initializer_listIiEC1Ev(
     class std::initializer_list<int>* __this) {
   crubit::construct_at(__this);
 }
 
-extern "C" int const* __rust_thunk__e0afde84__ZNKSt16initializer_listIiE4dataEv(
+extern "C" int const* __rust_thunk__ff467e10__ZNKSt16initializer_listIiE4dataEv(
     class std::initializer_list<int> const* __this) {
   return __this->data();
 }
@@ -235,7 +235,7 @@ extern "C" int const* __rust_thunk__e0afde84__ZNKSt16initializer_listIiE4dataEv(
 static_assert((int const* (::std::initializer_list<int>::*)() const) &
               ::std::initializer_list<int>::data);
 
-extern "C" size_t __rust_thunk__7c4f83b4__ZNKSt16initializer_listIiE4sizeEv(
+extern "C" size_t __rust_thunk__e0afde84__ZNKSt16initializer_listIiE4sizeEv(
     class std::initializer_list<int> const* __this) {
   return __this->size();
 }
@@ -243,7 +243,7 @@ extern "C" size_t __rust_thunk__7c4f83b4__ZNKSt16initializer_listIiE4sizeEv(
 static_assert((size_t (::std::initializer_list<int>::*)() const) &
               ::std::initializer_list<int>::size);
 
-extern "C" bool __rust_thunk__c77c867f__ZNKSt16initializer_listIiE5emptyEv(
+extern "C" bool __rust_thunk__508b9a04__ZNKSt16initializer_listIiE5emptyEv(
     class std::initializer_list<int> const* __this) {
   return __this->empty();
 }
@@ -252,7 +252,7 @@ static_assert((bool (::std::initializer_list<int>::*)() const) &
               ::std::initializer_list<int>::empty);
 
 extern "C" int const*
-__rust_thunk__23995e40__ZNKSt16initializer_listIiE5beginEv(
+__rust_thunk__7c4f83b4__ZNKSt16initializer_listIiE5beginEv(
     class std::initializer_list<int> const* __this) {
   return __this->begin();
 }
@@ -260,7 +260,7 @@ __rust_thunk__23995e40__ZNKSt16initializer_listIiE5beginEv(
 static_assert((int const* (::std::initializer_list<int>::*)() const) &
               ::std::initializer_list<int>::begin);
 
-extern "C" int const* __rust_thunk__2f3b1219__ZNKSt16initializer_listIiE3endEv(
+extern "C" int const* __rust_thunk__c77c867f__ZNKSt16initializer_listIiE3endEv(
     class std::initializer_list<int> const* __this) {
   return __this->end();
 }

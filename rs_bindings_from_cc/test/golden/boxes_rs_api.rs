@@ -542,34 +542,34 @@ pub mod zz_template_instantiations {
         #[inline(always)]
         pub fn data<'__this>(&'__this self) -> *const ::ffi_11::c_int {
             unsafe {
-                crate::detail::__rust_thunk__e0afde84__ZNKSt16initializer_listIiE4dataEv(self)
+                crate::detail::__rust_thunk__ff467e10__ZNKSt16initializer_listIiE4dataEv(self)
             }
         }
         #[must_use]
         #[inline(always)]
         pub fn size<'__this>(&'__this self) -> usize {
             unsafe {
-                crate::detail::__rust_thunk__7c4f83b4__ZNKSt16initializer_listIiE4sizeEv(self)
+                crate::detail::__rust_thunk__e0afde84__ZNKSt16initializer_listIiE4sizeEv(self)
             }
         }
         #[must_use]
         #[inline(always)]
         pub fn empty<'__this>(&'__this self) -> bool {
             unsafe {
-                crate::detail::__rust_thunk__c77c867f__ZNKSt16initializer_listIiE5emptyEv(self)
+                crate::detail::__rust_thunk__508b9a04__ZNKSt16initializer_listIiE5emptyEv(self)
             }
         }
         #[must_use]
         #[inline(always)]
         pub fn begin<'__this>(&'__this self) -> *const ::ffi_11::c_int {
             unsafe {
-                crate::detail::__rust_thunk__23995e40__ZNKSt16initializer_listIiE5beginEv(self)
+                crate::detail::__rust_thunk__7c4f83b4__ZNKSt16initializer_listIiE5beginEv(self)
             }
         }
         #[must_use]
         #[inline(always)]
         pub fn end<'__this>(&'__this self) -> *const ::ffi_11::c_int {
-            unsafe { crate::detail::__rust_thunk__2f3b1219__ZNKSt16initializer_listIiE3endEv(self) }
+            unsafe { crate::detail::__rust_thunk__c77c867f__ZNKSt16initializer_listIiE3endEv(self) }
         }
     }
 
@@ -578,7 +578,7 @@ pub mod zz_template_instantiations {
         fn default() -> Self {
             let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
             unsafe {
-                crate::detail::__rust_thunk__ff467e10__ZNSt16initializer_listIiEC1Ev(
+                crate::detail::__rust_thunk__ced95ae5__ZNSt16initializer_listIiEC1Ev(
                     &raw mut tmp as *mut _,
                 );
                 tmp.assume_init()
@@ -2096,22 +2096,22 @@ mod detail {
         pub(crate) unsafe fn __rust_thunk___ZN4test13ConsumeStrBoxEN2rs6StrBoxE(
             b: *mut ::alloc::boxed::Box<str>,
         ) -> ::ffi_11::c_ulong;
-        pub(crate) unsafe fn __rust_thunk__ff467e10__ZNSt16initializer_listIiEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__ced95ae5__ZNSt16initializer_listIiEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__e0afde84__ZNKSt16initializer_listIiE4dataEv<'__this>(
+        pub(crate) unsafe fn __rust_thunk__ff467e10__ZNKSt16initializer_listIiE4dataEv<'__this>(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstSt16initializer_listIiE,
         ) -> *const ::ffi_11::c_int;
-        pub(crate) unsafe fn __rust_thunk__7c4f83b4__ZNKSt16initializer_listIiE4sizeEv<'__this>(
+        pub(crate) unsafe fn __rust_thunk__e0afde84__ZNKSt16initializer_listIiE4sizeEv<'__this>(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstSt16initializer_listIiE,
         ) -> usize;
-        pub(crate) unsafe fn __rust_thunk__c77c867f__ZNKSt16initializer_listIiE5emptyEv<'__this>(
+        pub(crate) unsafe fn __rust_thunk__508b9a04__ZNKSt16initializer_listIiE5emptyEv<'__this>(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstSt16initializer_listIiE,
         ) -> bool;
-        pub(crate) unsafe fn __rust_thunk__23995e40__ZNKSt16initializer_listIiE5beginEv<'__this>(
+        pub(crate) unsafe fn __rust_thunk__7c4f83b4__ZNKSt16initializer_listIiE5beginEv<'__this>(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstSt16initializer_listIiE,
         ) -> *const ::ffi_11::c_int;
-        pub(crate) unsafe fn __rust_thunk__2f3b1219__ZNKSt16initializer_listIiE3endEv<'__this>(
+        pub(crate) unsafe fn __rust_thunk__c77c867f__ZNKSt16initializer_listIiE3endEv<'__this>(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstSt16initializer_listIiE,
         ) -> *const ::ffi_11::c_int;
         pub(crate) unsafe fn __rust_thunk__f434686a__ZNSt3__u16reverse_iteratorINS_11__wrap_iterIPKN4test10NonTrivialEEEEC1Ev(
