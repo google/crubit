@@ -23,7 +23,6 @@ rust_library(
     deps = [
         ":cmdline",
         ":run_compiler",
-        ":rustversion",
         "//cc_bindings_from_rs/generate_bindings",
         "//common:arc_anyhow",
         "//common:code_gen_utils",
@@ -131,7 +130,6 @@ crubit_rust_test(
     # We don't yet support running rustc itself on macOS (we only target macOS).
     tags = ["not_run:mac"],
     deps = [
-        ":run_compiler_test_support",
         "@crate_index//:itertools",  # v0_13
         "@crate_index//:tempfile",  # v3
     ],
