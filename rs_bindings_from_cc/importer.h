@@ -27,7 +27,9 @@
 #include "clang/Basic/SourceLocation.h"
 #include "clang/Parse/Parser.h"
 #include "clang/Sema/Sema.h"
+#include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/DenseSet.h"
+#include "llvm/ADT/StringRef.h"
 #include "llvm/Support/Allocator.h"
 
 namespace crubit {
@@ -46,10 +48,20 @@ struct ItemCacheEntry {
 // invocation object.
 class Importer final : public ImportContext {
  public:
-  // Maps each declaration to its representative copy. See
-  // `representative_copy_cache_`.
-  using RepresentativeCopyCache =
-      llvm::DenseMap<const clang::Decl*, const clang::Decl*>;
+  // Memoized data for ordering declarations by source location. See
+  // `source_order_cache_`.
+  struct SourceOrderCache {
+    // The representative copy of each declaration. See `GetRepresentativeCopy`
+    // in importer.cc.
+    llvm::DenseMap<const clang::Decl*, const clang::Decl*>
+        representative_copies;
+    // The include stack part of the position key of the locations in each
+    // file loaded from a precompiled header module. See
+    // `GetLoadedPositionKey` in importer.cc.
+    llvm::DenseMap<clang::FileID,
+                   std::vector<std::pair<llvm::StringRef, unsigned>>>
+        loaded_include_stacks;
+  };
 
   // `parser` is the parser that parsed the translation unit, which is used to
   // parse macro constants (see `ImportMacroConstants`).
@@ -253,6 +265,11 @@ class Importer final : public ImportContext {
   // not loaded from any module.
   clang::FileID GetFirstLoadedFileID(clang::FileEntryRef file) const;
 
+  // Returns whether any redeclaration of `decl` has an `annotate` attribute.
+  // Memoized: with header modules, a namespace can have thousands of
+  // redeclarations (one for each copy of each header that reopens it).
+  bool NamespaceHasAnnotations(const clang::NamespaceDecl& decl);
+
   // Returns the location at the same position as `location` (i.e. at the same
   // offset in the same file) in the copy of the file that `comments_` are in.
   //
@@ -445,9 +462,18 @@ class Importer final : public ImportContext {
   mutable llvm::DenseMap<const clang::Decl*, const clang::Decl*>
       unmerged_duplicates_cache_;
   // Memoizes the representative copy of each declaration (with header modules,
-  // the copy whose source locations are used for comments and for ordering).
-  // See `GetRepresentativeCopy` in importer.cc.
-  mutable RepresentativeCopyCache representative_copy_cache_;
+  // the copy whose source locations are used for comments and for ordering),
+  // and the keys used for ordering locations in precompiled header modules.
+  // See `GetRepresentativeCopy` and `GetLoadedPositionKey` in importer.cc.
+  mutable SourceOrderCache source_order_cache_;
+  // Memoizes `NamespaceHasAnnotations`, by canonical declaration.
+  struct NamespaceAnnotations {
+    // The most recent redeclaration when `has_annotations` was computed.
+    const clang::Decl* _Nullable most_recent_decl = nullptr;
+    bool has_annotations = false;
+  };
+  llvm::DenseMap<const clang::Decl*, NamespaceAnnotations>
+      namespace_has_annotations_;
 
   clang::QualType rs_core_fmt_debug_;
   const clang::ClassTemplateDecl* _Nullable rs_impl_;

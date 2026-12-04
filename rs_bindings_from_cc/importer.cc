@@ -90,6 +90,7 @@
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/ADT/StringSet.h"
 #include "llvm/Support/Casting.h"
@@ -412,6 +413,41 @@ static std::pair<llvm::StringRef, unsigned> GetFileNameAndOffset(
   return {name, offset};
 }
 
+using SourceOrderCache = Importer::SourceOrderCache;
+
+// Returns the include stack part of the position key (see
+// `GetLoadedPositionKey`) of the locations in the loaded file `file_id`: the
+// file names and offsets of the `#include`s through which it was included
+// within its module, from the root file of the module to the innermost one.
+//
+// It is the same for all locations in the file, so it is memoized in `cache`:
+// locations are compared many times, e.g. for each redeclaration of a
+// namespace, and walking the include stack is the expensive part.
+static const std::vector<std::pair<llvm::StringRef, unsigned>>&
+GetLoadedIncludeStack(const clang::SourceManager& sm, clang::FileID file_id,
+                      SourceOrderCache& cache) {
+  auto [it, inserted] = cache.loaded_include_stacks.try_emplace(file_id);
+  if (!inserted) return it->second;
+  std::vector<std::pair<llvm::StringRef, unsigned>>& stack = it->second;
+  // The module of a location only depends on its file.
+  llvm::StringRef module_name =
+      sm.getModuleImportLoc(sm.getLocForStartOfFile(file_id)).second;
+  for (clang::SourceLocation loc =
+           sm.getExpansionLoc(sm.getIncludeLoc(file_id));
+       loc.isValid() && sm.isLoadedSourceLocation(loc) &&
+       sm.getModuleImportLoc(loc).second == module_name;
+       loc = sm.getExpansionLoc(sm.getIncludeLoc(sm.getFileID(loc)))) {
+    std::pair<llvm::StringRef, unsigned> name_and_offset =
+        GetFileNameAndOffset(sm, loc);
+    if (!name_and_offset.first.empty()) stack.push_back(name_and_offset);
+  }
+  std::reverse(stack.begin(), stack.end());
+  return stack;
+}
+
+// The key of a loaded location in source order. See `GetLoadedPositionKey`.
+using PositionKey = llvm::SmallVector<std::pair<llvm::StringRef, unsigned>, 8>;
+
 // Returns a key for the position of the loaded `location`, which doesn't depend
 // on the order in which precompiled header modules were loaded: the file names
 // and offsets of the include stack of the expansion location within its module,
@@ -429,22 +465,16 @@ static std::pair<llvm::StringRef, unsigned> GetFileNameAndOffset(
 // offset, and a location in an included file like the `#include` directive, so
 // it is the same as the order in the translation unit for locations in the same
 // tree of includes in the same module.
-static std::vector<std::pair<llvm::StringRef, unsigned>> GetLoadedPositionKey(
-    const clang::SourceManager& sm, clang::SourceLocation location) {
-  std::vector<std::pair<llvm::StringRef, unsigned>> key;
+static PositionKey GetLoadedPositionKey(const clang::SourceManager& sm,
+                                        SourceOrderCache& cache,
+                                        clang::SourceLocation location) {
   clang::SourceLocation loc = sm.getExpansionLoc(location);
-  llvm::StringRef module_name = sm.getModuleImportLoc(loc).second;
-  while (loc.isValid()) {
-    std::pair<llvm::StringRef, unsigned> name_and_offset =
-        GetFileNameAndOffset(sm, loc);
-    if (!name_and_offset.first.empty()) key.push_back(name_and_offset);
-    loc = sm.getExpansionLoc(sm.getIncludeLoc(sm.getFileID(loc)));
-    if (loc.isValid() && (!sm.isLoadedSourceLocation(loc) ||
-                          sm.getModuleImportLoc(loc).second != module_name)) {
-      break;
-    }
-  }
-  std::reverse(key.begin(), key.end());
+  const std::vector<std::pair<llvm::StringRef, unsigned>>& include_stack =
+      GetLoadedIncludeStack(sm, sm.getFileID(loc), cache);
+  PositionKey key(include_stack.begin(), include_stack.end());
+  std::pair<llvm::StringRef, unsigned> name_and_offset =
+      GetFileNameAndOffset(sm, loc);
+  if (!name_and_offset.first.empty()) key.push_back(name_and_offset);
   key.push_back(GetFileNameAndOffset(sm, sm.getSpellingLoc(location)));
   return key;
 }
@@ -461,6 +491,7 @@ static std::vector<std::pair<llvm::StringRef, unsigned>> GetLoadedPositionKey(
 // that were parsed textually. This is a strict weak order. Without modules, it
 // is the same as `isBeforeInTranslationUnit`.
 static bool IsBeforeInSourceOrder(const clang::SourceManager& sm,
+                                  SourceOrderCache& cache,
                                   clang::SourceLocation a,
                                   clang::SourceLocation b) {
   if (!a.isValid() || !b.isValid()) return !a.isValid() && b.isValid();
@@ -469,7 +500,8 @@ static bool IsBeforeInSourceOrder(const clang::SourceManager& sm,
   if (a_is_loaded != b_is_loaded) return a_is_loaded;
   if (!a_is_loaded) return sm.isBeforeInTranslationUnit(a, b);
   if (a == b) return false;
-  return GetLoadedPositionKey(sm, a) < GetLoadedPositionKey(sm, b);
+  return GetLoadedPositionKey(sm, cache, a) <
+         GetLoadedPositionKey(sm, cache, b);
 }
 
 class Importer::SourceOrderKey {
@@ -481,27 +513,27 @@ class Importer::SourceOrderKey {
   SourceOrderKey(const SourceOrderKey&) = default;
   SourceOrderKey& operator=(const SourceOrderKey&) = default;
 
-  bool isBefore(const SourceOrderKey& other,
-                const clang::SourceManager& sm) const {
+  bool isBefore(const SourceOrderKey& other, const clang::SourceManager& sm,
+                SourceOrderCache& cache) const {
     if (!source_range_.isValid() || !other.source_range_.isValid()) {
       if (source_range_.isValid() != other.source_range_.isValid())
         return !source_range_.isValid() && other.source_range_.isValid();
     } else {
       // Not `!=`: two different locations in different copies of the same
       // header (from different modules) are equivalent.
-      if (IsBeforeInSourceOrder(sm, source_range_.getBegin(),
+      if (IsBeforeInSourceOrder(sm, cache, source_range_.getBegin(),
                                 other.source_range_.getBegin())) {
         return true;
       }
-      if (IsBeforeInSourceOrder(sm, other.source_range_.getBegin(),
+      if (IsBeforeInSourceOrder(sm, cache, other.source_range_.getBegin(),
                                 source_range_.getBegin())) {
         return false;
       }
-      if (IsBeforeInSourceOrder(sm, source_range_.getEnd(),
+      if (IsBeforeInSourceOrder(sm, cache, source_range_.getEnd(),
                                 other.source_range_.getEnd())) {
         return true;
       }
-      if (IsBeforeInSourceOrder(sm, other.source_range_.getEnd(),
+      if (IsBeforeInSourceOrder(sm, cache, other.source_range_.getEnd(),
                                 source_range_.getEnd())) {
         return false;
       }
@@ -520,8 +552,6 @@ class Importer::SourceOrderKey {
   int decl_order_;
   std::string name_;
 };
-
-using RepresentativeCopyCache = Importer::RepresentativeCopyCache;
 
 // Returns the redeclaration of `decl` that is at the same position (file and
 // offset) as `decl` and that was parsed textually, if there is one, or else the
@@ -545,8 +575,12 @@ using RepresentativeCopyCache = Importer::RepresentativeCopyCache;
 // each result separately would take quadratic time.
 static const clang::Decl* _Nonnull GetRepresentativeCopy(
     const clang::Decl* _Nonnull decl, const clang::SourceManager& sm,
-    RepresentativeCopyCache& cache) {
-  if (auto it = cache.find(decl); it != cache.end()) return it->second;
+    SourceOrderCache& cache) {
+  llvm::DenseMap<const clang::Decl*, const clang::Decl*>& representatives =
+      cache.representative_copies;
+  if (auto it = representatives.find(decl); it != representatives.end()) {
+    return it->second;
+  }
 
   using Position = std::pair<const clang::FileEntry*, unsigned>;
   auto get_position = [&sm](const clang::Decl* d) -> std::optional<Position> {
@@ -557,11 +591,11 @@ static const clang::Decl* _Nonnull GetRepresentativeCopy(
   };
   // Returns whether `a` is a better representative than `b`: textual copies
   // come first, then copies that come first in the translation unit.
-  auto is_better = [&sm](const clang::Decl* a, const clang::Decl* b) {
+  auto is_better = [&sm, &cache](const clang::Decl* a, const clang::Decl* b) {
     bool a_is_textual = !a->isFromASTFile();
     bool b_is_textual = !b->isFromASTFile();
     if (a_is_textual != b_is_textual) return a_is_textual;
-    return IsBeforeInSourceOrder(sm, a->getLocation(), b->getLocation());
+    return IsBeforeInSourceOrder(sm, cache, a->getLocation(), b->getLocation());
   };
 
   // Group the redeclarations by position, and find the best one of each group.
@@ -576,11 +610,11 @@ static const clang::Decl* _Nonnull GetRepresentativeCopy(
     if (!inserted && is_better(redecl, it->second)) it->second = redecl;
   }
   for (const auto& [redecl, position] : positions) {
-    cache[redecl] =
+    representatives[redecl] =
         position.has_value() ? best_at_position.at(*position) : redecl;
   }
   // `decl` is always one of its own redeclarations, but don't rely on it.
-  auto [it, _] = cache.try_emplace(decl, decl);
+  auto [it, _] = representatives.try_emplace(decl, decl);
   return it->second;
 }
 
@@ -588,7 +622,7 @@ static const clang::Decl* _Nonnull GetRepresentativeCopy(
 // comments and for ordering. See `GetRepresentativeCopy`.
 static const clang::Decl& GetDeclForSourceLocations(
     const clang::Decl& decl, const clang::ASTContext& ast_context,
-    RepresentativeCopyCache& cache) {
+    SourceOrderCache& cache) {
   // Without precompiled header modules there is only one copy of each
   // declaration.
   if (ast_context.getExternalSource() == nullptr) return decl;
@@ -609,7 +643,7 @@ static const clang::Decl& GetDeclForSourceLocations(
 // module each of them was loaded from.
 static clang::SourceRange GetSourceRangeForOrdering(
     const clang::Decl& decl, const clang::ASTContext& ast_context,
-    RepresentativeCopyCache& cache) {
+    SourceOrderCache& cache) {
   // Without precompiled header modules there is only one copy of each
   // declaration.
   if (ast_context.getExternalSource() == nullptr) return decl.getSourceRange();
@@ -722,7 +756,7 @@ static llvm::SmallVector<clang::SourceLocation, 2> GetLocsForCommentSearch(
 Importer::SourceOrderKey Importer::GetSourceOrderKey(
     const clang::Decl& decl) const {
   return SourceOrderKey(
-      GetSourceRangeForOrdering(decl, ctx_, representative_copy_cache_),
+      GetSourceRangeForOrdering(decl, ctx_, source_order_cache_),
       GetDeclOrder(decl), GetNameForSourceOrder(decl));
 }
 
@@ -735,7 +769,8 @@ class Importer::SourceLocationComparator {
  public:
   bool operator()(const clang::SourceLocation& a,
                   const clang::SourceLocation& b) const {
-    return b.isValid() && a.isValid() && IsBeforeInSourceOrder(sm_, a, b);
+    return b.isValid() && a.isValid() &&
+           IsBeforeInSourceOrder(sm_, cache_, a, b);
   }
   bool operator()(const clang::RawComment* a,
                   const clang::SourceLocation& b) const {
@@ -757,12 +792,15 @@ class Importer::SourceLocationComparator {
   bool operator()(const OrderedItemOrId& a, const OrderedItemOrId& b) const {
     auto a_source_order = a.first;
     auto b_source_order = b.first;
-    return a_source_order.isBefore(b_source_order, sm_);
+    return a_source_order.isBefore(b_source_order, sm_, cache_);
   }
-  explicit SourceLocationComparator(const clang::SourceManager& sm) : sm_(sm) {}
+  SourceLocationComparator(const clang::SourceManager& sm,
+                           SourceOrderCache& cache)
+      : sm_(sm), cache_(cache) {}
 
  private:
   const clang::SourceManager& sm_;
+  SourceOrderCache& cache_;
 };
 
 // Returns the definitions of `record` that Clang demoted to declarations when
@@ -993,11 +1031,12 @@ const clang::Decl* _Nonnull Importer::CanonicalizeUnmergedDuplicates(
   // between copies at the same position in different copies of the same
   // header, which are interchangeable, so they are broken by lookup order.
   const clang::SourceManager& sm = ctx_.getSourceManager();
-  auto is_better = [&sm](const clang::Decl* a, const clang::Decl* b) {
+  auto is_better = [this, &sm](const clang::Decl* a, const clang::Decl* b) {
     bool a_is_textual = !a->isFromASTFile();
     bool b_is_textual = !b->isFromASTFile();
     if (a_is_textual != b_is_textual) return a_is_textual;
-    return IsBeforeInSourceOrder(sm, a->getLocation(), b->getLocation());
+    return IsBeforeInSourceOrder(sm, source_order_cache_, a->getLocation(),
+                                 b->getLocation());
   };
   const clang::Decl* best = nullptr;
   bool found_self = false;
@@ -1084,7 +1123,7 @@ const clang::Decl* _Nullable Importer::CanonicalizeDeclInRedeclChain(
       // `std::align_val_t`, which Clang declares in each header module that
       // needs it), and which compares locations in different header modules
       // by the order in which the modules were loaded.
-      if (IsBeforeInSourceOrder(source_manager,
+      if (IsBeforeInSourceOrder(source_manager, source_order_cache_,
                                 redecl->getSourceRange().getBegin(),
                                 canonical->getSourceRange().getBegin())) {
         canonical = redecl;
@@ -1190,7 +1229,7 @@ static bool ShouldImportEagerly(const clang::Decl& decl, bool is_record,
 Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
   DeclItems decl_items;
   clang::SourceManager& sm = ctx_.getSourceManager();
-  auto compare_locations = SourceLocationComparator(sm);
+  auto compare_locations = SourceLocationComparator(sm, source_order_cache_);
 
   // We are only interested in comments within this decl context.
   //
@@ -1202,7 +1241,7 @@ Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
   // The locations are translated to the copy of the header that `comments_`
   // are in (see `TranslateToCommentFile`).
   const clang::Decl& decl_for_locations =
-      GetDeclForSourceLocations(decl, ctx_, representative_copy_cache_);
+      GetDeclForSourceLocations(decl, ctx_, source_order_cache_);
   std::vector<const clang::RawComment*> comments_in_range;
   if (&decl_for_locations == &decl ||
       !clang::isa<clang::NamespaceDecl>(&decl)) {
@@ -1272,9 +1311,9 @@ Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
   if (!ordered_comments.empty() && ctx_.getExternalSource() != nullptr &&
       clang::isa<clang::NamespaceDecl>(&decl)) {
     for (const clang::Decl* redecl : decl.redecls()) {
-      if (redecl == &decl || &GetDeclForSourceLocations(
-                                 *redecl, ctx_, representative_copy_cache_) !=
-                                 &decl_for_locations) {
+      if (redecl == &decl ||
+          &GetDeclForSourceLocations(*redecl, ctx_, source_order_cache_) !=
+              &decl_for_locations) {
         continue;
       }
       for (const clang::Decl* child :
@@ -1322,7 +1361,7 @@ Importer::GetTopLevelItemIdsInSourceOrder(
   }
 
   clang::SourceManager& sm = ctx_.getSourceManager();
-  auto compare_locations = SourceLocationComparator(sm);
+  auto compare_locations = SourceLocationComparator(sm, source_order_cache_);
 
   llvm::DenseMap<BazelLabel, std::vector<ItemId>> ordered_items;
   for (auto& [target, item_ids_in_target] : items) {
@@ -1363,7 +1402,7 @@ std::vector<ItemId> Importer::GetItemIdsInSourceOrder(
   }
 
   clang::SourceManager& sm = ctx_.getSourceManager();
-  auto compare_locations = SourceLocationComparator(sm);
+  auto compare_locations = SourceLocationComparator(sm, source_order_cache_);
 
   llvm::stable_sort(items, compare_locations);
   std::vector<ItemId> ordered_item_ids;
@@ -1510,7 +1549,7 @@ std::vector<ItemId> Importer::GetOrderedItemIdsOfTemplateInstantiations()
   }
 
   clang::SourceManager& sm = ctx_.getSourceManager();
-  auto compare_locations = SourceLocationComparator(sm);
+  auto compare_locations = SourceLocationComparator(sm, source_order_cache_);
   llvm::stable_sort(items, compare_locations);
 
   std::vector<ItemId> ordered_item_ids;
@@ -1559,7 +1598,8 @@ clang::FileID Importer::GetFirstLoadedFileID(clang::FileEntryRef file) const {
     }
     clang::SourceLocation start =
         clang::SourceLocation::getFromRawEncoding(entry.getOffset());
-    if (first.isInvalid() || IsBeforeInSourceOrder(sm, start, first)) {
+    if (first.isInvalid() ||
+        IsBeforeInSourceOrder(sm, source_order_cache_, start, first)) {
       first = start;
     }
   }
@@ -1612,7 +1652,7 @@ const std::map<unsigned, clang::RawComment*>* _Nullable Importer::
 const clang::RawComment* _Nullable Importer::GetRawComment(
     const clang::Decl& decl) const {
   const clang::Decl& decl_for_locations =
-      GetDeclForSourceLocations(decl, ctx_, representative_copy_cache_);
+      GetDeclForSourceLocations(decl, ctx_, source_order_cache_);
   // Without precompiled header modules, all comments are in `ctx_.Comments`.
   if (ctx_.getExternalSource() == nullptr) {
 #if LLVM_DEV_DATE_GE(20260527)
@@ -1713,7 +1753,7 @@ void Importer::ImportFreeComments() {
       }
     }
   }
-  llvm::sort(comments_, SourceLocationComparator(sm));
+  llvm::sort(comments_, SourceLocationComparator(sm, source_order_cache_));
 }
 
 void Importer::FindAlwaysInstantiateSpecs(
@@ -2004,11 +2044,15 @@ void Importer::ImportMacroConstants() {
   // translation unit in source order instead, so that the order of its
   // declarations (which is the order they are imported in, and breaks ties
   // when items are sorted by source order) doesn't depend on the hash seed.
-  llvm::sort(macros, [&sm](const auto& a, const auto& b) {
+  llvm::sort(macros, [this, &sm](const auto& a, const auto& b) {
     clang::SourceLocation loc_a = a.second->getDefinitionLoc();
     clang::SourceLocation loc_b = b.second->getDefinitionLoc();
-    if (IsBeforeInSourceOrder(sm, loc_a, loc_b)) return true;
-    if (IsBeforeInSourceOrder(sm, loc_b, loc_a)) return false;
+    if (IsBeforeInSourceOrder(sm, source_order_cache_, loc_a, loc_b)) {
+      return true;
+    }
+    if (IsBeforeInSourceOrder(sm, source_order_cache_, loc_b, loc_a)) {
+      return false;
+    }
     return a.first->getName() < b.first->getName();
   });
 
@@ -2143,7 +2187,7 @@ void Importer::Import(
   // are common with header modules, where all copies of a declaration share
   // the source range of the representative copy) don't depend on the hash
   // seed.
-  SourceLocationComparator compare_locations(sm);
+  SourceLocationComparator compare_locations(sm, source_order_cache_);
   llvm::stable_sort(ordered_children, compare_locations);
 
   for (const auto& [key, decl] : ordered_children) {
@@ -2516,9 +2560,34 @@ bool IsTransitivelyInPrivate(clang::Decl* decl_to_check) {
   }
 }
 
+bool Importer::NamespaceHasAnnotations(const clang::NamespaceDecl& decl) {
+  const clang::Decl* canonical = decl.getCanonicalDecl();
+  // New redeclarations (e.g. merged from a module) are added at the end of the
+  // chain, so the result is still valid if the most recent one is the same.
+  const clang::Decl* most_recent = decl.getMostRecentDecl();
+  auto [it, inserted] = namespace_has_annotations_.try_emplace(canonical);
+  NamespaceAnnotations& memo = it->second;
+  if (inserted || memo.most_recent_decl != most_recent) {
+    memo.most_recent_decl = most_recent;
+    memo.has_annotations =
+        llvm::any_of(canonical->redecls(), [](const clang::Decl* redecl) {
+          return redecl->hasAttr<clang::AnnotateAttr>();
+        });
+  }
+  return memo.has_annotations;
+}
+
 _Nullable std::unique_ptr<crubit::ffi::Item> Importer::ImportDecl(
     clang::Decl* _Nonnull decl) {
-  auto must_bind = HasAnnotationWithoutArgs(*decl, "crubit_must_bind");
+  // Each annotation lookup visits all redeclarations of `decl`. For namespaces,
+  // this is called for each redeclaration, which would take quadratic time, so
+  // the lookups are skipped for namespaces without any `annotate` attribute.
+  const auto* namespace_decl = clang::dyn_cast<clang::NamespaceDecl>(decl);
+  const bool may_have_annotations =
+      namespace_decl == nullptr || NamespaceHasAnnotations(*namespace_decl);
+  auto must_bind = may_have_annotations
+                       ? HasAnnotationWithoutArgs(*decl, "crubit_must_bind")
+                       : llvm::Expected<bool>(false);
   if (!must_bind) {
     return HardError(*decl,
                      FormattedError::FromStatus((must_bind.takeError())));
@@ -2533,7 +2602,9 @@ _Nullable std::unique_ptr<crubit::ffi::Item> Importer::ImportDecl(
     return nullptr;
   }
 
-  auto pub_crate = HasAnnotationWithoutArgs(*decl, "crubit_pub_crate");
+  auto pub_crate = may_have_annotations
+                       ? HasAnnotationWithoutArgs(*decl, "crubit_pub_crate")
+                       : llvm::Expected<bool>(false);
   if (!pub_crate) {
     return HardError(*decl,
                      FormattedError::FromStatus((pub_crate.takeError())));
@@ -2541,8 +2612,11 @@ _Nullable std::unique_ptr<crubit::ffi::Item> Importer::ImportDecl(
 
   // `[[clang::annotate("crubit_do_not_bind", "reason", ...)]]` gives any number
   // of reasons (`kDoNotBindDefaultReason` if none).
-  auto do_not_bind_args =
-      GetAnnotationWithStringArgs(*decl, "crubit_do_not_bind");
+  using DoNotBindArgs = llvm::Expected<std::optional<std::vector<std::string>>>;
+  DoNotBindArgs do_not_bind_args =
+      may_have_annotations
+          ? GetAnnotationWithStringArgs(*decl, "crubit_do_not_bind")
+          : DoNotBindArgs(std::nullopt);
   if (!do_not_bind_args) {
     return HardError(*decl,
                      FormattedError::FromStatus(do_not_bind_args.takeError()));
