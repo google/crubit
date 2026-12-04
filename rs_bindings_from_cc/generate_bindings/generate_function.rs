@@ -985,6 +985,42 @@ fn api_func_shape_for_operator(
 /// Returns whether `ty` contains a non-pointer projection where a record requiring lifetime
 /// parameters was given the wrong number (formatted as `'static`).
 fn has_static_projection(db: &BindingsGenerator, ty: &RsTypeKind) -> bool {
+    find_static_projection(
+        db, ty, /* callable_results_only= */ false, /* assuming_records_only= */ false,
+    )
+}
+
+/// Returns whether `ty` contains a callable whose return type has a `'static` projection (see
+/// `has_static_projection`).
+///
+/// Lifetimes cannot be written inside a callable signature, so such a projection never comes from
+/// an explicit `$static`: the callable's results may borrow from data, such as the callable's own
+/// state, that does not outlive them.
+///
+/// If `assuming_records_only` is true, only records whose own target uses `assume_lifetimes`
+/// count.
+fn has_callable_result_static_projection(
+    db: &BindingsGenerator,
+    ty: &RsTypeKind,
+    assuming_records_only: bool,
+) -> bool {
+    find_static_projection(db, ty, /* callable_results_only= */ true, assuming_records_only)
+}
+
+/// Implementation of `has_static_projection` and `has_callable_result_static_projection`.
+///
+/// If `callable_results_only` is true, only projections in the return type of a callable count.
+/// If `assuming_records_only` is true, only projections of records whose own target uses
+/// `assume_lifetimes` count.
+fn find_static_projection(
+    db: &BindingsGenerator,
+    ty: &RsTypeKind,
+    callable_results_only: bool,
+    assuming_records_only: bool,
+) -> bool {
+    let recurse = |t: &RsTypeKind| {
+        find_static_projection(db, t, callable_results_only, assuming_records_only)
+    };
     match ty {
         RsTypeKind::Record {
             record,
@@ -993,7 +1029,10 @@ fn has_static_projection(db: &BindingsGenerator, ty: &RsTypeKind) -> bool {
             lifetimes,
             ..
         } => {
-            if !record.is_raw_string_view()
+            if !callable_results_only
+                && !record.is_raw_string_view()
+                && (!assuming_records_only
+                    || target_assumes_lifetimes(db, record.as_ref().owning_target()))
                 && db
                     .decl_lifetime_arity(record.id())
                     .is_ok_and(|arity| arity > 0 && lifetimes.len() != arity)
@@ -1006,41 +1045,38 @@ fn has_static_projection(db: &BindingsGenerator, ty: &RsTypeKind) -> bool {
                 uniform_repr_template_type.as_deref(),
                 customize_methods.as_deref(),
             )
-            .is_ok_and(|params| params.iter().any(|param| has_static_projection(db, param)))
+            .is_ok_and(|params| params.iter().any(recurse))
         }
         RsTypeKind::TypeAlias { underlying_type: t, .. }
         | RsTypeKind::Reference { referent: t, .. }
         | RsTypeKind::RvalueReference { referent: t, .. }
-        | RsTypeKind::CArray { element_type: t, .. } => has_static_projection(db, t),
+        | RsTypeKind::CArray { element_type: t, .. } => recurse(t),
         RsTypeKind::BridgeType { bridge_type, .. } => {
             match bridge_type {
-                BridgeRsTypeKind::Bridge { generic_types, .. } => {
-                    generic_types.iter().any(|arg| has_static_projection(db, arg))
-                }
+                BridgeRsTypeKind::Bridge { generic_types, .. } => generic_types.iter().any(recurse),
                 BridgeRsTypeKind::StdOptional(t)
-                | BridgeRsTypeKind::C9Co { result_type: t, .. } => has_static_projection(db, t),
-                BridgeRsTypeKind::StdPair(t1, t2) => {
-                    has_static_projection(db, t1) || has_static_projection(db, t2)
+                | BridgeRsTypeKind::C9Co { result_type: t, .. } => recurse(t),
+                BridgeRsTypeKind::StdPair(t1, t2) => recurse(t1) || recurse(t2),
+                // Any projection in a callable's return type counts, including one nested in a
+                // further callable.
+                BridgeRsTypeKind::Callable(c) if callable_results_only => find_static_projection(
+                    db,
+                    &c.return_type,
+                    /* callable_results_only= */ false,
+                    assuming_records_only,
+                ),
+                BridgeRsTypeKind::Callable(c) => {
+                    c.param_types.iter().chain(std::iter::once(c.return_type.as_ref())).any(recurse)
                 }
-                BridgeRsTypeKind::Callable(c) => c
-                    .param_types
-                    .iter()
-                    .chain(std::iter::once(c.return_type.as_ref()))
-                    .any(|t| has_static_projection(db, t)),
                 BridgeRsTypeKind::StdString { .. }
                 | BridgeRsTypeKind::ProtoMessageBridge { .. } => false,
             }
         }
-        RsTypeKind::Box { pointee, .. } => {
-            pointee.as_deref().is_some_and(|p| has_static_projection(db, p))
+        RsTypeKind::Box { pointee, .. } => pointee.as_deref().is_some_and(recurse),
+        RsTypeKind::ExistingRustType { type_args, .. } => type_args.iter().any(recurse),
+        RsTypeKind::FuncPtr { return_type, param_types, .. } => {
+            param_types.iter().chain(std::iter::once(return_type.as_ref())).any(recurse)
         }
-        RsTypeKind::ExistingRustType { type_args, .. } => {
-            type_args.iter().any(|arg| has_static_projection(db, arg))
-        }
-        RsTypeKind::FuncPtr { return_type, param_types, .. } => param_types
-            .iter()
-            .chain(std::iter::once(return_type.as_ref()))
-            .any(|t| has_static_projection(db, t)),
         RsTypeKind::Pointer { .. }
         | RsTypeKind::Error { .. }
         | RsTypeKind::IncompleteRecord { .. }
@@ -1049,20 +1085,57 @@ fn has_static_projection(db: &BindingsGenerator, ty: &RsTypeKind) -> bool {
     }
 }
 
-/// Returns whether the result of `func` carries explicit `$unknown` lifetimes that projected a
-/// record result to `'static`, so the generated function must be `unsafe`.
+/// Returns whether the result of `func` carries unknown lifetimes that projected a record result
+/// to `'static`, so the generated function must be `unsafe`: either explicit `$unknown` lifetimes,
+/// or the lifetimes of a record returned by a returned callable, which cannot be written.
 fn result_has_unknown_lifetime(
     db: &BindingsGenerator,
     func: &Func,
     return_type: &RsTypeKind,
 ) -> bool {
-    let assume_lifetimes = db
-        .ir()
-        .target_crubit_features(func.owning_target())
-        .contains(crubit_feature::CrubitFeature::AssumeLifetimes);
-    assume_lifetimes
+    result_has_explicit_unknown_lifetime(db, func, return_type)
+        || result_has_callable_result_lifetime(db, func, return_type)
+}
+
+/// Returns whether `target` uses `assume_lifetimes`.
+fn target_assumes_lifetimes(db: &BindingsGenerator, target: &BazelLabel) -> bool {
+    db.ir().target_crubit_features(target).contains(crubit_feature::CrubitFeature::AssumeLifetimes)
+}
+
+/// Returns whether `func` is under `assume_lifetimes`.
+fn assumes_lifetimes(db: &BindingsGenerator, func: &Func) -> bool {
+    target_assumes_lifetimes(db, func.owning_target())
+}
+
+/// Returns whether the result of `func` carries explicit `$unknown` lifetimes that projected a
+/// record result to `'static`.
+fn result_has_explicit_unknown_lifetime(
+    db: &BindingsGenerator,
+    func: &Func,
+    return_type: &RsTypeKind,
+) -> bool {
+    assumes_lifetimes(db, func)
         && has_static_projection(db, return_type)
         && lifetime_defaults_transform::result_has_explicit_unknown_lifetime(func)
+}
+
+/// Returns whether the result of `func` contains a callable whose results were projected to
+/// `'static` because their lifetimes cannot be written.
+///
+/// A function in a target without `assume_lifetimes` can still return a callable whose results are
+/// a record from a target with `assume_lifetimes`, bound as `'static`, so for such a function only
+/// records whose own target uses `assume_lifetimes` count. Other types with lifetime parameters,
+/// such as `absl::Span`, are not projected to `'static` there.
+fn result_has_callable_result_lifetime(
+    db: &BindingsGenerator,
+    func: &Func,
+    return_type: &RsTypeKind,
+) -> bool {
+    has_callable_result_static_projection(
+        db,
+        return_type,
+        /* assuming_records_only= */ !assumes_lifetimes(db, func),
+    )
 }
 
 fn api_func_shape_for_identifier(
@@ -2471,11 +2544,17 @@ fn generate_func_safety_doc(
                 .unwrap();
             }
         }
-        if result_has_unknown_lifetime(db, func, return_type) {
+        if result_has_explicit_unknown_lifetime(db, func, return_type) {
             if !doc.is_empty() {
                 doc += "\n";
             }
             doc += "The C++ function does not say what the return value borrows from (its lifetime is unknown), so it is bound as `'static`. The caller must ensure that the data it borrows outlives it.\n";
+        }
+        if result_has_callable_result_lifetime(db, func, return_type) {
+            if !doc.is_empty() {
+                doc += "\n";
+            }
+            doc += "The returned callable's results have a lifetime that cannot be written in C++ (lifetimes cannot appear inside a callable signature), so they are bound as `'static`. They may borrow from the callable itself or from other data; the caller must ensure that each result does not outlive what it borrows from.\n";
         }
         // Verify that we didn't generate an empty safety doc.
         assert!(!doc.is_empty());

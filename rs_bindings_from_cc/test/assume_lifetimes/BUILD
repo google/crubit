@@ -52,6 +52,69 @@ crubit_rust_test(
 )
 
 crubit_test_cc_library(
+    name = "callable_return",
+    srcs = ["callable_return.cc"],
+    hdrs = ["callable_return.h"],
+    aspect_hints = [
+        "//features:assume_lifetimes",
+        "//features:supported",
+    ],
+    deps = [
+        "//support:lifetime_annotations",
+        "@abseil-cpp//absl/functional:any_invocable",
+    ],
+)
+
+rust_api_from_cpp(
+    name = "callable_return_rust",
+    cpp_target = ":callable_return",
+)
+
+golden_test(
+    name = "callable_return_golden_test",
+    basename = "callable_return",
+    cc_library = "callable_return",
+    golden_cc = "callable_return_api_impl.cc",
+    golden_rs = "callable_return_rs_api.rs",
+)
+
+crubit_test_cc_library(
+    name = "callable_return_without_assume_lifetimes",
+    srcs = ["callable_return_without_assume_lifetimes.cc"],
+    hdrs = ["callable_return_without_assume_lifetimes.h"],
+    aspect_hints = [
+        "//features:no_assume_lifetimes",
+    ],
+    deps = [
+        ":callable_return",
+        "@abseil-cpp//absl/functional:any_invocable",
+    ],
+)
+
+rust_api_from_cpp(
+    name = "callable_return_without_assume_lifetimes_rust",
+    cpp_target = ":callable_return_without_assume_lifetimes",
+)
+
+golden_test(
+    name = "callable_return_without_assume_lifetimes_golden_test",
+    basename = "callable_return_without_assume_lifetimes",
+    cc_library = "callable_return_without_assume_lifetimes",
+    golden_cc = "callable_return_without_assume_lifetimes_api_impl.cc",
+    golden_rs = "callable_return_without_assume_lifetimes_rs_api.rs",
+)
+
+crubit_rust_test(
+    name = "callable_return_test",
+    srcs = ["callable_return_test.rs"],
+    deps = [
+        ":callable_return_rust",
+        ":callable_return_without_assume_lifetimes_rust",
+        "@crate_index//:googletest",
+    ],
+)
+
+crubit_test_cc_library(
     name = "member_function",
     srcs = ["member_function.cc"],
     hdrs = ["member_function.h"],
