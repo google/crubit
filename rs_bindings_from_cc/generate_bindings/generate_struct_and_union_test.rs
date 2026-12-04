@@ -6,7 +6,10 @@ use arc_anyhow::Result;
 use code_gen_utils::make_rs_ident;
 use database::code_snippet::BindingsTokens;
 use generate_struct_and_union::generate_derives;
-use googletest::{expect_that, gtest, matchers::contains_substring};
+use googletest::{
+    expect_that, gtest,
+    matchers::{contains_substring, eq, not},
+};
 use ir_testing::{make_test_ir, make_test_ir_dependency, retrieve_record, with_lifetime_macros};
 use multiplatform_ir_testing::{ir_proto_from_cc, ir_proto_from_record_impl_debug_cc};
 use multiplatform_testing::test_platform;
@@ -467,6 +470,86 @@ fn test_nontrivial_nonpublic_destructor() -> Result<()> {
     assert_rs_matches!(rs_api, quote! {struct Indestructible});
     assert_rs_matches!(rs_api, quote! {fn Foo<'__this>(&'__this self)});
     assert_rs_matches!(rs_api, quote! {fn TakesReference<'x>(x: &'x crate::Indestructible)});
+    Ok(())
+}
+
+/// A public field whose type has an explicit `$unknown` lifetime is left opaque, instead of being
+/// emitted with an undeclared `'unknown` (a rustc error) or as `'static` (which would let safe code
+/// read a dangling view).
+#[gtest]
+fn test_field_with_explicit_unknown_lifetime_is_opaque() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("p") View final { int* $p p; };
+        struct S final {
+          View $unknown v;
+          int x;
+        };
+    "#,
+    )?
+    .rs_api;
+    let rs_api_str = rs_api.to_string();
+    expect_that!(rs_api_str, not(contains_substring("'unknown")));
+    expect_that!(rs_api_str, contains_substring("with an `$unknown` lifetime are not supported"));
+    assert_rs_not_matches!(rs_api, quote! { pub v: });
+    assert_rs_matches!(rs_api, quote! { pub x: ::ffi_11::c_int });
+    Ok(())
+}
+
+/// An `$unknown` nested in a field type's template arguments or pointee also leaves the field
+/// opaque. `$unknown` on a pointer level, including one inside a template argument, is dropped,
+/// as for other raw pointers.
+#[gtest]
+fn test_field_with_nested_explicit_unknown_lifetime_is_opaque() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        namespace std {
+        template <typename T>
+        class optional final {};
+        template <typename T1, typename T2>
+        struct pair {
+            T1 first;
+            T2 second;
+        };
+        }
+        struct LIFETIME_PARAMS("p") View final { int* $p p; };
+        struct S2 final { std::optional<View $unknown> o; int x; };
+        struct S3 final { std::pair<View $unknown, int> p; };
+        struct S4 final { View $unknown* vp; };
+        struct S5 final { const int* $unknown ip; };
+        struct S6 final { std::optional<const int* $unknown> oip; };
+        struct S7 final { std::pair<int& $unknown, int> rp; };
+    "#,
+    )?
+    .rs_api;
+    let rs_api_str = rs_api.to_string();
+    expect_that!(rs_api_str, not(contains_substring("'unknown")));
+    // Each opaque field is a private blob of bytes with the `$unknown` error as its reason.
+    // `std::optional<View $unknown>` (a uniform-repr template):
+    assert_rs_matches!(rs_api, quote! { pub struct S2 });
+    // (The blob sizes depend on the platform, so only the prefix is matched.)
+    let opaque =
+        |name: &str| format!("pub (crate) {name} : [:: core :: mem :: MaybeUninit < u8 > ;");
+    expect_that!(rs_api_str, contains_substring(opaque("o")));
+    assert_rs_matches!(rs_api, quote! { pub x: ::ffi_11::c_int });
+    // `std::pair<View $unknown, int>` (a template instantiation):
+    assert_rs_matches!(rs_api, quote! { pub struct S3 });
+    expect_that!(rs_api_str, contains_substring(opaque("p")));
+    // `View $unknown*`:
+    expect_that!(rs_api_str, contains_substring(opaque("vp")));
+    expect_that!(
+        rs_api_str.matches("with an `$unknown` lifetime are not supported").count(),
+        eq(3)
+    );
+    // `const int* $unknown`: the raw pointer carries no lifetime in Rust, also inside a template
+    // argument.
+    assert_rs_matches!(rs_api, quote! { pub ip: *const ::ffi_11::c_int });
+    assert_rs_matches!(
+        rs_api,
+        quote! { pub oip: ::cc_std::std::trivial_optional::<*const ::ffi_11::c_int> }
+    );
+    // Likewise for a reference, which a field binds as a raw pointer.
+    expect_that!(rs_api_str, not(contains_substring(opaque("rp"))));
     Ok(())
 }
 

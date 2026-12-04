@@ -1009,6 +1009,49 @@ fn result_has_unknown_lifetime(
         && lifetime_defaults_transform::result_has_explicit_unknown_lifetime(func)
 }
 
+/// Returns the parameters of `func` paired with `param_types`, which may omit the leading `this`
+/// parameter.
+fn params_with_types<'a>(
+    func: &'a Func,
+    param_types: &'a [RsTypeKind],
+) -> impl Iterator<Item = (&'a FuncParam, &'a RsTypeKind)> {
+    let params = func.params();
+    debug_assert!(param_types.len() <= params.len());
+    params[params.len().saturating_sub(param_types.len())..].iter().zip(param_types)
+}
+
+/// Returns whether the parameter `param` of `func`, bound as `param_type`, carries explicit
+/// `$unknown` lifetimes that projected a record to `'static`, so the generated function must be
+/// `unsafe`.
+///
+/// `rs_type_kind_safety` does not see every such projection (for example, it does not look into
+/// the element of `std::optional`). For `std::optional<View $unknown>&`, the C++ function may
+/// store a view of any lifetime that safe Rust would then read as `View<'static>`.
+fn param_has_unknown_lifetime(
+    db: &BindingsGenerator,
+    func: &Func,
+    param: &FuncParam,
+    param_type: &RsTypeKind,
+) -> bool {
+    let assume_lifetimes = db
+        .ir()
+        .target_crubit_features(func.owning_target())
+        .contains(crubit_feature::CrubitFeature::AssumeLifetimes);
+    assume_lifetimes
+        && has_static_projection(db, param_type)
+        && lifetime_defaults_transform::type_has_explicit_unknown_lifetime(param.type_())
+}
+
+/// Returns whether `reason` is only the lifetime-arity reason that `rs_type_kind_safety` gives for
+/// a record bound with `'static` in place of its lifetimes ("type V has 1 lifetime parameter, but
+/// 0 were provided; ..."), as opposed to a combined or different reason.
+fn is_lifetime_arity_reason(reason: &str) -> bool {
+    reason.starts_with("type ")
+        && reason.contains(" lifetime parameter")
+        && reason.matches(';').count() == 1
+        && reason.ends_with("; callers must ensure that arguments have the appropriate lifetime")
+}
+
 fn api_func_shape_for_identifier(
     db: &BindingsGenerator,
     func: &Func,
@@ -1029,6 +1072,8 @@ fn api_func_shape_for_identifier(
                 let _ = param_type_iter.next();
             }
             param_type_iter.any(|p| db.rs_type_kind_safety(p.clone()).is_some())
+                || params_with_types(func, param_types)
+                    .any(|(param, ty)| param_has_unknown_lifetime(db, func, param, ty))
                 || db.unknown_lifetime_safety(return_type.clone()).is_some()
                 || result_has_unknown_lifetime(db, func, return_type)
         }
@@ -2382,9 +2427,24 @@ fn generate_func_safety_doc(
     assert_eq!(param_idents.len(), param_types.len());
 
     let mut param_unsafe_reasons = String::new();
-    for (ident, param_type) in param_idents.iter().zip(param_types.iter()) {
+    for (ident, (param, param_type)) in
+        param_idents.iter().zip(params_with_types(func, param_types))
+    {
+        let has_unknown = param_has_unknown_lifetime(db, func, param, param_type);
+        // An explicit `$unknown` explains the `'static` projection better than the generic
+        // lifetime-arity reason that `rs_type_kind_safety` gives for it, so it replaces that
+        // reason. Any other reason (e.g. a raw pointer next to it in a `std::pair`) is kept.
+        if has_unknown {
+            writeln!(
+                &mut param_unsafe_reasons,
+                "* `{ident}`: the C++ function does not say how long it keeps this value or what it may store into it (its lifetime is unknown), so it is bound as `'static`"
+            )
+            .unwrap();
+        }
         if let Some(reason) = db.rs_type_kind_safety(param_type.clone()) {
-            writeln!(&mut param_unsafe_reasons, "* `{ident}`: {reason}").unwrap();
+            if !(has_unknown && is_lifetime_arity_reason(&reason.to_string())) {
+                writeln!(&mut param_unsafe_reasons, "* `{ident}`: {reason}").unwrap();
+            }
         }
     }
 

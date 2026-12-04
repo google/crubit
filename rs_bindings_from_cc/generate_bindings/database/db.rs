@@ -10,7 +10,9 @@ use code_gen_utils::{make_rs_ident, CommonTokens};
 use crubit_abi_type::CrubitAbiType;
 use error_report::{bail, ensure, ErrorReporting, ReportFatalError};
 use heck::ToSnakeCase;
-use ir::{CcType, Enum, FfiRc, Field, Func, GenericItem, Record, UnqualifiedIdentifier, IR};
+use ir::{
+    CcType, CcTypeVariant, Enum, FfiRc, Field, Func, GenericItem, Record, UnqualifiedIdentifier, IR,
+};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::fmt::{Arguments, Write as _};
@@ -388,6 +390,22 @@ impl<'db> BindingsGenerator<'db> {
                 "Fields of type `{}` with an elided lifetime are not yet supported (b/576904034); \
                  annotate the struct with `$lifetime_params(\"a\")` and the field type with `$a` \
                  (or `$static`) from `//support:lifetime_annotations`",
+                self.cc_type_debug_name(field.type_())
+            );
+        }
+
+        // Field types are not lowered by `lifetime_defaults_transform`, so an explicit `$unknown`
+        // would be emitted as an undeclared `'unknown`. Binding it as `'static` instead would let
+        // safe code read a dangling view from a public field, so the field is left opaque.
+        // `RsTypeKind::lifetimes` does not look into the arguments of a uniform-repr template such
+        // as `std::optional`, so the C++ type is checked as well.
+        if !record.lifetime_inputs().iter().any(|l| l.as_str() == "unknown")
+            && (type_kind.lifetimes().any(|l| &*l.0 == "unknown")
+                || record_type_mentions_unknown_lifetime(field.type_()))
+        {
+            bail!(
+                "Fields of type `{}` with an `$unknown` lifetime are not supported; annotate the \
+                 struct with `$lifetime_params(\"a\")` and the field type with `$a` (or `$static`)",
                 self.cc_type_debug_name(field.type_())
             );
         }
@@ -927,4 +945,37 @@ pub fn is_in_template_instantiations_module(item: &ir::Item) -> bool {
         }
         _ => false,
     }
+}
+
+/// Returns whether `ty` writes `$unknown` on a record type or anywhere in a record's template
+/// arguments, behind any number of pointers or arrays. `$unknown` written on a pointer or
+/// reference level of `ty` itself is not counted, since `RsTypeKind` already carries that lifetime.
+fn record_type_mentions_unknown_lifetime(ty: &CcType) -> bool {
+    match ty.variant() {
+        CcTypeVariant::Pointer(pty) => record_type_mentions_unknown_lifetime(pty.pointee_type()),
+        CcTypeVariant::ConstantArray(arr) => {
+            record_type_mentions_unknown_lifetime(arr.element_type())
+        }
+        CcTypeVariant::Decl(_) => cc_type_mentions_unknown_lifetime(ty),
+        _ => false,
+    }
+}
+
+/// Returns whether `$unknown` is written on a non-pointer level of `ty`, including in template
+/// arguments. `$unknown` on a pointer or reference level is not counted: a field binds those as
+/// raw pointers, which carry no lifetime.
+fn cc_type_mentions_unknown_lifetime(ty: &CcType) -> bool {
+    (!matches!(ty.variant(), CcTypeVariant::Pointer(_))
+        && ty.explicit_lifetimes().iter().any(|l| l.as_str() == "unknown"))
+        || match ty.variant() {
+            CcTypeVariant::Pointer(pty) => cc_type_mentions_unknown_lifetime(pty.pointee_type()),
+            CcTypeVariant::ConstantArray(arr) => {
+                cc_type_mentions_unknown_lifetime(arr.element_type())
+            }
+            CcTypeVariant::FuncPointer(fp) => {
+                fp.param_and_return_types().iter().any(cc_type_mentions_unknown_lifetime)
+            }
+            _ => false,
+        }
+        || ty.template_args().iter().any(cc_type_mentions_unknown_lifetime)
 }

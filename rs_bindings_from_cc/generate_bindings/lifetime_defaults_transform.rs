@@ -145,8 +145,13 @@ fn collect_lifetimes(ty: &CcType, out: &mut Vec<Rc<str>>) {
 
 /// Returns true if any type level in the return type of `func` has an explicit `$unknown` lifetime.
 pub fn result_has_explicit_unknown_lifetime(func: &Func) -> bool {
+    type_has_explicit_unknown_lifetime(func.return_type())
+}
+
+/// Returns true if any type level in `ty` has an explicit `$unknown` lifetime.
+pub fn type_has_explicit_unknown_lifetime(ty: &CcType) -> bool {
     let mut lifetimes = vec![];
-    collect_lifetimes(func.return_type(), &mut lifetimes);
+    collect_lifetimes(ty, &mut lifetimes);
     lifetimes.iter().any(|l| l.as_ref() == UNKNOWN_LIFETIME)
 }
 
@@ -1065,7 +1070,9 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                         None,
                     )?;
                     *new_ty.template_args_mut() = [type_arg].into();
-                };
+                } else {
+                    self.lower_unknown_in_template_args(&mut new_ty, new_bindings)?;
+                }
                 let (explicit_lifetimes, state) = if !ty.explicit_lifetimes().is_empty() {
                     if ty.explicit_lifetimes().len() == arity {
                         self.bind_explicit_lifetimes(ty.explicit_lifetimes(), new_bindings)
@@ -1146,6 +1153,26 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                     Ok(LifetimeResult { ty: new_ty, state, this_state: LifetimeState::Unseen })
                 }
             }
+            CcTypeVariant::Decl(_) => {
+                let mut new_ty = ty.clone();
+                self.lower_unknown_in_template_args(&mut new_ty, new_bindings)?;
+                Ok(LifetimeResult {
+                    ty: new_ty,
+                    state: LifetimeState::Unseen,
+                    this_state: LifetimeState::Unseen,
+                })
+            }
+            // A raw pointer keeps its own lifetimes; only `$unknown`s in the template arguments of
+            // the record it points to (through any number of pointers) are lowered.
+            CcTypeVariant::Pointer(pty)
+                if mentions_lifetime(pty.pointee_type(), UNKNOWN_LIFETIME) =>
+            {
+                Ok(LifetimeResult {
+                    ty: self.lower_unknown_in_raw_pointee(ty, new_bindings)?,
+                    state: LifetimeState::Unseen,
+                    this_state: LifetimeState::Unseen,
+                })
+            }
             _ => Ok(LifetimeResult {
                 ty: ty.clone(),
                 state: LifetimeState::Unseen,
@@ -1208,6 +1235,63 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
         }
     }
 
+    /// Lowers explicit `$unknown` lifetimes in the as-written template arguments of `ty`, which
+    /// `type_arg_for_use` does not rewrite (as for `std::optional` and `std::pair`), the way
+    /// `add_lifetime_to_output_type` lowers them in a result: record lifetimes are cleared
+    /// (producing `'static`) and references become non-null raw pointers.
+    ///
+    /// Bridges and uniform-repr templates read these arguments as written, so an `$unknown` left
+    /// in them would be emitted as an undeclared `'unknown` lifetime. Arguments that do not
+    /// mention `$unknown` are kept as they are.
+    /// Returns `ty` with `lower_unknown_in_template_args` applied to the record it points to,
+    /// through any number of pointer levels. The pointer levels themselves are kept as written.
+    fn lower_unknown_in_raw_pointee(
+        &mut self,
+        ty: &CcType,
+        new_bindings: &mut Vec<Rc<str>>,
+    ) -> Result<CcType> {
+        let mut new_ty = ty.clone();
+        match ty.variant() {
+            CcTypeVariant::Pointer(pty) => {
+                let pointee_type =
+                    self.lower_unknown_in_raw_pointee(pty.pointee_type(), new_bindings)?;
+                *new_ty.variant_mut() = CcTypeVariant::Pointer(PointerType::new(
+                    pty.kind(),
+                    pty.lifetime(),
+                    FfiRc::new(pointee_type),
+                ));
+            }
+            CcTypeVariant::Decl(_) => {
+                self.lower_unknown_in_template_args(&mut new_ty, new_bindings)?
+            }
+            _ => {}
+        }
+        Ok(new_ty)
+    }
+
+    fn lower_unknown_in_template_args(
+        &mut self,
+        ty: &mut CcType,
+        new_bindings: &mut Vec<Rc<str>>,
+    ) -> Result<()> {
+        if !ty.template_args().iter().any(|arg| mentions_lifetime(arg, UNKNOWN_LIFETIME)) {
+            return Ok(());
+        }
+        let args = ty
+            .template_args()
+            .iter()
+            .map(|arg| {
+                if mentions_lifetime(arg, UNKNOWN_LIFETIME) {
+                    self.add_lifetime_to_output_type(&vec![], false, new_bindings, arg)
+                } else {
+                    Ok(arg.clone())
+                }
+            })
+            .collect::<Result<Vec<_>>>()?;
+        *ty.template_args_mut() = args.into_iter().collect();
+        Ok(())
+    }
+
     /// Adds lifetimes to a type in output position. `lifetime_hint` is used to assign a lifetime
     /// when one is not otherwise available. If `lifetime_hint` is empty, no new lifetimes will be
     /// assigned.
@@ -1262,7 +1346,9 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                         &elt,
                     )?;
                     *new_ty.template_args_mut() = [elt_lowered].into();
-                };
+                } else {
+                    self.lower_unknown_in_template_args(&mut new_ty, new_bindings)?;
+                }
                 Ok(new_ty)
             }
             CcTypeVariant::Pointer(pty)
