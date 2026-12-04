@@ -129,6 +129,7 @@ pub unsafe trait Ctor: Sized {
     ///
     /// This is useful for chaining possibly-fallible operations (such as `ctor_then`) on top of
     /// an existing infallible `Ctor`.
+    #[inline]
     fn ctor_make_fallible<E>(self) -> CtorMakeFallible<Self, E>
     where
         Self: Ctor<Error = Infallible>,
@@ -137,6 +138,7 @@ pub unsafe trait Ctor: Sized {
     }
 
     /// Maps this `Ctor`'s error type into a new error type using the `Into` trait.
+    #[inline]
     fn ctor_err_into<E>(self) -> CtorErrInto<Self, E>
     where
         Self::Error: Into<E>,
@@ -165,6 +167,7 @@ pub unsafe trait Ctor: Sized {
     /// });
     /// let x = emplace!(new_ctor);
     /// ```
+    #[inline]
     fn ctor_then<F>(self, f: F) -> CtorThen<Self, F>
     where
         F: FnOnce(Pin<&mut Self::Output>) -> Result<(), Self::Error>,
@@ -188,6 +191,7 @@ pub unsafe trait Ctor: Sized {
     /// let new_ctor = y.ctor_map_err(|e| e.into_new_error());
     /// let x = try_emplace!(new_ctor);
     /// ```
+    #[inline]
     fn ctor_map_err<F, E>(self, f: F) -> CtorMapErr<Self, F, E>
     where
         F: FnOnce(Self::Error) -> E,
@@ -206,6 +210,7 @@ pub unsafe trait Ctor: Sized {
     /// let new_ctor = Y::first_attempt().ctor_or_else(|_| Y::fallback_attempt());
     /// let x = try_emplace!(new_ctor);
     /// ```
+    #[inline]
     fn ctor_or_else<F, O>(self, f: F) -> CtorOrElse<Self, F, O>
     where
         F: FnOnce(Self::Error) -> O,
@@ -218,6 +223,7 @@ pub unsafe trait Ctor: Sized {
     /// fails.
     ///
     /// This functions similarly to `Result::expect`.
+    #[inline]
     fn ctor_expect<'a>(self, msg: &'a str) -> CtorExpect<'a, Self>
     where
         Self::Error: Debug,
@@ -228,6 +234,7 @@ pub unsafe trait Ctor: Sized {
     /// Returns a `Ctor` which will panic if the original construction fails.
     ///
     /// This functions similarly to `Result::unwrap`.
+    #[inline]
     fn ctor_unwrap(self) -> CtorUnwrap<Self>
     where
         Self::Error: Debug,
@@ -238,6 +245,7 @@ pub unsafe trait Ctor: Sized {
     /// Returns a `Ctor` which will return a default value if the original construction fails.
     ///
     /// This functions similarly to `Result::unwrap_or_default`.
+    #[inline]
     fn ctor_unwrap_or_default(self) -> CtorUnwrapOrDefault<Self>
     where
         Self::Output: CtorNew<()>,
@@ -267,6 +275,7 @@ where
 {
     type Output = C::Output;
     type Error = E;
+    #[inline]
     unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), Self::Error> {
         unsafe { self.ctor.ctor(dest).map_err(|e| match e {}) }
     }
@@ -296,6 +305,7 @@ where
 {
     type Output = C::Output;
     type Error = E;
+    #[inline]
     unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), Self::Error> {
         unsafe { self.ctor.ctor(dest).map_err(Into::into) }
     }
@@ -320,6 +330,7 @@ unsafe impl<C: Ctor, F: FnOnce(Pin<&mut C::Output>) -> Result<(), C::Error>> Cto
 {
     type Output = C::Output;
     type Error = C::Error;
+    #[inline]
     unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), Self::Error> {
         // SAFETY: the caller guarantees that `dest` is valid for writes, uninitialized, and pinned.
         unsafe {
@@ -368,6 +379,7 @@ where
 {
     type Output = C::Output;
     type Error = E;
+    #[inline]
     unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), Self::Error> {
         unsafe { self.ctor.ctor(dest).map_err(|e| (self.f)(e)) }
     }
@@ -401,6 +413,7 @@ where
 {
     type Output = C::Output;
     type Error = O::Error;
+    #[inline]
     unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), Self::Error> {
         unsafe {
             let Err(e) = self.ctor.ctor(dest) else { return Ok(()) };
@@ -441,6 +454,7 @@ where
 {
     type Output = C::Output;
     type Error = Infallible;
+    #[inline]
     #[track_caller]
     unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), Self::Error> {
         unsafe {
@@ -469,6 +483,7 @@ where
 {
     type Output = C::Output;
     type Error = Infallible;
+    #[inline]
     #[track_caller]
     unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), Self::Error> {
         unsafe {
@@ -503,6 +518,7 @@ where
 {
     type Output = C::Output;
     type Error = <C::Output as CtorNew<()>>::Error;
+    #[inline]
     unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), Self::Error> {
         unsafe {
             if self.ctor.ctor(dest).is_err() {
@@ -562,6 +578,7 @@ pub fn ctor_error<T: ?Sized, E>(e: E) -> CtorError<T, E> {
 ///
 /// This is a safe, "by value" version of `Ctor::ctor`.
 // TODO(jeanpierreda): Should this be a method on `Ctor`? Should it return `Result`?
+#[inline]
 pub fn construct<T: Unpin>(ctor: impl Ctor<Output = T, Error = Infallible>) -> T {
     let mut value = MaybeUninit::uninit();
     // SAFETY: `value` is valid for writes and uninitialized, and `T` is `Unpin`.
@@ -579,6 +596,7 @@ pub fn construct<T: Unpin>(ctor: impl Ctor<Output = T, Error = Infallible>) -> T
 /// a `Pin<Box<T>>` by calling `{Box, Rc, Arc}::emplace`.
 pub trait Emplace<T>: Sized {
     /// Materialize an infallible `Ctor`.
+    #[inline]
     fn emplace<C: Ctor<Output = T, Error = Infallible>>(c: C) -> Pin<Self> {
         Self::try_emplace(c).unwrap()
     }
@@ -588,8 +606,9 @@ pub trait Emplace<T>: Sized {
 }
 
 impl<T> Emplace<T> for Box<T> {
+    #[inline]
     fn try_emplace<C: Ctor<Output = T>>(ctor: C) -> Result<Pin<Box<T>>, C::Error> {
-        let mut uninit = Box::new(MaybeUninit::<T>::uninit());
+        let mut uninit = Box::<T>::new_uninit();
         unsafe {
             ctor.ctor(uninit.as_mut_ptr())?;
             Ok(Pin::new_unchecked(uninit.assume_init()))
@@ -598,8 +617,9 @@ impl<T> Emplace<T> for Box<T> {
 }
 
 impl<T> Emplace<T> for Rc<T> {
+    #[inline]
     fn try_emplace<C: Ctor<Output = T>>(ctor: C) -> Result<Pin<Rc<T>>, C::Error> {
-        let uninit = Rc::new(MaybeUninit::<T>::uninit());
+        let uninit = Rc::<T>::new_uninit();
         unsafe {
             // TODO: https://github.com/rust-lang/rust/issues/145036 - use cast_init when stable.
             ctor.ctor(Rc::as_ptr(&uninit).cast_mut().cast::<T>())?;
@@ -609,8 +629,9 @@ impl<T> Emplace<T> for Rc<T> {
 }
 
 impl<T> Emplace<T> for Arc<T> {
+    #[inline]
     fn try_emplace<C: Ctor<Output = T>>(ctor: C) -> Result<Pin<Arc<T>>, C::Error> {
-        let uninit = Arc::new(MaybeUninit::<T>::uninit());
+        let uninit = Arc::<T>::new_uninit();
         unsafe {
             // TODO: https://github.com/rust-lang/rust/issues/145036 - use cast_init when stable.
             ctor.ctor(Arc::as_ptr(&uninit).cast_mut().cast::<T>())?;
@@ -683,6 +704,7 @@ impl<Output, F: FnOnce(*mut Output)> FnCtor<Output, F> {
     ///
     /// `f` may rely on the same safety preconditions described by `Ctor::ctor`. In particular,
     /// the pointer argument is guaranteed to be valid for writes.
+    #[inline]
     pub unsafe fn new(f: F) -> Self {
         Self(f, PhantomData)
     }
@@ -693,6 +715,7 @@ unsafe impl<Output, F: FnOnce(*mut Output)> Ctor for FnCtor<Output, F> {
     type Output = Output;
     type Error = Infallible;
 
+    #[inline]
     unsafe fn ctor(self, dest: *mut Output) -> Result<(), Infallible> {
         self.0(dest);
         Ok(())
@@ -719,6 +742,7 @@ where
     type Output = Output;
     type Error = Error;
 
+    #[inline]
     unsafe fn ctor(self, dest: *mut Output) -> Result<(), Self::Error> {
         unsafe { Output::ctor_new(&*self.0).ctor(dest) }
     }
@@ -731,6 +755,7 @@ impl<P: ?Sized> !SelfCtor for Copy<P> {}
 /// a `Ctor` directly.
 ///
 /// Note: this does not actually copy the parameter until it is used.
+#[inline]
 pub fn copy<T: ?Sized + for<'a> CtorNew<&'a T>, P: Deref<Target = T>>(src: P) -> Copy<P> {
     Copy(src)
 }
@@ -757,16 +782,19 @@ impl<T: ?Sized> RvalueReference<'_, T> {
     ///
     /// This is usually not useful, but some C++ APIs do have `const` rvalue references due to
     /// templated code.
+    #[inline]
     pub fn as_const(&self) -> ConstRvalueReference<'_, T> {
         ConstRvalueReference(&*self.0)
     }
 
     /// Returns an ordinary pinned mutable reference to the underlying data.
+    #[inline]
     pub fn as_mut(&mut self) -> Pin<&mut T> {
         self.0.as_mut()
     }
 
     /// Returns an ordinary reference to the underlying data.
+    #[inline]
     pub fn get_ref(&self) -> &T {
         // It would be nice to return &'a T, but that would not be sound, and as a
         // result Pin makes it impossible (in safe code). Consider:
@@ -785,6 +813,7 @@ impl<T: ?Sized> RvalueReference<'_, T> {
 
 impl<T: ?Sized> Deref for RvalueReference<'_, T> {
     type Target = T;
+    #[inline]
     fn deref(&self) -> &Self::Target {
         self.get_ref()
     }
@@ -798,6 +827,7 @@ where
     type Output = T;
     type Error = <T as CtorNew<Self>>::Error;
 
+    #[inline]
     unsafe fn ctor(self, dest: *mut T) -> Result<(), Self::Error> {
         unsafe { T::ctor_new(self).ctor(dest) }
     }
@@ -820,6 +850,7 @@ where
     T: DerefMut,
     Self::Target: Sized,
 {
+    #[inline]
     fn deref_rvalue_reference(&mut self) -> RvalueReference<'_, Self::Target> {
         RvalueReference(self.as_mut())
     }
@@ -829,6 +860,7 @@ impl<T> DerefRvalueReference for &mut T
 where
     T: Unpin,
 {
+    #[inline]
     fn deref_rvalue_reference(&mut self) -> RvalueReference<'_, Self::Target> {
         RvalueReference(Pin::new(self))
     }
@@ -850,6 +882,7 @@ pub struct ByValue<'a, T: ?Sized>(pub RvalueReference<'a, T>);
 
 impl<T: ?Sized> Deref for ByValue<'_, T> {
     type Target = T;
+    #[inline]
     fn deref(&self) -> &Self::Target {
         &self.0
     }
@@ -863,6 +896,7 @@ where
     type Output = T;
     type Error = <T as CtorNew<RvalueReference<'a, T>>>::Error;
 
+    #[inline]
     unsafe fn ctor(self, dest: *mut T) -> Result<(), Self::Error> {
         // SAFETY: forwards to `RvalueReference`'s `Ctor` impl, meets all requirements.
         unsafe { T::ctor_new(self.0).ctor(dest) }
@@ -883,6 +917,7 @@ impl<'a, T: ?Sized> !SelfCtor for ByValue<'a, T> {}
 pub struct ConstRvalueReference<'a, T: ?Sized>(pub &'a T);
 
 impl<'a, T: ?Sized> ConstRvalueReference<'a, T> {
+    #[inline]
     pub fn get_ref(&mut self) -> &'a T {
         self.0
     }
@@ -890,6 +925,7 @@ impl<'a, T: ?Sized> ConstRvalueReference<'a, T> {
 
 impl<T: ?Sized> Deref for ConstRvalueReference<'_, T> {
     type Target = T;
+    #[inline]
     fn deref(&self) -> &Self::Target {
         self.0
     }
@@ -903,6 +939,7 @@ where
     type Output = T;
     type Error = <T as CtorNew<Self>>::Error;
 
+    #[inline]
     unsafe fn ctor(self, dest: *mut T) -> Result<(), Self::Error> {
         unsafe { T::ctor_new(self).ctor(dest) }
     }
@@ -955,6 +992,7 @@ macro_rules! const_mov {
 unsafe impl<T: SelfCtor> Ctor for T {
     type Output = T;
     type Error = Infallible;
+    #[inline]
     unsafe fn ctor(self, dest: *mut Self) -> Result<(), Infallible> {
         // SAFETY: dest is valid for writes and uninitialized.
         unsafe {
@@ -970,6 +1008,7 @@ pub struct RustMoveCtor<T, E = Infallible>(T, PhantomData<fn() -> E>);
 impl<T, E> !SelfCtor for RustMoveCtor<T, E> {}
 
 impl<T, E> RustMoveCtor<T, E> {
+    #[inline]
     pub fn new(x: T) -> Self {
         RustMoveCtor(x, PhantomData)
     }
@@ -979,6 +1018,7 @@ impl<T, E> RustMoveCtor<T, E> {
 unsafe impl<T, E> Ctor for RustMoveCtor<T, E> {
     type Output = T;
     type Error = E;
+    #[inline]
     unsafe fn ctor(self, dest: *mut T) -> Result<(), E> {
         // SAFETY: dest is valid for writes and uninitialized.
         unsafe {
@@ -1030,6 +1070,7 @@ unsafe impl<T: ?Sized, E> Ctor for UnreachableCtor<T, E> {
 impl<T: Default> CtorNew<()> for T {
     type CtorType = RustMoveCtor<Self>;
     type Error = Infallible;
+    #[inline]
     fn ctor_new(_: ()) -> Self::CtorType {
         RustMoveCtor::new(Default::default())
     }
@@ -1039,6 +1080,7 @@ impl<T: Default> CtorNew<()> for T {
 impl<T: Clone> CtorNew<&T> for T {
     type CtorType = RustMoveCtor<Self>;
     type Error = Infallible;
+    #[inline]
     fn ctor_new(src: &Self) -> Self::CtorType {
         RustMoveCtor::new(src.clone())
     }
@@ -1170,6 +1212,7 @@ pub struct Slot<T> {
 }
 
 impl<T> Drop for Slot<T> {
+    #[inline]
     fn drop(&mut self) {
         unsafe { Pin::new_unchecked(self) }.clear()
     }
@@ -1178,10 +1221,12 @@ impl<T> Drop for Slot<T> {
 impl<T> !Unpin for Slot<T> {}
 
 impl<T> Slot<T> {
+    #[inline]
     pub fn uninit() -> impl Ctor<Output = Self, Error = Infallible> {
         RustMoveCtor::new(Self::unsafe_new())
     }
 
+    #[inline]
     pub fn new<C: Ctor<Output = T>>(value: C) -> impl Ctor<Output = Self, Error = C::Error> {
         RustMoveCtor::new(Self::unsafe_new()).ctor_then(|slot| {
             slot.try_replace(value)?;
@@ -1189,6 +1234,7 @@ impl<T> Slot<T> {
         })
     }
 
+    #[inline]
     pub fn clear(self: Pin<&mut Self>) {
         if self.is_initialized {
             let Self { is_initialized, maybe_uninit } = unsafe { Pin::into_inner_unchecked(self) };
@@ -1208,6 +1254,7 @@ impl<T> Slot<T> {
     /// result.
     ///
     /// Requires that the `Ctor` is infallible.
+    #[inline]
     pub fn replace<C: Ctor<Output = T, Error = Infallible>>(
         self: Pin<&mut Self>,
         value: C,
@@ -1217,6 +1264,7 @@ impl<T> Slot<T> {
 
     /// Replace the value in the slot, and return a pinned reference to the
     /// result. Returns an error if the `Ctor` returns an error.
+    #[inline]
     pub fn try_replace<C: Ctor<Output = T>>(
         mut self: Pin<&mut Self>,
         value: C,
@@ -1235,6 +1283,7 @@ impl<T> Slot<T> {
         Ok(self.as_opt_mut().unwrap())
     }
 
+    #[inline]
     pub fn as_opt_mut(self: Pin<&mut Self>) -> Option<Pin<&mut T>> {
         if self.is_initialized {
             // SAFETY: `self` is pinned, so we don't move out of the result of
@@ -1247,6 +1296,7 @@ impl<T> Slot<T> {
         }
     }
 
+    #[inline]
     pub fn as_opt(&self) -> Option<&T> {
         if self.is_initialized {
             Some(unsafe { self.maybe_uninit.assume_init_ref() })
@@ -1259,6 +1309,7 @@ impl<T> Slot<T> {
 // Hidden: these are only for use by safety macros.
 #[doc(hidden)]
 impl<T> Slot<T> {
+    #[inline]
     pub fn unsafe_new() -> Self {
         Slot { is_initialized: false, maybe_uninit: MaybeUninit::uninit() }
     }
@@ -1280,6 +1331,7 @@ impl<T> Slot<T> {
     ///
     /// If these hold and this function returns, `self` holds an initialized `T`,
     /// and `self.unsafe_as_pin_unchecked()` may be called on the result.
+    #[inline]
     pub unsafe fn unsafe_construct(
         &mut self,
         ctor: impl Ctor<Output = T, Error = Infallible>,
@@ -1304,6 +1356,7 @@ impl<T> Slot<T> {
     /// Same as [`Slot::unsafe_construct`]: the caller must ensure that `self` is
     /// uninitialized (created by `Slot::unsafe_new`, with no value constructed in
     /// it since), and that from this call on, `*self` is pinned.
+    #[inline]
     pub unsafe fn try_unsafe_construct<C: Ctor<Output = T>>(
         &mut self,
         ctor: C,
@@ -1333,6 +1386,7 @@ impl<T> Slot<T> {
     /// 2. `*self` is pinned: unless `T: Unpin`, it is never moved, and its memory is never
     ///    deallocated or reused without first dropping the value in place (e.g. by dropping
     ///    `*self`).
+    #[inline]
     pub unsafe fn unsafe_as_pin_unchecked(&mut self) -> Pin<&mut T> {
         // SAFETY:
         // - `assume_init_mut`: `maybe_uninit` is initialized by precondition 1.
@@ -1383,6 +1437,7 @@ pub mod macro_internal {
     ///   the `Pin` guarantee.
     /// * If the returned guard is dropped (rather than forgotten), no other code may access or drop
     ///   `*field` afterwards.
+    #[inline]
     pub unsafe fn init_field<T>(
         field: *mut T,
         ctor: impl Ctor<Output = T, Error = Infallible>,
@@ -1399,15 +1454,18 @@ pub mod macro_internal {
         })
     }
 
+    #[inline]
     pub fn require_recursively_pinned<_T: RecursivelyPinned>() {}
 
     /// Function which requires `unsafe` and is called by `raw_ctor!()`.
     ///
     /// This gives a pleasing error message, as they have the same name.
+    #[inline]
     pub unsafe fn raw_ctor() {}
 
     /// Create an `FnOnce`. This works around Rust trying to infer that a closure is
     /// `Fn`.
+    #[inline]
     pub fn make_fn_once<Output, F: FnOnce(*mut Output)>(f: F) -> impl FnOnce(*mut Output) {
         f
     }
@@ -1757,6 +1815,7 @@ macro_rules! internal_hlist {
 /// (Note that since this calls `drop()` on the pinned pointer, it satisfies the pin
 /// guarantee, and is allowed to then re-init it with something else. In effect, this
 /// is just the in-place Ctor version of the existing method `Pin<T>::set(T)`.)
+#[inline]
 pub unsafe fn reconstruct<T>(p: Pin<&mut T>, ctor: impl Ctor<Output = T, Error = Infallible>) {
     let raw_ptr = unsafe { Pin::into_inner_unchecked(p) } as *mut _;
     unsafe {
@@ -1822,6 +1881,7 @@ pub trait Assign<From> {
 
 /// Assignment from a Copy desugars to an assignment from a &T.
 impl<T: for<'a> Assign<&'a T>, P: Deref<Target = T>> Assign<Copy<P>> for T {
+    #[inline]
     fn assign(self: Pin<&mut Self>, src: Copy<P>) {
         self.assign(&*src.0);
     }
@@ -1833,6 +1893,7 @@ impl<'a, T> Assign<&'a T> for T
 where
     T: Unpin + CtorNew<&'a T, Error = Infallible>,
 {
+    #[inline]
     fn assign(mut self: Pin<&mut Self>, src: &'a Self) {
         *self = construct(T::ctor_new(src));
     }
@@ -1842,6 +1903,7 @@ impl<'a, T> Assign<RvalueReference<'a, T>> for T
 where
     T: Unpin + CtorNew<RvalueReference<'a, T>, Error = Infallible>,
 {
+    #[inline]
     fn assign(mut self: Pin<&mut Self>, src: RvalueReference<'a, Self>) {
         *self = construct(T::ctor_new(src));
     }
@@ -1851,6 +1913,7 @@ impl<'a, T> Assign<ConstRvalueReference<'a, T>> for T
 where
     T: Unpin + CtorNew<ConstRvalueReference<'a, T>, Error = Infallible>,
 {
+    #[inline]
     fn assign(mut self: Pin<&mut Self>, src: ConstRvalueReference<'a, Self>) {
         *self = construct(T::ctor_new(src));
     }
@@ -1918,6 +1981,7 @@ pub trait UnsafeCtorNew<ConstructorArgs> {
 pub struct ManuallyDropCtor<T: Ctor>(T);
 
 impl<T: Ctor> ManuallyDropCtor<T> {
+    #[inline]
     pub fn new(x: T) -> Self {
         ManuallyDropCtor(x)
     }
@@ -1927,6 +1991,7 @@ impl<T: Ctor> ManuallyDropCtor<T> {
 unsafe impl<T: Ctor> Ctor for ManuallyDropCtor<T> {
     type Output = ManuallyDrop<T::Output>;
     type Error = T::Error;
+    #[inline]
     unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), Self::Error> {
         // Safety: ManuallyDrop<T> and T have the same layout.
         // All other preconditions are satisfied by the caller.
