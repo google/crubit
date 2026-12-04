@@ -56,4 +56,7 @@ using ::shared_ns::Info;
 
 }  // namespace other_ns
 
+// A macro constant in a shared header.
+#define SHARED_MACRO_CONSTANT 9
+
 #endif  // THIRD_PARTY_CRUBIT_RS_BINDINGS_FROM_CC_TEST_BAZEL_HEADER_IN_MULTIPLE_TARGETS_SHARED_H_

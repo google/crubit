@@ -1702,20 +1702,30 @@ clang::SourceLocation Importer::TranslateToCommentFile(
 
 void Importer::ImportFreeComments() {
   clang::SourceManager& sm = ctx_.getSourceManager();
-  // With header modules, the files that contain top-level declarations that
-  // were parsed textually (i.e. that are not from a module). Implicit
-  // `ImportDecl`s (for `#include`s translated to module imports) don't count:
-  // a textual copy that was skipped by its include guard can still contain
-  // them.
-  llvm::DenseSet<clang::FileID> files_with_textual_decls;
+  // With header modules, the files that contain top-level declarations or
+  // macro directives that were parsed textually (i.e. that are not from a
+  // module). Implicit `ImportDecl`s (for `#include`s translated to module
+  // imports) don't count: a textual copy that was skipped by its include guard
+  // can still contain them.
+  llvm::DenseSet<clang::FileID> textual_files;
   if (ctx_.getExternalSource() != nullptr) {
     for (const clang::Decl* decl : ctx_.getTranslationUnitDecl()->decls()) {
       if (decl->isFromASTFile() || decl->getLocation().isInvalid() ||
           clang::isa<clang::ImportDecl>(decl)) {
         continue;
       }
-      files_with_textual_decls.insert(
+      textual_files.insert(
           sm.getFileID(sm.getExpansionLoc(decl->getLocation())));
+    }
+    for (const auto& [unused_id, macro_state] :
+         sema_.getPreprocessor().macros(/*IncludeExternalMacros=*/false)) {
+      for (const clang::MacroDirective* md = macro_state.getLatest();
+           md != nullptr; md = md->getPrevious()) {
+        clang::SourceLocation loc = md->getLocation();
+        if (loc.isValid() && !sm.isLoadedSourceLocation(loc)) {
+          textual_files.insert(sm.getFileID(sm.getExpansionLoc(loc)));
+        }
+      }
     }
   }
   for (const auto& header : invocation_.public_headers_) {
@@ -1729,7 +1739,7 @@ void Importer::ImportFreeComments() {
         // a module.
         clang::FileID file_id = sm.translateFile(*file);
         if (file_id.isValid() && !sm.isLoadedFileID(file_id) &&
-            files_with_textual_decls.contains(file_id)) {
+            textual_files.contains(file_id)) {
           comment_file_ids_[&file->getFileEntry()] = file_id;
         } else {
           clang::FileID loaded_file_id = GetFirstLoadedFileID(*file);
@@ -2019,16 +2029,45 @@ void Importer::ImportMacroConstants() {
   clang::SourceManager& sm = ctx_.getSourceManager();
   clang::Preprocessor& preprocessor = sema_.getPreprocessor();
   clang::TranslationUnitDecl* translation_unit = ctx_.getTranslationUnitDecl();
-  std::vector<std::pair<const clang::IdentifierInfo*, const clang::MacroInfo*>>
-      macros;
+  struct MacroToImport {
+    const clang::IdentifierInfo* identifier;
+    const clang::MacroInfo* macro_info;
+    // If set, the macro is reported as unsupported with this error.
+    std::optional<FormattedError> error;
+  };
+  std::vector<MacroToImport> macros;
   for (const auto& [identifier, unused_macro_state] :
        preprocessor.macros(/*IncludeExternalMacros=*/false)) {
     // The definition that is in effect at the end of the translation unit, if
     // any.
     clang::MacroDefinition macro_def =
         preprocessor.getMacroDefinition(identifier);
-    if (!macro_def || macro_def.isAmbiguous()) continue;
-    const clang::MacroInfo* macro_info = macro_def.getMacroInfo();
+    if (!macro_def) continue;
+    // The definition that Clang expands the macro to.
+    const clang::MacroInfo* expanded_info = macro_def.getMacroInfo();
+    if (expanded_info == nullptr) continue;
+    // Whether some definitions differ from `expanded_info`. Then the macro is
+    // ambiguous, though Clang doesn't report it as such if it is defined in
+    // system headers (e.g. `LONG_MAX` is defined by both Clang's and libc's
+    // `limits.h`), and expands it to the last definition loaded from a module,
+    // which depends on the order in which modules are loaded.
+    bool has_different_definitions = false;
+    macro_def.forAllDefinitions([&](const clang::MacroInfo* candidate) {
+      if (candidate != nullptr && candidate != expanded_info &&
+          !candidate->isIdenticalTo(*expanded_info, preprocessor,
+                                    /*Syntactically=*/true)) {
+        has_different_definitions = true;
+      }
+    });
+    // Like `GetRepresentativeCopy`, prefer the textual definition, if any
+    // (where ordinary comments live, and whose location matches textual
+    // declarations in the same header). Clang expands the macro to its last
+    // module definition instead, if it has any.
+    const clang::MacroInfo* macro_info = expanded_info;
+    if (const clang::DefMacroDirective* local_directive =
+            macro_def.getLocalDirective()) {
+      macro_info = local_directive->getInfo();
+    }
     // `SynthesizeMacroConstant` checks whether the macro itself is supported.
     if (macro_info == nullptr ||
         GetOwningTargetOfLocation(macro_info->getDefinitionLoc()) !=
@@ -2037,24 +2076,29 @@ void Importer::ImportMacroConstants() {
     }
     // Include guards aren't meant to be used, so they aren't reported.
     if (macro_info->isUsedForHeaderGuard()) continue;
-    macros.push_back({identifier, macro_info});
+    std::optional<FormattedError> error;
+    if (has_different_definitions) {
+      error = FormattedError::Static("the macro has different definitions");
+    }
+    macros.push_back({identifier, macro_info, std::move(error)});
   }
 
   // `Preprocessor::macros()` iterates over a hash map. Add the variables to the
   // translation unit in source order instead, so that the order of its
   // declarations (which is the order they are imported in, and breaks ties
   // when items are sorted by source order) doesn't depend on the hash seed.
-  llvm::sort(macros, [this, &sm](const auto& a, const auto& b) {
-    clang::SourceLocation loc_a = a.second->getDefinitionLoc();
-    clang::SourceLocation loc_b = b.second->getDefinitionLoc();
-    if (IsBeforeInSourceOrder(sm, source_order_cache_, loc_a, loc_b)) {
-      return true;
-    }
-    if (IsBeforeInSourceOrder(sm, source_order_cache_, loc_b, loc_a)) {
-      return false;
-    }
-    return a.first->getName() < b.first->getName();
-  });
+  llvm::sort(
+      macros, [this, &sm](const MacroToImport& a, const MacroToImport& b) {
+        clang::SourceLocation loc_a = a.macro_info->getDefinitionLoc();
+        clang::SourceLocation loc_b = b.macro_info->getDefinitionLoc();
+        if (IsBeforeInSourceOrder(sm, source_order_cache_, loc_a, loc_b)) {
+          return true;
+        }
+        if (IsBeforeInSourceOrder(sm, source_order_cache_, loc_b, loc_a)) {
+          return false;
+        }
+        return a.identifier->getName() < b.identifier->getName();
+      });
 
   // Parsing a macro may add declarations to the end of the translation unit,
   // even if the macro is rejected afterwards: e.g. `sizeof(struct S)` declares
@@ -2073,9 +2117,10 @@ void Importer::ImportMacroConstants() {
     }
   };
 
-  for (const auto& [identifier, macro_info] : macros) {
-    std::optional<FormattedError> error;
-    if (!translation_unit->lookup(identifier).empty()) {
+  for (auto& [identifier, macro_info, error] : macros) {
+    if (error.has_value()) {
+      // The macro is already known to be unsupported.
+    } else if (!translation_unit->lookup(identifier).empty()) {
       // A declaration with the same name (that was declared before the macro
       // was defined) would conflict with the synthesized constant.
       error = FormattedError::Static(

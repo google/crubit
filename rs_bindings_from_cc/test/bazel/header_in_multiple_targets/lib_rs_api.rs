@@ -135,6 +135,24 @@ pub mod other_ns {
 
 // namespace other_ns
 
+// A macro constant in a shared header.
+
+#[macro_export]
+macro_rules! SHARED_MACRO_CONSTANT {
+    () => {
+        9
+    };
+}
+
+// A macro constant in a macro-only shared header (with no C++ declarations).
+
+#[macro_export]
+macro_rules! MACRO_ONLY_SHARED_CONSTANT {
+    () => {
+        10
+    };
+}
+
 // Note: this header deliberately includes `shared.h` only indirectly, through
 // `user_of_shared.h`, which belongs to another target. When header modules are
 // used, that makes the declarations of `shared.h` reachable from the

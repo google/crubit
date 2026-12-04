@@ -7,6 +7,8 @@
 
 #include <cstdint>
 
+#include "rs_bindings_from_cc/test/bazel/module_order/b_macro.h"  // IWYU pragma: keep
+#include "rs_bindings_from_cc/test/bazel/module_order/b_system_macro.h"  // IWYU pragma: keep
 #include "rs_bindings_from_cc/test/bazel/module_order/template.h"
 #include "support/annotations.h"
 

@@ -10,17 +10,25 @@ package(
 
 licenses(["notice"])
 
-# `shared.h` is a public header of both `:lib` and `:shared`.
+# `shared.h` and `shared_macros.h` are public headers of both `:lib` and `:shared`.
 #
 # When header modules are used, `:lib`'s header analysis parses `shared.h` textually (as a header
 # of `:lib` itself), and also loads the declarations of `shared.h` from the precompiled module of
 # `:shared` (which `uses_shared.h` imports via `:user_of_shared`). Clang doesn't merge all of these
 # declarations, so some of them are in the AST twice. Crubit must still bind each one only once.
+#
+# The same goes for macros: each macro of `shared.h` and `shared_macros.h` has a textual definition
+# and a definition in `:shared`'s module, and Crubit must bind each macro once.
 crubit_test_cc_library(
     name = "lib",
     hdrs = [
         "shared.h",
+        "shared_macros.h",
         "uses_shared.h",
+    ],
+    aspect_hints = [
+        "//features:macro_constants",
+        "//features:supported",
     ],
     deps = [
         ":shared",
@@ -36,7 +44,10 @@ crubit_test_cc_library(
 
 crubit_test_cc_library(
     name = "shared",
-    hdrs = ["shared.h"],
+    hdrs = [
+        "shared.h",
+        "shared_macros.h",
+    ],
 )
 
 rust_api_from_cpp(
@@ -57,8 +68,10 @@ crubit_rust_test(
 )
 
 # Checks the bindings of `:lib`. In particular, they must contain the ordinary `//` comments of
-# `shared.h`. When header modules are used, these comments aren't in the precompiled header
-# modules, so `rs_bindings_from_cc` reads them from the source of the headers instead.
+# `shared.h` and `shared_macros.h`. When header modules are used, these comments aren't in the
+# precompiled header modules, so `rs_bindings_from_cc` reads them from the source of the headers
+# instead. `shared_macros.h` only contains macros, so its comments must be read from the same
+# (textual) copy as its macros.
 #
 # The golden file is specific to header modules (without them, `shared.h` is parsed once, in a
 # different place), so the test doesn't compare it when they're off.
