@@ -119,7 +119,7 @@ def compile_rust(
     """
     toolchain = ctx.toolchains[_RUST_TOOLCHAIN_TYPE]
 
-    output_hash = repr(hash(src.path))
+    output_hash = repr(hash(src.short_path))
 
     lib_name = "{prefix}{name}-{lib_hash}{extension}".format(
         prefix = "lib",
