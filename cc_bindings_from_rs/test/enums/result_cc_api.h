@@ -65,7 +65,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: result_golden :: DropNoDefault") alignas(1)
   DropNoDefault() = delete;
 
   // Synthesized tuple constructor
-  explicit DropNoDefault(::std::uint8_t __field0)
+  constexpr explicit DropNoDefault(::std::uint8_t __field0)
       : __field0(::std::move(__field0)) {}
 
   // Drop::drop

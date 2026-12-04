@@ -3278,6 +3278,50 @@ fn test_is_cpp_constexpr_move_constructible() {
             x: i32,
         }
 
+        // A manual `Default` impl makes these structs non-aggregate, so they get a synthesized
+        // tuple constructor instead of aggregate initialization.
+        pub struct TupleStructManualDefault(pub u32, pub u32, pub u32);
+        impl Default for TupleStructManualDefault {
+            fn default() -> Self {
+                Self(0, 0, 0)
+            }
+        }
+
+        pub struct NestedTupleStructManualDefault(pub TupleStructManualDefault, pub u16);
+        impl Default for NestedTupleStructManualDefault {
+            fn default() -> Self {
+                Self(TupleStructManualDefault::default(), 0)
+            }
+        }
+
+        // Same as `TupleStructManualDefault` except for named fields, so there's no tuple
+        // constructor to make it a literal type.
+        pub struct BracedStructManualDefault {
+            pub x: i32,
+        }
+        impl Default for BracedStructManualDefault {
+            fn default() -> Self {
+                Self { x: 0 }
+            }
+        }
+
+        pub struct TupleStructWithPrivateField(pub i32, i32);
+
+        #[non_exhaustive]
+        pub struct TupleStructNonExhaustive(pub i32);
+
+        pub struct TupleStructWithZstField(pub u32, pub [u8; 0]);
+        impl Default for TupleStructWithZstField {
+            fn default() -> Self {
+                Self(0, [])
+            }
+        }
+
+        pub struct TupleStructWithDrop(pub i32);
+        impl Drop for TupleStructWithDrop {
+            fn drop(&mut self) {}
+        }
+
         #[derive(Default)]
         pub struct StructWithDrop {
             pub x: i32,
@@ -3311,6 +3355,14 @@ fn test_is_cpp_constexpr_move_constructible() {
         assert!(db.is_cpp_constexpr_move_constructible(tcx.types.i32));
         assert!(db.is_cpp_constexpr_move_constructible(find_ty("AggregateStruct")));
         assert!(!db.is_cpp_constexpr_move_constructible(find_ty("NonAggregateStruct")));
+        assert!(db.is_cpp_constexpr_move_constructible(find_ty("TupleStructManualDefault")));
+        assert!(db.is_cpp_constexpr_move_constructible(find_ty("NestedTupleStructManualDefault")));
+        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("BracedStructManualDefault")));
+        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("TupleStructWithPrivateField")));
+        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("TupleStructNonExhaustive")));
+        // No synthesized tuple constructor is generated for a struct with a zero-sized field.
+        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("TupleStructWithZstField")));
+        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("TupleStructWithDrop")));
         assert!(!db.is_cpp_constexpr_move_constructible(find_ty("StructWithDrop")));
         assert!(db.is_cpp_constexpr_move_constructible(find_ty("TrivialEnum")));
         assert!(!db.is_cpp_constexpr_move_constructible(find_ty("EnumWithDrop")));
