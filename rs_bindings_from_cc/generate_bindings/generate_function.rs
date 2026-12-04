@@ -846,6 +846,54 @@ fn report_fatal_func_error(db: &BindingsGenerator<'_>, func: &Func, msg: &str) {
     db.fatal_errors().report(&format!("{}: {}", DeclLocationOrUnknown(func.decl_loc()), msg));
 }
 
+fn api_func_shape_for_operator_call(
+    db: &BindingsGenerator,
+    func: &Func,
+    maybe_record: Option<&FfiRc<Record>>,
+    param_types: &mut [RsTypeKind],
+    return_type: &RsTypeKind,
+    errors: &Errors,
+) -> Option<ApiFuncShape> {
+    let Some(record) = maybe_record else {
+        errors.add(anyhow!("operator() must be a member function"));
+        return None;
+    };
+    if !func.is_instance_method() {
+        errors.add(anyhow!("operator() must be a non-static member function"));
+        return None;
+    }
+    let Some(first_param) = param_types.first() else {
+        panic!("Missing `__this` parameter in an instance method: {:?}", func);
+    };
+    let is_const = match first_param.unalias() {
+        RsTypeKind::Reference { mutability, .. }
+        | RsTypeKind::Pointer { mutability, .. }
+        | RsTypeKind::RvalueReference { mutability, .. } => mutability.is_const(),
+        _ => false,
+    };
+    // If the record already has a function with this Rust name (e.g. a C++ `call()` method),
+    // append underscores until the name is free. Otherwise, both functions would be treated as an
+    // ambiguous overload set, and neither would receive bindings.
+    let mut name = if is_const { "call" } else { "call_mut" }.to_string();
+    while record_has_function_with_rs_name(record, &name) {
+        name.push('_');
+    }
+    Some(api_func_shape_for_identifier(db, func, Some(record), param_types, return_type, &name))
+}
+
+/// Returns true if `record` has a function whose Rust name is `name`.
+fn record_has_function_with_rs_name(record: &Record, name: &str) -> bool {
+    record.children().iter().any(|item| {
+        if let Item::Func(f) = item
+            && let UnqualifiedIdentifier::Identifier(id) = f.rs_name()
+        {
+            id.as_str() == name
+        } else {
+            false
+        }
+    })
+}
+
 fn api_func_shape_for_operator(
     db: &BindingsGenerator,
     func: &Func,
@@ -872,6 +920,14 @@ fn api_func_shape_for_operator(
             api_func_shape_for_operator_unary_plus(db, &param_types[0], errors).ok()
         }
         "[]" => api_func_shape_for_operator_index(db, func, param_types, return_type, errors).ok(),
+        "()" => api_func_shape_for_operator_call(
+            db,
+            func,
+            maybe_record,
+            param_types,
+            return_type,
+            errors,
+        ),
         _ => {
             let Some(op_metadata) =
                 OPERATOR_METADATA.by_cc_name_and_params.get(&(op.name(), param_types.len()))
@@ -1015,7 +1071,7 @@ fn api_func_shape_for_identifier(
     maybe_record: Option<&FfiRc<Record>>,
     param_types: &mut [RsTypeKind],
     return_type: &RsTypeKind,
-    id: &Identifier,
+    name: &str,
 ) -> ApiFuncShape {
     let is_unsafe = match func.safety_annotation() {
         SafetyAnnotation::Unannotated => {
@@ -1036,7 +1092,7 @@ fn api_func_shape_for_identifier(
         SafetyAnnotation::DisableUnsafe => false,
     };
 
-    let func_name = make_rs_ident(id.as_str());
+    let func_name = make_rs_ident(name);
     let Some(record) = maybe_record else {
         return ApiFuncShape { func_name, impl_kind: ImplKind::None { is_unsafe } };
     };
@@ -1484,7 +1540,7 @@ fn api_func_shape(
             maybe_record,
             param_types,
             return_type,
-            id,
+            id.as_str(),
         )),
         UnqualifiedIdentifier::Destructor => {
             api_func_shape_for_destructor(db, func, maybe_record, param_types)

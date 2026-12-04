@@ -687,6 +687,22 @@ pub mod zz_template_instantiations {
         __non_field_data: [::core::mem::MaybeUninit<u8>; 1],
     }
     forward_declare::unsafe_define!(forward_declare::symbol!("std :: default_delete < class crubit :: test :: ThreadSafeInterface >"),crate::zz_template_instantiations::__CcTemplateInstNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEE);
+    impl __CcTemplateInstNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEE {
+        /// # Safety
+        ///
+        /// The caller must ensure that the following unsafe arguments are not misused by the function:
+        /// * `__this`: raw pointer
+        /// * `__ptr`: raw pointer
+        #[inline(always)]
+        pub unsafe fn call(
+            __this: *const Self,
+            __ptr: *mut crate::crubit::test::ThreadSafeInterface,
+        ) {
+            unsafe {
+                crate::detail::__rust_thunk__3e3ff640__ZNKSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEclEPS3_(__this,__ptr)
+            }
+        }
+    }
 
     impl Default for __CcTemplateInstNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEE {
         #[inline(always)]
@@ -990,6 +1006,10 @@ mod detail {
         );
         pub(crate) unsafe fn __rust_thunk__248a6457__ZNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEC1Ev(
             __this: *mut ::core::ffi::c_void,
+        );
+        pub(crate) unsafe fn __rust_thunk__3e3ff640__ZNKSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEclEPS3_(
+            __this: *const crate::zz_template_instantiations::__CcTemplateInstNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEE,
+            __ptr: *mut crate::crubit::test::ThreadSafeInterface,
         );
         pub(crate) unsafe fn __rust_thunk__48673bf2__ZNSt3__u8weak_ptrIN6crubit4test19ThreadSafeInterfaceEEC1Ev(
             __this: *mut ::core::ffi::c_void,

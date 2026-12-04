@@ -7244,3 +7244,176 @@ fn test_assume_lifetimes_free_operator_returning_reference_uses_cref_and_cmut() 
     assert_rs_not_matches!(rs_api, quote! { type Output = &'o crate::Owner; });
     Ok(())
 }
+
+#[gtest]
+fn test_operator_call_const_and_mut() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct Callable final {
+            int operator()(int x) const { return value + x; }
+            int operator()(int x) {
+                value += x;
+                return value;
+            }
+            int value;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call<'__this>(__this: &'__this crate::Callable, x: ::ffi_11::c_int) -> ::ffi_11::c_int { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call_mut<'__this>(__this: &'__this mut crate::Callable, x: ::ffi_11::c_int) -> ::ffi_11::c_int { ... }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_operator_call_non_unpin() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct NonUnpinCallable final {
+            ~NonUnpinCallable() {}
+            int operator()(int x) {
+                value += x;
+                return value;
+            }
+            int value;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call_mut<'__this>(
+                __this: ::core::pin::Pin<&'__this mut crate::NonUnpinCallable>,
+                x: ::ffi_11::c_int
+            ) -> ::ffi_11::c_int { ... }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_operator_call_name_collision_appends_underscore() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct Clash final {
+            int call() const { return 1; }
+            int call_mut() { return 2; }
+            int call_mut_() { return 3; }
+            int operator()(int x) const { return value + x; }
+            int operator()(int x) {
+                value += x;
+                return value;
+            }
+            int value;
+        };"#,
+    )?
+    .rs_api;
+    // The existing C++ methods keep their names.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call<'__this>(__this: &'__this crate::Clash) -> ::ffi_11::c_int { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call_mut<'__this>(__this: &'__this mut crate::Clash) -> ::ffi_11::c_int { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call_mut_<'__this>(__this: &'__this mut crate::Clash) -> ::ffi_11::c_int { ... }
+        }
+    );
+    // `operator()` falls back to a free name.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call_<'__this>(__this: &'__this crate::Clash, x: ::ffi_11::c_int) -> ::ffi_11::c_int { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call_mut__<'__this>(__this: &'__this mut crate::Clash, x: ::ffi_11::c_int) -> ::ffi_11::c_int { ... }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_operator_call_name_collision_with_crubit_rust_name() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct Clash final {
+            [[clang::annotate("crubit_rust_name", "call")]]
+            explicit Clash(int x) : value(x) {}
+            [[clang::annotate("crubit_rust_name", "call_")]]
+            int operator()(int x, int y) const { return value + x + y; }
+            int operator()(int x) const { return value + x; }
+            int value;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call(x: ::ffi_11::c_int) -> crate::Clash { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call_<'__this>(
+                __this: &'__this crate::Clash,
+                x: ::ffi_11::c_int,
+                y: ::ffi_11::c_int
+            ) -> ::ffi_11::c_int { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call__<'__this>(__this: &'__this crate::Clash, x: ::ffi_11::c_int) -> ::ffi_11::c_int { ... }
+        }
+    );
+    Ok(())
+}
+
+/// An `operator()` whose result has an explicit `$unknown` lifetime is bound as `unsafe`, the same
+/// as a named method.
+#[gtest]
+fn test_operator_call_explicit_unknown_result_is_unsafe() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("p") View { int* $p p; };
+        struct Callable final {
+            View $unknown operator()() const;
+        };
+        "#,
+    )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn call<'__this>(__this: &'__this crate::Callable) -> crate::View<'static> { ... }
+        }
+    );
+    expect_that!(
+        rs_api.to_string(),
+        contains_substring(
+            "The C++ function does not say what the return value borrows from (its lifetime is unknown), so it is bound as `'static`. The caller must ensure that the data it borrows outlives it."
+        )
+    );
+    Ok(())
+}

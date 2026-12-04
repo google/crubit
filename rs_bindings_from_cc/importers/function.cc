@@ -254,14 +254,27 @@ Identifier FunctionDeclImporter::GetTranslatedParamName(
   // Look through pointers, references and arrays: `const TArgs&... args` or
   // `TArgs*... args` expand to one parameter per pack element just like
   // `TArgs... args` does, and all of them would otherwise share a name.
-  clang::QualType type =
-      StripPointersReferencesAndArrays(ictx_.ctx_, param_decl->getType());
-  if (auto* sttpt = type->getAs<clang::SubstTemplateTypeParmType>();
-      sttpt && sttpt->getReplacedParameter()->isParameterPack()) {
-    // Avoid giving the same name to all parameters expanded from a pack.
-    return {Identifier((llvm::Twine("__") + name->rs_identifier().Ident() +
-                        "_" + llvm::Twine(param_pos))
-                           .str())};
+  //
+  // Check every layer, not only the innermost type: if a pack element is
+  // itself a pointer (e.g. `TArgs... args` with `TArgs = {Foo*}`), the
+  // substituted type is the pointer, and stripping it loses the substitution.
+  clang::QualType type = param_decl->getType();
+  while (true) {
+    if (auto* sttpt = type->getAs<clang::SubstTemplateTypeParmType>();
+        sttpt && sttpt->getReplacedParameter()->isParameterPack()) {
+      // Avoid giving the same name to all parameters expanded from a pack.
+      return {Identifier((llvm::Twine("__") + name->rs_identifier().Ident() +
+                          "_" + llvm::Twine(param_pos))
+                             .str())};
+    }
+    if (type->isPointerType() || type->isReferenceType()) {
+      type = type->getPointeeType();
+    } else if (const clang::ArrayType* array_type =
+                   ictx_.ctx_.getAsArrayType(type)) {
+      type = array_type->getElementType();
+    } else {
+      break;
+    }
   }
   return Identifier(std::string((*name).rs_identifier().Ident()));
 }

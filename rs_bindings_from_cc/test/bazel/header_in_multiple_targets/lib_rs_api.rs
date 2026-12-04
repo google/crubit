@@ -188,6 +188,15 @@ pub mod zz_template_instantiations {
                 crate::detail::__rust_thunk__bb000fae__ZNSt3__u8functionIFiRKN9shared_ns4InfoEEE4swapERS6_(self,__f)
             }
         }
+        #[inline(always)]
+        pub fn call<'____args_0, '__this>(
+            &'__this self,
+            ____args_0: &'____args_0 crate::shared_ns::Info,
+        ) -> ::ffi_11::c_int {
+            unsafe {
+                crate::detail::__rust_thunk__0d1180bc__ZNKSt3__u8functionIFiRKN9shared_ns4InfoEEEclES4_(self,____args_0)
+            }
+        }
         #[must_use]
         #[inline(always)]
         pub fn target_type<'__this>(
@@ -357,6 +366,13 @@ mod detail {
         >(
             __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u8functionIFiRKN9shared_ns4InfoEEEE,
         ) -> bool;
+        pub(crate) unsafe fn __rust_thunk__0d1180bc__ZNKSt3__u8functionIFiRKN9shared_ns4InfoEEEclES4_<
+            '____args_0,
+            '__this,
+        >(
+            __this: &'__this crate::zz_template_instantiations::__CcTemplateInstNSt3__u8functionIFiRKN9shared_ns4InfoEEEE,
+            ____args_0: &'____args_0 crate::shared_ns::Info,
+        ) -> ::ffi_11::c_int;
         pub(crate) unsafe fn __rust_thunk__28d79d83__ZNKSt3__u8functionIFiRKN9shared_ns4InfoEEE11target_typeEv<
             '__this,
         >(

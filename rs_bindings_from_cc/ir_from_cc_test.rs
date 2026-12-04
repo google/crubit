@@ -2822,6 +2822,57 @@ fn test_subst_template_type_parm_pack_type_behind_reference_and_pointer() -> Res
 }
 
 #[gtest]
+fn test_subst_template_type_parm_pack_type_with_pointer_and_ref_elements() -> Result<()> {
+    // Regression test: parameters expanded from a pack must get distinct names
+    // even when the pack elements are themselves pointers or references (as in
+    // `std::function<void(Foo*, bool*)>::operator()(ArgTypes... __args)`), or
+    // wrapped in additional pointer layers.
+    let proto = ir_proto_from_cc(
+        r#"
+            template <typename... TArgs>
+            struct [[clang::annotate("crubit_always_instantiate")]] MyStruct {
+                static void Take(TArgs... my_args) {}
+            };
+            using MyTypeAlias = MyStruct<int, int*, const int&, int**>;
+
+            template <typename... TArgs>
+            struct [[clang::annotate("crubit_always_instantiate")]] MyPtrStruct {
+                static void TakePtrs(TArgs*... my_ptrs) {}
+            };
+            using MyPtrTypeAlias = MyPtrStruct<int*, bool*>; "#,
+    )?;
+
+    let ir = ir_testing::make_test_ir(&proto)?;
+    assert_ir_matches!(
+        ir,
+        quote! {
+            Func {
+                cc_name: "Take", ...
+                params: [
+                    FuncParam { type_: CcType { ... }, identifier: "__my_args_0", ... },
+                    FuncParam { type_: CcType { ... }, identifier: "__my_args_1", ... },
+                    FuncParam { type_: CcType { ... }, identifier: "__my_args_2", ... },
+                    FuncParam { type_: CcType { ... }, identifier: "__my_args_3", ... },
+                ], ...
+            }
+        }
+    );
+    assert_ir_matches!(
+        ir,
+        quote! {
+            Func {
+                cc_name: "TakePtrs", ...
+                params: [
+                    FuncParam { type_: CcType { ... }, identifier: "__my_ptrs_0", ... },
+                    FuncParam { type_: CcType { ... }, identifier: "__my_ptrs_1", ... },
+                ], ...
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
 fn test_fully_instantiated_template_in_function_return_type() -> Result<()> {
     let proto = ir_proto_from_cc(
         r#"

@@ -303,6 +303,19 @@ __rust_thunk__248a6457__ZNSt3__u14default_deleteIN6crubit4test19ThreadSafeInterf
   crubit::construct_at(__this);
 }
 
+extern "C" void
+__rust_thunk__3e3ff640__ZNKSt3__u14default_deleteIN6crubit4test19ThreadSafeInterfaceEEclEPS3_(
+    struct std::default_delete<class crubit::test::ThreadSafeInterface> const*
+        __this,
+    class crubit::test::ThreadSafeInterface* __ptr) {
+  __this->operator()(__ptr);
+}
+
+static_assert(
+    (void (::std::default_delete<class crubit::test::ThreadSafeInterface>::*)(
+        class crubit::test::ThreadSafeInterface*) const) &
+    ::std::default_delete<class crubit::test::ThreadSafeInterface>::operator());
+
 static_assert(
     CRUBIT_SIZEOF(
         class std::weak_ptr<class crubit::test::ThreadSafeInterface>) == 16);

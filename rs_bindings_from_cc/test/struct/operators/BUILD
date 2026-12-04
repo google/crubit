@@ -202,3 +202,25 @@ crubit_rust_test(
         "@crate_index//:static_assertions",  # v1
     ],
 )
+
+crubit_test_cc_library(
+    name = "call",
+    hdrs = ["call.h"],
+    aspect_hints = ["//features:supported"],
+    deps = ["//support:annotations"],
+)
+
+rust_api_from_cpp(
+    name = "call_rust",
+    cpp_target = ":call",
+)
+
+crubit_rust_test(
+    name = "call_test",
+    srcs = ["call_test.rs"],
+    deps = [
+        ":call_rust",
+        "//support:ctor",
+        "@crate_index//:googletest",
+    ],
+)
