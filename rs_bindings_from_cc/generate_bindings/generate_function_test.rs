@@ -6506,6 +6506,69 @@ fn test_reserved_lifetime_name_warning_on_record() -> Result<()> {
     Ok(())
 }
 
+/// The invalidation annotations (`$invalidates`, `$invalidates_in(l)`) are reserved, but they are
+/// not lifetime names: they use the annotate_type string "lifetime_invalidates", which Crubit
+/// ignores. Each annotated program binds exactly like its unannotated twin (both the Rust and the
+/// C++ side), with no warning. The third string must appear in the binding, so that two programs
+/// that both fail to bind do not pass.
+#[gtest]
+fn test_invalidation_annotations_are_inert() -> Result<()> {
+    let cases = [
+        // On a member function: the position is `this`.
+        (
+            "struct V final { void push_back(int) $invalidates; };",
+            "struct V final { void push_back(int); };",
+            "fn push_back",
+        ),
+        // After the `&` or `*` of a parameter: the position is that parameter.
+        (
+            "struct Buf final { int x; }; void Grow(Buf& $invalidates b);",
+            "struct Buf final { int x; }; void Grow(Buf& b);",
+            "fn Grow",
+        ),
+        (
+            "struct Buf final { int x; }; void Reset(Buf* $invalidates b);",
+            "struct Buf final { int x; }; void Reset(Buf* b);",
+            "fn Reset",
+        ),
+        // Next to a lifetime name, which is kept.
+        (
+            r#"LIFETIME_PARAMS("a") int& $a f(int& $a $invalidates r, int& s);"#,
+            r#"LIFETIME_PARAMS("a") int& $a f(int& $a r, int& s);"#,
+            "'a",
+        ),
+        // The by-name form, on a member of a record with a declared lifetime.
+        (
+            r#"struct $lifetime_param("a") S final { int* $a p; void Clear() $invalidates_in(a); };"#,
+            r#"struct $lifetime_param("a") S final { int* $a p; void Clear(); };"#,
+            "fn Clear",
+        ),
+        // In a function-pointer type.
+        (
+            "struct Buf final { int x; }; using Hook = void(*)(Buf& $invalidates);",
+            "struct Buf final { int x; }; using Hook = void(*)(Buf&);",
+            "Hook",
+        ),
+    ];
+    let normalize =
+        |t: &TokenStream| t.to_string().split_whitespace().collect::<Vec<_>>().join(" ");
+    for (annotated, twin, bound) in cases {
+        let actual = generate_bindings_tokens_from_assumed_lifetimes_cc(annotated)?;
+        let expected = generate_bindings_tokens_from_assumed_lifetimes_cc(twin)?;
+        let actual_rs = normalize(&actual.rs_api);
+        expect_that!(actual_rs, eq(normalize(&expected.rs_api).as_str()), "annotated: {annotated}");
+        expect_that!(
+            normalize(&actual.rs_api_impl),
+            eq(normalize(&expected.rs_api_impl).as_str()),
+            "annotated: {annotated}"
+        );
+        expect_that!(actual_rs, contains_substring(bound), "annotated: {annotated}");
+        expect_that!(actual_rs, not(contains_substring("invalidates")), "annotated: {annotated}");
+        expect_that!(actual_rs, not(contains_substring("is reserved")), "annotated: {annotated}");
+    }
+    Ok(())
+}
+
 #[gtest]
 fn test_non_trivially_copyable_existing_rust_type_param_includes_slot_header() -> Result<()> {
     let proto = ir_proto_from_cc(

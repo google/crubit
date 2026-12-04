@@ -121,6 +121,36 @@
 // reserved.
 #define $solo $(solo)
 
+// `$invalidates` and `$invalidates_in(l)` (RESERVED; no effect yet): the
+// invalidation annotations. They are NOT lifetime names, and the rule above
+// does not apply to them. They use a different annotate_type string,
+// "lifetime_invalidates", which nothing in Crubit reads; Crubit reads lifetimes
+// only from the string "lifetime". So today the binding is the same as without
+// them, and there is no warning.
+//
+// Placement: after a member function's declarator, the position is `this`.
+// After the `&` or `*` of a parameter, the position is that parameter. With no
+// arguments the annotation is the position form; with lifetime-name arguments
+// it is the by-name form.
+//
+// Intended meaning (the details are OPEN): a call may end the lifetime of
+// storage in the interior of the object at that position. The object itself
+// stays alive and borrows of the object stay valid; borrows into its interior
+// do not. `$invalidates_in(a)` marks what the class lifetime `a` of `this`
+// refers to.
+//
+// Example:
+//
+//   void push_back(const T& v) $invalidates;
+//   void Grow(Buf& $invalidates b);
+#if defined(__clang__) && __has_cpp_attribute(clang::annotate_type)
+#define $invalidates [[clang::annotate_type("lifetime_invalidates")]]
+#define $invalidates_in(l) [[clang::annotate_type("lifetime_invalidates", #l)]]
+#else
+#define $invalidates
+#define $invalidates_in(l)
+#endif
+
 // Shorthand for a single-character lifetime annotation.
 #define $a $(a)
 #define $b $(b)

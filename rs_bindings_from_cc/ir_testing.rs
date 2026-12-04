@@ -60,6 +60,10 @@ pub fn with_full_lifetime_macros() -> String {
     result.push_str("#define $static $(static)\n");
     result.push_str("#define $unknown $(unknown)\n");
     result.push_str("#define $solo $(solo)\n");
+    result.push_str("#define $invalidates [[clang::annotate_type(\"lifetime_invalidates\")]]\n");
+    result.push_str(
+        "#define $invalidates_in(l) [[clang::annotate_type(\"lifetime_invalidates\", #l)]]\n",
+    );
     result.push_str(
         "#define $lifetime_param(...) [[clang::annotate(\"lifetime_params\", __VA_ARGS__)]]\n",
     );
