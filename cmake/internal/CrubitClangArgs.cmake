@@ -143,22 +143,82 @@ function(_crubit_system_include_args out_var)
   set(${out_var} "${args}" PARENT_SCOPE)
 endfunction()
 
+# _crubit_genex_literal(<out_var> <arg>...)
+#
+# Sets `out_var` to the list of `<arg>...`, escaped so that each evaluates to
+# itself inside a generator expression. Without this, a `,` (as in
+# `-fsanitize=address,undefined`) or `>` in an argument would end an enclosing
+# `$<JOIN:...>` early.
+function(_crubit_genex_literal out_var)
+  set(result "")
+  foreach(arg IN LISTS ARGN)
+    # In this order, so that the `>` of `$<COMMA>` is not escaped again.
+    string(REPLACE ">" "$<ANGLE-R>" arg "${arg}")
+    string(REPLACE "," "$<COMMA>" arg "${arg}")
+    list(APPEND result "${arg}")
+  endforeach()
+  set(${out_var} "${result}" PARENT_SCOPE)
+endfunction()
+
+# _crubit_join_lines(<out_var> <arg>...)
+#
+# Sets `out_var` to a generator expression that evaluates to `<arg>...` (each
+# zero or more lines, see _crubit_clang_args), one per line, leaving out those
+# that evaluate to nothing, so that every line is one argument.
+function(_crubit_join_lines out_var)
+  set(${out_var} "$<JOIN:$<FILTER:${ARGN},EXCLUDE,^$>,\n>" PARENT_SCOPE)
+endfunction()
+
+# Sets `out_var` to generator expressions that evaluate to the
+# CMAKE_CXX_FLAGS_<CONFIG> of the configuration being built, one per line, as
+# CMake passes them to the compiler after CMAKE_CXX_FLAGS. (These are where
+# CMake puts `-DNDEBUG` for Release builds, for example.)
+function(_crubit_config_cxx_flags out_var)
+  get_property(multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+  if(multi_config)
+    set(configs ${CMAKE_CONFIGURATION_TYPES})
+  else()
+    set(configs ${CMAKE_BUILD_TYPE})
+  endif()
+  set(result "")
+  foreach(config IN LISTS configs)
+    string(TOUPPER "${config}" upper)
+    separate_arguments(flags UNIX_COMMAND "${CMAKE_CXX_FLAGS_${upper}}")
+    if(flags)
+      _crubit_genex_literal(flags ${flags})
+      list(JOIN flags "\n" flags)
+      list(APPEND result "$<$<CONFIG:${config}>:${flags}>")
+    endif()
+  endforeach()
+  set(${out_var} "${result}" PARENT_SCOPE)
+endfunction()
+
+# Sets `out_var` to the clang arguments that every bindings crate is parsed
+# with, before those of its target: the language, the project's C++ flags for
+# the configuration being built, and the system include directories. `std` is
+# the `-std=c++<std>` value, which may be a generator expression. The result is
+# in the form described in _crubit_clang_args.
+function(_crubit_base_clang_args out_var std)
+  separate_arguments(cxx_flags UNIX_COMMAND "${CMAKE_CXX_FLAGS}")
+  _crubit_genex_literal(cxx_flags ${cxx_flags})
+  _crubit_config_cxx_flags(config_flags)
+  _crubit_system_include_args(system_args)
+  _crubit_genex_literal(system_args ${system_args})
+  set(${out_var} -x c++ "-std=c++${std}" ${cxx_flags} ${config_flags} ${system_args}
+    PARENT_SCOPE)
+endfunction()
+
 # Sets `out_var` to the clang arguments needed by `rs_bindings_from_cc` to
 # parse the headers of target `tgt`, including the target's transitive usage
 # requirements.
 #
-# The result is a list of generator expressions, one per output line once
-# evaluated, e.g. by
-#   file(GENERATE OUTPUT <file> CONTENT "$<JOIN:${out_var},\n>")
+# The result is a list of generator expressions, each of which evaluates to
+# zero or more lines, one argument per line. Join them with
+# _crubit_join_lines.
 function(_crubit_clang_args out_var tgt)
   _crubit_cxx_standard(std)
   set(tgt_std "$<TARGET_PROPERTY:${tgt},CXX_STANDARD>")
-
-  set(args -x c++ "-std=c++$<IF:$<BOOL:${tgt_std}>,${tgt_std},${std}>")
-  separate_arguments(cxx_flags UNIX_COMMAND "${CMAKE_CXX_FLAGS}")
-  list(APPEND args ${cxx_flags})
-  _crubit_system_include_args(system_args)
-  list(APPEND args ${system_args})
+  _crubit_base_clang_args(args "$<IF:$<BOOL:${tgt_std}>,${tgt_std},${std}>")
 
   # Each property expands to zero or more lines.
   set(includes "$<TARGET_PROPERTY:${tgt},INCLUDE_DIRECTORIES>")
