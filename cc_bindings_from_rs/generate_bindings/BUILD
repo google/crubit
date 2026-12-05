@@ -369,7 +369,7 @@ crubit_rust_test(
     name = "generate_bindings_test",
     srcs = ["generate_bindings_test.rs"],
     # Each test runs rustc on a snippet (~0.5s each), so shard the ~85 tests.
-    shard_count = 8,
+    shard_count = 16,
     deps = [
         ":generate_bindings",
         ":test_helpers",
