@@ -19,3 +19,31 @@ fn my_test() {
     let sv_pair: simple_string_view::SVPair<'_, '_> = simple_string_view::SVPair::default();
     expect_eq!(sv_pair.count, 0);
 }
+
+#[gtest]
+fn test_move_and_assign_via_copy_with_lifetimes() {
+    fn assert_move_and_assign_via_copy<T>()
+    where
+        T: for<'r> From<ctor::RvalueReference<'r, T>>
+            + for<'r> ctor::CtorNew<ctor::RvalueReference<'r, T>>
+            + for<'r> ctor::UnpinAssign<&'r T>
+            + for<'r> ctor::UnpinAssign<ctor::RvalueReference<'r, T>>,
+    {
+    }
+
+    fn check_sv<'a>() {
+        assert_move_and_assign_via_copy::<simple_string_view::SV<'a>>();
+    }
+    fn check_sv_pair<'a, 'b>() {
+        assert_move_and_assign_via_copy::<simple_string_view::SVPair<'a, 'b>>();
+    }
+
+    check_sv();
+    check_sv_pair();
+
+    let mut sv1 = simple_string_view::SV::default();
+    let mut sv2 = simple_string_view::SV::from(ctor::mov!(&mut sv1));
+    let mut sv3 = simple_string_view::SV::default();
+    ctor::UnpinAssign::unpin_assign(&mut sv3, &sv2);
+    ctor::UnpinAssign::unpin_assign(&mut sv3, ctor::mov!(&mut sv2));
+}

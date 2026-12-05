@@ -101,7 +101,7 @@ pub mod struct_with_lifetimebound_member_function {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
 #[cfi_encoding = "40StructWithLifetimeboundRefMemberFunction"]
 #[repr(C, align(8))]
 #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=StructWithLifetimeboundRefMemberFunction")]
@@ -448,7 +448,7 @@ impl ::ctor::CtorNew<crate::PlainStruct> for StructWithLifetimeboundCtor {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
 #[cfi_encoding = "30StructWithLifetimeboundRefCtor"]
 #[repr(C, align(8))]
 #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=StructWithLifetimeboundRefCtor")]
