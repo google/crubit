@@ -20,8 +20,7 @@ LIBCXX_HEADERS = [
     "cinttypes",
     "climits",
     "cmath",
-    # TODO(b/437061002): Re-enable once the bug is fixed.
-    # "condition_variable",
+    "condition_variable",
     "coroutine",
     "csetjmp",
     "csignal",

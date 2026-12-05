@@ -2,6 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
+use ctor::CtorNew;
 use googletest::expect_eq;
 use googletest::expect_gt;
 use googletest::gtest;
@@ -51,4 +52,18 @@ fn test_cpp_std_string_wrapper_as_string_view() {
     let s = cpp_std::string_wrapper::from("hello string");
     let sv: cpp_std::string_view = s.as_string_view();
     expect_eq!(sv.as_bytes(), b"hello string");
+}
+
+#[gtest]
+fn test_cpp_std_condition_variable() {
+    let mut cv = ctor::emplace!(cpp_std::condition_variable::ctor_new(()));
+    cv.as_mut().notify_one();
+    cv.as_mut().notify_all();
+}
+
+#[gtest]
+fn test_cpp_std_condition_variable_any() {
+    let mut cv = ctor::emplace!(cpp_std::condition_variable_any::ctor_new(()));
+    cv.as_mut().notify_one();
+    cv.as_mut().notify_all();
 }
