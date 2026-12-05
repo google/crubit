@@ -34,6 +34,6 @@ _crubit_ensure_std()
 set_target_properties(crubit_impl_cc_std PROPERTIES EXCLUDE_FROM_ALL ON)
 
 add_test(NAME check_headers COMMAND ${CMAKE_COMMAND}
-  -DRSP=${CRUBIT_CRATES_DIR}/cc_std/cc_std.rsp
+  -DRSP=${CRUBIT_CRATES_DIR}/cc_std/cc_std-CXX.rsp.in
   -DMACHINE_DIR=${machine_dir}
   -P ${CMAKE_CURRENT_SOURCE_DIR}/../std_target/check_headers.cmake)
