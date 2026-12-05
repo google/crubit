@@ -27,6 +27,17 @@
 
 // Shorthand for lifetime parameter annotations on types and functions.
 // This can be used like `$lifetime_param("a")` or `$lifetime_param("a", "b")`.
+//
+// A function's declared lifetime parameter must be used by a parameter or the
+// result; an unused one is an error. A record's declared lifetime parameter
+// need not be used by any field: it is kept, as an invariant `PhantomData`
+// marker in the Rust type. Use that for a handle or view whose borrow is not
+// visible as a field (for example, storage behind an opaque pointer, or an
+// index into borrowed data):
+//
+//   struct $lifetime_params("a") RowRef {
+//     int index;  // An index into a table that the handle borrows for `'a`.
+//   };
 #if defined(__clang__) && __has_cpp_attribute(clang::annotate)
 #define $lifetime_param(...) [[clang::annotate("lifetime_params", __VA_ARGS__)]]
 #define $lifetime_params(...) \
