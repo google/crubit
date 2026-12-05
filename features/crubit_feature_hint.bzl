@@ -123,25 +123,41 @@ def find_denied_crubit_features(target, aspect_ctx):
     """
     return _denied_features(target.label, aspect_ctx.rule.attr.aspect_hints, aspect_ctx.attr._crubit_feature_denylists[CrubitFeatureDenylistsInfo].denylists)
 
-def find_crubit_features(target, aspect_ctx):
+def _resolve_features(explicit_features, default_features, globally_enabled_features, denied_features):
+    features = list(explicit_features)
+    if not features:
+        for feature in default_features:
+            if feature not in features:
+                features.append(feature)
+    for feature in globally_enabled_features:
+        # Negative (`no_*`) global features disable sub-features on targets that already enable
+        # Crubit, rather than enabling Crubit on targets without Crubit hints.
+        if (not feature.startswith("no_") or features) and feature not in features:
+            features.append(feature)
+    features = [f for f in features if f not in denied_features]
+    return sorted(features)
+
+resolve_features_for_test = _resolve_features
+
+def find_crubit_features(target, aspect_ctx, default_features = []):
     """Returns the set of Crubit features enabled on a target.
 
     Args:
         target: The target, as seen in aspect_hint.
         aspect_ctx: The ctx from an aspect_hint.
+        default_features: Features to enable when neither `target` nor its
+            `aspect_hints` specify any Crubit features.
 
     Returns:
         A list of feature strings.
     """
-    features = []
-    _add_features(features, target)
+    explicit_features = []
+    _add_features(explicit_features, target)
     for hint in aspect_ctx.rule.attr.aspect_hints:
-        _add_features(features, hint)
-    for feature in aspect_ctx.attr._globally_enabled_features[BuildSettingInfo].value:
-        # Negative (`no_*`) global features disable sub-features on targets that already enable
-        # Crubit, rather than enabling Crubit on targets without Crubit hints.
-        if (not feature.startswith("no_") or features) and feature not in features:
-            features.append(feature)
-    denied = find_denied_crubit_features(target, aspect_ctx)
-    features = [f for f in features if f not in denied]
-    return sorted(features)
+        _add_features(explicit_features, hint)
+    return _resolve_features(
+        explicit_features = explicit_features,
+        default_features = default_features,
+        globally_enabled_features = aspect_ctx.attr._globally_enabled_features[BuildSettingInfo].value,
+        denied_features = find_denied_crubit_features(target, aspect_ctx),
+    )

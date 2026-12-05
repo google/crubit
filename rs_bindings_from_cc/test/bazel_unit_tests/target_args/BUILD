@@ -11,6 +11,7 @@ bzl_library(
     visibility = ["//visibility:private"],
     deps = [
         "//bazel:rust_api_from_cpp_bzl",
+        "//features:global_features_bzl",
         "//rs_bindings_from_cc/bazel_support:providers_bzl",
         "//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_aspect",
         "//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_utils_bzl",

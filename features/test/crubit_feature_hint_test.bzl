@@ -9,6 +9,7 @@ load(
     "//features:crubit_feature_hint.bzl",
     "denied_features_for_test",
     "matches_pattern_for_test",
+    "resolve_features_for_test",
 )
 load(
     "//features/denylists:denylist_dir.bzl",
@@ -139,6 +140,50 @@ def _merge_denylists_test_impl(ctx):
 
 merge_denylists_test = unittest.make(_merge_denylists_test_impl)
 
+def _resolve_features_test_impl(ctx):
+    env = unittest.begin(ctx)
+
+    # Without explicit or default features, negative global flags do not enable Crubit.
+    asserts.equals(
+        env,
+        [],
+        resolve_features_for_test(
+            explicit_features = [],
+            default_features = [],
+            globally_enabled_features = ["no_impl_cxx_extern_type"],
+            denied_features = set(),
+        ),
+    )
+
+    # Default features apply when no explicit features are present, and negative global flags
+    # still attach on top.
+    asserts.equals(
+        env,
+        ["no_impl_cxx_extern_type", "supported"],
+        resolve_features_for_test(
+            explicit_features = [],
+            default_features = ["supported", "denied_feature"],
+            globally_enabled_features = ["no_impl_cxx_extern_type"],
+            denied_features = set(["denied_feature"]),
+        ),
+    )
+
+    # Explicit features (e.g. `types_only = True`) override default features instead of merging.
+    asserts.equals(
+        env,
+        ["no_impl_cxx_extern_type", "types"],
+        resolve_features_for_test(
+            explicit_features = ["types"],
+            default_features = ["supported"],
+            globally_enabled_features = ["no_impl_cxx_extern_type"],
+            denied_features = set(),
+        ),
+    )
+
+    return unittest.end(env)
+
+resolve_features_test = unittest.make(_resolve_features_test_impl)
+
 def crubit_feature_hint_test_suite(name):
     unittest.suite(
         name,
@@ -146,4 +191,5 @@ def crubit_feature_hint_test_suite(name):
         denied_features_test,
         denylist_path_to_entry_test,
         merge_denylists_test,
+        resolve_features_test,
     )

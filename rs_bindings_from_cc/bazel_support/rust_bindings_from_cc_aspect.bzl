@@ -17,6 +17,10 @@ load(
     "find_crubit_features",
 )
 load(
+    "//features:global_features.bzl",
+    "DEFAULT_RS_BINDINGS_FROM_CC_FEATURES",
+)
+load(
     "//rs_bindings_from_cc/bazel_support:encode_raw_string_as_crate_name.bzl",
     crubit_encode_raw_string_as_crate_name = "encode_raw_string_as_crate_name",
 )
@@ -463,7 +467,11 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
     # These are only used to map headers to `target`, not to produce bindings.
     public_hdr_aliases = []
 
-    crubit_features = find_crubit_features(target, ctx)
+    crubit_features = find_crubit_features(
+        target,
+        ctx,
+        default_features = DEFAULT_RS_BINDINGS_FROM_CC_FEATURES,
+    )
 
     extra_cpp_srcs = _get_additional_cpp_srcs(ctx)
 
@@ -706,11 +714,11 @@ def _propagation_predicate(ctx):
     )
 
 def _attr_predicate(ctx):
-    if ctx.rule.qualified_kind.rule_name == "cc_library":
-        # A cc_library only generates Crubit bindings if it has Crubit aspect_hints. Only propagate
-        # through non-Crubit cc_library targets if they have no compiled source files in `srcs`
-        # (e.g. header-only forwarding/umbrella targets) or if they delegate header ownership to a
-        # dependency via `public_headers_to_remove`.
+    if not DEFAULT_RS_BINDINGS_FROM_CC_FEATURES and ctx.rule.qualified_kind.rule_name == "cc_library":
+        # When default features are empty, a cc_library only generates Crubit bindings if it has
+        # Crubit aspect_hints. Only propagate through non-Crubit cc_library targets if they have no
+        # compiled source files in `srcs` (e.g. header-only forwarding/umbrella targets) or if they
+        # delegate header ownership to a dependency via `public_headers_to_remove`.
         if (
             not ctx.rule.attr.aspect_hints.value and
             ctx.rule.label not in public_headers_to_remove and

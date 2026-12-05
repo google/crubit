@@ -24,5 +24,9 @@ SUPPORTED_FEATURES = [
     "ctor_plain_values",
 ]
 
+# Default Crubit features enabled on targets processed by `rs_bindings_from_cc`
+# that do not specify explicit Crubit `aspect_hints`.
+DEFAULT_RS_BINDINGS_FROM_CC_FEATURES = SUPPORTED_FEATURES
+
 # Per-feature denylists live in features/denylists/supported_feature_denylists.bzl, not here, so
 # that editing them only affects one package instead of every package that loads this file.

@@ -8,6 +8,10 @@ load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("//bazel:rust_api_from_cpp.bzl", "rust_api_from_cpp")
 load(
+    "//features:global_features.bzl",
+    "DEFAULT_RS_BINDINGS_FROM_CC_FEATURES",
+)
+load(
     "//common:crubit_wrapper_macros_oss.bzl",
     "crubit_make_analysis_test",
 )
@@ -382,13 +386,18 @@ def _target_features_empty_test_impl(ctx):
     )
     asserts.equals(
         env,
-        None,
+        sorted(DEFAULT_RS_BINDINGS_FROM_CC_FEATURES) if DEFAULT_RS_BINDINGS_FROM_CC_FEATURES else None,
         target_args[1].get("f"),
     )
 
     return analysistest.end(env)
 
-target_features_empty_test = crubit_make_analysis_test(_target_features_empty_test_impl)
+target_features_empty_test = crubit_make_analysis_test(
+    _target_features_empty_test_impl,
+    config_settings = {
+        str(Label("//common/bazel_support:globally_enabled_features")): [],
+    },
+)
 
 def _test_target_features_empty():
     cc_library(name = "mylib_empty_features", hdrs = ["lib.h"])
