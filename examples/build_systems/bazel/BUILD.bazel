@@ -1,8 +1,14 @@
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load(
     "@rules_crubit//bazel:cpp_api_from_rust.bzl",
     "cpp_api_from_rust",
 )
+load(
+    "@rules_crubit//bazel:rust_api_from_cpp.bzl",
+    "rust_api_from_cpp",
+)
+load("@rules_rust//rust:rust_binary.bzl", "rust_binary")
 load("@rules_rust//rust:rust_library.bzl", "rust_library")
 
 cc_binary(
@@ -25,4 +31,42 @@ rust_library(
 cpp_api_from_rust(
     name = "lib_cc_api",
     crate = ":lib",
+)
+
+cc_library(
+    name = "cpp_lib",
+    srcs = ["cpp_lib/cpp_lib.cc"],
+    hdrs = ["cpp_lib/cpp_lib.h"],
+    deps = [
+        "@abseil-cpp//absl/time:time",
+        "@re2",
+    ],
+)
+
+rust_api_from_cpp(
+    name = "cpp_lib_rs_api",
+    cpp_target = ":cpp_lib",
+)
+
+rust_api_from_cpp(
+    name = "absl_time_rs_api",
+    cpp_target = "@abseil-cpp//absl/time:time",
+)
+
+rust_api_from_cpp(
+    name = "re2_rs_api",
+    cpp_target = "@re2//:re2",
+)
+
+rust_binary(
+    name = "rust_main",
+    srcs = ["main.rs"],
+    edition = "2024",
+    deps = [
+        ":absl_time_rs_api",
+        ":cpp_lib_rs_api",
+        ":re2_rs_api",
+        "@rules_crubit//support:ctor",
+        "@rules_crubit//support/cc_std",
+    ],
 )

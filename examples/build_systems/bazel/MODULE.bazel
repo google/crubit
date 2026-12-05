@@ -16,6 +16,8 @@ local_path_override(
 bazel_dep(name = "rules_rust", version = "0.74.0")
 bazel_dep(name = "rules_cc", version = "0.2.25")
 bazel_dep(name = "toolchains_llvm", version = "1.11.3")
+bazel_dep(name = "abseil-cpp", version = "20260526.0")
+bazel_dep(name = "re2", version = "2025-11-05.bcr.1")
 
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
 crate.from_cargo(
