@@ -437,6 +437,15 @@ fn api_func_shape_for_operator_index(
     };
     let return_val_is_const = pointee.pointee_type().is_const();
 
+    // The indexing traits are safe to call, so an `operator[]` whose binding would be an
+    // `unsafe fn` (for example, on a record with a public raw pointer field) gets no impl.
+    if func_needs_unsafe(db, func, param_types, return_type) {
+        bail_to_errors!(
+            errors,
+            "operator[] would be an unsafe function, but the indexing traits are safe to call"
+        );
+    }
+
     let Some(instance_method_metadata) = func.instance_method_metadata() else {
         panic!("cannot tell whether operator[] is const or not, shouldn't happen")
     };
@@ -1209,15 +1218,15 @@ fn is_lifetime_arity_reason(reason: &str) -> bool {
         && reason.ends_with("; callers must ensure that arguments have the appropriate lifetime")
 }
 
-fn api_func_shape_for_identifier(
+/// Returns whether the Rust binding of `func`, with the given lowered parameter and return types,
+/// must be an `unsafe fn`.
+fn func_needs_unsafe(
     db: &BindingsGenerator,
     func: &Func,
-    maybe_record: Option<&FfiRc<Record>>,
-    param_types: &mut [RsTypeKind],
+    param_types: &[RsTypeKind],
     return_type: &RsTypeKind,
-    name: &str,
-) -> ApiFuncShape {
-    let is_unsafe = match func.safety_annotation() {
+) -> bool {
+    match func.safety_annotation() {
         SafetyAnnotation::Unannotated => {
             let mut param_type_iter = param_types.iter();
             if func.cc_name().is_constructor() {
@@ -1237,7 +1246,18 @@ fn api_func_shape_for_identifier(
         }
         SafetyAnnotation::Unsafe => true,
         SafetyAnnotation::DisableUnsafe => false,
-    };
+    }
+}
+
+fn api_func_shape_for_identifier(
+    db: &BindingsGenerator,
+    func: &Func,
+    maybe_record: Option<&FfiRc<Record>>,
+    param_types: &mut [RsTypeKind],
+    return_type: &RsTypeKind,
+    name: &str,
+) -> ApiFuncShape {
+    let is_unsafe = func_needs_unsafe(db, func, param_types, return_type);
 
     let func_name = make_rs_ident(name);
     let Some(record) = maybe_record else {
@@ -3444,7 +3464,10 @@ pub fn generate_function(
                         quote! {}
                     };
 
-                    for lt in referent.lifetimes() {
+                    // `RsTypeKind::lifetimes` does not see every nested lifetime (for example, that
+                    // of a `string_view` element of a `std::vector`), so the lifetimes are read off
+                    // the spelled type instead.
+                    for lt in spelled_lifetimes(&referent_tokens) {
                         if !lt.is_elided()
                             && &*lt.0 != "static"
                             && lt != container_lifetime
@@ -3472,12 +3495,19 @@ pub fn generate_function(
 
                     let is_item_unpin = referent.is_unpin();
 
-                    associated_type = if is_cref {
-                        quote! { type #name<#container_lifetime> = ::cref::CRef<#container_lifetime, #referent_tokens>; }
-                    } else if is_item_unpin || matches!(trait_name, TraitName::CcIndex { .. }) {
-                        quote! { type #name<#container_lifetime> = &#container_lifetime #mut_tokens #referent_tokens; }
+                    // A record with lifetime parameters must outlive the container lifetime, as
+                    // the trait's `where Self: 'ctnr` requires.
+                    let where_self_outlives = if trait_lifetime_params.is_empty() {
+                        quote! {}
                     } else {
-                        quote! { type #name<#container_lifetime> = ::core::pin::Pin<&#container_lifetime #mut_tokens #referent_tokens>; }
+                        quote! { where Self: #container_lifetime }
+                    };
+                    associated_type = if is_cref {
+                        quote! { type #name<#container_lifetime> = ::cref::CRef<#container_lifetime, #referent_tokens> #where_self_outlives; }
+                    } else if is_item_unpin || matches!(trait_name, TraitName::CcIndex { .. }) {
+                        quote! { type #name<#container_lifetime> = &#container_lifetime #mut_tokens #referent_tokens #where_self_outlives; }
+                    } else {
+                        quote! { type #name<#container_lifetime> = ::core::pin::Pin<&#container_lifetime #mut_tokens #referent_tokens> #where_self_outlives; }
                     };
                     quoted_return_type = quote! { Self::#name<#container_lifetime> };
                 } else if quoted_return_type.is_empty() {
@@ -3671,7 +3701,8 @@ pub fn generate_function(
                         db,
                         &func,
                         trait_record,
-                        &record_name,
+                        &quote! { #qualified_record_name #trait_record_param_tokens },
+                        &trait_lifetime_params,
                         &unsatisfied_where_clause,
                         trait_name,
                     )?
@@ -4067,7 +4098,16 @@ fn function_signature(
 
     // We guarantee that all transformed lifetimes are unique, so all we need to do here is to
     // make sure that we don't rebind an existing lifetime.
-    let parent_lifetimes = collect_parent_lifetime_bindings(db, &func, impl_kind)?;
+    //
+    // A trait impl for some other type (`impl From<&R<'a>> for bool`, from a conversion operator)
+    // is not nested in the record's impl, so the record's lifetimes are not bound there and must be
+    // declared by the impl itself.
+    let parent_lifetimes =
+        if matches!(impl_kind, ImplKind::Trait { impl_for: ImplFor::Type(_), .. }) {
+            HashSet::new()
+        } else {
+            collect_parent_lifetime_bindings(db, &func, impl_kind)?
+        };
 
     let mut all_types = param_types.clone();
     all_types.push(return_type.clone());
@@ -4600,6 +4640,30 @@ pub fn overload_sets(db: &BindingsGenerator) -> HashMap<Rc<FunctionId>, Option<i
 
 pub const CONTAINER_LIFETIME_NAME: &str = "ctnr";
 
+/// Returns the lifetimes spelled in `tokens` (`'a` becomes `Lifetime::new("a")`), in order, with
+/// repetitions.
+fn spelled_lifetimes(tokens: &TokenStream) -> Vec<Lifetime> {
+    let mut lifetimes = vec![];
+    let mut after_quote = false;
+    for tt in tokens.clone() {
+        match tt {
+            proc_macro2::TokenTree::Punct(p) if p.as_char() == '\'' => {
+                after_quote = true;
+                continue;
+            }
+            proc_macro2::TokenTree::Ident(ident) if after_quote => {
+                lifetimes.push(Lifetime::new(&ident.to_string()));
+            }
+            proc_macro2::TokenTree::Group(group) => {
+                lifetimes.extend(spelled_lifetimes(&group.stream()));
+            }
+            _ => {}
+        }
+        after_quote = false;
+    }
+    lifetimes
+}
+
 fn has_matching_cc_index(db: &BindingsGenerator, record: &Record, index_type: &RsTypeKind) -> bool {
     record.children().iter().any(|item| {
         if let Item::Func(f) = item
@@ -4631,14 +4695,29 @@ fn has_matching_cc_index(db: &BindingsGenerator, record: &Record, index_type: &R
 /// Generates standard `std::ops::Index` and `std::ops::IndexMut`
 /// implementations that forward to the GAT-based `CcIndex` and `CcIndexMut`
 /// traits.
+///
+/// `record_name` is the implementing record's type, including its lifetime
+/// arguments (`record_lifetimes`), which the impls declare as generic
+/// parameters.
 pub fn generate_standard_indexing_impl(
     db: &BindingsGenerator,
     func: &Func,
     trait_record: &Record,
-    record_name: &Ident,
+    record_name: &TokenStream,
+    record_lifetimes: &[Lifetime],
     unsatisfied_where_clause: &TokenStream,
     trait_name: &TraitName,
 ) -> Result<TokenStream> {
+    // The lifetimes of the index type, then those of the record.
+    let impl_lifetimes = |index_type: &RsTypeKind| {
+        let mut lifetimes = unique_lifetimes(core::slice::from_ref(index_type), &[]);
+        for lifetime in record_lifetimes {
+            if !lifetimes.contains(lifetime) {
+                lifetimes.push(lifetime.clone());
+            }
+        }
+        lifetimes
+    };
     Ok(match trait_name {
         TraitName::CcIndex { index_type, output_type } => {
             let is_rvalue = match func.instance_method_metadata() {
@@ -4650,8 +4729,18 @@ pub fn generate_standard_indexing_impl(
             } else {
                 let index_type_tokens = index_type.to_token_stream(db);
                 let output_type_tokens = output_type.to_token_stream(db);
-                let index_lifetimes = unique_lifetimes(core::slice::from_ref(&**index_type), &[]);
-                if trait_record.is_unpin() {
+                let index_lifetimes = impl_lifetimes(index_type);
+                // `Index::Output` cannot name a lifetime that the impl does not declare (such as
+                // the method's `'__this`, for the `string_view` element of an indexed
+                // `std::vector<std::string_view>`). Such an output has no `Index` impl; `cc_index`
+                // stays available.
+                let has_undeclared_lifetime =
+                    spelled_lifetimes(&output_type_tokens).iter().any(|lt| {
+                        !lt.is_elided() && &*lt.0 != "static" && !index_lifetimes.contains(lt)
+                    });
+                if has_undeclared_lifetime {
+                    quote! {}
+                } else if trait_record.is_unpin() {
                     let impl_generics = format_generic_params(&index_lifetimes, &[]);
                     quote! {
                         impl #impl_generics ::core::ops::Index<#index_type_tokens> for #record_name #unsatisfied_where_clause {
@@ -4697,7 +4786,7 @@ pub fn generate_standard_indexing_impl(
                 quote! {}
             } else {
                 let index_type_tokens = index_type.to_token_stream(db);
-                let index_lifetimes = unique_lifetimes(core::slice::from_ref(&**index_type), &[]);
+                let index_lifetimes = impl_lifetimes(index_type);
                 if trait_record.is_unpin() {
                     let impl_generics = format_generic_params(&index_lifetimes, &[]);
                     quote! {
@@ -4749,6 +4838,25 @@ pub fn adjust_signature_for_indexing_traits(
         bail!("R-value qualified operator[] is not supported");
     }
 
+    // The trait's `Output<'ctnr>` borrows only from the container, so the returned reference must
+    // not borrow from anything else, such as a `[[clang::lifetimebound]]` index parameter. A
+    // lifetime of the record itself outlives `'ctnr`, as the trait's `where Self: 'ctnr` requires.
+    if let (
+        RsTypeKind::Reference { lifetime: return_lifetime, .. }
+        | RsTypeKind::RvalueReference { lifetime: return_lifetime, .. },
+        Some(this_type),
+    ) = (&*return_type, param_types.first())
+        && !return_lifetime.is_elided()
+        && &*return_lifetime.0 != "static"
+        && !this_type.lifetimes().any(|lt| lt == *return_lifetime)
+    {
+        bail!(
+            "Cannot implement an indexing trait because the returned reference has lifetime \
+            '{}, which is not a lifetime of the container",
+            return_lifetime.0,
+        );
+    }
+
     let rs_return_type = db.rs_type_kind(func.return_type().clone()).ok();
 
     if let Some(rs_return_type) = rs_return_type {
@@ -4761,6 +4869,32 @@ pub fn adjust_signature_for_indexing_traits(
             },
             _ => rs_return_type,
         };
+        // The thunk returns `return_type` as lowered with the function's lifetimes, while the
+        // trait's `Output` uses the referent of `rs_return_type`. A lifetime spelled only in the
+        // former (such as the `'__this` of the `string_view` element of an indexed
+        // `std::vector<std::string_view>`, whose plain lowering is `raw_string_view`) would make
+        // the two disagree, so such an operator has no indexing trait impl.
+        let referent_tokens = |t: &RsTypeKind| match t {
+            RsTypeKind::Reference { referent, .. }
+            | RsTypeKind::RvalueReference { referent, .. } => Some(referent.to_token_stream(db)),
+            _ => None,
+        };
+        if let (Some(thunk_referent), Some(trait_referent)) =
+            (referent_tokens(return_type), referent_tokens(&rs_return_type))
+        {
+            let trait_lifetimes = spelled_lifetimes(&trait_referent);
+            if let Some(lt) = spelled_lifetimes(&thunk_referent)
+                .into_iter()
+                .find(|lt| !trait_lifetimes.contains(lt))
+            {
+                bail!(
+                    "Cannot implement an indexing trait because the element type `{}` carries \
+                    lifetime '{}",
+                    thunk_referent,
+                    lt.0,
+                );
+            }
+        }
         *return_type = rs_return_type;
     }
 

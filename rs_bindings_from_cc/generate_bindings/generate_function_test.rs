@@ -1011,6 +1011,142 @@ fn test_impl_index_and_index_mut_with_lifetimes_pin() -> Result<()> {
     Ok(())
 }
 
+/// Verifies that a record with lifetime parameters (as `std::span<T, N>` gets for its pointer
+/// field) has them on its `Index` impl, like on its `CcIndex` impl.
+#[gtest]
+fn test_impl_index_for_record_with_lifetime_params() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        class LIFETIME_PARAMS("a") View final {
+         public:
+          const int& operator[](int i) const;
+         private:
+          const int* $a data;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a> ::operator::CcIndex<::ffi_11::c_int> for View<'a> {
+                type Output<'ctnr> = &'ctnr ::ffi_11::c_int where Self: 'ctnr;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a> ::core::ops::Index<::ffi_11::c_int> for View<'a> {
+                type Output = ::ffi_11::c_int;
+                #[inline(always)]
+                fn index(&self, index: ::ffi_11::c_int) -> &Self::Output {
+                    ::operator::CcIndex::cc_index(self, index)
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+/// Verifies that an `operator[]` whose binding would be an `unsafe fn` gets no indexing trait
+/// impl, since those traits are safe to call. Here the record has a public raw pointer field, which
+/// safe Rust can point at anything; the same record with the field private gets the impls (see
+/// `test_impl_index_for_record_with_lifetime_params`).
+#[gtest]
+fn test_no_index_impl_for_unsafe_operator_index() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct PtrHolder final {
+          const int& operator[](int i) const;
+          const int* data;
+        };
+        struct LIFETIME_PARAMS("a", "b") PtrPair final {
+          const int& $b operator[](int i) const;
+          const int* $a first;
+          const int* $b second;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_not_matches!(rs_api, quote! { ::operator::CcIndex<::ffi_11::c_int> for PtrHolder });
+    assert_rs_not_matches!(rs_api, quote! { ::core::ops::Index<::ffi_11::c_int> for PtrHolder });
+    assert_rs_not_matches!(rs_api, quote! { ::operator::CcIndex<::ffi_11::c_int> for PtrPair });
+    assert_rs_not_matches!(rs_api, quote! { ::core::ops::Index<::ffi_11::c_int> for PtrPair });
+    Ok(())
+}
+
+/// Verifies that an `operator[]` returning a reference into a record lifetime other than the
+/// container borrow (here `$b`) still gets the indexing trait impls, with the result narrowed to
+/// the container lifetime.
+#[gtest]
+fn test_impl_index_for_result_with_record_lifetime() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        class LIFETIME_PARAMS("a", "b") Pair final {
+         public:
+          const int& $b operator[](int i) const;
+         private:
+          const int* $a first;
+          const int* $b second;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a, 'b> ::operator::CcIndex<::ffi_11::c_int> for Pair<'a, 'b> {
+                type Output<'ctnr> = &'ctnr ::ffi_11::c_int where Self: 'ctnr;
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! { impl<'a, 'b> ::core::ops::Index<::ffi_11::c_int> for Pair<'a, 'b> }
+    );
+    Ok(())
+}
+
+/// Verifies that an `operator[]` whose result borrows from a `[[clang::lifetimebound]]` index
+/// parameter gets no indexing trait impl, since the trait's `Output` borrows only from the
+/// container.
+#[gtest]
+fn test_no_index_impl_for_result_borrowing_index() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct KeyEcho final {
+          const int& operator[](const int& key [[clang::lifetimebound]]) const;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_not_matches!(rs_api, quote! { ::operator::CcIndex });
+    assert_rs_not_matches!(rs_api, quote! { ::core::ops::Index });
+    Ok(())
+}
+
+/// Verifies that the `From` impl for a conversion operator of a record with lifetime parameters
+/// declares the record's lifetimes, since it is not nested in the record's impl.
+#[gtest]
+fn test_conversion_operator_for_record_with_lifetime_params() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("a") View final {
+          explicit operator bool() const;
+          const int* $a data;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__this, 'a> From<&'__this crate::View<'a>> for bool {
+                ...
+            }
+        }
+    );
+    Ok(())
+}
+
 #[gtest]
 fn test_impl_eq_for_member_function() -> Result<()> {
     let BindingsTokens { rs_api, rs_api_impl } =
