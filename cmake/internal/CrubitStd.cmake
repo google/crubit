@@ -162,6 +162,8 @@ function(_crubit_ensure_std)
   _crubit_system_include_args(system_args)
   separate_arguments(cxx_flags UNIX_COMMAND "${CMAKE_CXX_FLAGS}")
   set(compile_args -x c++ -std=c++${std} ${cxx_flags} ${system_args})
+  # The same, as generator expressions, for rs_bindings_from_cc.
+  _crubit_base_clang_args(clang_args ${std})
 
   _crubit_source_dir(crubit_dir)
   set(impl "${crubit_dir}/support/cc_std_impl")
@@ -206,7 +208,7 @@ function(_crubit_ensure_std)
   _crubit_generate(
     CRATE cc_std
     LABEL "${label}"
-    CLANG_ARGS ${compile_args}
+    CLANG_ARGS ${clang_args}
     PUBLIC_HEADERS ${public_headers}
     TARGET_ARGS_JSON "${target_args}"
     EXTRA_RS_SRCS ${extra_rs_srcs})

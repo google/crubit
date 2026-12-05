@@ -79,8 +79,9 @@ function(_crubit_generate)
   string(PREPEND content
     "--public_headers=$<JOIN:${ARG_PUBLIC_HEADERS},$<COMMA>>\n")
   _crubit_source_dir(crubit_dir)
+  _crubit_join_lines(clang_args ${ARG_CLANG_ARGS})
   string(APPEND content
-    "$<JOIN:${ARG_CLANG_ARGS},\n>\n"
+    "${clang_args}\n"
     "-resource-dir\n${CRUBIT_CLANG_RESOURCE_DIR}\n"
     "-I${crubit_dir}\n"
     "-include\n$<JOIN:${ARG_PUBLIC_HEADERS},\n-include\n>\n")
@@ -137,9 +138,15 @@ endfunction()
 # crubit_rust_bindings: its HEADERS, or else its `HEADERS` file set.
 function(_crubit_public_headers out_var tgt)
   get_target_property(headers ${tgt} CRUBIT_HEADERS)
+  set(source_dir "")
   if(NOT headers)
     get_target_property(headers ${tgt} HEADER_SET)
     get_target_property(source_dir ${tgt} SOURCE_DIR)
+  endif()
+  if(NOT headers)
+    # CMake my set `headers` to "headers-NOTFOUND" which is treated as false-y
+    # but not as an empty list.
+    set(headers "")
   endif()
   set(result "")
   foreach(header IN LISTS headers)
