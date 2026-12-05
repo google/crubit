@@ -414,16 +414,23 @@ fn array_value_to_tokens(
 
 fn generate_global_var(db: &BindingsGenerator, var: &GlobalVar) -> Result<ApiSnippets> {
     db.errors().add_category(error_report::Category::Variable);
-    let type_ = db.rs_type_kind(var.type_().clone())?;
+    let type_ = db.rs_type_kind(var.type_().clone())?.all_static_lifetimes(false);
+    let type_tokens = type_.to_token_stream(db);
+    // A `static` cannot name an elided (`'_`) or generic lifetime, so every lifetime in the type
+    // is bound as `'static`. Nothing guarantees that what the global points at lives that long,
+    // so a global whose type has a lifetime anywhere in its spelling (including one that a record
+    // or a template argument was given by default) is always bound as a `static mut`, even if it
+    // is `const`: every access then requires `unsafe`.
+    let has_lifetimes = type_tokens.to_string().contains('\'');
 
     Ok(ApiSnippets {
         generated_items: HashMap::from([(
             var.id(),
             GeneratedItem::GlobalVar {
                 link_name: var.mangled_name().map(Rc::from),
-                is_mut: !var.type_().is_const(),
+                is_mut: has_lifetimes || !var.type_().is_const(),
                 ident: make_rs_ident(var.rs_name().as_str()),
-                type_tokens: type_.to_token_stream(db),
+                type_tokens,
                 deprecated_attr: var.deprecated().map(|s| DeprecatedAttr(Rc::from(s))),
             },
         )]),
