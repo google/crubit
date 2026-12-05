@@ -1015,10 +1015,13 @@ pub fn rs_type_kind_safety(
             }
 
             // Full unsafe reason is not shown here, it's documented on the type instead.
-            if let Some(reason) = record_safety(db, record.clone())
-                .map(|_reason| UnsafeReason(intern!(db.interner(), "unsafe struct or union")))
-            {
-                return Some(reason);
+            if db.record_safety(record.clone()).is_some() {
+                let kind = if record.is_union() { "union" } else { "struct" };
+                return Some(UnsafeReason(intern!(
+                    db.interner(),
+                    "unsafe {kind} (see `# Safety` notes on `{}`)",
+                    record.rs_name(),
+                )));
             }
 
             record_template_params_safety(

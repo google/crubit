@@ -4327,6 +4327,70 @@ fn test_unsafe_constructor_nonunpin() -> Result<()> {
 }
 
 #[gtest]
+fn test_unsafe_record_by_value_safety_doc() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc(
+        r#"
+        struct UnsafeStruct final {
+            int* ptr_field;
+        };
+        class [[clang::annotate("crubit_override_unsafe", true)]] UnsafeClass final {
+            int field_;
+        };
+        union UnsafeUnion final {
+            int i;
+            float f;
+        };
+        void TakesStruct(UnsafeStruct s);
+        void TakesClass(UnsafeClass c);
+        void TakesUnion(UnsafeUnion u);
+        "#,
+    )?;
+    let expected_struct_doc = concat!(
+        " # Safety\n \n",
+        " The caller must ensure that the following unsafe arguments are not misused by the function:\n",
+        " * `s`: unsafe struct (see `# Safety` notes on `UnsafeStruct`)\n \n",
+        " Generated from: ir_from_cc_virtual_header.h;l=14"
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            #[doc = #expected_struct_doc]
+            #[inline(always)]
+            pub unsafe fn TakesStruct(s: crate::UnsafeStruct) { ... }
+        }
+    );
+    let expected_class_doc = concat!(
+        " # Safety\n \n",
+        " The caller must ensure that the following unsafe arguments are not misused by the function:\n",
+        " * `c`: unsafe struct (see `# Safety` notes on `UnsafeClass`)\n \n",
+        " Generated from: ir_from_cc_virtual_header.h;l=15"
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            #[doc = #expected_class_doc]
+            #[inline(always)]
+            pub unsafe fn TakesClass(c: crate::UnsafeClass) { ... }
+        }
+    );
+    let expected_union_doc = concat!(
+        " # Safety\n \n",
+        " The caller must ensure that the following unsafe arguments are not misused by the function:\n",
+        " * `u`: unsafe union (see `# Safety` notes on `UnsafeUnion`)\n \n",
+        " Generated from: ir_from_cc_virtual_header.h;l=16"
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            #[doc = #expected_union_doc]
+            #[inline(always)]
+            pub unsafe fn TakesUnion(u: crate::UnsafeUnion) { ... }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
 fn test_thunkless_accessors_enabled() -> Result<()> {
     let proto = ir_proto_from_cc(
         r#"

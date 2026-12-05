@@ -219,7 +219,7 @@ pub mod crubit {
         ///
         /// To call a function that accepts this type, you must uphold these requirements:
         /// * Document why the following public unsafe fields of this type cannot be misused by callee:
-        ///   * `with_pointer`: unsafe struct or union
+        ///   * `with_pointer`: unsafe struct (see `# Safety` notes on `WithPointer`)
         #[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
         #[cfi_encoding = "N6crubit4test19ContainsWithPointerE"]
         #[repr(C)]
