@@ -1517,11 +1517,23 @@ std::unique_ptr<crubit::ffi::Item> CXXRecordDeclImporter::Import(
   bool is_effectively_final =
       record_decl->isEffectivelyFinal() || record_decl->isUnion();
 
-  auto item_ids = ictx_.GetItemIdsInSourceOrder(record_decl);
+  // The members of a record that is always bound as a handwritten Rust type or
+  // bridged type never get bindings, so they are not imported. Importing them
+  // would also import the types they mention (e.g. `std::default_delete<T>` for
+  // `std::unique_ptr<T>::deleter_type`), which would get bindings.
+  const bool has_members_without_bindings =
+      (bridge_type.has_value() && HasMembersWithoutBindings(*bridge_type)) ||
+      (template_specialization.has_value() &&
+       HasMembersWithoutBindings(*template_specialization));
+  std::vector<ItemId> item_ids;
+  if (!has_members_without_bindings) {
+    item_ids = ictx_.GetItemIdsInSourceOrder(record_decl);
+  }
   // Hidden friends of base classes are found by ADL, too. Import operators
   // defined this way (e.g. by CRTP mixins) as if they were hidden friends of
   // this record.
-  if (owning_target == ictx_.invocation_.target_) {
+  if (!has_members_without_bindings &&
+      owning_target == ictx_.invocation_.target_) {
     std::vector<ItemId> inherited_operator_ids =
         ictx_.ImportInheritedFriendOperators(record_decl);
     item_ids.insert(item_ids.end(), inherited_operator_ids.begin(),

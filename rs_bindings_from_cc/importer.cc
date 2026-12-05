@@ -1285,7 +1285,7 @@ Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
   const bool is_record = clang::isa<clang::RecordDecl>(&decl_context);
   for (auto decl : GetCanonicalChildren(decl_context)) {
     const crubit::ffi::Item* item = nullptr;
-    if (ShouldImportEagerly(*decl, is_record, *this)) {
+    if (ShouldImportEagerlyDecl(*decl, is_record)) {
       item = GetDeclItem(decl);
     } else if (auto it = import_cache_.find(decl); it != import_cache_.end()) {
       item = it->second.proto_item.get();
@@ -2018,6 +2018,36 @@ void Importer::CheckLazyImportInvariants() const {
   }
 }
 
+bool Importer::EnclosingRecordHasMembersWithoutBindings(clang::Decl& decl,
+                                                        bool import_parent) {
+  for (clang::DeclContext* dc = GetEnclosingDeclContext(&decl, *this);
+       dc != nullptr && !dc->isTranslationUnit() && !dc->isFunctionOrMethod();
+       dc = dc->getParent()) {
+    if (auto* parent_record = clang::dyn_cast<clang::CXXRecordDecl>(dc)) {
+      if (clang::Decl* canonical_parent = CanonicalizeDecl(parent_record)) {
+        const crubit::ffi::Item* parent_item = nullptr;
+        if (import_parent) {
+          parent_item = GetDeclItem(canonical_parent);
+        } else if (auto it = import_cache_.find(canonical_parent);
+                   it != import_cache_.end()) {
+          parent_item = it->second.proto_item.get();
+        }
+        if (parent_item != nullptr && HasMembersWithoutBindings(*parent_item)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+bool Importer::ShouldImportEagerlyDecl(clang::Decl& decl, bool is_record) {
+  return ShouldImportEagerly(decl, is_record, *this) &&
+         (is_record ||
+          !EnclosingRecordHasMembersWithoutBindings(decl,
+                                                    /*import_parent=*/true));
+}
+
 void Importer::ImportMacroConstants() {
   // TODO(b/530193579): After expanding features earlier, just check the
   // specific feature without manually checking for "all".
@@ -2423,7 +2453,7 @@ void Importer::ImportDeclsFromDeclContext(
     const clang::DeclContext& decl_context) {
   const bool is_record = clang::isa<clang::RecordDecl>(&decl_context);
   for (auto decl : GetCanonicalChildren(decl_context)) {
-    if (ShouldImportEagerly(*decl, is_record, *this)) {
+    if (ShouldImportEagerlyDecl(*decl, is_record)) {
       GetDeclItem(decl);
     } else if (const auto* ns_decl =
                    clang::dyn_cast<clang::NamespaceDecl>(decl)) {
@@ -2479,6 +2509,19 @@ const crubit::ffi::Item* _Nullable Importer::GetDeclItem(
     if (auto it = import_cache_.find(decl); it != import_cache_.end()) {
       return it->second.proto_item.get();
     }
+  }
+
+  // Non-type members (e.g. out-of-line method definitions or static data
+  // members) of records that never emit member bindings are skipped even when
+  // encountered outside the class body (such as at namespace or translation
+  // unit scope). Nested types (`TypeDecl`, `UsingShadowDecl`,
+  // `ClassTemplateDecl`) remain importable on demand if referenced directly by
+  // external signatures (such as proto nested enums).
+  if (!clang::isa<clang::TypeDecl>(decl) &&
+      !clang::isa<clang::UsingShadowDecl>(decl) &&
+      !clang::isa<clang::ClassTemplateDecl>(decl) &&
+      EnclosingRecordHasMembersWithoutBindings(*decl, /*import_parent=*/true)) {
+    return nullptr;
   }
 
   // Here, we need to be careful. Recursive imports break cycles as follows:
@@ -2539,7 +2582,16 @@ const crubit::ffi::Item* _Nullable Importer::GetDeclItem(
     // TODO(forster): Should we even visit the nested decl if we couldn't
     // import the parent? For now we have tests that check that we generate
     // error messages for those decls, so we're visiting.
-    ImportDeclsFromDeclContext(*record_decl);
+    //
+    // Members that never get bindings are not imported: see
+    // `HasMembersWithoutBindings`.
+    const bool has_members_without_bindings =
+        (item_ptr != nullptr && HasMembersWithoutBindings(*item_ptr)) ||
+        EnclosingRecordHasMembersWithoutBindings(*record_decl,
+                                                 /*import_parent=*/false);
+    if (!has_members_without_bindings) {
+      ImportDeclsFromDeclContext(*record_decl);
+    }
   }
 
   // Logic for `ClassTemplateSpecializationDecl`: insert them into
