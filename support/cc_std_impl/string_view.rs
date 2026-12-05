@@ -340,39 +340,45 @@ impl raw_string_view {
         self.size()
     }
 
+    /// Converts this `raw_string_view` into a `string_view<'a>` referencing the same underlying
+    /// bytes with lifetime `'a`.
+    ///
+    /// # Safety
+    ///
+    /// The caller must ensure that for the entire lifetime `'a` of the returned
+    /// `string_view<'a>`, it is valid to form a shared byte slice `&'a [u8]` from
+    /// `self.as_raw_bytes()` and read its contents. Specifically:
+    ///
+    /// - If `self.len() > 0`, the `raw_string_view`'s data pointer must be non-null, all
+    ///   `self.len()` bytes must lie within a single live allocated object, and `self.len() <=
+    ///   isize::MAX as usize`.
+    /// - All `self.len()` bytes must be initialized `u8` values.
+    /// - For the entire lifetime `'a`, no byte in the viewed range may be mutated through any
+    ///   access path (including C++ code, concurrent threads, or raw pointers), and no exclusive
+    ///   reference (`&mut`) may overlap any part of the viewed range.
+    #[inline]
+    #[must_use]
+    pub const unsafe fn with_lifetime<'a>(self) -> string_view<'a> {
+        string_view { raw: self, phantom_data: core::marker::PhantomData }
+    }
+
     /// Returns a `string_view` with a lifetime linked to the lifetime of a reference to a raw
     /// string view.
     ///
+    /// Prefer [`raw_string_view::with_lifetime`], which takes `self` by value and lets the
+    /// caller specify the underlying data's lifetime directly.
+    ///
     /// # Safety
     ///
-    /// It must be safe to access the result of `as_raw_bytes` for the lifetime `'s`.
+    /// The caller must uphold all safety preconditions of
+    /// [`with_lifetime::<'s>`](Self::with_lifetime) for the lifetime `'s`.
     ///
-    /// Note that despite the API here, it is not sufficient for the string view itself to exist for
-    /// the lifetime `'s`! A string view can easily refer to an array that has already been
-    /// destroyed. The use of a lifetime here is not actually a protection against unsoundness.
-    ///
-    /// Similarly, the use of `&self` is not actually a protection against the bytes being
-    /// concurrently modified.
+    /// Note that despite `&'s self`, it is not sufficient for the `raw_string_view` itself to
+    /// exist for `'s`, nor does `&self` prevent concurrent mutation of the underlying bytes.
+    #[deprecated(note = "use `raw_string_view::with_lifetime` instead")]
     pub unsafe fn as_live<'s>(&'s self) -> string_view<'s> {
-        string_view { raw: *self, phantom_data: core::marker::PhantomData }
-    }
-
-    /// Returns a `string_view` with static lifetime.
-    ///
-    /// # Safety
-    ///
-    /// It must be safe to access the result of `as_raw_bytes` for the rest of the process's
-    /// lifetime.
-    ///
-    /// Note that despite the API here, it is not sufficient for the string view itself to exist for
-    /// the rest of the process's lifetime! A string view can easily refer to an array that has
-    /// already been destroyed. The use of a lifetime here is not actually a protection against
-    /// unsoundness.
-    ///
-    /// Similarly, the use of `&self` is not actually a protection against the bytes being
-    /// concurrently modified.
-    pub unsafe fn as_static_live(&'static self) -> string_view<'static> {
-        unsafe { self.as_live() }
+        // SAFETY: The caller upholds all safety preconditions of `with_lifetime::<'s>`.
+        unsafe { (*self).with_lifetime() }
     }
 }
 

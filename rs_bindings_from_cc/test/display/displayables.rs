@@ -7,8 +7,9 @@ extern crate std;
 impl std::fmt::Display for crate::DisplayInRust {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&*std::string::String::from_utf8_lossy(
-            // SAFETY: will not pass to mutating C++ code.
-            unsafe { self.rust_value.as_live().as_bytes() },
+            // SAFETY: `self.rust_value` points to valid, immutable bytes for the duration of
+            // `fmt`.
+            unsafe { self.rust_value.with_lifetime().as_bytes() },
         ))
     }
 }

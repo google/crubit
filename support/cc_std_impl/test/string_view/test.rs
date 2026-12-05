@@ -4,9 +4,8 @@
 
 use cc_std::std::raw_string_view;
 use cc_std::std::string_view;
-use googletest::matchers::{contains_substring, eq, StrMatcherConfigurator};
-use googletest::{assert_that, gtest};
-use std::sync::LazyLock;
+use googletest::matchers::{contains_substring, eq, ok, StrMatcherConfigurator};
+use googletest::{assert_that, expect_eq, expect_that, expect_true, gtest};
 use string_view_cc_apis::crubit_string_view::GetDefault;
 use string_view_cc_apis::crubit_string_view::GetHelloWorld;
 use string_view_cc_apis::crubit_string_view::GetInvalidUTF;
@@ -89,14 +88,16 @@ fn test_ffi() {
 #[gtest]
 fn test_ffi_default_string_view_livetype() {
     let rsv = GetDefault();
-    let sv = unsafe { rsv.as_live() };
+    // SAFETY: `GetDefault()` returns an empty `raw_string_view` (null pointer, length 0).
+    let sv = unsafe { rsv.with_lifetime() };
     assert_eq!(sv.len(), 0);
 }
 
 #[gtest]
 fn test_ffi_livetype() {
     let rsv = GetHelloWorld();
-    let sv = unsafe { rsv.as_live() };
+    // SAFETY: `GetHelloWorld()` returns a `raw_string_view` pointing to static immutable bytes.
+    let sv = unsafe { rsv.with_lifetime() };
     let msg = sv.to_str().unwrap_or("failed");
     assert_eq!(msg, "Hello, world!");
 }
@@ -124,30 +125,106 @@ fn test_len_livetype() {
 
 static TEST_LITERAL: &'static str = "static string";
 
-fn get_static_string_view() -> &'static raw_string_view {
-    static STATIC_STRING: LazyLock<raw_string_view> = LazyLock::new(|| TEST_LITERAL.into());
+#[gtest]
+fn test_with_lifetime() {
+    // Temporary by-value `raw_string_view` returned from C++ converted directly to `'static`.
+    // SAFETY: `GetHelloWorld()` returns a `raw_string_view` pointing to static immutable bytes.
+    let sv_ffi_static: string_view<'static> = unsafe { GetHelloWorld().with_lifetime() };
+    expect_eq!(sv_ffi_static.as_bytes(), b"Hello, world!");
+    let s_ffi_static: &'static str = sv_ffi_static.to_str().unwrap();
+    expect_eq!(s_ffi_static, "Hello, world!");
 
-    &STATIC_STRING
+    // Default (empty, null-pointer) temporary `raw_string_view` converted to `'static`.
+    // SAFETY: An empty `raw_string_view` has length 0 and valid null-to-dangling conversion.
+    let sv_empty_static: string_view<'static> = unsafe { GetDefault().with_lifetime() };
+    expect_true!(sv_empty_static.is_empty());
+    expect_eq!(sv_empty_static.as_bytes(), b"");
+
+    // Non-`'static` local `raw_string_view` pointing to `'static` data outlives the local variable.
+    let sv_static: string_view<'static> = {
+        let local_rsv: raw_string_view = TEST_LITERAL.into();
+        // SAFETY: `local_rsv` points to `TEST_LITERAL`, which is valid and immutable for `'static`.
+        unsafe { local_rsv.with_lifetime() }
+    };
+    expect_eq!(sv_static.len(), TEST_LITERAL.len());
+    expect_eq!(sv_static.as_bytes(), TEST_LITERAL.as_bytes());
+    let s_static: &'static str = sv_static.to_str().unwrap();
+    expect_eq!(s_static, TEST_LITERAL);
+
+    // Local buffer borrowed for a non-`'static` lifetime `'a`.
+    let local_buf = String::from("local buffer");
+    let sv_local: string_view<'_> = {
+        let local_rsv = raw_string_view::from(local_buf.as_str());
+        // SAFETY: `local_buf` remains live and unmutated for the lifetime of `sv_local`.
+        unsafe { local_rsv.with_lifetime() }
+    };
+    expect_that!(sv_local.to_str(), ok(eq("local buffer")));
+}
+
+static TEST_BYTES: [u8; 5] = *b"bytes";
+
+/// Converts a by-value `raw_string_view` into a `string_view<'static>`.
+///
+/// The returned `string_view` outlives the `raw_string_view` it was created from: its lifetime is
+/// tied to the underlying bytes, not to a borrow of `raw`.
+fn static_string_view_from_local(raw: raw_string_view) -> string_view<'static> {
+    // SAFETY: Every caller passes a `raw_string_view` pointing to immutable `'static` data.
+    unsafe { raw.with_lifetime::<'static>() }
 }
 
 #[gtest]
-fn exercise_as_static_live() {
-    let static_rsv: &'static raw_string_view = get_static_string_view();
+fn test_with_lifetime_static_outlives_local_raw() {
+    // From a `&'static str`.
+    let sv_str: string_view<'static> = {
+        let raw: raw_string_view = TEST_LITERAL.into();
+        // SAFETY: `raw` points to `TEST_LITERAL`, which is valid and immutable for `'static`.
+        unsafe { raw.with_lifetime::<'static>() }
+    };
+    expect_eq!(sv_str.as_bytes(), TEST_LITERAL.as_bytes());
+    let s: &'static str = sv_str.to_str().unwrap();
+    expect_eq!(s, TEST_LITERAL);
 
-    // SAFETY: `static_rsv` is 'static (thanks to LazyLock) and points to
-    // `TEST_LITERAL` which is also 'static. The safety contract is upheld.
-    let sv_static: string_view<'static> = unsafe { static_rsv.as_static_live() };
+    // From a static byte array.
+    let sv_bytes: string_view<'static> = {
+        let raw: raw_string_view = TEST_BYTES.as_slice().into();
+        // SAFETY: `raw` points to `TEST_BYTES`, which is valid and immutable for `'static`.
+        unsafe { raw.with_lifetime::<'static>() }
+    };
+    let bytes: &'static [u8] = sv_bytes.as_bytes();
+    expect_eq!(bytes, b"bytes");
 
-    assert_eq!(sv_static.len(), TEST_LITERAL.len(), "Length should match");
-    assert_eq!(sv_static.as_bytes(), TEST_LITERAL.as_bytes(), "Byte content should match");
+    // Through a function that takes the `raw_string_view` by value.
+    let sv_fn = static_string_view_from_local(TEST_LITERAL.into());
+    expect_that!(sv_fn.to_str(), ok(eq(TEST_LITERAL)));
+}
 
-    match sv_static.to_str() {
-        Ok(s) => {
-            assert_eq!(s, TEST_LITERAL, "String content should match");
-            let _proof_is_static: &'static str = s; // Confirms 'static lifetime
-        }
-        Err(e) => panic!("Failed to convert static string_view to &str: {}", e),
-    }
+#[gtest]
+fn test_with_lifetime_empty_and_null() {
+    // Null (default) `raw_string_view`.
+    let null_raw: raw_string_view = GetDefault();
+    // SAFETY: An empty `raw_string_view` has length 0, so no bytes are read.
+    let sv_null: string_view<'static> = unsafe { null_raw.with_lifetime::<'static>() };
+    expect_true!(sv_null.is_empty());
+    expect_eq!(sv_null.len(), 0);
+    expect_eq!(sv_null.as_bytes(), b"");
+    expect_that!(sv_null.to_str(), ok(eq("")));
+
+    // Non-null, zero-length `raw_string_view`.
+    let empty_raw: raw_string_view = "".into();
+    // SAFETY: An empty `raw_string_view` has length 0, so no bytes are read.
+    let sv_empty: string_view<'static> = unsafe { empty_raw.with_lifetime::<'static>() };
+    expect_true!(sv_empty.is_empty());
+    expect_eq!(sv_empty.as_bytes(), b"");
+    expect_that!(sv_empty.to_str(), ok(eq("")));
+}
+
+#[gtest]
+#[allow(deprecated)]
+fn test_deprecated_as_live() {
+    let rsv = GetHelloWorld();
+    // SAFETY: `GetHelloWorld()` points to static immutable bytes, which outlive `&rsv`.
+    let sv = unsafe { rsv.as_live() };
+    expect_eq!(sv.as_bytes(), b"Hello, world!");
 }
 
 #[gtest]
