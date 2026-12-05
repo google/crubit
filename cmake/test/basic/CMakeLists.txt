@@ -25,6 +25,7 @@ add_test(NAME main COMMAND main)
 # Test that editing a bound header regenerates the bindings.
 add_test(NAME regenerate COMMAND ${CMAKE_COMMAND}
   -DBINARY_DIR=${CMAKE_BINARY_DIR}
+  -DCRATE=basic_rs
   -DHEADER=${CMAKE_CURRENT_SOURCE_DIR}/inc/basic.h
   -DGENERATOR=${CMAKE_GENERATOR}
-  -P ${CMAKE_CURRENT_SOURCE_DIR}/check_regenerate.cmake)
+  -P ${CRUBIT_SOURCE_DIR}/cmake/test/check_regenerate.cmake)
