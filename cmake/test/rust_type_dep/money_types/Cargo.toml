@@ -3,12 +3,6 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 [package]
-name = "rust_lib"
+name = "money_types"
 version = "0.1.0"
 edition = "2024"
-license-file = "../../../LICENSE"
-repository = "https://github.com/google/crubit"
-
-[dependencies]
-base64 = "0.22"
-crubit_support = { path = "../../../../support/crubit_support" }

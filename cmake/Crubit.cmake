@@ -35,7 +35,10 @@ endfunction()
 
 # crubit_rust_bindings(<crate> CC_TARGET <target>
 #                      [HEADERS <header>...]
-#                      [FEATURES <feature>...])
+#                      [FEATURES <feature>...]
+#                      [RUST_SRCS <file>...]
+#                      [RUST_SRCS_MOD <namespace>]
+#                      [CARGO_DEPS <dependency>...])
 #
 # Generates Rust bindings for the C++ library `<target>` as the Rust crate
 # `<crate>`, and the C++ library `crubit::<crate>` holding the C++ side of the
@@ -46,8 +49,17 @@ endfunction()
 # which needs CMake 3.23.
 # FEATURES are the Crubit features enabled for the target (default:
 # `supported`); see docs/overview/status.md.
+# RUST_SRCS are handwritten Rust files (relative to the current source
+# directory) to include in the crate.
+# RUST_SRCS_MOD is the existing C++ namespace, such as `foo::bar`, whose module
+# RUST_SRCS are added to (default: the root of the crate).
+# CARGO_DEPS are extra Rust dependencies of the crate, for RUST_SRCS or for Rust
+# types named in annotations. Each is a line of a Cargo.toml `[dependencies]`
+# table, such as `itoa = "1"`. Paths must be absolute. Other bindings crates are
+# depended on as `<crate> = "0.0.0"`.
 function(crubit_rust_bindings crate)
-  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "CC_TARGET" "HEADERS;FEATURES")
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "CC_TARGET;RUST_SRCS_MOD"
+    "HEADERS;FEATURES;RUST_SRCS;CARGO_DEPS")
   if(NOT ARG_CC_TARGET OR NOT TARGET "${ARG_CC_TARGET}")
     message(FATAL_ERROR
       "crubit_rust_bindings(${crate}): CC_TARGET must name a C++ library target")
@@ -70,7 +82,20 @@ function(crubit_rust_bindings crate)
   # Crubit's `cxx` crate interop is not supported with CMake.
   list(APPEND ARG_FEATURES no_impl_cxx_extern_type)
 
+  set(rust_srcs "")
+  foreach(src IN LISTS ARG_RUST_SRCS)
+    cmake_path(ABSOLUTE_PATH src NORMALIZE)
+    list(APPEND rust_srcs "${src}")
+  endforeach()
+  foreach(dep IN LISTS ARG_CARGO_DEPS)
+    _crubit_check_cargo_dep("${crate}" "${dep}")
+  endforeach()
+  set_property(GLOBAL APPEND PROPERTY _CRUBIT_CRATES "${crate}")
+  set_property(GLOBAL PROPERTY _CRUBIT_CARGO_DEPS_${crate} "${ARG_CARGO_DEPS}")
+
   set_target_properties(${tgt} PROPERTIES
+    CRUBIT_RUST_SRCS "${rust_srcs}"
+    CRUBIT_RUST_SRCS_MOD "${ARG_RUST_SRCS_MOD}"
     CRUBIT_CRATE_NAME "${crate}"
     CRUBIT_HEADERS "${headers}"
     CRUBIT_FEATURES "${ARG_FEATURES}")
