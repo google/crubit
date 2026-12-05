@@ -13,8 +13,10 @@ the LLVM it is built with. Required when CRUBIT_RS_BINDINGS_FROM_CC is set.")
 # include Crubit only for its C++ support libraries are not affected.
 #
 # Sets (as INTERNAL cache entries):
-#   CRUBIT_CRATES_DIR:   directory holding generated bindings crates.
-#   CRUBIT_CARGO_CONFIG: cargo config file that patches those crates in.
+#   CRUBIT_CRATES_DIR:   directory holding generated bindings crates (see
+#                        _crubit_crate_dir).
+#   CRUBIT_CARGO_CONFIG: cargo config file that patches those crates in. With
+#                        a multi-config generator, its path holds `$<CONFIG>`.
 function(_crubit_init_toolchain)
   get_property(initialized GLOBAL PROPERTY _CRUBIT_TOOLCHAIN_INITIALIZED)
   if(initialized)
@@ -113,6 +115,11 @@ function(_crubit_init_toolchain)
   # cc_std = { path = "<build>/crubit_crates/cc_std" }
   # ```
   #
+  # Those lines go to a template, which file(GENERATE) reads at the end of the
+  # configure step, once every crate is known, and writes out once per
+  # configuration: with a multi-config generator, each configuration has its
+  # own crates (see _crubit_crate_dir) and its own config file.
+  #
   # `[patch.crates-io]` is Cargo's standard way to replace crates.io crates:
   # while resolving dependencies, a patched crate whose version matches the
   # requirement is used instead of the registry's. The local patches are
@@ -122,12 +129,37 @@ function(_crubit_init_toolchain)
   # Instead, `crubit_link_rust_bindings` gives Cargo its path with
   # `--config <file>` (through corrosion_set_cargo_flags), which loads it on top
   # of the files Cargo finds.
-  set(CRUBIT_CARGO_CONFIG "${crates_dir}/cargo-config.toml" CACHE INTERNAL "")
+  _crubit_config_dir(config_dir)
+  set(CRUBIT_CARGO_CONFIG "${config_dir}/cargo-config.toml" CACHE INTERNAL "")
+  set(template "${crates_dir}/cargo-config.toml.in")
+  set(_CRUBIT_CARGO_CONFIG_TEMPLATE "${template}" CACHE INTERNAL "")
 
-  # Rewrite the file from scratch: this runs once at the start of each
+  # Rewrite the template from scratch: this runs once at the start of each
   # configure (see _CRUBIT_TOOLCHAIN_INITIALIZED), and each _crubit_generate
   # appends its crate, so the file lists only crates this configure generated.
-  file(WRITE "${CRUBIT_CARGO_CONFIG}" "[patch.crates-io]\n")
+  file(WRITE "${template}" "[patch.crates-io]\n")
+  file(GENERATE OUTPUT "${CRUBIT_CARGO_CONFIG}" INPUT "${template}")
+endfunction()
+
+# Sets `out_var` to the directory holding the generated files of the
+# configuration being built: CRUBIT_CRATES_DIR, or, with a multi-config
+# generator, a `$<CONFIG>` directory in it. Bindings depend on the
+# configuration (through its compile flags and definitions), so with a
+# multi-config generator each one gets its own.
+function(_crubit_config_dir out_var)
+  get_property(multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+  if(multi_config)
+    set(${out_var} "${CRUBIT_CRATES_DIR}/$<CONFIG>" PARENT_SCOPE)
+  else()
+    set(${out_var} "${CRUBIT_CRATES_DIR}" PARENT_SCOPE)
+  endif()
+endfunction()
+
+# Sets `out_var` to the directory of the generated bindings crate `crate`
+# (see _crubit_config_dir).
+function(_crubit_crate_dir out_var crate)
+  _crubit_config_dir(dir)
+  set(${out_var} "${dir}/${crate}" PARENT_SCOPE)
 endfunction()
 
 # If `CRUBIT_RS_BINDINGS_FROM_CC` is set, sets `out_var` to the value held by

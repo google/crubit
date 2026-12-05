@@ -12,6 +12,11 @@ project(clang_args LANGUAGES CXX)
 include(${CRUBIT_SOURCE_DIR}/cmake/test/fixture_preamble.cmake)
 _crubit_init_toolchain()
 
+# Flags of the configuration being built are passed too, and literal flags may
+# contain characters that are special in generator expressions.
+string(APPEND CMAKE_CXX_FLAGS_DEBUG " -DFIXTURE_CONFIG_FLAG")
+string(APPEND CMAKE_CXX_FLAGS " -DFIXTURE_COMMA=a,b \"-DFIXTURE_GT=2>1\"")
+
 add_library(dep INTERFACE)
 target_compile_definitions(dep INTERFACE FIXTURE_FROM_DEP)
 
@@ -21,7 +26,8 @@ target_compile_definitions(lib PUBLIC $<$<CONFIG:Debug>:FIXTURE_DEBUG> FIXTURE_A
 target_link_libraries(lib PUBLIC dep)
 
 _crubit_clang_args(args lib)
-file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/args.rsp" CONTENT "$<JOIN:${args},\n>\n")
+_crubit_join_lines(lines ${args})
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/args.rsp" CONTENT "${lines}\n")
 
 add_test(NAME check_args COMMAND ${CMAKE_COMMAND}
   -DRSP=${CMAKE_CURRENT_BINARY_DIR}/args.rsp

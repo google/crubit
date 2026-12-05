@@ -50,26 +50,40 @@ foreach(var CMAKE_CXX_COMPILER CMAKE_CXX_FLAGS CMAKE_BUILD_TYPE)
   endif()
 endforeach()
 
-# crubit_add_fixture(<name> [FAIL_REGEX <regex>] [LINUX_ONLY] [SOURCE_DIR <dir>])
+# crubit_add_fixture(<name> [FAIL_REGEX <regex>] [LINUX_ONLY] [SOURCE_DIR <dir>]
+#                    [GENERATOR <generator> CONFIG <config>])
 #
 # Registers the fixture project in `<SOURCE_DIR>` (default: `./<name>`) as a
 # test. With FAIL_REGEX, the test passes iff the output matches the regex
-# (used for fixtures that must fail to configure).
+# (used for fixtures that must fail to configure). GENERATOR overrides this
+# project's generator; with a multi-config one, CONFIG is the configuration to
+# build and test.
 function(crubit_add_fixture name)
-  cmake_parse_arguments(PARSE_ARGV 1 ARG "LINUX_ONLY" "FAIL_REGEX;SOURCE_DIR" "")
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "LINUX_ONLY"
+    "FAIL_REGEX;SOURCE_DIR;GENERATOR;CONFIG" "")
   if(ARG_LINUX_ONLY AND NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     return()
   endif()
   if(NOT ARG_SOURCE_DIR)
     set(ARG_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/${name}")
   endif()
+  if(NOT ARG_GENERATOR)
+    set(ARG_GENERATOR "${CMAKE_GENERATOR}")
+  endif()
+  set(config_args "")
+  set(test_config_args "")
+  if(ARG_CONFIG)
+    set(config_args --build-config ${ARG_CONFIG})
+    set(test_config_args -C ${ARG_CONFIG})
+  endif()
   add_test(
     NAME ${name}
     COMMAND ${CMAKE_CTEST_COMMAND}
       --build-and-test "${ARG_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/${name}"
-      --build-generator "${CMAKE_GENERATOR}"
+      --build-generator "${ARG_GENERATOR}"
+      ${config_args}
       --build-options ${_crubit_fixture_options}
-      --test-command ${CMAKE_CTEST_COMMAND} --output-on-failure
+      --test-command ${CMAKE_CTEST_COMMAND} --output-on-failure ${test_config_args}
   )
   if(ARG_FAIL_REGEX)
     set_tests_properties(${name} PROPERTIES PASS_REGULAR_EXPRESSION "${ARG_FAIL_REGEX}")
@@ -83,6 +97,18 @@ crubit_add_fixture(std_only)
 crubit_add_fixture(basic)
 crubit_add_fixture(bound_deps)
 crubit_add_fixture(unbound_dep)
+crubit_add_fixture(no_headers
+  FAIL_REGEX "crubit_rust_bindings\\(nothing_rs\\): no HEADERS and nothing has no FILE_SET[ \n]+HEADERS")
+crubit_add_fixture(file_set)
+crubit_add_fixture(config_flags)
+find_program(CRUBIT_TEST_NINJA ninja)
+if(CRUBIT_TEST_NINJA)
+  crubit_add_fixture(config_flags_multi_config
+    SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/config_flags
+    GENERATOR "Ninja Multi-Config" CONFIG Release)
+endif()
+crubit_add_fixture(cmake_cc_to_rust
+  SOURCE_DIR ${CRUBIT_SOURCE_DIR}/examples/build_systems/cmake/cc_to_rust)
 crubit_add_fixture(std_target)
 crubit_add_fixture(std_target_and_arch)
 crubit_add_fixture(std_mismatch FAIL_REGEX "Only the build reads:.*i386/_types\\.h.*Only rs_bindings_from_cc would read:.*arm/_types\\.h")
