@@ -43,26 +43,6 @@ pub fn MakeStringViewGetterWithoutAssumeLifetimes() -> ::alloc::boxed::Box<
 
 /// Class template instantiations that aren't named by a C++ type alias.
 pub mod zz_template_instantiations {
-    // error: class `absl::internal_any_invocable::CoreImpl<false, class IntView>` could not be bound
-    //   crubit.rs/errors/unknown_target: the type is defined in
-    //     third_party/absl/functional/internal/any_invocable.h
-    //   which is not a public header of any Crubit-enabled target that
-    //     //rs_bindings_from_cc/test/assume_lifetimes:callable_return_without_assume_lifetimes
-    //   depends on directly. Either enable Crubit on the library that provides the header,
-    //   add that library as a direct dependency (and `#include` the header directly),
-    //   or move the type to a public header.
-    //   template instantiation is not yet supported
-
-    // error: class `absl::internal_any_invocable::CoreImpl<false, class std::basic_string_view<char, struct std::char_traits<char>>>` could not be bound
-    //   crubit.rs/errors/unknown_target: the type is defined in
-    //     third_party/absl/functional/internal/any_invocable.h
-    //   which is not a public header of any Crubit-enabled target that
-    //     //rs_bindings_from_cc/test/assume_lifetimes:callable_return_without_assume_lifetimes
-    //   depends on directly. Either enable Crubit on the library that provides the header,
-    //   add that library as a direct dependency (and `#include` the header directly),
-    //   or move the type to a public header.
-    //   template instantiation is not yet supported
-
     #[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
     #[cfi_encoding = "__CcTemplateInstNSt3__u16reverse_iteratorIPKcEE"]
     #[repr(C, align(8))]
