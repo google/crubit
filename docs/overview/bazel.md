@@ -16,6 +16,7 @@ project is the reference setup. You can see Crubit in action by running:
 git clone https://github.com/google/crubit.git
 cd crubit/examples/build_systems/bazel
 bazelisk run //:main
+bazelisk run //:rust_main
 ```
 
 ## Set up your module
@@ -57,7 +58,7 @@ Add a `cpp_api_from_rust` target for your `rust_library`, and depend on that
 target from C++:
 
 ```live-snippet
-cs/file:examples/build_systems/bazel/BUILD.bazel
+cs/file:examples/build_systems/bazel/BUILD.bazel symbol:\bmain\b|\blib\b|\blib_cc_api\b
 ```
 
 The header name is the Rust target's name with `.h` appended, and the
@@ -72,35 +73,21 @@ API looks like, and how to customize it.
 
 ## Rust bindings for a C++ library {#rust_api_from_cpp}
 
-Define a `rust_api_from_cpp` target next to the `cc_library`, and add its
-automatically generated `<name>.hint` to the `cc_library`'s `aspect_hints`:
+Add a `rust_api_from_cpp` target pointing at a `cc_library` (either your own or
+an unmodified third-party dependency), and depend on it from Rust. Supported
+Crubit features are enabled by default in Bazel; you only need to attach the
+generated `<name>.hint` target to `cc_library.aspect_hints` when customizing
+bindings (for example, to pass `srcs`, `crubit_features`, or `types_only`):
 
-```python
-load("@rules_cc//cc:cc_library.bzl", "cc_library")
-load("@rules_crubit//bazel:rust_api_from_cpp.bzl", "rust_api_from_cpp")
-load("@rules_rust//rust:rust_binary.bzl", "rust_binary")
+```live-snippet
+cs/file:examples/build_systems/bazel/BUILD.bazel symbol:\bcpp_lib\b|\bcpp_lib_rs_api\b|\babsl_time_rs_api\b|\bre2_rs_api\b|\brust_main\b
+```
 
-cc_library(
-    name = "foo",
-    hdrs = ["foo.h"],
-    srcs = ["foo.cc"],
-    aspect_hints = [":foo_rust.hint"],
-)
+The Rust crate name matches the C++ target's name (`cpp_lib`, `time`, `re2`):
 
-rust_api_from_cpp(
-    name = "foo_rust",
-    cpp_target = ":foo",
-)
-
-rust_binary(
-    name = "main",
-    srcs = ["main.rs"],  # use foo_rust::...;
-    deps = [":foo_rust"],
-)
+```live-snippet
+cs/file:examples/build_systems/bazel/main.rs
 ```
 
 See [Rust bindings for C++ libraries](../cpp/index.md) for what the generated
 API looks like, and how to customize it.
-
-<!-- TODO(b/574505910): Add rust_api_from_cpp to examples/build_systems/bazel
-and cover it in CI, then switch the snippet above to a live-snippet. -->
