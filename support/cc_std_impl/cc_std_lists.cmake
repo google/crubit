@@ -21,6 +21,7 @@ set(_CRUBIT_STD_LIBCXX_HEADERS
   "cinttypes"
   "climits"
   "cmath"
+  "condition_variable"
   "coroutine"
   "csetjmp"
   "csignal"

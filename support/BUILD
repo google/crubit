@@ -25,6 +25,7 @@ rust_test(
     srcs = ["cpp_std_test.rs"],
     deps = [
         ":cpp_std",
+        ":ctor",
         "@crate_index//:googletest",
     ],
 )
