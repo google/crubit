@@ -11,13 +11,14 @@ Here is where you can use each of them today:
 | Build system                  | `cpp_api_from_rust` (C++ calling Rust)                                                                              | `rust_api_from_cpp` (Rust calling C++)  |
 | :---------------------------- | :------------------------------------------------------------------------------------------------------------------ | :-------------------------------------- |
 | [Bazel](bazel.md)             | [Supported](bazel.md#cpp_api_from_rust) ([example](https://github.com/google/crubit/tree/main/examples/build_systems/bazel)) | [Supported](bazel.md#rust_api_from_cpp) |
-| [CMake](cmake.md)             | [Supported](cmake.md) ([example](https://github.com/google/crubit/tree/main/examples/build_systems/cmake))                   | Not yet                                 |
+| [CMake](cmake.md)             | [Supported](cmake.md#cpp_api_from_rust) ([example](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/rust_to_cc)) | [Supported](cmake.md#rust_api_from_cpp) ([example](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/cc_to_rust)) |
 | [Other](#other-build-systems) | Through the `cargo cpp_api_from_rust` subcommand                                                                    | Not yet                                 |
 
 Crubit is used in production inside Google, and we are working towards the same
 level of support for the open-source integrations; see [Usage outside of
 Google](status.md#usage-outside-of-google) for the plan. Open-source CI builds
-the Bazel and CMake examples on Linux x86_64 on every change to Crubit.
+the Bazel example and the CMake `cpp_api_from_rust` examples on Linux x86_64 on
+every change to Crubit.
 
 ## Toolchain requirements {#toolchain-requirements}
 
@@ -71,8 +72,10 @@ channel:
 the generated code doesn't depend on a particular compiler or Clang version.
 
 `rust_api_from_cpp` parses C++ with Clang's libraries, so the Crubit binary is
-built against a specific LLVM commit. The Bazel integration takes care of this
-for you, and `MODULE.bazel` pins a commit that CI updates regularly. The LLVM
+built against a specific LLVM commit. The CMake integration builds it for you
+by default; if you provide your own binary, set `CRUBIT_CLANG_RESOURCE_DIR` too
+(see [CMake](cmake.md#rust_api_from_cpp)). The Bazel integration also takes
+care of this for you, and `MODULE.bazel` pins a commit that CI updates regularly. The LLVM
 release that Bazel downloads for compiling C++ needs to be at least as new as
 the LLVM that your Rust toolchain was built with; `crubit_toolchains` checks
 this against the `rustc` found on your `PATH`, so a `rustc` must be on `PATH`
