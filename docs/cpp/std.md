@@ -86,7 +86,11 @@ API: support/cc_std_impl/shared_ptr.rs
 
 ## `std::vector<T>` {#vector}
 
-A C++ `std::vector<T>` becomes a Rust `cpp_std::vector<T>`.
+A C++ `std::vector<T>` becomes a Rust `cpp_std::vector<T>`. Non-mutating
+operations (`as_slice`, indexing, iteration over `&cpp_std::vector<T>`, `Clone`,
+`Debug`, `Hash`, and ordering) work even when `T` is `!Unpin` (such as
+`cpp_std::string`), while methods that return `&mut [T]` or move elements by
+value require `T: Unpin`.
 
 API: support/cc_std_impl/vector.rs
 
@@ -136,12 +140,13 @@ support/cc_std_impl/variant_coproduct.rs
 ## Unsupported `std` templates
 
 Concrete instantiations of unsupported `std` templates still receive opaque
-bindings you can pass around (by `Ctor!` or `Pin`) but not inspect. For example,
-a C++ function returning `std::map<int, Reading>` is not rejected; Crubit binds
-the concrete instantiation as an opaque, non-Rust-movable type:
+bindings in the crate's `zz_template_instantiations` module that you can pass
+around (by `Ctor!` or `Pin`) but not inspect. For example, a C++ function
+returning `std::map<int, Reading>` is not rejected; Crubit binds the concrete
+instantiation as an opaque, non-Rust-movable type:
 
 ```rust
-pub fn LatestReadings() -> ::ctor::Ctor![crate::__CcTemplateInstNSt3__u3mapIi…];
+pub fn LatestReadings() -> ::ctor::Ctor![crate::zz_template_instantiations::__CcTemplateInstNSt3__u3mapIi…];
 ```
 
 Member types like `value_compare` are reported as

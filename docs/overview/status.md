@@ -82,9 +82,11 @@ Crubit generates Rust bindings for everyday C++ APIs:
         (`&'static [u8; N]`) if the string isn't valid UTF-8.
     *   If the macro (or a macro that it refers to) contains a literal with a
         suffix (e.g. `42u`, `1L`, or `2.5f`), a `u'x'` or `U'x'` character
-        literal, or a cast (e.g. `(uint32_t)1`), `FOO!()` has the type of the
-        C++ constant, e.g. `::ffi_11::c_uint` or `f32`. Infinite values (e.g.
-        `__builtin_inf()`) are always typed, e.g. `f64::INFINITY`.
+        literal, or a cast (e.g. `(uint32_t)1` or `static_cast<short>(7)`),
+        `FOO!()` has the type of the C++ constant (preserving typedefs, so
+        `uint32_t` becomes `u32`), e.g. `u32`, `::ffi_11::c_uint`, or `f32`.
+        Infinite values (e.g. `__builtin_inf()`) are always typed, e.g.
+        `f64::INFINITY`.
     *   Otherwise, `FOO!()` is an untyped literal, which can be used as any
         integer (or, for floating-point macros, any floating-point) type, e.g.
         as an `i64` or `usize`, or as an array length. Values that don't fit the
