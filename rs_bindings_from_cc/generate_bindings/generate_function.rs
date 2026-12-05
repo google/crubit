@@ -687,7 +687,8 @@ fn api_func_shape_for_operator_assign(
 
     let rhs = &param_types[1];
 
-    //  TODO(b/219963671): consolidate UnpinAssign and Assign in ctor.rs
+    // Use `UnpinAssign` (`&mut self`) for `Unpin` records to avoid overlapping
+    // `Assign`'s blanket `Unpin + CtorNew` impls in `ctor.rs`.
     let trait_name;
     let func_name;
     if record.is_unpin() {
