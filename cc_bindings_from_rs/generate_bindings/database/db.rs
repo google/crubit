@@ -13,6 +13,7 @@ use crate::fully_qualified_name::{
     CratePublicPaths, ExportedPath, FullyQualifiedName, MergedPublicPaths, UnqualifiedName,
 };
 use crate::include_guard::IncludeGuard;
+use crate::ty_category::TyCategory;
 use crate::type_location::TypeLocation;
 use crate::{GenericArgs, StaticMethodMode};
 use arc_anyhow::Result;
@@ -434,16 +435,20 @@ memoized::query_group! {
       fn get_generic_args(&self, fn_def_id: DefId) -> Result<GenericArgs<'tcx>>;
 
       #[return_ref]
-      /// Parses `self_ty` into a supported template specialization, if one is available
-      /// (e.g. `Option<T>`, `Result<T, E>`). This just checks the type conforms to the right shape
-      /// and contains valid types. It does not check if the template specialization should be used
-      /// (vs using composable bridging).
+      /// Single location-independent classification of a Rust `Ty` (without parsing C++ template
+      /// specializations).
       ///
-      /// Implementation: cc_bindings_from_rs/generate_bindings/generate_template_specialization.rs?q=function:parse_adt_template_specialization
-      fn parse_adt_template_specialization(
-          &self,
-          self_ty: Ty<'tcx>,
-      ) -> Option<&Result<AdtTemplateSpecialization<'tcx>>>;
+      /// Implementation: cc_bindings_from_rs/generate_bindings/query_compiler.rs?q=function:classify_ty
+      fn classify_ty(&self, ty: Ty<'tcx>) -> &TyCategory<'tcx>;
+
+      #[return_ref]
+      /// Returns the C++ [`AdtTemplateSpecialization`] for `ty`, parsing it once per normalized
+      /// `'static`-region type. This is the only way to obtain a template specialization; it
+      /// succeeds only for types whose [`classify_ty`] result is [`TyCategory::Specialized`] and
+      /// whose specialization parsing succeeds.
+      ///
+      /// Implementation: cc_bindings_from_rs/generate_bindings/generate_template_specialization.rs?q=function:template_specialization
+      fn template_specialization(&self, ty: Ty<'tcx>) -> Result<&AdtTemplateSpecialization<'tcx>>;
 
       /// Checks if `self_ty` implements `trait_id` with empty generic arguments.
       fn does_type_implement_trait(&self, self_ty: Ty<'tcx>, trait_id: DefId) -> bool;
@@ -505,5 +510,11 @@ impl<'tcx> BindingsGenerator<'tcx> {
         self.get_by_crate(&self.crate_name_to_features(), krate)
             .copied()
             .unwrap_or_else(|| self.default_features())
+    }
+
+    pub fn are_generics_enabled(&self, krate: CrateNum) -> bool {
+        self.crate_features(self.source_crate_num())
+            .contains(crubit_feature::CrubitFeature::Generics)
+            && self.crate_features(krate).contains(crubit_feature::CrubitFeature::Generics)
     }
 }

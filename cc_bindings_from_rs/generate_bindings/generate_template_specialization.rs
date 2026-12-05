@@ -22,8 +22,8 @@ use database::code_snippet::{
     TemplateSpecialization, TraitImplTemplateSpecialization,
 };
 use database::{
-    AdtCoreBindings, BindingsGenerator, CoreBindingsCommon, GenericArgs, StaticMethodMode,
-    TypeLocation,
+    AdtCoreBindings, BindingsGenerator, CoreBindingsCommon, GenericArgs, SpecializableKind,
+    StaticMethodMode, TyCategory, TypeLocation,
 };
 use error_report::ensure;
 use format_type::{format_with_cc_body, replace_all_regions_with_static};
@@ -33,9 +33,8 @@ use generate_ctor::{
 };
 use generate_enum::{anonymous_field_ident, int_literal_of_ty};
 use generate_struct_and_union::{
-    are_generics_enabled, generate_adt, generate_adt_core_for_ty, generate_associated_item,
-    generate_fields, generate_relocating_ctor, get_generic_adt_header, has_type_or_const_vars,
-    GenericAdtHeader,
+    generate_adt, generate_adt_core_for_ty, generate_associated_item, generate_fields,
+    generate_relocating_ctor, get_generic_adt_header, has_type_or_const_vars, GenericAdtHeader,
 };
 use generate_unsupported::{generate_unsupported_def, generate_unsupported_def_with_args};
 use itertools::Itertools;
@@ -62,30 +61,28 @@ rustversion::select! {
     }
 }
 
-pub fn parse_adt_template_specialization<'tcx>(
-    db: &BindingsGenerator<'tcx>,
-    self_ty: Ty<'tcx>,
-) -> Option<Result<AdtTemplateSpecialization<'tcx>>> {
-    let tcx = db.tcx();
-    let self_ty = replace_all_regions_with_static(
+fn normalize_static<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Ty<'tcx> {
+    replace_all_regions_with_static(
         tcx,
-        tcx.normalize_erasing_regions(
-            ty::TypingEnv::fully_monomorphized(),
-            Unnormalized::new(self_ty),
-        ),
-    );
-    if let Some(err) = db.rejected_template_specializations().get(&self_ty) {
-        return Some(Err(err.clone()));
-    }
+        tcx.normalize_erasing_regions(ty::TypingEnv::fully_monomorphized(), Unnormalized::new(ty)),
+    )
+}
 
-    match self_ty.kind() {
-        &ty::TyKind::Adt(adt, substs) => {
-            parse_adt_def_template_specialization(db, self_ty, adt, substs)
+/// Returns the C++ [`AdtTemplateSpecialization`] for `ty`
+/// (`BindingsGenerator::template_specialization`).
+///
+/// Lives in `generate_template_specialization` for crate layering (`parse_template_specialization`
+/// calls into both `format_type` and `generate_struct_and_union`). This is the sole caller of
+/// [`parse_template_specialization`] and the only way to obtain a template specialization.
+pub fn template_specialization<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+) -> Result<AdtTemplateSpecialization<'tcx>> {
+    match db.classify_ty(ty) {
+        TyCategory::Specialized { kind } => parse_template_specialization(db, ty, kind),
+        TyCategory::Adt { .. } | TyCategory::Unit | TyCategory::Other => {
+            bail!("Type `{ty}` does not have a C++ template specialization")
         }
-        ty::TyKind::Tuple(types) if !types.is_empty() => {
-            Some(parse_tuple_template_specialization(db, self_ty, types))
-        }
-        _ => None,
     }
 }
 
@@ -130,110 +127,101 @@ fn enum_tag_info<'tcx>(
     Ok(EnumTagInfo { tag_type, tag_type_cc, tag_field, tag_encoding })
 }
 
-fn parse_adt_def_template_specialization<'tcx>(
+fn parse_template_specialization<'tcx>(
     db: &BindingsGenerator<'tcx>,
-    self_ty: Ty<'tcx>,
-    adt: ty::AdtDef<'tcx>,
-    substs: GenericArgs<'tcx>,
-) -> Option<Result<AdtTemplateSpecialization<'tcx>>> {
-    use format_type::BridgedBuiltin;
+    ty: Ty<'tcx>,
+    kind: &SpecializableKind<'tcx>,
+) -> Result<AdtTemplateSpecialization<'tcx>> {
     let tcx = db.tcx();
-
-    BridgedBuiltin::new(db, adt)
-        .map(|bridged_builtin| match bridged_builtin {
-            BridgedBuiltin::Option => {
-                let some_ty =
-                    parse_unit_in_specialization(db, substs.type_at(0)).unwrap_or_else(|| {
-                        FormattedTy::try_from_ty(substs.type_at(0), TypeLocation::OptionArg, db)
-                    })?;
-                let layout = get_layout(tcx, self_ty)?;
-                let tag_info = enum_tag_info(db, layout)?;
-                let self_ty_cc = {
-                    let mut snippet = some_ty
-                        .for_cc
-                        .clone()
-                        .map_snippets(|some_ty_cc| quote! { ::rs::Option<#some_ty_cc> });
-                    snippet.prereqs.forward_declare_type(substs.type_at(0));
-                    snippet
-                };
-                Ok(AdtTemplateSpecialization {
-                    layout,
-                    self_ty_rs: self_ty,
-                    self_ty_cc,
-                    args: AdtSpecializationArgs::Option { some_ty, tag_info },
-                })
-            }
-            BridgedBuiltin::Result => {
-                let ok_ty =
-                    parse_unit_in_specialization(db, substs.type_at(0)).unwrap_or_else(|| {
-                        FormattedTy::try_from_ty(substs.type_at(0), TypeLocation::TemplateArg, db)
-                    })?;
-                let err_ty =
-                    parse_unit_in_specialization(db, substs.type_at(1)).unwrap_or_else(|| {
-                        FormattedTy::try_from_ty(substs.type_at(1), TypeLocation::TemplateArg, db)
-                    })?;
-
-                let layout = get_layout(tcx, self_ty)?;
-                let tag_info = enum_tag_info(db, layout)?;
-                let self_ty_cc = {
-                    let mut snippet = [ok_ty.for_cc.clone(), err_ty.for_cc.clone()].map_snippets(
-                        |[ok_ty_cc, err_ty_cc]| quote! { ::rs::Result<#ok_ty_cc, #err_ty_cc> },
-                    );
-                    snippet.prereqs.forward_declare_type(substs.type_at(0));
-                    snippet.prereqs.forward_declare_type(substs.type_at(1));
-                    snippet
-                };
-                Ok(AdtTemplateSpecialization {
-                    layout,
-                    self_ty_rs: self_ty,
-                    self_ty_cc,
-                    args: AdtSpecializationArgs::Result { ok_ty, err_ty, tag_info },
-                })
-            }
-            BridgedBuiltin::Vec => {
-                let inner_ty =
-                    FormattedTy::try_from_ty(substs.type_at(0), TypeLocation::TemplateArg, db)?;
-                let layout = get_layout(tcx, self_ty)?;
-                let self_ty_cc = {
-                    let mut snippet = inner_ty
-                        .for_cc
-                        .clone()
-                        .map_snippets(|inner_ty_cc| quote! { ::rs::Vec<#inner_ty_cc> });
-                    snippet.prereqs.forward_declare_type(substs.type_at(0));
-                    snippet
-                };
-                Ok(AdtTemplateSpecialization {
-                    layout,
-                    self_ty_rs: self_ty,
-                    self_ty_cc,
-                    args: AdtSpecializationArgs::Vec(inner_ty),
-                })
-            }
-        })
-        .or_else(|| parse_user_defined_adt_template_specialization(db, self_ty, adt, substs))
-}
-
-fn parse_user_defined_adt_template_specialization<'tcx>(
-    db: &BindingsGenerator<'tcx>,
-    self_ty: Ty<'tcx>,
-    adt: ty::AdtDef<'tcx>,
-    substs: GenericArgs<'tcx>,
-) -> Option<Result<AdtTemplateSpecialization<'tcx>>> {
-    let tcx = db.tcx();
-    if !query_compiler::has_non_lifetime_generics(tcx, adt.did()) {
-        return None;
+    let self_ty = normalize_static(tcx, ty);
+    if let Some(err) = db.rejected_template_specializations().get(&self_ty) {
+        return Err(err.clone());
     }
-    // Types annotated with `cpp_type` should not be specialized. They will be handled by the
-    // logic for cpp_type.
-    if crubit_attr::get_attrs(tcx, adt.did()).ok()?.cpp_type.is_some() {
-        return None;
+
+    match *kind {
+        SpecializableKind::Option { some_ty } => {
+            let some_ty_rs = normalize_static(tcx, some_ty);
+            let some_ty = parse_unit_in_specialization(db, some_ty_rs).unwrap_or_else(|| {
+                FormattedTy::try_from_ty(some_ty_rs, TypeLocation::OptionArg, db)
+            })?;
+            let layout = get_layout(tcx, self_ty)?;
+            let tag_info = enum_tag_info(db, layout)?;
+            let self_ty_cc = {
+                let mut snippet = some_ty
+                    .for_cc
+                    .clone()
+                    .map_snippets(|some_ty_cc| quote! { ::rs::Option<#some_ty_cc> });
+                snippet.prereqs.forward_declare_type(some_ty_rs);
+                snippet
+            };
+            Ok(AdtTemplateSpecialization {
+                layout,
+                self_ty_rs: self_ty,
+                self_ty_cc,
+                args: AdtSpecializationArgs::Option { some_ty, tag_info },
+            })
+        }
+        SpecializableKind::Result { ok_ty, err_ty } => {
+            let ok_ty_rs = normalize_static(tcx, ok_ty);
+            let err_ty_rs = normalize_static(tcx, err_ty);
+            let ok_ty = parse_unit_in_specialization(db, ok_ty_rs).unwrap_or_else(|| {
+                FormattedTy::try_from_ty(ok_ty_rs, TypeLocation::TemplateArg, db)
+            })?;
+            let err_ty = parse_unit_in_specialization(db, err_ty_rs).unwrap_or_else(|| {
+                FormattedTy::try_from_ty(err_ty_rs, TypeLocation::TemplateArg, db)
+            })?;
+
+            let layout = get_layout(tcx, self_ty)?;
+            let tag_info = enum_tag_info(db, layout)?;
+            let self_ty_cc = {
+                let mut snippet = [ok_ty.for_cc.clone(), err_ty.for_cc.clone()].map_snippets(
+                    |[ok_ty_cc, err_ty_cc]| quote! { ::rs::Result<#ok_ty_cc, #err_ty_cc> },
+                );
+                snippet.prereqs.forward_declare_type(ok_ty_rs);
+                snippet.prereqs.forward_declare_type(err_ty_rs);
+                snippet
+            };
+            Ok(AdtTemplateSpecialization {
+                layout,
+                self_ty_rs: self_ty,
+                self_ty_cc,
+                args: AdtSpecializationArgs::Result { ok_ty, err_ty, tag_info },
+            })
+        }
+        SpecializableKind::Vec { element_ty } => {
+            let element_ty_rs = normalize_static(tcx, element_ty);
+            let inner_ty = FormattedTy::try_from_ty(element_ty_rs, TypeLocation::TemplateArg, db)?;
+            let layout = get_layout(tcx, self_ty)?;
+            let self_ty_cc = {
+                let mut snippet = inner_ty
+                    .for_cc
+                    .clone()
+                    .map_snippets(|inner_ty_cc| quote! { ::rs::Vec<#inner_ty_cc> });
+                snippet.prereqs.forward_declare_type(element_ty_rs);
+                snippet
+            };
+            Ok(AdtTemplateSpecialization {
+                layout,
+                self_ty_rs: self_ty,
+                self_ty_cc,
+                args: AdtSpecializationArgs::Vec(inner_ty),
+            })
+        }
+        SpecializableKind::UserDefined { adt, substs } => {
+            let substs = match *self_ty.kind() {
+                ty::TyKind::Adt(_, normalized_substs) => normalized_substs,
+                _ => substs,
+            };
+            build_user_defined_adt_template_specialization(db, self_ty, adt, substs)
+        }
+        SpecializableKind::Tuple { types } => {
+            let types = match *self_ty.kind() {
+                ty::TyKind::Tuple(normalized_types) => normalized_types,
+                _ => types,
+            };
+            build_tuple_template_specialization(db, self_ty, types)
+        }
     }
-    let canonical_krate =
-        db.symbol_canonical_name(adt.did()).map_or(adt.did().krate, |name| name.krate_num);
-    if !are_generics_enabled(db, canonical_krate) {
-        return None;
-    }
-    Some(build_user_defined_adt_template_specialization(db, self_ty, adt, substs))
 }
 
 fn build_user_defined_adt_template_specialization<'tcx>(
@@ -273,7 +261,7 @@ fn build_user_defined_adt_template_specialization<'tcx>(
     })
 }
 
-fn parse_tuple_template_specialization<'tcx>(
+fn build_tuple_template_specialization<'tcx>(
     db: &BindingsGenerator<'tcx>,
     self_ty: Ty<'tcx>,
     types: &'tcx ty::List<Ty<'tcx>>,

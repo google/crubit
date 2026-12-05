@@ -16,7 +16,7 @@ use arc_anyhow::{Context, Result};
 use code_gen_utils::{expect_format_cc_ident, make_rs_ident, CcInclude};
 use crubit_abi_type::{CrubitAbiTypeToCppExprTokens, CrubitAbiTypeToCppTokens};
 use database::code_snippet::{ApiSnippets, CcPrerequisites, CcSnippet, CcSnippets, RsSnippet};
-use database::{BindingsGenerator, GenericArgs, StaticMethodMode, TypeLocation};
+use database::{AdtCategory, BindingsGenerator, GenericArgs, StaticMethodMode, TypeLocation};
 use error_report::{anyhow, bail};
 use format_type::CcType;
 use format_type::{
@@ -38,7 +38,7 @@ use itertools::Itertools;
 use proc_macro2::{Ident, Literal, TokenStream};
 use query_compiler::{
     as_ref_or_pinned_ref, get_layout, is_c_abi_compatible_by_value, is_copy,
-    liberate_and_deanonymize_late_bound_regions, matches_qualified_name, normalize_ty,
+    liberate_and_deanonymize_late_bound_regions, normalize_ty,
 };
 use quote::quote;
 use rustc_hir::def::DefKind;
@@ -194,10 +194,7 @@ pub fn cc_param_to_c_abi<'tcx>(
             }
         },
         ParamAbi::Value(ValueAbi::ByValue) => {
-            if let ty::TyKind::Adt(adt, _) = ty.kind()
-                && (matches_qualified_name(db, adt.did(), &["ctor", "RvalueReference"])
-                    || matches_qualified_name(db, adt.did(), &["ctor", "ByValue"]))
-            {
+            if matches!(db.classify_ty(ty).adt_category(), Some(AdtCategory::CtorWrapper { .. })) {
                 includes.insert(code_gen_utils::CcInclude::utility());
                 quote! { ::std::move(#cc_ident) }
             } else {
@@ -228,7 +225,7 @@ pub fn cc_param_to_c_abi<'tcx>(
                     includes,
                     statements,
                 )?;
-                if matches!(tuple_tys[i].kind(), ty::TyKind::Tuple(_)) {
+                if db.classify_ty(tuple_tys[i]).is_tuple() {
                     // Elements which are arrays must be referenced again in order
                     // to properly convert them to pointers.
                     //
@@ -667,7 +664,7 @@ fn refs_to_check_for_aliasing<'tcx, 'db, 'a>(
         if matches!(format_type::get_callable_info(tcx, param.ty), Ok(Some(_))) {
             continue;
         }
-        if let Some((_region, target_ty, mutability)) = as_ref_or_pinned_ref(param.ty) {
+        if let Some((_region, target_ty, mutability)) = as_ref_or_pinned_ref(db, param.ty) {
             if mutability.is_mut() {
                 refs.mutable.push(param);
             } else if !can_shared_refs_to_ty_alias_mut_refs(tcx, target_ty) {
