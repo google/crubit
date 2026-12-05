@@ -83,6 +83,10 @@ crubit_add_fixture(std_only)
 crubit_add_fixture(basic)
 crubit_add_fixture(bound_deps)
 crubit_add_fixture(unbound_dep)
+crubit_add_fixture(no_headers
+  FAIL_REGEX "crubit_rust_bindings\\(nothing_rs\\): no HEADERS and nothing has no FILE_SET[ \n]+HEADERS")
+crubit_add_fixture(cmake_cc_to_rust
+  SOURCE_DIR ${CRUBIT_SOURCE_DIR}/examples/build_systems/cmake/cc_to_rust)
 crubit_add_fixture(std_target)
 crubit_add_fixture(std_target_and_arch)
 crubit_add_fixture(std_mismatch FAIL_REGEX "Only the build reads:.*i386/_types\\.h.*Only rs_bindings_from_cc would read:.*arm/_types\\.h")
