@@ -17,7 +17,7 @@
 extern crate alloc;
 
 /// A view that borrows an `int`.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
 #[cfi_encoding = "7IntView"]
 #[repr(C, align(8))]
 #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=IntView")]

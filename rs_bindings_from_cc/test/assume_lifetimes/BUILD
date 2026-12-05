@@ -192,6 +192,7 @@ crubit_rust_test(
     srcs = ["simple_string_view_test.rs"],
     deps = [
         ":simple_string_view_rust",
+        "//support:ctor",
         "@crate_index//:googletest",
     ],
 )

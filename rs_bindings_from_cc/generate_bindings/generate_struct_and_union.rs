@@ -1478,11 +1478,7 @@ pub fn generate_derives(record: &Record) -> DeriveAttr {
     }
     if record.should_derive_copy() {
         derives.push(quote! { Copy });
-        if record.lifetime_inputs().is_empty() {
-            // TODO(b/491917803): Workaround for assume_lifetimes while MoveAndAssignViaCopy doesn't
-            // support lifetime parameters.
-            derives.push(quote! { ::ctor::MoveAndAssignViaCopy });
-        }
+        derives.push(quote! { ::ctor::MoveAndAssignViaCopy });
     }
     if !record.is_packed() && record.trait_derives().debug == TraitImplPolarity::Positive {
         derives.push(quote! { Debug });

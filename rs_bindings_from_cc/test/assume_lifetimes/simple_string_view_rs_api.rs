@@ -14,7 +14,7 @@
 #![allow(deprecated)]
 #![allow(unknown_lints, suspicious_runtime_symbol_definitions)]
 #![deny(warnings)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
 #[cfi_encoding = "2SV"]
 #[repr(C)]
 #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=SV")]
@@ -128,7 +128,7 @@ pub fn sva_lb<'__rv>(s: crate::SVA<'__rv>) -> crate::SVA<'__rv> {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
 #[cfi_encoding = "6SVPair"]
 #[repr(C)]
 #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=SVPair")]
