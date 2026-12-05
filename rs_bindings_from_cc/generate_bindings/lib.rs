@@ -1296,9 +1296,25 @@ pub fn record_safety(db: &BindingsGenerator, record: FfiRc<Record>) -> Option<Un
         })
         .collect();
 
+    // A base class subobject is part of the value as much as a field is, so an unsafe base makes
+    // the derived record unsafe (`unambiguous_public_bases` lists the indirect bases too).
+    let base_reasons: Vec<_> = record
+        .unambiguous_public_bases()
+        .iter()
+        .filter_map(|base| match db.find_decl::<FfiRc<Record>>(base.base_record_id()) {
+            Ok(base_record) => db
+                .record_safety(base_record.clone())
+                .is_some()
+                .then(|| format!("`{}`", base_record.rs_name())),
+            // A base that has no bindings cannot be checked, so it is assumed to be unsafe.
+            Err(_) => Some("a base class without bindings".to_owned()),
+        })
+        .collect();
+
     if matches!(record.safety_annotation(), SafetyAnnotation::Unannotated)
         && !record.is_union()
         && reasons.is_empty()
+        && base_reasons.is_empty()
     {
         return None;
     }
@@ -1309,6 +1325,15 @@ pub fn record_safety(db: &BindingsGenerator, record: FfiRc<Record>) -> Option<Un
         for reason in reasons {
             writeln!(doc, "  * {reason}").unwrap();
         }
+    }
+
+    if !base_reasons.is_empty() {
+        writeln!(
+            doc,
+            "* Uphold the safety requirements of the following unsafe base classes of this type: {}",
+            base_reasons.join(", ")
+        )
+        .unwrap();
     }
 
     // Verify that we didn't generate an empty safety doc.
