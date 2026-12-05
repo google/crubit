@@ -297,6 +297,42 @@
   CRUBIT_INTERNAL_ANNOTATE("crubit_unsafe_ignore_attr" __VA_OPT__(, ) \
                                __VA_ARGS__)
 
+// CRUBIT_VIEW and CRUBIT_OWNER mark a record as a view (it borrows what its
+// pointer-like members point to) or an owner (it owns what they point to, and
+// its destructor releases it).
+//
+// ```c++
+// class CRUBIT_VIEW StrRef { const char* data_; size_t size_; };
+// class CRUBIT_OWNER Buffer { char* data_; public: ~Buffer(); };
+// ```
+//
+// Under clang they expand to `[[gsl::Pointer]]` and `[[gsl::Owner]]`, and to
+// nothing otherwise, the same as `ABSL_ATTRIBUTE_VIEW` and
+// `ABSL_ATTRIBUTE_OWNER`. They are defined here so that Crubit's support
+// headers do not depend on absl.
+//
+// Effect on Crubit's bindings today: in targets with the `unsafe_view` feature,
+// a CRUBIT_VIEW record is an unsafe type (its Rust struct documents a safety
+// requirement, and functions that take it by value are `unsafe fn`). That
+// check also fires on the inferred `[[gsl::Pointer]]` of standard library
+// types. CRUBIT_OWNER has no effect on the bindings. Using the annotations to
+// decide which lifetimes a record carries is planned but not implemented; that
+// classification will count only attributes written in the source, not the
+// ones clang infers for some standard library types (for example
+// `std::optional` and `std::string_view`).
+//
+// Effect on clang today: `-Wdangling`, `-Wdangling-gsl` and `-Wlifetime-safety`
+// key several rules on these attributes. For example, a view constructed from a
+// temporary owner is diagnosed as dangling. Where those diagnostics are errors,
+// adding either annotation can break the build of code that misuses the
+// record, or, if the annotation is wrong, of correct code. Clang rejects both
+// annotations on one record. Specializations of an annotated class template
+// inherit the attribute.
+//
+// This is not CRUBIT_OWNED_POINTER (below), which makes Crubit generate an
+// owning Rust wrapper type for one pointer. CRUBIT_OWNER classifies a whole
+// record.
+
 // The CRUBIT_OWNED_POINTER AND CRUBIT_OWNED_POINTEE annotations work together
 // to map conventionally "owned" C++ pointer usages to a Rust type that provides
 // Rust-style ownership wrapping a raw pointer.
