@@ -96,6 +96,11 @@ fn is_unique_ptr(db: &BindingsGenerator<'_>, did: DefId) -> bool {
             .is_some_and(|cpp_type| cpp_type.as_str().contains("unique_ptr"))
 }
 
+/// Returns true if `did` is the Rust type for the C++ standard library's `std::vector`.
+fn is_std_vector(db: &BindingsGenerator<'_>, did: DefId) -> bool {
+    is_support_crate_item(db, did, "vector")
+}
+
 /// Implementation of `BindingsGenerator::supports_nullable_trait_id`.
 ///
 /// Returns the `DefId` of the `cc_std::std::SupportsNullable` trait, or `None` if the support crate
@@ -2415,6 +2420,17 @@ pub fn cpp_layout_equivalent_type<'tcx>(
     {
         bail!(
             "crubit.rs/errors/delete: `{element_ty}` implements the `Delete` trait and cannot be used in a `unique_ptr`. Use `virtual_unique_ptr` instead."
+        );
+    }
+
+    if is_std_vector(db, adt.did())
+        && let Some(element_subst) = substs.first()
+        && let Some(element_ty) = element_subst.as_type()
+        && element_ty.is_bool()
+    {
+        bail!(
+            "crubit.rs/errors/unsupported_type: `{ty}` is not layout-compatible with C++'s \
+             bit-packed `std::vector<bool>` specialization."
         );
     }
 

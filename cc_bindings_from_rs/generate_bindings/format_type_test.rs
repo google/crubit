@@ -1826,3 +1826,174 @@ fn test_cpp_layout_equivalent_variant() {
         assert!(!db.is_cpp_move_constructible(field_ty(12)));
     });
 }
+
+fn vector_preamble() -> TokenStream {
+    quote! {
+        pub mod cc_std {
+            pub mod std {
+                #[allow(non_camel_case_types)]
+                #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type = ::std::vector<{T}>")]
+                #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path = <vector>")]
+                #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible = ")]
+                #[repr(C)]
+                pub struct vector<T> {
+                    pub begin: *const T,
+                    pub len: usize,
+                    pub capacity: usize,
+                }
+            }
+        }
+
+        pub mod user_types {
+            #[allow(non_camel_case_types)]
+            #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type = ::my_ns::vector<{T}>")]
+            #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path = my_ns/vector.h")]
+            #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible = ")]
+            #[repr(C)]
+            pub struct vector<T> {
+                pub ptr: *const T,
+            }
+        }
+
+        pub type BoolAlias = bool;
+        pub type BoolVectorAlias = cc_std::std::vector<bool>;
+
+        pub trait AssocBool {
+            type Elem;
+        }
+        pub struct HasAssocBool;
+        impl AssocBool for HasAssocBool {
+            type Elem = bool;
+        }
+    }
+}
+
+#[test]
+fn test_format_ty_for_cc_vector_non_bool_and_user_vector_succeed() {
+    let location = TypeLocation::FnParam { is_self_param: false, elided_is_output: false };
+    test_ty(
+        location,
+        &[
+            ("cc_std::std::vector<i32>", "::std::vector<::std::int32_t>"),
+            ("cc_std::std::vector<u8>", "::std::vector<::std::uint8_t>"),
+            ("&cc_std::std::vector<i32>", "::std::vector<::std::int32_t> const&"),
+            ("user_types::vector<bool>", "::my_ns::vector<bool>"),
+        ],
+        vector_preamble(),
+        |desc, tcx, ty, expected| {
+            let db = bindings_db_for_tests(tcx);
+            let cc_snippet = db.format_ty_for_cc(ty, location).unwrap();
+            let parsed_expected = expected.parse::<TokenStream>().unwrap().to_string();
+            assert_eq!(cc_snippet.tokens.to_string(), parsed_expected, "{desc}");
+        },
+    );
+}
+
+#[test]
+fn test_format_ty_for_cc_vector_bool_fails() {
+    let expected_sub =
+        "crubit.rs/errors/unsupported_type: `cc_std::std::vector<bool>` is not layout-compatible \
+         with C++'s bit-packed `std::vector<bool>` specialization.";
+    let preamble = vector_preamble();
+    let input = quote! {
+        #preamble
+        pub fn test_function(
+            _by_val: cc_std::std::vector<bool>,
+            _bool_alias: cc_std::std::vector<BoolAlias>,
+            _vec_alias: BoolVectorAlias,
+            _assoc_bool: cc_std::std::vector<<HasAssocBool as AssocBool>::Elem>,
+            _shared_ref: &cc_std::std::vector<bool>,
+            _mut_ref: &mut cc_std::std::vector<bool>,
+            _const_ptr: *const cc_std::std::vector<bool>,
+            _mut_ptr: *mut cc_std::std::vector<bool>,
+            _non_null: core::ptr::NonNull<cc_std::std::vector<bool>>,
+            _pin_ref: core::pin::Pin<&cc_std::std::vector<bool>>,
+            _pin_mut: core::pin::Pin<&mut cc_std::std::vector<bool>>,
+            _pin_box: core::pin::Pin<Box<cc_std::std::vector<bool>>>,
+            _boxed: Box<cc_std::std::vector<bool>>,
+            _option: Option<cc_std::std::vector<bool>>,
+            _option_nested_vec: Option<cc_std::std::vector<cc_std::std::vector<bool>>>,
+            _result: Result<cc_std::std::vector<bool>, i32>,
+            _rs_vec: Vec<cc_std::std::vector<bool>>,
+            _nested_vec: cc_std::std::vector<cc_std::std::vector<bool>>,
+            _array: [cc_std::std::vector<bool>; 2],
+            _slice: &[cc_std::std::vector<bool>],
+            _tuple: (cc_std::std::vector<bool>, i32),
+            _fn_ptr: extern "C" fn(*const cc_std::std::vector<bool>),
+        ) {
+            unimplemented!()
+        }
+
+        pub fn test_callable(_cb: &dyn Fn(cc_std::std::vector<bool>)) {
+            unimplemented!()
+        }
+    };
+    run_compiler_for_testing(input.to_string(), |tcx| {
+        let db = bindings_db_for_tests(tcx);
+        let def_id = find_def_id_by_name(tcx, "test_function").to_def_id();
+        let sig_mid = liberate_and_deanonymize_late_bound_regions(
+            tcx,
+            tcx.fn_sig(def_id).instantiate_identity(),
+            def_id,
+        );
+        for ty in sig_mid.inputs() {
+            for location in [
+                TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
+                TypeLocation::FnReturn,
+                TypeLocation::Field,
+                TypeLocation::Other,
+            ] {
+                let anyhow_err = db
+                    .format_ty_for_cc(*ty, location)
+                    .expect_err(&format!("Expecting error for: `{ty}` at `{location:?}`"));
+                let actual_err = format!("{anyhow_err:#}");
+                assert!(
+                    actual_err.contains(expected_sub),
+                    "Unexpected error for `{ty}` at `{location:?}`:\n  actual: {actual_err}\n  expected substring: {expected_sub}"
+                );
+            }
+        }
+
+        let callable_def_id = find_def_id_by_name(tcx, "test_callable").to_def_id();
+        let callable_sig = liberate_and_deanonymize_late_bound_regions(
+            tcx,
+            tcx.fn_sig(callable_def_id).instantiate_identity(),
+            callable_def_id,
+        );
+        let callable_ty = callable_sig.inputs()[0];
+        let callable_err = db
+            .format_ty_for_cc(
+                callable_ty,
+                TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
+            )
+            .expect_err("Expecting error for callable taking vector<bool>");
+        let actual_callable_err = format!("{callable_err:#}");
+        assert!(
+            actual_callable_err.contains(expected_sub),
+            "Unexpected error for `{callable_ty}`:\n  actual: {actual_callable_err}\n  expected substring: {expected_sub}"
+        );
+    });
+}
+
+#[test]
+fn test_cpp_layout_equivalent_type_rejects_vector_bool() {
+    let expected_sub =
+        "crubit.rs/errors/unsupported_type: `cc_std::std::vector<bool>` is not layout-compatible \
+         with C++'s bit-packed `std::vector<bool>` specialization.";
+    let location = TypeLocation::FnParam { is_self_param: false, elided_is_output: false };
+    test_ty(
+        location,
+        &[("cc_std::std::vector<bool>", ()), ("core::pin::Pin<cc_std::std::vector<bool>>", ())],
+        vector_preamble(),
+        |desc, tcx, ty, ()| {
+            let db = bindings_db_for_tests(tcx);
+            let err = cpp_layout_equivalent_type(&db, ty)
+                .expect_err(&format!("Expecting cpp_layout_equivalent_type error for: {desc}"));
+            let actual_err = format!("{err:#}");
+            assert!(
+                actual_err.contains(expected_sub),
+                "Unexpected error for `{desc}`: {actual_err}"
+            );
+        },
+    );
+}

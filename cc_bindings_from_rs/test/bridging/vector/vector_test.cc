@@ -4,6 +4,7 @@
 
 #include "cc_bindings_from_rs/test/bridging/vector/vector.h"
 
+#include <cstdint>
 #include <utility>
 #include <vector>
 
@@ -41,6 +42,28 @@ TEST(VectorBridging, ConsumedByRust) {
   vector::consume_vector(std::move(vec));
 
   EXPECT_EQ(vector::get_destructor_count(), initial_count + 3);
+}
+
+TEST(VectorBridging, VectorBoolIsNotBound) {
+  // A generic lambda, because `requires` only SFINAEs in a template.
+  []<typename T>() {
+    static_assert(!requires { &T::return_bool_vector; });
+    static_assert(!requires { &T::accept_bool_vector; });
+    static_assert(!requires { &T::accept_bool_vector_ref; });
+    static_assert(!requires { &T::accept_bool_vector_mut_ref; });
+    static_assert(!requires { &T::accept_bool_vector_pin_ref; });
+    static_assert(!requires { &T::accept_bool_vector_pin_mut; });
+    static_assert(!requires { &T::accept_bool_vector_alias; });
+    static_assert(!requires { &T::accept_bool_alias_vector; });
+    static_assert(!requires { &T::accept_vector_alias_of_bool; });
+    static_assert(!requires { &T::bool_vec; });
+
+    // Non-bool `vector<T>` methods and fields on the same struct still bind.
+    static_assert(requires { &T::return_int_vector; });
+    static_assert(requires { &T::int_vec; });
+  }.operator()<vector::BoolVectorApi>();
+  EXPECT_EQ(vector::BoolVectorApi::return_int_vector(),
+            (std::vector<int32_t>{1, 2, 3}));
 }
 
 }  // namespace
