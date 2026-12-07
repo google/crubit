@@ -221,6 +221,9 @@ cc_library(
     name = "bazel_types",
     srcs = [],
     hdrs = ["bazel_types.h"],
+    visibility = [
+        "//:__subpackages__",
+    ],
     deps = [
         "//common:string_type",
         "@llvm-project//llvm:Support",
@@ -455,7 +458,9 @@ cc_library(
         "ir_ffi_support.h",
         "ir_generated.h",
     ],
-    visibility = ["//:__subpackages__"],
+    visibility = [
+        "//:__subpackages__",
+    ],
     deps = [
         ":bazel_types",
         "//common:cc_ffi_types",
@@ -567,6 +572,9 @@ cc_library(
     name = "ir_from_cc",
     srcs = ["ir_from_cc.cc"],
     hdrs = ["ir_from_cc.h"],
+    visibility = [
+        "//:__subpackages__",
+    ],
     deps = [
         ":bazel_types",
         ":cc_ir",
