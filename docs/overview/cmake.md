@@ -12,12 +12,12 @@ CMake projects can use Crubit in both directions:
 
 There are example projects for each direction:
 
-*   [`examples/build_systems/cmake/rust_to_cc`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/rust_to_cc):
+*   [`examples/build_systems/cmake/cpp_api_from_rust`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/cpp_api_from_rust):
     C++ calling Rust, the minimal setup walked through below.
 *   [`examples/build_systems/cmake_demo`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake_demo):
     C++ calling Rust, a slightly larger demo that uses several crates.io
     dependencies.
-*   [`examples/build_systems/cmake/cc_to_rust`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/cc_to_rust):
+*   [`examples/build_systems/cmake/rust_api_from_cpp`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/rust_api_from_cpp):
     Rust calling a C++ library that uses the C++ standard library and Abseil.
 
 ## C++ bindings for a Rust library {#cpp_api_from_rust}
@@ -42,7 +42,7 @@ To run the minimal example, you need CMake 3.22 or later, Ninja, Clang, and
 
 ```sh
 git clone https://github.com/google/crubit.git
-cd crubit/examples/build_systems/cmake/rust_to_cc
+cd crubit/examples/build_systems/cmake/cpp_api_from_rust
 cmake -B build -S . -G Ninja
 cmake --build build
 ./build/main
@@ -75,7 +75,7 @@ bindings.
 
 First, create a CMake project. See the [CMake
 documentation](https://cmake.org/cmake/help/latest/guide/tutorial/Getting%20Started%20with%20CMake.html)
-for help. At a minimum, you need a directory (ours is named `rust_to_cc`) with a
+for help. At a minimum, you need a directory (ours is named `cpp_api_from_rust`) with a
 `CMakeLists.txt` at its root that contains:
 
 ```cmake
@@ -96,7 +96,7 @@ project](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) with this
 shell command:
 
 ```sh
-rust_to_cc/$ cargo new --lib rust_lib
+cpp_api_from_rust/$ cargo new --lib rust_lib
 ```
 
 C++ calls this code through Crubit, so the Cargo project must produce a normal
@@ -144,7 +144,7 @@ Crubit names the generated C++ header after the library package. In `main.cpp`,
 include `crubit/rust_lib.h`:
 
 ```live-snippet
-cs/file:examples/build_systems/cmake/rust_to_cc/main.cpp
+cs/file:examples/build_systems/cmake/cpp_api_from_rust/main.cpp
 ```
 
 Now C++ can call the Rust code. See [C++ bindings for Rust
@@ -189,7 +189,7 @@ To run the example with a prebuilt `rs_bindings_from_cc`:
 
 ```sh
 git clone https://github.com/google/crubit.git
-cd crubit/examples/build_systems/cmake/cc_to_rust
+cd crubit/examples/build_systems/cmake/rust_api_from_cpp
 cmake -S . -B build -G Ninja \
   -DCRUBIT_RS_BINDINGS_FROM_CC=/path/to/rs_bindings_from_cc \
   -DCRUBIT_CLANG_RESOURCE_DIR=/path/to/llvm/lib/clang/<version>
@@ -271,7 +271,7 @@ cc_std = "0.0.0"
 Now Rust can call the C++ code:
 
 ```live-snippet
-cs/file:examples/build_systems/cmake/cc_to_rust/rust_app/src/lib.rs
+cs/file:examples/build_systems/cmake/rust_api_from_cpp/rust_app/src/lib.rs
 ```
 
 See [Rust bindings for C++ libraries](../cpp/index.md) for what the generated

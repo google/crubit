@@ -27,8 +27,8 @@ members = [
 ]
 exclude = [
   "cargo/cc_bindings_from_rs/cargo-cpp_api_from_rust/tests/test_project",
-  "examples/build_systems/cmake/rust_to_cc/rust_lib",
-  "examples/build_systems/cmake/cc_to_rust/rust_app",
+  "examples/build_systems/cmake/cpp_api_from_rust/rust_lib",
+  "examples/build_systems/cmake/rust_api_from_cpp/rust_app",
   "examples/build_systems/cmake_demo/rust_lib",
 ]
 resolver = "2"

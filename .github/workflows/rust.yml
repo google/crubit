@@ -82,7 +82,7 @@ jobs:
       # the state of the other.
       fail-fast: false
       matrix:
-        project: [cmake/rust_to_cc, cmake/cc_to_rust, cmake_demo]
+        project: [cmake/cpp_api_from_rust, cmake/rust_api_from_cpp, cmake_demo]
 
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6

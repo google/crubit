@@ -108,8 +108,8 @@ if(CRUBIT_TEST_NINJA)
     GENERATOR "Ninja Multi-Config" CONFIG Release)
 endif()
 crubit_add_fixture(transitive_deps)
-crubit_add_fixture(cmake_cc_to_rust
-  SOURCE_DIR ${CRUBIT_SOURCE_DIR}/examples/build_systems/cmake/cc_to_rust)
+crubit_add_fixture(cmake_rust_api_from_cpp
+  SOURCE_DIR ${CRUBIT_SOURCE_DIR}/examples/build_systems/cmake/rust_api_from_cpp)
 crubit_add_fixture(std_target)
 crubit_add_fixture(std_target_and_arch)
 crubit_add_fixture(std_mismatch FAIL_REGEX "Only the build reads:.*i386/_types\\.h.*Only rs_bindings_from_cc would read:.*arm/_types\\.h")

@@ -11,7 +11,7 @@ Here is where you can use each of them today:
 | Build system                  | `cpp_api_from_rust` (C++ calling Rust)                                                                              | `rust_api_from_cpp` (Rust calling C++)  |
 | :---------------------------- | :------------------------------------------------------------------------------------------------------------------ | :-------------------------------------- |
 | [Bazel](bazel.md)             | [Supported](bazel.md#cpp_api_from_rust) ([example](https://github.com/google/crubit/tree/main/examples/build_systems/bazel)) | [Supported](bazel.md#rust_api_from_cpp) |
-| [CMake](cmake.md)             | [Supported](cmake.md#cpp_api_from_rust) ([example](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/rust_to_cc)) | [Supported](cmake.md#rust_api_from_cpp) ([example](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/cc_to_rust)) |
+| [CMake](cmake.md)             | [Supported](cmake.md#cpp_api_from_rust) ([example](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/cpp_api_from_rust)) | [Supported](cmake.md#rust_api_from_cpp) ([example](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/rust_api_from_cpp)) |
 | [Other](#other-build-systems) | Through the `cargo cpp_api_from_rust` subcommand                                                                    | Not yet                                 |
 
 Crubit is used in production inside Google, and we are working towards the same

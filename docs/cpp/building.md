@@ -25,12 +25,12 @@ examples/build_systems/bazel covers it. -->
 `rust_api_from_cpp` is also available in **CMake**, through the
 `crubit_rust_bindings()` function. See
 [CMake](../overview/cmake.md#rust_api_from_cpp) for setup instructions and
-[`examples/build_systems/cmake/cc_to_rust`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/cc_to_rust)
+[`examples/build_systems/cmake/rust_api_from_cpp`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/rust_api_from_cpp)
 for an example. To run it with a prebuilt `rs_bindings_from_cc`:
 
 ```sh
 git clone https://github.com/google/crubit.git
-cd crubit/examples/build_systems/cmake/cc_to_rust
+cd crubit/examples/build_systems/cmake/rust_api_from_cpp
 cmake -S . -B build -G Ninja \
   -DCRUBIT_RS_BINDINGS_FROM_CC=/path/to/rs_bindings_from_cc \
   -DCRUBIT_CLANG_RESOURCE_DIR=/path/to/llvm/lib/clang/<version>
