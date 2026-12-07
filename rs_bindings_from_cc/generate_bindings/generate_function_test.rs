@@ -7480,3 +7480,100 @@ fn test_operator_call_explicit_unknown_result_is_unsafe() -> Result<()> {
     );
     Ok(())
 }
+
+#[gtest]
+fn test_operator_call_with_unsafe_annotation_is_unsafe() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct UnsafeCallable final {
+            [[clang::unsafe_buffer_usage]]
+            int operator()(int x) const { return x; }
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn call<'__this>(__this: &'__this crate::UnsafeCallable, x: ::ffi_11::c_int) -> ::ffi_11::c_int { ... }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_operator_call_thread_safe_const_and_mut_distinct() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct [[clang::annotate("crubit_thread_safe")]] ThreadSafeCallable final {
+            int operator()(int x) const { return x; }
+            int operator()(int x) { return x + 1; }
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call<'__this>(__this: &'__this crate::ThreadSafeCallable, x: ::ffi_11::c_int) -> ::ffi_11::c_int { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call_mut<'__this>(__this: &'__this crate::ThreadSafeCallable, x: ::ffi_11::c_int) -> ::ffi_11::c_int { ... }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_operator_call_name_collision_with_non_function_items_and_hidden_friends() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct NonFuncClash final {
+            static constexpr int call = 1;
+            static int call_;
+            enum call__ { kValue = 2 };
+            int operator()(int x) const { return x; }
+        };
+        struct HiddenFriendOnly final {
+            friend int call(const HiddenFriendOnly&) { return 1; }
+            int operator()(int x) const { return x; }
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call___<'__this>(__this: &'__this crate::NonFuncClash, x: ::ffi_11::c_int) -> ::ffi_11::c_int { ... }
+        }
+    );
+    // A hidden friend emits at namespace scope, so `operator()` keeps `call`.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call<'__this>(__this: &'__this crate::HiddenFriendOnly, x: ::ffi_11::c_int) -> ::ffi_11::c_int { ... }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_operator_call_name_collision_with_inherited_base_method() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct Base {
+            int call() const { return 1; }
+        };
+        struct Derived : public Base {
+            int operator()(int x) const { return x; }
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn call_<'__this>(__this: &'__this crate::Derived, x: ::ffi_11::c_int) -> ::ffi_11::c_int { ... }
+        }
+    );
+    Ok(())
+}

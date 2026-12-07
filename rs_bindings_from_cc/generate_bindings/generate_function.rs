@@ -862,35 +862,58 @@ fn api_func_shape_for_operator_call(
         errors.add(anyhow!("operator() must be a non-static member function"));
         return None;
     }
-    let Some(first_param) = param_types.first() else {
-        panic!("Missing `__this` parameter in an instance method: {:?}", func);
+    let Some(instance_method_metadata) = func.instance_method_metadata() else {
+        panic!("Missing instance method metadata in an instance method: {:?}", func);
     };
-    let is_const = match first_param.unalias() {
-        RsTypeKind::Reference { mutability, .. }
-        | RsTypeKind::Pointer { mutability, .. }
-        | RsTypeKind::RvalueReference { mutability, .. } => mutability.is_const(),
-        _ => false,
-    };
-    // If the record already has a function with this Rust name (e.g. a C++ `call()` method),
-    // append underscores until the name is free. Otherwise, both functions would be treated as an
-    // ambiguous overload set, and neither would receive bindings.
+    let is_const = instance_method_metadata.is_const();
+    // If the record already has an item sharing the Rust value namespace with this name (e.g. a
+    // C++ `call()` method, constant, static data member, nested enum, inherited method, or
+    // `[[no_unique_address]]` field accessor), append underscores until the name is free.
+    // Otherwise, the generated method would collide or be dropped as an ambiguous overload set.
     let mut name = if is_const { "call" } else { "call_mut" }.to_string();
-    while record_has_function_with_rs_name(record, &name) {
+    while record_has_conflicting_rs_name(db, record, &name) {
         name.push('_');
     }
     Some(api_func_shape_for_identifier(db, func, Some(record), param_types, return_type, &name))
 }
 
-/// Returns true if `record` has a function whose Rust name is `name`.
-fn record_has_function_with_rs_name(record: &Record, name: &str) -> bool {
-    record.children().iter().any(|item| {
-        if let Item::Func(f) = item
-            && let UnqualifiedIdentifier::Identifier(id) = f.rs_name()
-        {
-            id.as_str() == name
-        } else {
-            false
+/// Returns true if `record` already exposes a value-namespace item with Rust name `name` in
+/// `impl T` or `pub mod t`.
+fn record_has_conflicting_rs_name(db: &BindingsGenerator, record: &Record, name: &str) -> bool {
+    let has_direct_conflict = record.children().iter().any(|item| match item {
+        Item::Func(f) => {
+            // Hidden friend functions emit at namespace scope, not on the record.
+            f.adl_enclosing_record().is_none()
+                && matches!(f.rs_name(), UnqualifiedIdentifier::Identifier(id) if id.as_str() == name)
         }
+        Item::Constant(c) => c.rs_name().as_str() == name,
+        Item::GlobalVar(v) => v.rs_name().as_str() == name,
+        Item::Enum(e) => e.rs_name().as_str() == name,
+        _ => false,
+    });
+    if has_direct_conflict {
+        return true;
+    }
+    // Regular struct fields live in a separate namespace from inherent methods, but public
+    // `[[no_unique_address]]` fields generate inherent accessor methods in `impl T`.
+    let has_no_unique_address_accessor = record.fields().iter().any(|field| {
+        field.is_no_unique_address()
+            && field.access() == ir::AccessSpecifier::Public
+            && field.rust_identifier().is_some_and(|id| id.as_str() == name)
+    });
+    if has_no_unique_address_accessor {
+        return true;
+    }
+    record.unambiguous_public_bases().iter().any(|base| {
+        let Ok(Item::Record(base_record)) = db.find_decl::<Item>(base.base_record_id()) else {
+            return false;
+        };
+        db.collect_unqualified_member_functions(base_record.clone()).iter().any(|f| {
+            !f.cc_name().is_constructor()
+                && !f.cc_name().is_destructor()
+                && f.adl_enclosing_record().is_none()
+                && matches!(f.rs_name(), UnqualifiedIdentifier::Identifier(id) if id.as_str() == name)
+        })
     })
 }
 
@@ -903,7 +926,11 @@ fn api_func_shape_for_operator(
     op: &Operator,
     errors: &Errors,
 ) -> Option<ApiFuncShape> {
-    if let SafetyAnnotation::Unsafe = func.safety_annotation() {
+    // `operator()` binds as an inherent method (`call`/`call_mut`) via
+    // `api_func_shape_for_identifier`, which supports `unsafe fn` directly.
+    if op.name() != "()"
+        && let SafetyAnnotation::Unsafe = func.safety_annotation()
+    {
         report_fatal_func_error(db, func, "Unsafe annotations on operators are not supported");
     }
     match op.name() {
