@@ -1577,7 +1577,7 @@ fn test_format_item_fn_async_returning_type() {
 }
 
 #[test]
-fn test_format_item_unsupported_fn_returning_impl_fn_once() {
+fn test_format_item_fn_returning_impl_fn_once_is_not_a_future() {
     // `impl FnOnce() -> i32` has an associated `Output` type too, but isn't a future.
     let test_src = r#"
             pub fn returns_closure() -> impl FnOnce() -> i32 {
@@ -1585,8 +1585,13 @@ fn test_format_item_unsupported_fn_returning_impl_fn_once() {
             }
         "#;
     test_format_item(test_src, "returns_closure", |result| {
-        let err = result.unwrap_err();
-        assert!(err.contains("not supported yet"), "Unexpected error: {err}");
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                ::rs::Fn<::std::int32_t() &&> returns_closure();
+            }
+        );
     });
 }
 
@@ -2812,6 +2817,138 @@ fn test_callable_return_non_movable() {
                     new (__ret_ptr) ::rust_out::NonCppMovable(
                         (*reinterpret_cast<::rs::FnRef<::rust_out::NonCppMovable() const>*>(__data))());
                 };
+            }
+        );
+    });
+}
+
+#[test]
+fn test_return_boxed_callable() {
+    let test_src = r#"
+            pub fn make_callback() -> Box<dyn FnOnce(i32) -> i32 + Send> {
+                Box::new(|x| x)
+            }
+        "#;
+    test_format_item(test_src, "make_callback", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                ::rs::Fn<::std::int32_t(::std::int32_t) &&> make_callback();
+            }
+        );
+        assert_cc_matches!(
+            result.cc_details.tokens,
+            quote! {
+                namespace __crubit_internal {
+                    extern "C" void* ...();
+                }
+                inline ::rs::Fn<::std::int32_t(::std::int32_t) &&> make_callback() {
+                    static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+                    static_assert(::rs::internal::kPassedToRustByValue<::std::int32_t>);
+                    return ::rs::Fn<::std::int32_t(::std::int32_t) &&>(
+                        ::rs::internal::RustCallable{__crubit_internal::...()});
+                }
+            }
+        );
+        assert_rs_matches!(
+            result.rs_details.tokens,
+            quote! {
+                unsafe extern "C" fn __crubit_invoker<F: ::core::ops::FnOnce(i32) -> i32>(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: i32
+                ) -> i32 {
+                    ...
+                }
+            }
+        );
+    });
+}
+
+#[test]
+fn test_return_impl_callable() {
+    let test_src = r#"
+            pub fn make_callback() -> impl Fn(i32) + 'static {
+                |_| {}
+            }
+        "#;
+    test_format_item(test_src, "make_callback", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                ::rs::Fn<void(::std::int32_t) const> make_callback();
+            }
+        );
+    });
+}
+
+#[test]
+fn test_return_borrowed_callable_error() {
+    let test_src = r#"
+            pub fn get_callback() -> &'static dyn Fn() {
+                &|| {}
+            }
+        "#;
+    test_format_item(test_src, "get_callback", |result| {
+        let err = result.unwrap_err();
+        assert!(
+            err.contains("is only supported as a function parameter. Return an owned callable"),
+            "Unexpected error: {err}"
+        );
+    });
+}
+
+#[test]
+fn test_return_nested_callable_error() {
+    let test_src = r#"
+            pub fn maybe_make_callback() -> Option<Box<dyn FnOnce() + Send>> {
+                None
+            }
+        "#;
+    test_format_item(test_src, "maybe_make_callback", |result| {
+        let err = result.unwrap_err();
+        assert!(
+            err.contains(
+                "is only supported as a function parameter or return type, \
+                 not as a field or nested inside another type"
+            ),
+            "Unexpected error: {err}"
+        );
+    });
+}
+
+#[test]
+fn test_return_callable_with_layout_compatible_types() {
+    let test_src = r#"
+            pub struct Point {
+                pub x: i32,
+                pub y: i32,
+            }
+            pub fn make_callback() -> Box<dyn Fn(Point) -> Point> {
+                Box::new(|p| p)
+            }
+        "#;
+    test_format_item(test_src, "make_callback", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                ::rs::Fn<::rust_out::Point(::rust_out::Point) const> make_callback();
+            }
+        );
+        assert_rs_matches!(
+            result.rs_details.tokens,
+            quote! {
+                unsafe extern "C" fn __crubit_invoker<
+                    F: ::core::ops::Fn(::rust_out::Point) -> ::rust_out::Point
+                >(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: *mut ::rust_out::Point,
+                    __crubit_ret: *mut ::rust_out::Point
+                ) {
+                    ...
+                }
             }
         );
     });

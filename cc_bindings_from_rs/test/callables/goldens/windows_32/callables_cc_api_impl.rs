@@ -11,6 +11,124 @@
 
 extern crate alloc;
 extern crate core;
+const _: () = assert!(::core::mem::size_of::<::callables_golden::CallableSource>() == 4);
+const _: () = assert!(::core::mem::align_of::<::callables_golden::CallableSource>() == 4);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_Default_udefault_ucallables_ugolden_x0000003a_x0000003aCallableSource(
+    __ret_ptr: *mut ::callables_golden::CallableSource,
+) -> () {
+    unsafe {
+        __ret_ptr
+            .write(<::callables_golden::CallableSource as ::core::default::Default>::default());
+    }
+}
+#[unsafe(no_mangle)]
+extern "C" fn __crubit_thunk_Drop_udrop_ucallables_ugolden_x0000003a_x0000003aCallableSource(
+    __self: *mut ::callables_golden::CallableSource,
+) {
+    unsafe { ::core::ptr::drop_in_place(__self) };
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_new(__ret_ptr: *mut ::callables_golden::CallableSource) -> () {
+    unsafe {
+        __ret_ptr.write(::callables_golden::CallableSource::new());
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_live_ucallables(
+    __self: &'static ::callables_golden::CallableSource,
+) -> usize {
+    unsafe { ::callables_golden::CallableSource::live_callables(__self) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_make_ufn(
+    __self: &'static ::callables_golden::CallableSource,
+) -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<F: ::core::ops::Fn() -> ()>(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<F: ::core::ops::Fn() -> ()>(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                ) {
+                    unsafe {
+                        let __crubit_callable =
+                            ::crubit_support::bridge::RustCallable::<F>::callable(__crubit_data);
+                        (&*__crubit_callable)();
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    __crubit_callable,
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::CallableSource::make_fn(__self))
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_make_ufn_uonce(
+    __self: &'static ::callables_golden::CallableSource,
+) -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<F: ::core::ops::FnOnce() -> ()>(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<F: ::core::ops::FnOnce() -> ()>(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                ) {
+                    unsafe {
+                        let __crubit_callable = ::crubit_support::bridge::RustCallable::<
+                            ::core::option::Option<F>,
+                        >::callable(__crubit_data);
+                        (*__crubit_callable)
+                            .take()
+                            .expect("a `FnOnce` callable was called more than once")(
+                        );
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    ::core::option::Option::Some(__crubit_callable),
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::CallableSource::make_fn_once(__self))
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_make_uimpl_ufn_uonce(
+    __self: &'static ::callables_golden::CallableSource,
+) -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<F: ::core::ops::FnOnce() -> ()>(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<F: ::core::ops::FnOnce() -> ()>(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                ) {
+                    unsafe {
+                        let __crubit_callable = ::crubit_support::bridge::RustCallable::<
+                            ::core::option::Option<F>,
+                        >::callable(__crubit_data);
+                        (*__crubit_callable)
+                            .take()
+                            .expect("a `FnOnce` callable was called more than once")(
+                        );
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    ::core::option::Option::Some(__crubit_callable),
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::CallableSource::make_impl_fn_once(__self))
+        }
+    }
+}
 const _: () = assert!(::core::mem::size_of::<::callables_golden::CallbackHolder>() == 8);
 const _: () = assert!(::core::mem::align_of::<::callables_golden::CallbackHolder>() == 4);
 #[unsafe(no_mangle)]
@@ -811,6 +929,366 @@ unsafe extern "C" fn __crubit_thunk_call_uwith_utuple_uoption(
                 }
             },
         ))
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_ubox_udyn_ufn(x: i32) -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<F: ::core::ops::Fn(i32) -> i32>(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<F: ::core::ops::Fn(i32) -> i32>(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: i32,
+                ) -> i32 {
+                    unsafe {
+                        let __crubit_callable =
+                            ::crubit_support::bridge::RustCallable::<F>::callable(__crubit_data);
+                        (&*__crubit_callable)(__arg_0)
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    __crubit_callable,
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_box_dyn_fn(x))
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_ubox_udyn_ufn_umut() -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<F: ::core::ops::FnMut(i32) -> i32>(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<F: ::core::ops::FnMut(i32) -> i32>(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: i32,
+                ) -> i32 {
+                    unsafe {
+                        let __crubit_callable =
+                            ::crubit_support::bridge::RustCallable::<F>::callable(__crubit_data);
+                        (&mut *__crubit_callable)(__arg_0)
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    __crubit_callable,
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_box_dyn_fn_mut())
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_ubox_udyn_ufn_uonce(x: i32) -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<F: ::core::ops::FnOnce(i32) -> i32>(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<F: ::core::ops::FnOnce(i32) -> i32>(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: i32,
+                ) -> i32 {
+                    unsafe {
+                        let __crubit_callable = ::crubit_support::bridge::RustCallable::<
+                            ::core::option::Option<F>,
+                        >::callable(__crubit_data);
+                        (*__crubit_callable)
+                            .take()
+                            .expect("a `FnOnce` callable was called more than once")(
+                            __arg_0
+                        )
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    ::core::option::Option::Some(__crubit_callable),
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_box_dyn_fn_once(x))
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_ufn_ureturning_unon_umovable() -> *mut ::core::ffi::c_void
+{
+    unsafe {
+        {
+            fn __crubit_into_raw<
+                F: ::core::ops::FnOnce(i32) -> ::callables_golden::NonCppMovable,
+            >(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<
+                    F: ::core::ops::FnOnce(i32) -> ::callables_golden::NonCppMovable,
+                >(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: i32,
+                    __crubit_ret: *mut ::callables_golden::NonCppMovable,
+                ) {
+                    unsafe {
+                        let __crubit_callable = ::crubit_support::bridge::RustCallable::<
+                            ::core::option::Option<F>,
+                        >::callable(__crubit_data);
+                        __crubit_ret.write((*__crubit_callable)
+                            .take()
+                            .expect("a `FnOnce` callable was called more than once")(
+                            __arg_0
+                        ));
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    ::core::option::Option::Some(__crubit_callable),
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_fn_returning_non_movable())
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_ufn_utaking_umovable_udrop() -> *mut ::core::ffi::c_void
+{
+    unsafe {
+        {
+            fn __crubit_into_raw<
+                F: ::core::ops::FnMut(::callables_golden::CppMovableDrop) -> i32,
+            >(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<
+                    F: ::core::ops::FnMut(::callables_golden::CppMovableDrop) -> i32,
+                >(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: *mut ::callables_golden::CppMovableDrop,
+                ) -> i32 {
+                    unsafe {
+                        let __crubit_callable =
+                            ::crubit_support::bridge::RustCallable::<F>::callable(__crubit_data);
+                        (&mut *__crubit_callable)(__arg_0.read())
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    __crubit_callable,
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_fn_taking_movable_drop())
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_ufn_uwith_uref_uparam() -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<
+                F: ::core::ops::Fn(&'static ::callables_golden::NonCppMovable) -> i32,
+            >(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<
+                    F: ::core::ops::Fn(&'static ::callables_golden::NonCppMovable) -> i32,
+                >(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: &'static ::callables_golden::NonCppMovable,
+                ) -> i32 {
+                    unsafe {
+                        let __crubit_callable =
+                            ::crubit_support::bridge::RustCallable::<F>::callable(__crubit_data);
+                        (&*__crubit_callable)(__arg_0)
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    __crubit_callable,
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_fn_with_ref_param())
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_ufn_uwith_ustr_utypes() -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<F: ::core::ops::Fn(&'static str) -> &'static str>(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<
+                    F: ::core::ops::Fn(&'static str) -> &'static str,
+                >(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: *mut &'static str,
+                    __crubit_ret: *mut &'static str,
+                ) {
+                    unsafe {
+                        let __crubit_callable =
+                            ::crubit_support::bridge::RustCallable::<F>::callable(__crubit_data);
+                        __crubit_ret.write((&*__crubit_callable)(__arg_0.read()));
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    __crubit_callable,
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_fn_with_str_types())
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_ufn_uwith_ustruct_utypes() -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<
+                F: ::core::ops::Fn(::callables_golden::Point, i32) -> ::callables_golden::Point,
+            >(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<
+                    F: ::core::ops::Fn(::callables_golden::Point, i32) -> ::callables_golden::Point,
+                >(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: *mut ::callables_golden::Point,
+                    __arg_1: i32,
+                    __crubit_ret: *mut ::callables_golden::Point,
+                ) {
+                    unsafe {
+                        let __crubit_callable =
+                            ::crubit_support::bridge::RustCallable::<F>::callable(__crubit_data);
+                        __crubit_ret.write((&*__crubit_callable)(__arg_0.read(), __arg_1));
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    __crubit_callable,
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_fn_with_struct_types())
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_ufn_uwith_utuple_uoption() -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<
+                F: ::core::ops::Fn(
+                    (i32, ::core::option::Option<i32>),
+                ) -> (i32, ::core::option::Option<i32>),
+            >(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<
+                    F: ::core::ops::Fn(
+                        (i32, ::core::option::Option<i32>),
+                    ) -> (i32, ::core::option::Option<i32>),
+                >(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: *mut (i32, ::core::option::Option<i32>),
+                    __crubit_ret: *mut (i32, ::core::option::Option<i32>),
+                ) {
+                    unsafe {
+                        let __crubit_callable =
+                            ::crubit_support::bridge::RustCallable::<F>::callable(__crubit_data);
+                        __crubit_ret.write((&*__crubit_callable)(__arg_0.read()));
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    __crubit_callable,
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_fn_with_tuple_option())
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_uimpl_ufn(x: i32) -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<F: ::core::ops::Fn(i32) -> i32>(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<F: ::core::ops::Fn(i32) -> i32>(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: i32,
+                ) -> i32 {
+                    unsafe {
+                        let __crubit_callable =
+                            ::crubit_support::bridge::RustCallable::<F>::callable(__crubit_data);
+                        (&*__crubit_callable)(__arg_0)
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    __crubit_callable,
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_impl_fn(x))
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_uimpl_ufn_umut() -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<F: ::core::ops::FnMut(i32) -> i32>(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<F: ::core::ops::FnMut(i32) -> i32>(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: i32,
+                ) -> i32 {
+                    unsafe {
+                        let __crubit_callable =
+                            ::crubit_support::bridge::RustCallable::<F>::callable(__crubit_data);
+                        (&mut *__crubit_callable)(__arg_0)
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    __crubit_callable,
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_impl_fn_mut())
+        }
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_return_uimpl_ufn_uonce(x: i32) -> *mut ::core::ffi::c_void {
+    unsafe {
+        {
+            fn __crubit_into_raw<F: ::core::ops::FnOnce(i32) -> i32>(
+                __crubit_callable: F,
+            ) -> *mut ::core::ffi::c_void {
+                unsafe extern "C" fn __crubit_invoker<F: ::core::ops::FnOnce(i32) -> i32>(
+                    __crubit_data: *mut ::core::ffi::c_void,
+                    __arg_0: i32,
+                ) -> i32 {
+                    unsafe {
+                        let __crubit_callable = ::crubit_support::bridge::RustCallable::<
+                            ::core::option::Option<F>,
+                        >::callable(__crubit_data);
+                        (*__crubit_callable)
+                            .take()
+                            .expect("a `FnOnce` callable was called more than once")(
+                            __arg_0
+                        )
+                    }
+                }
+                ::crubit_support::bridge::RustCallable::into_raw(
+                    ::core::option::Option::Some(__crubit_callable),
+                    __crubit_invoker::<F> as *const ::core::ffi::c_void,
+                )
+            }
+            __crubit_into_raw(::callables_golden::return_impl_fn_once(x))
+        }
     }
 }
 #[unsafe(no_mangle)]

@@ -1,12 +1,12 @@
 # Callbacks: `Fn`, `FnMut`, `FnOnce`
 
-Crubit supports exporting Rust functions that take closures (`Fn`, `FnMut`,
-`FnOnce`) to C++ via `cpp_api_from_rust`.
+Crubit supports exporting Rust functions that take or return closures (`Fn`,
+`FnMut`, `FnOnce`) to C++ via `cpp_api_from_rust`.
 
-In C++, callable parameters are represented using `rs::FnRef` (for borrowed
-callbacks) and `rs::Fn` (for owned callbacks). C++ callers can satisfy these
-parameters using C++ lambdas, function pointers, `std::function`, or
-`absl::AnyInvocable`.
+In C++, callables are represented using `rs::FnRef` (for borrowed callback
+parameters) and `rs::Fn` (for owned callbacks, as parameters or return values).
+C++ callers can satisfy callable parameters using C++ lambdas, function
+pointers, `std::function`, or `absl::AnyInvocable`.
 
 For the reverse direction (calling C++ APIs taking `absl::AnyInvocable` from
 Rust), see [Rust bindings for C++ callbacks](http://crubit.rs/cpp/callbacks).
@@ -55,6 +55,22 @@ or generic `impl Trait` parameters:
 | `Box<dyn FnMut(Args...) -> R>`                  | `rs::Fn<R(Args...)>`          | Owning (heap-allocated)  |
 | `Box<dyn FnOnce(Args...) -> R>`                 | `rs::Fn<R(Args...) &&>`       | Owning (heap-allocated)  |
 | `impl FnOnce(Args...) -> R + 'static`           | `rs::Fn<R(Args...) &&>`       | Owning (heap-allocated)  |
+
+Rust functions can return owned callables, either boxed or as `impl Trait`:
+
+| Rust return type                | Generated C++ return type  |
+| :------------------------------ | :------------------------- |
+| `Box<dyn Fn(Args...) -> R>`     | `rs::Fn<R(Args...) const>` |
+| `impl Fn(Args...) -> R`         | `rs::Fn<R(Args...) const>` |
+| `Box<dyn FnMut(Args...) -> R>`  | `rs::Fn<R(Args...)>`       |
+| `impl FnMut(Args...) -> R`      | `rs::Fn<R(Args...)>`       |
+| `Box<dyn FnOnce(Args...) -> R>` | `rs::Fn<R(Args...) &&>`    |
+| `impl FnOnce(Args...) -> R`     | `rs::Fn<R(Args...) &&>`    |
+
+Callables are not supported as struct fields or nested inside other types (for
+example, as the parameter or return type of another callable). To expose a
+callable in one of those positions, wrap it in a Rust struct with a method that
+calls it.
 
 The generated headers include the necessary support headers automatically:
 
@@ -116,17 +132,52 @@ int32_t res3 = rust_api::apply_fn_once(
 // res3 == 42
 ```
 
+## Returning callbacks from Rust to C++
+
+A Rust function that returns an owned callable gives C++ an `rs::Fn` that owns
+the Rust closure. Destroying the `rs::Fn` drops the closure:
+
+```rust
+// In rust_api.rs:
+
+pub fn make_adder(x: i32) -> impl Fn(i32) -> i32 {
+    move |y| x + y
+}
+
+pub fn make_once(x: i32) -> Box<dyn FnOnce(i32) -> i32 + Send> {
+    Box::new(move |y| x + y)
+}
+```
+
+```c++
+rs::Fn<int32_t(int32_t) const> add = rust_api::make_adder(40);
+int32_t res4 = add(2);
+// res4 == 42
+
+rs::Fn<int32_t(int32_t) &&> once = rust_api::make_once(40);
+int32_t res5 = std::move(once)(2);
+// res5 == 42
+```
+
+The parameter and return types of a returned callable can be any types that are
+supported as the parameter and return types of a callable parameter. Borrowed
+callables (`&dyn Fn`) cannot be returned.
+
+Prefer returning `impl Fn*` over `Box<dyn Fn*>` where you can: the `rs::Fn`
+stores the callable in a heap allocation of its own, so a `Box<dyn Fn*>` costs a
+second allocation and an extra indirection on every call.
+
 ## `rs::FnRef` vs. `rs::Fn`
 
 *   **`rs::FnRef` (borrowed)**: Non-owning view of a callable, similar to
     `absl::FunctionRef`. It stores a pointer to the callable and an invoker
     trampoline. It performs **no heap allocation** and must not outlive the
     function call.
-*   **`rs::Fn` (owned)**: Owning callable wrapper. It heap-allocates the
-    provided callable and manages its destruction, making it suitable for
-    storing in Rust structs or transferring ownership across threads.
-    `rs::Fn<Sig &&>` indicates a callable that can only be invoked once; call it
-    using `std::move(f)(...)`.
+*   **`rs::Fn` (owned)**: Owning callable wrapper. It owns either a C++ callable
+    (which it heap-allocates) or a Rust closure returned from Rust, and manages
+    its destruction, making it suitable for storing in Rust structs or
+    transferring ownership across threads. `rs::Fn<Sig &&>` indicates a callable
+    that can only be invoked once; call it using `std::move(f)(...)`.
 
 ## Converting Rust callbacks to `absl::AnyInvocable` (`rs::DynCallable`)
 
