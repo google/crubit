@@ -220,7 +220,7 @@ impl Default for StructWithSpanField {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
 #[cfi_encoding = "36StructWithLifetimeAnnotatedSpanField"]
 #[repr(C)]
 #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=StructWithLifetimeAnnotatedSpanField")]
