@@ -1841,19 +1841,35 @@ enum ParamValueAdjustment {
     None,
     /// Dereferences a `&T` parameter back to a `Copy` primitive value.
     Deref,
-    /// Clones a `&T` record into a `MaybeUninit` temporary and passes its raw
-    /// pointer, because `LayoutCompatible` thunks take ownership via
-    /// `crubit::UnsafeTakeValue`.
+    /// Clones a `&T` record into a local variable during preparation, then moves it into a
+    /// `MaybeUninit` temporary and passes its raw pointer, because `LayoutCompatible` thunks take
+    /// ownership via `crubit::UnsafeTakeValue`.
+    ///
+    /// Cloning into locals before wrapping in `MaybeUninit` ensures that if a later argument's
+    /// clone panics, earlier cloned arguments are still dropped rather than leaked, and keeps
+    /// `Clone::clone` outside the `unsafe` block.
     CloneIntoMaybeUninitPtr,
 }
 
 impl ParamValueAdjustment {
-    fn apply(self, arg: &TokenStream) -> TokenStream {
+    /// Takes a `TokenStream` representing the adjusted `arg` from the Rust trait arguments and
+    /// returns two streams to use for adjusting that `arg` back to the type expected by C++.
+    ///
+    /// The first returned stream is the "prepare" step -- when necessary, this declares a new local
+    /// variable to temporarily store the value before it is moved into the call. The second
+    /// returned stream is the expression to use in the thunk call.
+    ///
+    /// The index is used to generate a unique local variable for each argument, if needed.
+    fn apply(self, arg: TokenStream, index: usize) -> (TokenStream, TokenStream) {
         match self {
-            Self::None => arg.clone(),
-            Self::Deref => quote! { *#arg },
+            Self::None => (quote! {}, arg),
+            Self::Deref => (quote! {}, quote! { *#arg }),
             Self::CloneIntoMaybeUninitPtr => {
-                quote! { ::core::mem::MaybeUninit::new(#arg.clone()).as_mut_ptr() }
+                let cloned_arg = format_ident!("__crubit_cloned_arg_{index}");
+                (
+                    quote! { let #cloned_arg = ::core::clone::Clone::clone(#arg); },
+                    quote! { ::core::mem::MaybeUninit::new(#cloned_arg).as_mut_ptr() },
+                )
             }
         }
     }
@@ -2166,11 +2182,13 @@ fn generate_func_body(
             })
         }
         _ => {
-            let adjusted_thunk_args: Vec<TokenStream> = thunk_args
-                .iter()
+            let (arg_prepare, adjusted_thunk_args): (TokenStream, Vec<TokenStream>) = thunk_args
+                .into_iter()
                 .zip(param_value_adjustments)
-                .map(|(arg, adjustment)| adjustment.apply(arg))
-                .collect();
+                .enumerate()
+                .map(|(index, (arg, adjustment))| adjustment.apply(arg, index))
+                .unzip();
+            thunk_prepare.extend(arg_prepare);
             let mut body = match return_type.passing_convention() {
                 PassingConvention::AbiCompatible | PassingConvention::Void => {
                     quote! {
@@ -2222,7 +2240,7 @@ fn generate_func_body(
                                 #deferred_thunk_prepare
                                 #crate_root_path::detail::#thunk_ident(
                                     __crubit_dest as *mut ::core::ffi::c_void
-                                    #( , #thunk_args )*
+                                    #( , #adjusted_thunk_args )*
                                 );
                             }
                         )
