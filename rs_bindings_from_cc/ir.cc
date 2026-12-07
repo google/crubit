@@ -166,6 +166,60 @@ CcType RValueReferenceTo(CcType pointee_type,
                               PointerTypeKind::R_VALUE_REF, lifetime);
 }
 
+bool HasMembersWithoutBindings(const BridgeType& bridge_type) {
+  switch (bridge_type.kind()) {
+    case BridgeType::kBridge:
+    case BridgeType::kStdOptional:
+    case BridgeType::kStdString:
+    case BridgeType::kProtoMessageBridge:
+    case BridgeType::kCallable:
+      return true;
+    case BridgeType::kStdPair:
+      // `std::pair` falls back to a generated layout-compatible struct when its
+      // element types cannot both be bridged cleanly.
+      return false;
+  }
+  return false;
+}
+
+bool HasMembersWithoutBindings(
+    const TemplateSpecialization& template_specialization) {
+  switch (template_specialization.kind().kind()) {
+    case TemplateSpecialization::Kind::kStdOptional:
+    case TemplateSpecialization::Kind::kStdSharedPtr:
+    case TemplateSpecialization::Kind::kStdUniquePtr:
+    case TemplateSpecialization::Kind::kStdVariant:
+    case TemplateSpecialization::Kind::kAbslSpan:
+    case TemplateSpecialization::Kind::kC9Co:
+      return true;
+    case TemplateSpecialization::Kind::kStdStringView:
+    case TemplateSpecialization::Kind::kStdWStringView:
+    case TemplateSpecialization::Kind::kStdVector:
+    case TemplateSpecialization::Kind::kAbslFlatHashMap:
+    case TemplateSpecialization::Kind::kAbslFlatHashSet:
+    case TemplateSpecialization::Kind::kStdAtomic:
+    case TemplateSpecialization::Kind::kNonSpecial:
+      // These specializations either emit generated structs/methods directly
+      // or fall back to generated structs (e.g. `std::vector<bool>`,
+      // `raw_string_view`, unsupported `std::atomic` types, or
+      // `absl::flat_hash_map`).
+      return false;
+  }
+  return false;
+}
+
+bool HasMembersWithoutBindings(const Record& record) {
+  return (record.has_bridge_type() &&
+          HasMembersWithoutBindings(record.bridge_type())) ||
+         (record.has_template_specialization() &&
+          HasMembersWithoutBindings(record.template_specialization()));
+}
+
+bool HasMembersWithoutBindings(const Item& item) {
+  return item.has_existing_rust_type() ||
+         (item.has_record() && HasMembersWithoutBindings(item.record()));
+}
+
 llvm::Expected<IntegerConstant> IntegerConstantFromAPValue(
     const llvm::APSInt& value) {
   if (value.getSignificantBits() > 64) {

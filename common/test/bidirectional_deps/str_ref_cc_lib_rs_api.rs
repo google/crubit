@@ -121,18 +121,6 @@ pub mod crubit {
 
 // namespace crubit
 
-/// Class template instantiations that aren't named by a C++ type alias.
-pub mod zz_template_instantiations {
-    // error: class `absl::internal_any_invocable::CoreImpl<false, unsigned char, class rs::StrRef>` could not be bound
-    //   crubit.rs/errors/unknown_target: the type is defined in
-    //     third_party/absl/functional/internal/any_invocable.h
-    //   which is not a public header of any Crubit-enabled target that
-    //     //common/test/bidirectional_deps:str_ref_cc_lib
-    //   depends on directly. Either enable Crubit on the library that provides the header,
-    //   add that library as a direct dependency (and `#include` the header directly),
-    //   or move the type to a public header.
-    //   template instantiation is not yet supported
-}
 mod detail {
     #[allow(unused_imports)]
     use super::*;

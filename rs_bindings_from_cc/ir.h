@@ -128,6 +128,24 @@ CcType LValueReferenceTo(CcType pointee_type,
 CcType RValueReferenceTo(CcType pointee_type,
                          std::optional<LifetimeId> lifetime);
 
+// Returns true if the members of `bridge_type` never get bindings, because the
+// record is always mapped onto a handwritten Rust type or bridge without
+// generating a Rust record or member bindings.
+bool HasMembersWithoutBindings(const BridgeType& bridge_type);
+
+// Returns true if the members of `template_specialization` never get bindings,
+// because the specialization is always bound as a handwritten Rust type (e.g.
+// `std::unique_ptr<T>` as `cc_std::std::unique_ptr<T>`).
+bool HasMembersWithoutBindings(
+    const TemplateSpecialization& template_specialization);
+
+// Returns true if the members of `record` never get bindings.
+bool HasMembersWithoutBindings(const Record& record);
+
+// Returns true if `item` represents a record whose members never get bindings
+// (e.g. `ExistingRustType` or a `Record` with `HasMembersWithoutBindings`).
+bool HasMembersWithoutBindings(const Item& item);
+
 llvm::Expected<IntegerConstant> IntegerConstantFromAPValue(
     const llvm::APSInt& value);
 
