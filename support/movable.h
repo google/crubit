@@ -102,11 +102,11 @@ class Movable {
   }
 
   // Moves the contained value into a Slot and leaves this object valueless.
+  // Aborts if the `Movable` is already valueless.
   void MoveToSlot(crubit::Slot<T>& slot) && {
-    if (!valueless_after_move_) {
-      internal::Relocate(slot.Get(), &value_);
-      valueless_after_move_ = true;
-    }
+    CheckHasValue();
+    internal::Relocate(slot.Get(), &value_);
+    valueless_after_move_ = true;
   }
 
   ~Movable() {
@@ -179,13 +179,33 @@ class Movable {
              !::std::is_copy_assignable_v<T>)
   = delete;
 
-  T& operator*() & { return value_; }
-  const T& operator*() const& { return value_; }
-  T&& operator*() && { return ::std::move(value_); }
-  const T&& operator*() const&& { return ::std::move(value_); }
+  // Dereferences the contained value.
+  // Aborts if the `Movable` is already valueless.
+  T& operator*() & {
+    CheckHasValue();
+    return value_;
+  }
+  const T& operator*() const& {
+    CheckHasValue();
+    return value_;
+  }
+  T&& operator*() && {
+    CheckHasValue();
+    return ::std::move(value_);
+  }
+  const T&& operator*() const&& {
+    CheckHasValue();
+    return ::std::move(value_);
+  }
 
-  T* operator->() { return &value_; }
-  const T* operator->() const { return &value_; }
+  T* operator->() {
+    CheckHasValue();
+    return &value_;
+  }
+  const T* operator->() const {
+    CheckHasValue();
+    return &value_;
+  }
 
   // Implicitly unwraps an rvalue `Movable<T>` into a `T`, leaving the `Movable`
   // valueless.
@@ -218,6 +238,11 @@ class Movable {
   explicit Movable(crubit::Slot<T>&& slot) {
     internal::Relocate(&value_, slot.Get());
     valueless_after_move_ = false;
+  }
+
+  void CheckHasValue() const {
+    CRUBIT_CHECK(!valueless_after_move_)
+        << "rs::Movable: cannot access a valueless (moved-from) value";
   }
 
   union {
