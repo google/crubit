@@ -298,6 +298,7 @@ target_include_directories(crubit_support_rs_vec INTERFACE
 )
 
 target_link_libraries(crubit_support_rs_vec INTERFACE
+crubit_support_annotations_internal
 crubit_support_internal_bindings_support
 crubit_support_internal_cpp_config
 )

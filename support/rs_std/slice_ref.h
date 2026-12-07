@@ -103,32 +103,44 @@ class CRUBIT_INTERNAL_RUST_TYPE("&[]", T) CRUBIT_TRIVIAL_ABI CRUBIT_VIEW
   // Style waiver for implicit conversions granted in cl/662479273.
   template <typename S>
     requires(!::std::same_as<::std::remove_cvref_t<S>, SliceRef> &&
+             !::std::same_as<::std::remove_cvref_t<S>,
+                             SliceRef<::std::remove_const_t<T>>> &&
              internal::ByteSliceTarget<T> &&
+             !::std::convertible_to<S, ::std::span<T>> &&
              ::std::convertible_to<S, ::std::string_view> &&
              ::std::is_trivially_copyable_v<::std::remove_cvref_t<S>>)
   // Non-owning views (pointers, string views, and literals) are trivially
   // copyable. These do not need lifetime annotation.
   // NOLINTNEXTLINE(google-explicit-constructor)
   constexpr SliceRef(S str) noexcept
-      : SliceRef(reinterpret_cast<T*>(::std::string_view(str).data()),
+      : SliceRef(::std::string_view(str).empty()
+                     ? nullptr
+                     : reinterpret_cast<T*>(::std::string_view(str).data()),
                  ::std::string_view(str).size()) {}
 
   template <typename S>
     requires(!::std::same_as<::std::remove_cvref_t<S>, SliceRef> &&
+             !::std::same_as<::std::remove_cvref_t<S>,
+                             SliceRef<::std::remove_const_t<T>>> &&
              internal::ByteSliceTarget<T> &&
+             !::std::convertible_to<const S&, ::std::span<T>> &&
              ::std::convertible_to<const S&, ::std::string_view> &&
              !::std::is_trivially_copyable_v<::std::remove_cvref_t<S>>)
   // Owning containers (like ::std::string) are not trivially copyable. These
   // are marked with CRUBIT_LIFETIME_BOUND to prevent temporaries from outliving
   // the SliceRef. NOLINTNEXTLINE(google-explicit-constructor)
   constexpr SliceRef(const S& str CRUBIT_LIFETIME_BOUND) noexcept
-      : SliceRef(reinterpret_cast<T*>(::std::string_view(str).data()),
+      : SliceRef(::std::string_view(str).empty()
+                     ? nullptr
+                     : reinterpret_cast<T*>(::std::string_view(str).data()),
                  ::std::string_view(str).size()) {}
 
   // Implicit conversion from views.
   template <typename View>
   // NOLINTNEXTLINE(build/c++20)
     requires(!::std::same_as<::std::remove_cvref_t<View>, SliceRef> &&
+             !::std::same_as<::std::remove_cvref_t<View>,
+                             SliceRef<::std::remove_const_t<T>>> &&
              !::std::is_same_v<::std::decay_t<View>, ::std::span<T>> &&
              ::std::convertible_to<View &&, ::std::span<T>> &&
              ::std::ranges::view<::std::decay_t<View>>)
@@ -141,6 +153,8 @@ class CRUBIT_INTERNAL_RUST_TYPE("&[]", T) CRUBIT_TRIVIAL_ABI CRUBIT_VIEW
   template <typename View>
   // NOLINTNEXTLINE(build/c++20)
     requires(!::std::same_as<::std::remove_cvref_t<View>, SliceRef> &&
+             !::std::same_as<::std::remove_cvref_t<View>,
+                             SliceRef<::std::remove_const_t<T>>> &&
              !::std::is_same_v<::std::decay_t<View>, ::std::span<T>> &&
              !::std::convertible_to<View &&, ::std::span<T>> &&
              ::std::constructible_from<::std::span<T>, View &&> &&
@@ -152,6 +166,8 @@ class CRUBIT_INTERNAL_RUST_TYPE("&[]", T) CRUBIT_TRIVIAL_ABI CRUBIT_VIEW
   template <typename Container>
   // NOLINTNEXTLINE(build/c++20)
     requires(!::std::same_as<::std::remove_cvref_t<Container>, SliceRef> &&
+             !::std::same_as<::std::remove_cvref_t<Container>,
+                             SliceRef<::std::remove_const_t<T>>> &&
              ::std::is_const_v<T> &&
              ::std::convertible_to<Container &&, ::std::span<T>> &&
              !::std::ranges::view<::std::decay_t<Container>>)
@@ -168,6 +184,8 @@ class CRUBIT_INTERNAL_RUST_TYPE("&[]", T) CRUBIT_TRIVIAL_ABI CRUBIT_VIEW
   template <typename Container>
   // NOLINTNEXTLINE(build/c++20)
     requires(!::std::same_as<::std::remove_cvref_t<Container>, SliceRef> &&
+             !::std::same_as<::std::remove_cvref_t<Container>,
+                             SliceRef<::std::remove_const_t<T>>> &&
              ((!::std::is_const_v<T> &&
                ::std::constructible_from<::std::span<T>, Container &&>) ||
               (::std::is_const_v<T> &&
@@ -211,6 +229,31 @@ class CRUBIT_INTERNAL_RUST_TYPE("&[]", T) CRUBIT_TRIVIAL_ABI CRUBIT_VIEW
     return ::std::span<T>(data(), size());
   }
 
+  // Returns a `std::string_view` over the same underlying bytes (retaining the
+  // slice's lifetime rather than binding to `*this`). Empty slices return
+  // `{nullptr, 0}`.
+  constexpr ::std::string_view to_string_view() const noexcept
+    requires(::std::is_same_v<::std::remove_const_t<T>, ::std::uint8_t> ||
+             ::std::is_same_v<::std::remove_const_t<T>, char>)
+  {
+    if constexpr (::std::is_same_v<::std::remove_const_t<T>, char>) {
+      return ::std::string_view(data(), size());
+    } else {
+      if (empty()) return ::std::string_view();
+      return ::std::string_view(reinterpret_cast<const char*>(data()), size());
+    }
+  }
+
+  // Style waiver for implicit conversions granted in cl/662479273 and
+  // cl/825200658.
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  constexpr operator ::std::string_view() const noexcept
+    requires(::std::is_same_v<::std::remove_const_t<T>, ::std::uint8_t> ||
+             ::std::is_same_v<::std::remove_const_t<T>, char>)
+  {
+    return to_string_view();
+  }
+
  private:
   // Stick to the following invariants when changing the data member values:
   // (1) `ptr_` and `dangling_ptr_` must never be 0 (to mirror slices in Rust).
@@ -230,31 +273,32 @@ namespace internal {
 template <typename T>
 constexpr bool EqualImpl(SliceRef<const T> a, SliceRef<const T> b) {
   if (a.size() != b.size()) return false;
+  if (a.empty()) return true;
   return ::std::equal(a.data(), a.data() + a.size(), b.data());
 }
 }  // namespace internal
 
 template <typename T>
 constexpr bool operator==(SliceRef<T> a, SliceRef<T> b) {
-  return internal::EqualImpl(a, b);
+  return internal::EqualImpl<::std::remove_const_t<T>>(a, b);
 }
 template <typename T>
 constexpr bool operator==(SliceRef<const T> a, SliceRef<T> b) {
-  return internal::EqualImpl(a, b);
+  return internal::EqualImpl<::std::remove_const_t<T>>(a, b);
 }
 template <typename T>
 constexpr bool operator==(SliceRef<T> a, SliceRef<const T> b) {
-  return internal::EqualImpl(a, b);
+  return internal::EqualImpl<::std::remove_const_t<T>>(a, b);
 }
 template <typename T, typename U>
-  requires(::std::convertible_to<U, SliceRef<const T>>)
+  requires(::std::convertible_to<const U&, SliceRef<const T>>)
 constexpr bool operator==(const U& a, SliceRef<T> b) {
-  return internal::EqualImpl(a, b);
+  return internal::EqualImpl<::std::remove_const_t<T>>(a, b);
 }
 template <typename T, typename U>
-  requires(::std::convertible_to<U, SliceRef<const T>>)
+  requires(::std::convertible_to<const U&, SliceRef<const T>>)
 constexpr bool operator==(SliceRef<T> a, const U& b) {
-  return internal::EqualImpl(a, b);
+  return internal::EqualImpl<::std::remove_const_t<T>>(a, b);
 }
 
 template <typename T>
@@ -270,12 +314,12 @@ constexpr bool operator!=(SliceRef<T> a, SliceRef<const T> b) {
   return !(a == b);
 }
 template <typename T, typename U>
-  requires(::std::convertible_to<U, SliceRef<const T>>)
+  requires(::std::convertible_to<const U&, SliceRef<const T>>)
 constexpr bool operator!=(const U& a, SliceRef<T> b) {
   return !(a == b);
 }
 template <typename T, typename U>
-  requires(::std::convertible_to<U, SliceRef<const T>>)
+  requires(::std::convertible_to<const U&, SliceRef<const T>>)
 constexpr bool operator!=(SliceRef<T> a, const U& b) {
   return !(a == b);
 }

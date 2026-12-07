@@ -11,6 +11,8 @@
 #include <concepts>
 #include <cstddef>
 #include <list>
+#include <string>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 
@@ -361,4 +363,114 @@ TEST(SliceRefTest, ContainerMembers) {
 static_assert(std::ranges::contiguous_range<rs::SliceRef<const int>>);
 // NOLINTNEXTLINE(build/c++20); <internal link>
 static_assert(std::ranges::contiguous_range<rs::SliceRef<int>>);
+
+template <typename S>
+concept HasToStringView = requires(const S& s) { s.to_string_view(); };
+
+TEST(SliceRefTest, ByteSliceToStringView) {
+  static_assert(
+      std::is_convertible_v<rs::SliceRef<const uint8_t>, std::string_view>);
+  static_assert(std::is_convertible_v<rs::SliceRef<uint8_t>, std::string_view>);
+  static_assert(
+      std::is_convertible_v<rs::SliceRef<const char>, std::string_view>);
+  static_assert(std::is_convertible_v<rs::SliceRef<char>, std::string_view>);
+  static_assert(HasToStringView<rs::SliceRef<const uint8_t>>);
+  static_assert(HasToStringView<rs::SliceRef<uint8_t>>);
+  static_assert(HasToStringView<rs::SliceRef<const char>>);
+  static_assert(HasToStringView<rs::SliceRef<char>>);
+  static_assert(
+      !std::is_convertible_v<rs::SliceRef<const int>, std::string_view>);
+  static_assert(!HasToStringView<rs::SliceRef<const int>>);
+  static_assert(!std::is_convertible_v<rs::SliceRef<int>, std::string_view>);
+  static_assert(!HasToStringView<rs::SliceRef<int>>);
+
+  // Constexpr conversions for empty byte slices and char slices.
+  constexpr rs::SliceRef<const uint8_t> kEmptyU8;
+  constexpr std::string_view kEmptyU8Sv = kEmptyU8;
+  static_assert(kEmptyU8Sv.empty());
+  static_assert(kEmptyU8Sv.data() == nullptr);
+  static_assert(kEmptyU8.to_string_view().data() == nullptr);
+  static_assert(kEmptyU8 == kEmptyU8);
+  static_assert(kEmptyU8 == "");
+  static_assert("" == kEmptyU8);
+  static_assert(kEmptyU8 == std::string_view());
+  static_assert(std::string_view() == kEmptyU8);
+
+  constexpr std::string_view kHello = "hello";
+  constexpr rs::SliceRef<const char> kCharSlice(kHello);
+  constexpr std::string_view kCharSv = kCharSlice;
+  static_assert(kCharSv == "hello");
+  static_assert(kCharSlice.to_string_view() == "hello");
+
+  // Mutable and const uint8_t / char slices convert cleanly without ambiguity.
+  std::array<uint8_t, 5> u8_arr = {'h', 'e', 'l', 'l', 'o'};
+  rs::SliceRef<uint8_t> mut_u8(u8_arr);
+  const rs::SliceRef<uint8_t> const_mut_u8(u8_arr);
+  rs::SliceRef<const uint8_t> const_u8(u8_arr);
+  rs::SliceRef<const uint8_t> from_mut = mut_u8;
+  rs::SliceRef<const uint8_t> from_const_mut = const_mut_u8;
+  rs::SliceRef<const uint8_t> from_rvalue = rs::SliceRef<uint8_t>(u8_arr);
+  EXPECT_EQ(from_mut.to_string_view(), "hello");
+  EXPECT_EQ(from_const_mut.to_string_view(), "hello");
+  EXPECT_EQ(from_rvalue.to_string_view(), "hello");
+
+  std::string_view sv_from_mut = mut_u8;
+  std::string_view sv_from_const = const_u8;
+  EXPECT_EQ(sv_from_mut, "hello");
+  EXPECT_EQ(sv_from_const, "hello");
+  EXPECT_EQ(std::string(mut_u8), "hello");
+  EXPECT_EQ(std::string(const_u8), "hello");
+
+  // Returning a SliceRef by value and converting it to std::string_view retains
+  // the underlying buffer's lifetime (not lifetime-bound to the temporary
+  // SliceRef).
+  auto get_slice = [&]() -> rs::SliceRef<const uint8_t> { return const_u8; };
+  std::string_view sv_from_temp_slice = get_slice();
+  EXPECT_EQ(sv_from_temp_slice, "hello");
+  std::string_view sv_from_temp_method = get_slice().to_string_view();
+  EXPECT_EQ(sv_from_temp_method, "hello");
+
+  // `operator==` and `operator!=` must remain unambiguous against
+  // `std::string_view`, `std::string`, `const char*`, string literals, and
+  // other `SliceRef`s in both operand orders.
+  const std::string_view sv = "hello";
+  const std::string str = "hello";
+  const char* cstr = "hello";
+  EXPECT_EQ(const_u8, sv);
+  EXPECT_EQ(sv, const_u8);
+  EXPECT_FALSE(const_u8 != sv);
+  EXPECT_FALSE(sv != const_u8);
+  EXPECT_EQ(const_u8, str);
+  EXPECT_EQ(str, const_u8);
+  EXPECT_FALSE(const_u8 != str);
+  EXPECT_FALSE(str != const_u8);
+  EXPECT_EQ(const_u8, cstr);
+  EXPECT_EQ(cstr, const_u8);
+  EXPECT_EQ(const_u8, "hello");
+  EXPECT_EQ("hello", const_u8);
+  EXPECT_EQ(mut_u8, sv);
+  EXPECT_EQ(sv, mut_u8);
+  EXPECT_EQ(mut_u8, str);
+  EXPECT_EQ(str, mut_u8);
+  EXPECT_EQ(mut_u8, "hello");
+  EXPECT_EQ("hello", mut_u8);
+  EXPECT_EQ(mut_u8, const_u8);
+  EXPECT_EQ(const_u8, mut_u8);
+
+  std::array<char, 5> char_arr = {'h', 'e', 'l', 'l', 'o'};
+  rs::SliceRef<char> mut_char(char_arr);
+  rs::SliceRef<const char> const_char(char_arr);
+  EXPECT_EQ(std::string_view(mut_char), "hello");
+  EXPECT_EQ(std::string_view(const_char), "hello");
+  EXPECT_EQ(std::string(mut_char), "hello");
+  EXPECT_EQ(std::string(const_char), "hello");
+  EXPECT_EQ(const_char, sv);
+  EXPECT_EQ(sv, const_char);
+  EXPECT_EQ(mut_char, sv);
+  EXPECT_EQ(sv, mut_char);
+  EXPECT_EQ(const_char, str);
+  EXPECT_EQ(str, const_char);
+  EXPECT_EQ(mut_char, str);
+  EXPECT_EQ(str, mut_char);
+}
 }  // namespace

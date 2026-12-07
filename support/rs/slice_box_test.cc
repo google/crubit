@@ -7,8 +7,11 @@ namespace rs::std {}
 
 #include "support/rs/slice_box.h"
 
+#include <cstdint>
 #include <memory>
 #include <span>
+#include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -100,6 +103,52 @@ TEST(SliceBoxTest, AsSlice) {
   SliceRef<const int> const_ref = b;
   EXPECT_EQ(const_ref.size(), 3);
   EXPECT_EQ(const_ref.data()[0], 1);
+}
+
+template <typename S>
+concept HasToStringView = requires(const S& s) { s.to_string_view(); };
+
+TEST(SliceBoxTest, ByteSliceBoxToStringView) {
+  static_assert(
+      ::std::is_convertible_v<const SliceBox<uint8_t>&, ::std::string_view>);
+  static_assert(
+      ::std::is_convertible_v<const SliceBox<char>&, ::std::string_view>);
+  static_assert(HasToStringView<SliceBox<uint8_t>>);
+  static_assert(HasToStringView<SliceBox<char>>);
+  static_assert(
+      !::std::is_convertible_v<const SliceBox<int>&, ::std::string_view>);
+  static_assert(!HasToStringView<SliceBox<int>>);
+
+  SliceBox<uint8_t> empty_u8;
+  EXPECT_EQ(empty_u8.data(), nullptr);
+  EXPECT_EQ(empty_u8.to_string_view(), "");
+  EXPECT_EQ(empty_u8.to_string_view().data(), nullptr);
+  EXPECT_EQ(::std::string_view(empty_u8).data(), nullptr);
+
+  SliceBox<uint8_t> u8_box{'h', 'e', 'l', 'l', 'o'};
+  ::std::string_view sv = u8_box;
+  EXPECT_EQ(sv, "hello");
+  EXPECT_EQ(u8_box.to_string_view(), "hello");
+  EXPECT_EQ(::std::string(u8_box), "hello");
+
+  SliceRef<const uint8_t> slice = u8_box;
+  EXPECT_EQ(slice.to_string_view(), "hello");
+  const SliceBox<uint8_t>& const_u8_box = u8_box;
+  SliceRef<const uint8_t> const_slice = const_u8_box;
+  EXPECT_EQ(const_slice.to_string_view(), "hello");
+  ::std::span<const uint8_t> sp = u8_box;
+  EXPECT_EQ(sp.size(), 5);
+  EXPECT_TRUE(u8_box == ::std::string_view("hello"));
+  EXPECT_TRUE(::std::string_view("hello") == u8_box);
+  EXPECT_TRUE(u8_box == slice);
+  EXPECT_TRUE(slice == u8_box);
+  EXPECT_FALSE(u8_box != slice);
+  EXPECT_FALSE(slice != u8_box);
+
+  SliceBox<char> char_box{'w', 'o', 'r', 'l', 'd'};
+  EXPECT_EQ(::std::string_view(char_box), "world");
+  EXPECT_EQ(char_box.to_string_view(), "world");
+  EXPECT_EQ(::std::string(char_box), "world");
 }
 
 }  // namespace

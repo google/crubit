@@ -43,6 +43,7 @@ crubit_cc_test(
     deps = [
         ":vec_cc_api",
         "//support/rs:slice_ref",
+        "//support/rs:str_ref",
         "//support/rs_std:rs_alloc",
         "@abseil-cpp//absl/types:span",
         "@googletest//:gtest_main",
