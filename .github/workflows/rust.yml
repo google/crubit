@@ -131,7 +131,7 @@ jobs:
     - name: Build Bazel test project (example)
       run: |
         cd examples/build_systems/bazel
-        bazelisk build --remote_download_outputs=minimal //:main
+        bazelisk build --remote_download_outputs=minimal //:main //:rust_main
 
   bazel_bridge:
 
