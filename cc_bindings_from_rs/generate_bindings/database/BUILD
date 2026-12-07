@@ -22,6 +22,7 @@ rust_library(
         "include_guard.rs",
         "lib.rs",
         "static_method_mode.rs",
+        "ty_category.rs",
         "type_location.rs",
     ],
     edition = "2024",

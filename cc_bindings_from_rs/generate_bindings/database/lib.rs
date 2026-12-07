@@ -24,6 +24,8 @@ mod include_guard;
 pub use include_guard::IncludeGuard;
 mod static_method_mode;
 pub use static_method_mode::StaticMethodMode;
+mod ty_category;
+pub use ty_category::{AdtCategory, BoxKind, CtorWrapperKind, SpecializableKind, TyCategory};
 mod type_location;
 pub use type_location::TypeLocation;
 

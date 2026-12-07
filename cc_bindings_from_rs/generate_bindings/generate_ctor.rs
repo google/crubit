@@ -14,14 +14,17 @@ extern crate rustc_span;
 use arc_anyhow::Result;
 use code_gen_utils::CcInclude;
 use database::code_snippet::{ApiSnippets, CcPrerequisites, CcSnippet, CcSnippets, RsSnippet};
-use database::{AdtCoreBindings, BindingsGenerator, CopyCodegenStyle, MoveCodegenStyle};
+use database::{
+    AdtCategory, AdtCoreBindings, BindingsGenerator, CopyCodegenStyle, GenericArgs,
+    MoveCodegenStyle, SpecializableKind, TyCategory,
+};
 use error_report::{anyhow, bail};
 use generate_function_thunk::{
     generate_ctor_thunk_call, generate_trait_thunks, thunk_qualifier, TraitThunks,
 };
 use itertools::Itertools;
 use proc_macro2::TokenStream;
-use query_compiler::{is_copy, is_std_ptr_non_null, is_support_crate_item};
+use query_compiler::is_copy;
 use quote::quote;
 use rustc_middle::ty::{self, Ty};
 use rustc_span::symbol::sym;
@@ -260,6 +263,22 @@ pub fn move_ctor_and_assignment_operator_codegen_style<'tcx>(
     )
 }
 
+fn adt_fields_bitwise_relocatable<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    adt_def: ty::AdtDef<'tcx>,
+    substs: GenericArgs<'tcx>,
+) -> bool {
+    let tcx = db.tcx();
+    adt_def.all_fields().all(|field_def| {
+        let field_ty = query_compiler::normalize_ty(
+            tcx,
+            tcx.param_env(field_def.did),
+            field_def.ty(tcx, substs),
+        );
+        db.is_bitwise_relocatable(field_ty)
+    })
+}
+
 /// Returns true if `ty` can be safely relocated in memory via bitwise `memcpy` in C++
 /// (i.e. it does not contain inline any non-bitwise-relocatable C++ type such as a polymorphic
 /// class or `std::string`).
@@ -271,54 +290,59 @@ pub fn is_bitwise_relocatable<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) 
     let tcx = db.tcx();
     let typing_env = ty::TypingEnv::fully_monomorphized();
     let ty = query_compiler::try_normalize(tcx, typing_env, ty).unwrap_or(ty);
-    if query_compiler::as_ref_or_pinned_ref(ty).is_some() {
-        return true;
-    }
-    match *ty.kind() {
-        ty::Bool
-        | ty::Char
-        | ty::Int(_)
-        | ty::Uint(_)
-        | ty::Float(_)
-        | ty::Never
-        | ty::RawPtr(..)
-        | ty::Ref(..)
-        | ty::FnPtr(..) => true,
-
-        ty::Tuple(fields) => fields.iter().all(|f| db.is_bitwise_relocatable(f)),
-
-        ty::Pat(underlying_ty, _) => db.is_bitwise_relocatable(underlying_ty),
-
-        ty::Array(elem_ty, _) => {
-            db.is_bitwise_relocatable(elem_ty)
-                || query_compiler::get_layout(tcx, ty).is_ok_and(|l| l.size().bytes() == 0)
-        }
-
-        ty::Adt(adt_def, substs) => {
-            if query_compiler::is_owned_box_or_pinned_box(tcx, ty)
-                || is_std_ptr_non_null(tcx, adt_def.did())
-            {
-                return true;
+    match db.classify_ty(ty) {
+        TyCategory::Unit => true,
+        TyCategory::Specialized { kind } => match kind {
+            SpecializableKind::Option { some_ty } => db.is_bitwise_relocatable(*some_ty),
+            SpecializableKind::Result { ok_ty, err_ty } => {
+                db.is_bitwise_relocatable(*ok_ty) && db.is_bitwise_relocatable(*err_ty)
             }
-            if let Ok(attrs) = crubit_attr::get_attrs(tcx, adt_def.did())
-                && attrs.cpp_type.is_some()
-            {
+            SpecializableKind::Vec { .. } => true,
+            SpecializableKind::Tuple { types } => {
+                types.iter().all(|f| db.is_bitwise_relocatable(f))
+            }
+            SpecializableKind::UserDefined { adt, substs } => {
+                adt_fields_bitwise_relocatable(db, *adt, *substs)
+            }
+        },
+        TyCategory::Adt { adt, substs, category } => match category {
+            AdtCategory::Box(_)
+            | AdtCategory::UnsizedBox { .. }
+            | AdtCategory::NonNull { .. }
+            | AdtCategory::PinRef { .. } => true,
+            AdtCategory::CppType { attrs, .. } => {
                 if attrs.derive_rust_movable {
-                    return substs.types().all(|t| db.is_bitwise_relocatable(t));
+                    substs.types().all(|t| db.is_bitwise_relocatable(t))
+                } else {
+                    ty.is_unpin(tcx, typing_env)
                 }
-                return ty.is_unpin(tcx, typing_env);
             }
-            adt_def.all_fields().all(|field_def| {
-                let field_ty = query_compiler::normalize_ty(
-                    tcx,
-                    tcx.param_env(field_def.did),
-                    field_def.ty(tcx, substs),
-                );
-                db.is_bitwise_relocatable(field_ty)
-            })
-        }
+            AdtCategory::CtorWrapper { .. }
+            | AdtCategory::OtherPin { .. }
+            | AdtCategory::Coproduct { .. }
+            | AdtCategory::CNil
+            | AdtCategory::Other => adt_fields_bitwise_relocatable(db, *adt, *substs),
+        },
+        TyCategory::Other => match *ty.kind() {
+            ty::Bool
+            | ty::Char
+            | ty::Int(_)
+            | ty::Uint(_)
+            | ty::Float(_)
+            | ty::Never
+            | ty::RawPtr(..)
+            | ty::Ref(..)
+            | ty::FnPtr(..) => true,
 
-        _ => false,
+            ty::Pat(underlying_ty, _) => db.is_bitwise_relocatable(underlying_ty),
+
+            ty::Array(elem_ty, _) => {
+                db.is_bitwise_relocatable(elem_ty)
+                    || query_compiler::get_layout(tcx, ty).is_ok_and(|l| l.size().bytes() == 0)
+            }
+
+            _ => false,
+        },
     }
 }
 
@@ -330,65 +354,71 @@ pub fn is_bitwise_relocatable<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) 
 /// For Rust types, this checks if Crubit can generate move operations for it via
 /// `move_ctor_and_assignment_operator_codegen_style`.
 pub fn is_cpp_move_constructible<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> bool {
-    if query_compiler::as_ref_or_pinned_ref(ty).is_some() {
-        return true;
-    }
-    match *ty.kind() {
-        // Primitives, references, and raw pointers are trivially movable in C++.
-        ty::Bool
-        | ty::Char
-        | ty::Int(_)
-        | ty::Uint(_)
-        | ty::Float(_)
-        | ty::Never
-        | ty::RawPtr(..)
-        | ty::Ref(..)
-        | ty::FnPtr(..) => true,
-
-        // ADT: check CrubitAttrs if C++-originated, else check
-        // move_ctor_and_assignment_operator_codegen_style.
-        ty::Adt(adt_def, substs) => {
-            if query_compiler::is_owned_box_or_pinned_box(db.tcx(), ty) {
-                return false;
+    let default_adt_movable = |did| {
+        if db.is_proto_message(ty) {
+            return false;
+        }
+        if crubit_attr::get_attrs(db.tcx(), did).is_ok_and(|attrs| attrs.cpp_move_constructible) {
+            return true;
+        }
+        db.move_ctor_and_assignment_operator_codegen_style(ty).is_some()
+    };
+    match db.classify_ty(ty) {
+        TyCategory::Unit => true,
+        TyCategory::Specialized { kind } => match kind {
+            SpecializableKind::Tuple { types } => {
+                types.iter().all(|f| db.is_cpp_move_constructible(f))
             }
-            if is_std_ptr_non_null(db.tcx(), adt_def.did()) {
-                return true;
+            SpecializableKind::Option { .. }
+            | SpecializableKind::Result { .. }
+            | SpecializableKind::Vec { .. } => {
+                !db.is_proto_message(ty)
+                    && db.move_ctor_and_assignment_operator_codegen_style(ty).is_some()
             }
-            if db.is_proto_message(ty) {
-                return false;
-            }
-            if let Ok(attrs) = crubit_attr::get_attrs(db.tcx(), adt_def.did()) {
+            SpecializableKind::UserDefined { adt, .. } => default_adt_movable(adt.did()),
+        },
+        TyCategory::Adt { adt, substs, category } => match category {
+            AdtCategory::Box(_) | AdtCategory::UnsizedBox { .. } => false,
+            AdtCategory::NonNull { .. } | AdtCategory::PinRef { .. } => true,
+            AdtCategory::CppType { attrs, .. } => {
+                if db.is_proto_message(ty) {
+                    return false;
+                }
                 if attrs.cpp_move_constructible {
                     return true;
                 }
-                if attrs.cpp_type.is_some() && substs.types().next().is_some() {
+                if substs.types().next().is_some() {
                     return substs.types().all(|t| db.is_cpp_move_constructible(t));
                 }
+                db.move_ctor_and_assignment_operator_codegen_style(ty).is_some()
             }
-
-            if is_support_crate_item(db, adt_def.did(), "Coproduct") {
-                return substs.len() == 2
-                    && matches!(
-                        (substs[0].kind(), substs[1].kind()),
-                        (ty::GenericArgKind::Type(head), ty::GenericArgKind::Type(tail))
-                            if db.is_cpp_move_constructible(head)
-                                && db.is_cpp_move_constructible(tail)
-                    );
+            AdtCategory::Coproduct { head_and_tail } => {
+                head_and_tail.is_some_and(|(head, tail)| {
+                    db.is_cpp_move_constructible(head) && db.is_cpp_move_constructible(tail)
+                })
             }
-            if is_support_crate_item(db, adt_def.did(), "CNil") {
-                return substs.is_empty();
+            AdtCategory::CNil => substs.is_empty(),
+            AdtCategory::CtorWrapper { .. } | AdtCategory::OtherPin { .. } | AdtCategory::Other => {
+                default_adt_movable(adt.did())
             }
+        },
+        TyCategory::Other => match *ty.kind() {
+            // Primitives, references, and raw pointers are trivially movable in C++.
+            ty::Bool
+            | ty::Char
+            | ty::Int(_)
+            | ty::Uint(_)
+            | ty::Float(_)
+            | ty::Never
+            | ty::RawPtr(..)
+            | ty::Ref(..)
+            | ty::FnPtr(..) => true,
 
-            db.move_ctor_and_assignment_operator_codegen_style(ty).is_some()
-        }
+            // Arrays: element type must be move-constructible.
+            ty::Array(elem_ty, _) => db.is_cpp_move_constructible(elem_ty),
 
-        // Tuples: all elements must be move-constructible.
-        ty::Tuple(fields) => fields.iter().all(|f| db.is_cpp_move_constructible(f)),
-
-        // Arrays: element type must be move-constructible.
-        ty::Array(elem_ty, _) => db.is_cpp_move_constructible(elem_ty),
-
-        _ => false,
+            _ => false,
+        },
     }
 }
 

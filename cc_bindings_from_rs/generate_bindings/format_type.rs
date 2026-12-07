@@ -25,13 +25,16 @@ use database::code_snippet::{
     CcPrerequisites, CcSnippet, CcSnippets, CrubitAbiTypeWithCcPrereqs, FormattedCcType,
     TemplateSpecialization,
 };
-use database::{rename_c_stdlib_functions, rename_clang_builtin_macros, TypeLocation};
+use database::{
+    rename_c_stdlib_functions, rename_clang_builtin_macros, AdtCategory, BoxKind, CtorWrapperKind,
+    SpecializableKind, TyCategory, TypeLocation,
+};
 use database::{BindingsGenerator, GenericArgs};
 use error_report::{anyhow, bail, ensure};
 use itertools::Itertools;
 use proc_macro2::{Ident, Literal, TokenStream};
 use query_compiler::{
-    get_layout, has_pointer_abi, is_c_abi_compatible_by_value, is_std_ptr_non_null,
+    as_ref_or_pinned_ref, get_layout, has_pointer_abi, is_c_abi_compatible_by_value,
     is_support_crate_item, matches_qualified_name, normalize_ty, should_receive_bindings,
     SUPPORT_CRATE_NAMES,
 };
@@ -65,18 +68,6 @@ use rustc_middle::ty::RegionExt as _;
 
 #[cfg_accessible(rustc_middle::ty::RegionUtilitiesExt)]
 use rustc_middle::ty::RegionUtilitiesExt as _;
-
-/// Returns true if `did` is the struct `::ctor::RvalueReference`.
-fn is_rvalue_reference(db: &BindingsGenerator<'_>, did: DefId) -> bool {
-    matches_qualified_name(db, did, &["ctor", "RvalueReference"])
-        || matches_qualified_name(db, did, &["rust_out", "ctor", "RvalueReference"])
-}
-
-/// Returns true if `did` is the struct `::ctor::ByValue`.
-fn is_ctor_by_value(db: &BindingsGenerator<'_>, did: DefId) -> bool {
-    matches_qualified_name(db, did, &["ctor", "ByValue"])
-        || matches_qualified_name(db, did, &["rust_out", "ctor", "ByValue"])
-}
 
 /// Returns true if `did` is the `unique_ptr` struct (e.g. `cc_std::std::unique_ptr`).
 fn is_unique_ptr(db: &BindingsGenerator<'_>, did: DefId) -> bool {
@@ -370,17 +361,11 @@ fn format_transparent_pointee_or_reference_for_cc<'tcx>(
 }
 
 fn is_cpp_relocatable<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> bool {
-    if db.is_cpp_move_constructible(ty) {
+    if db.is_cpp_move_constructible(ty) || db.is_proto_message(ty) {
         return true;
     }
-    if db.is_proto_message(ty) {
-        return true;
-    }
-    let ty::TyKind::Adt(adt_def, substs) = ty.kind() else {
-        return db.is_bitwise_relocatable(ty);
-    };
-    if let Ok(attrs) = crubit_attr::get_attrs(db.tcx(), adt_def.did())
-        && attrs.cpp_type.is_some()
+    if let TyCategory::Adt { substs, category: AdtCategory::CppType { attrs, .. }, .. } =
+        db.classify_ty(ty)
     {
         return attrs.derive_rust_movable && substs.types().all(|t| is_cpp_relocatable(db, t));
     }
@@ -815,44 +800,31 @@ pub fn format_cc_type<'tcx>(
     Ok(snippet)
 }
 
-/// Which Rust owning box type is being formatted. See `format_box_for_cc`.
-enum BoxKind {
-    /// `Box<T>` for sized `T`, formatted as `rs::Box<T>`.
-    Box,
-    /// `Pin<Box<T>>`, formatted as `rs::PinBox<T>`.
-    PinBox,
-    /// `Box<[T]>`, formatted as `rs::SliceBox<T>`.
-    SliceBox,
-    /// `Box<str>`, formatted as `rs::StrBox`.
-    StrBox,
-}
-
-/// Formats a Rust owning box type `ty` (whose pointee is `pointee`) as the corresponding
-/// `rs` box template. See crubit.rs/types/box.
+/// Formats a Rust owning box type `ty` as the corresponding `rs` box template.
+/// See crubit.rs/types/box.
 ///
 /// Boxes are layout-compatible with their C++ counterparts but not C++-movable, so in locations
 /// that admit it the result is wrapped in `rs::Movable`.
 fn format_box_for_cc<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
-    pointee: Ty<'tcx>,
-    kind: BoxKind,
+    kind: BoxKind<'tcx>,
     location: TypeLocation,
 ) -> Result<FormattedCcType<'tcx>> {
     let tcx = db.tcx();
     let mut prereqs = CcPrerequisites::default();
     let header_name = match kind {
-        BoxKind::Box => "rs/box.h",
-        BoxKind::PinBox => "rs/pin_box.h",
-        BoxKind::SliceBox => "rs/slice_box.h",
+        BoxKind::Box { .. } => "rs/box.h",
+        BoxKind::PinBox { .. } => "rs/pin_box.h",
+        BoxKind::SliceBox { .. } => "rs/slice_box.h",
         BoxKind::StrBox => "rs/str_box.h",
     };
     prereqs.includes.insert(db.support_header(header_name));
 
     let template_name = match kind {
-        BoxKind::Box => quote! { ::rs::Box },
-        BoxKind::PinBox => quote! { ::rs::PinBox },
-        BoxKind::SliceBox => quote! { ::rs::SliceBox },
+        BoxKind::Box { .. } => quote! { ::rs::Box },
+        BoxKind::PinBox { .. } => quote! { ::rs::PinBox },
+        BoxKind::SliceBox { .. } => quote! { ::rs::SliceBox },
         BoxKind::StrBox => quote! { ::rs::StrBox },
     };
 
@@ -861,21 +833,22 @@ fn format_box_for_cc<'tcx>(
             check_slice_layout(tcx, ty);
             CcSnippet { tokens: template_name, prereqs }
         }
-        BoxKind::SliceBox | BoxKind::Box | BoxKind::PinBox => {
-            if matches!(kind, BoxKind::SliceBox) {
-                check_slice_layout(tcx, ty);
-            } else {
-                if let ty::TyKind::Dynamic(..) = pointee.kind() {
-                    bail!(
-                        "Box<dyn Trait> is not supported for traits other than Fn/FnMut/FnOnce. \
-                         See crubit.rs/types/box"
-                    );
-                }
-                let layout =
-                    tcx.layout_of(ty::TypingEnv::fully_monomorphized().as_query_input(pointee));
-                if layout.is_ok_and(|layout| layout.size.bytes() == 0) {
-                    bail!("Box with a zero-sized pointee (ZST) is not supported.");
-                }
+        BoxKind::SliceBox { element_ty: pointee } => {
+            check_slice_layout(tcx, ty);
+            let inner_snippet = db.format_ty_for_cc(pointee, TypeLocation::TemplateArg)?;
+            let element_tokens = inner_snippet.into_tokens(&mut prereqs);
+            // A forward declaration of `T` suffices to declare `rs::SliceBox<T>` as a function
+            // parameter or struct field. The definition of `T` must be available where the box is
+            // destroyed, so that its destructor can be instantiated. This must come after
+            // `into_tokens` above, which is what adds `T`'s definition to `prereqs`.
+            prereqs.forward_declare_type(pointee);
+            CcSnippet { tokens: quote! { #template_name<#element_tokens> }, prereqs }
+        }
+        BoxKind::Box { pointee } | BoxKind::PinBox { pointee } => {
+            let layout =
+                tcx.layout_of(ty::TypingEnv::fully_monomorphized().as_query_input(pointee));
+            if layout.is_ok_and(|layout| layout.size.bytes() == 0) {
+                bail!("Box with a zero-sized pointee (ZST) is not supported.");
             }
             let inner_snippet = db.format_ty_for_cc(pointee, TypeLocation::TemplateArg)?;
             let element_tokens = inner_snippet.into_tokens(&mut prereqs);
@@ -916,6 +889,43 @@ fn maybe_wrap_in_movable<'tcx>(
     snippet.prereqs.includes.insert(db.support_header("movable.h"));
     snippet = snippet.map_snippets(|tokens| quote! { ::rs::Movable< #tokens > });
     FormattedCcType::non_pointer(snippet)
+}
+
+fn format_unbridged_adt_for_cc<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    def_id: DefId,
+    location: TypeLocation,
+    mut prereqs: CcPrerequisites<'tcx>,
+) -> Result<FormattedCcType<'tcx>> {
+    should_receive_bindings(db, def_id)?;
+    let canonical_name = db.symbol_canonical_name(def_id)?;
+    prereqs.depend_on_def(db, def_id)?;
+    // Verify if definition of `ty` can be successfully imported and bail otherwise.
+    db.generate_adt_core(def_id)
+        .with_context(|| format!("Failed to format type for the definition of `{ty}`"))?;
+    let tokens = canonical_name.format_for_cc(db)?;
+    ensure_cpp_relocatable_if_by_value(db, ty, location)?;
+    Ok(maybe_wrap_in_movable(
+        db,
+        ty,
+        location,
+        FormattedCcType::non_pointer(CcSnippet { tokens, prereqs }),
+    ))
+}
+
+fn ensure_c_abi_by_value_is_movable<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    location: TypeLocation,
+) -> Result<()> {
+    if location.is_bridgeable() && is_c_abi_compatible_by_value(db, ty) {
+        ensure!(
+            db.is_cpp_move_constructible(ty),
+            "Can't pass a type by value without a move constructor. See crubit.rs/rust/movable_types for what types are C++ movable."
+        );
+    }
+    Ok(())
 }
 
 /// Formats `ty` as a C++ type.
@@ -1013,30 +1023,63 @@ fn format_ty_for_cc_impl<'tcx>(
         return Ok(FormattedCcType::non_pointer(CcSnippet { tokens, prereqs }));
     }
 
-    Ok(match *ty.kind() {
-        ty::TyKind::Never => match location {
-            TypeLocation::FnReturn | TypeLocation::ClosureReturn => {
-                keyword(db.tokens().void.clone())
-            }
-            _ => {
-                // TODO(b/254507801): Maybe translate into `crubit::Never`?
-                bail!("The never type `!` is only supported as a return type (b/254507801)");
-            }
-        },
-        ty::TyKind::Tuple(types) => {
-            if types.is_empty()
-                && matches!(location, TypeLocation::FnReturn | TypeLocation::ClosureReturn)
-            {
-                keyword(db.tokens().void.clone())
-            } else if !location.is_bridgeable()
-                || (db
+    Ok(match db.classify_ty(ty) {
+        TyCategory::Specialized { kind: SpecializableKind::Option { some_ty } }
+            if location.is_bridgeable()
+                && !db
                     .crate_features(db.source_crate_num())
-                    .contains(crubit_feature::CrubitFeature::LayoutCompatTuple)
-                    && !types.is_empty())
-            {
-                let Some(adt_spec) = db.parse_adt_template_specialization(ty) else {
-                    bail!("Tuple type `{ty}` is not supported in this context");
-                };
+                    .contains(CrubitFeature::AlwaysSpecializeGenericsInCppApiFromRust)
+                && db.is_cpp_move_constructible(*some_ty) =>
+        {
+            let some_ty = *some_ty;
+            ensure_c_abi_by_value_is_movable(db, ty, location)?;
+            // `Option<T>` is bridged by value to `std::optional<T>` unless the payload is not
+            // C++-movable (e.g. `Box<T>`, see crubit.rs/types/box): such payloads can only be
+            // relocated, which `rs::Option<T>` supports via `crubit::UnsafeRelocateTag`, so they
+            // fall through to the layout-compatible template specialization below.
+            let mut prereqs = db
+                .crubit_abi_type_from_ty(replace_all_regions_with_static(db.tcx(), some_ty))?
+                .prereqs
+                .clone();
+            prereqs.includes.insert(CcInclude::optional());
+            let inner_tokens = db
+                .format_ty_for_cc(some_ty, TypeLocation::NestedBridgeable)?
+                .into_tokens(&mut prereqs);
+            FormattedCcType::non_pointer(CcSnippet {
+                tokens: quote! { ::std::optional<#inner_tokens> },
+                prereqs,
+            })
+        }
+        TyCategory::Specialized { kind: SpecializableKind::Tuple { types } }
+            if location.is_bridgeable()
+                && !db
+                    .crate_features(db.source_crate_num())
+                    .contains(crubit_feature::CrubitFeature::LayoutCompatTuple) =>
+        {
+            let mut prereqs = CcPrerequisites::default();
+            prereqs.includes.insert(CcInclude::tuple());
+
+            let mut cc_types = Vec::with_capacity(types.len());
+            for element_type in types.iter() {
+                if matches!(is_bridged_type(db, element_type)?, Some(BridgedType::Option(_))) {
+                    bail!(
+                        "crubit.rs/errors/bridge_compound_type: Tuples containing bridged type \
+                         `{element_type}` are not supported. Pass `{element_type}` directly as \
+                         a parameter or return value instead of inside a tuple."
+                    );
+                }
+                cc_types.push(
+                    db.format_ty_for_cc(element_type, TypeLocation::NestedBridgeable)?
+                        .into_tokens(&mut prereqs),
+                );
+            }
+            FormattedCcType::non_pointer(CcSnippet {
+                prereqs,
+                tokens: quote! { ::std::tuple<#(#cc_types),*> },
+            })
+        }
+        TyCategory::Specialized { kind } => {
+            if matches!(kind, SpecializableKind::Tuple { .. }) {
                 if requires_relocatable_in_cc(location)
                     && !db.is_bitwise_relocatable(ty)
                     && db.move_ctor_and_assignment_operator_codegen_style(ty).is_none()
@@ -1047,311 +1090,122 @@ fn format_ty_for_cc_impl<'tcx>(
                          bitwise-relocatable"
                     );
                 }
-                let adt_spec = adt_spec.as_ref().map_err(Clone::clone)?;
-                let mut snippet = adt_spec.self_ty_cc.clone();
-                snippet.prereqs.depend_on_spec(db, location, adt_spec);
-                return Ok(FormattedCcType::non_pointer(snippet));
             } else {
-                let mut prereqs = CcPrerequisites::default();
-                prereqs.includes.insert(CcInclude::tuple());
+                ensure_c_abi_by_value_is_movable(db, ty, location)?;
+            }
+            let adt_spec = db.template_specialization(ty)?;
+            if !matches!(kind, SpecializableKind::Tuple { .. }) {
+                ensure_cpp_relocatable_if_by_value(db, ty, location)?;
+            }
+            let mut snippet = adt_spec.self_ty_cc.clone();
+            snippet.prereqs.depend_on_spec(db, location, adt_spec);
+            maybe_wrap_in_movable(db, ty, location, FormattedCcType::non_pointer(snippet))
+        }
+        TyCategory::Unit if matches!(location, TypeLocation::FnReturn | TypeLocation::ClosureReturn) => {
+            keyword(db.tokens().void.clone())
+        }
+        TyCategory::Unit if !location.is_bridgeable() => {
+            bail!("Tuple type `{ty}` is not supported in this context");
+        }
+        TyCategory::Unit => {
+            let mut prereqs = CcPrerequisites::default();
+            prereqs.includes.insert(CcInclude::tuple());
+            FormattedCcType::non_pointer(CcSnippet {
+                prereqs,
+                tokens: quote! { ::std::tuple<> },
+            })
+        }
+        TyCategory::Adt { adt, substs, category } => {
+            let (adt, substs) = (*adt, *substs);
+            match category {
+                AdtCategory::CtorWrapper { region, referent, .. } => {
+                    // TODO(jeanpierreda): We need to support const rvalue references and CRef/CMut.
+                    // (Likely this should be merged with the handling for actual Rust references.)
+                    let mut prereqs = CcPrerequisites::default();
+                    let is_ref =
+                        matches!(location, TypeLocation::FnParam { .. } | TypeLocation::FnReturn);
+                    let sigil = if is_ref {
+                        quote! { && }
+                    } else {
+                        format_non_owning_pointer_prefix(db, *region, &mut prereqs)
+                    };
 
-                let mut cc_types = Vec::with_capacity(types.len());
-                for element_type in types {
-                    if matches!(is_bridged_type(db, element_type)?, Some(BridgedType::Option(_)))
+                    let mut snippet = format_pointer_or_reference_ty_for_cc(
+                        db,
+                        *referent,
+                        Mutability::Mut,
+                        sigil,
+                    )?;
+                    snippet.prereqs += prereqs;
+                    FormattedCcType { snippet, is_pointer: !is_ref }
+                }
+                AdtCategory::NonNull { pointee } => {
+                    let pointee = *pointee;
+                    if !pointee.is_sized(tcx, ty::TypingEnv::fully_monomorphized())
+                        && !pointee.is_c_void(tcx)
                     {
+                        bail!("NonNull with unsized pointee `{pointee}` is not supported");
+                    }
+                    let mut snippet = if let Some(snippet) =
+                        format_transparent_pointee_or_reference_for_cc(
+                            db,
+                            pointee,
+                            Mutability::Mut,
+                            quote! { * crubit_nonnull },
+                        ) {
+                        snippet
+                    } else {
+                        format_pointer_or_reference_ty_for_cc(
+                            db,
+                            pointee,
+                            Mutability::Mut,
+                            quote! { * crubit_nonnull },
+                        )
+                        .with_context(|| {
+                            format!("Failed to format the pointee of the pointer type `{ty}`")
+                        })?
+                    };
+                    snippet.prereqs.includes.insert(db.support_header("annotations_internal.h"));
+                    FormattedCcType::pointer(snippet)
+                }
+                AdtCategory::PinRef { region, referent, mutability, .. } => {
+                    return format_ref_for_cc(db, ty, *region, *referent, *mutability, location);
+                }
+                AdtCategory::Box(box_kind) => {
+                    return format_box_for_cc(db, ty, *box_kind, location);
+                }
+                AdtCategory::UnsizedBox { pointee } => {
+                    if let ty::TyKind::Dynamic(..) = pointee.kind() {
                         bail!(
-                            "crubit.rs/errors/bridge_compound_type: Tuples containing bridged type \
-                             `{element_type}` are not supported. Pass `{element_type}` directly as \
-                             a parameter or return value instead of inside a tuple."
+                            "Box<dyn Trait> is not supported for traits other than Fn/FnMut/FnOnce. \
+                             See crubit.rs/types/box"
                         );
                     }
-                    cc_types.push(
-                        db.format_ty_for_cc(element_type, TypeLocation::NestedBridgeable)?
-                            .into_tokens(&mut prereqs),
-                    );
+                    bail!("Box with unsized pointee `{pointee}` is not supported.");
                 }
-                FormattedCcType::non_pointer(CcSnippet {
-                    prereqs,
-                    tokens: quote! { ::std::tuple<#(#cc_types),*> },
-                })
-            }
-        }
-        ty::TyKind::Array(element_type, length) => {
-            ensure_cpp_relocatable_if_by_value(db, ty, location)?;
-            // We need to be able to handle expressions at the type level that are not simple
-            // numeric literals.
-            let target_size = evaluate_const_as_u64(db.tcx(), length)?;
-            let c_int = Literal::u64_unsuffixed(target_size);
-            let mut snippet = db
-                .format_ty_for_cc(element_type, TypeLocation::Other)?
-                .map_snippets(|cc_element_ty| quote! { ::std::array<#cc_element_ty, #c_int> });
-            snippet.prereqs.includes.insert(CcInclude::array());
-            FormattedCcType::non_pointer(snippet)
-        }
+                AdtCategory::CppType { .. } | AdtCategory::OtherPin { .. } => {
+                    ensure_c_abi_by_value_is_movable(db, ty, location)?;
+                    let mut prereqs = CcPrerequisites::default();
+                    if let Some((cpp_type, include_paths)) = cpp_layout_equivalent_type(db, ty)? {
+                        prereqs.includes.extend(include_paths.iter().cloned());
 
-        // https://rust-lang.github.io/unsafe-code-guidelines/layout/scalars.html#bool documents
-        // that "Rust's bool has the same layout as C17's _Bool".  The details (e.g. size, valid
-        // bit patterns) are implementation-defined, but this is okay, because `bool` in the
-        // `extern "C"` functions in the generated `..._cc_api.h` will also be the C17's _Bool.
-        ty::TyKind::Bool => keyword(db.tokens().bool_.clone()),
+                        let cpp_type_str = cpp_type.as_ref();
 
-        // https://rust-lang.github.io/unsafe-code-guidelines/layout/scalars.html#fixed-width-floating-point-types
-        // documents that "When the platforms' "math.h" header defines the __STDC_IEC_559__ macro,
-        // Rust's floating-point types are safe to use directly in C FFI where the appropriate C
-        // types are expected (f32 for float, f64 for double)."
-        //
-        // TODO(b/255768062): Generated bindings should explicitly check `__STDC_IEC_559__`
-        ty::TyKind::Float(ty::FloatTy::F32) => keyword(db.tokens().float.clone()),
-        ty::TyKind::Float(ty::FloatTy::F64) => keyword(db.tokens().double.clone()),
-
-        // https://doc.rust-lang.org/std/primitive.char.html#validity-and-layout guarantees that
-        // `char` has the same size, alignment, and function call ABI as `u32` on all platforms.
-        // Layout compatibility with `rs::char_` is described in `crubit/support/rs_std/char.h`
-        // and verified in `crubit/support/rs_std/char_test.cc`.
-        ty::TyKind::Char => FormattedCcType::non_pointer(CcSnippet::with_include(
-            quote! { ::rs::char_ },
-            db.support_header("rs/char.h"),
-        )),
-
-        // https://rust-lang.github.io/unsafe-code-guidelines/layout/scalars.html#isize-and-usize
-        // documents that "Rust's signed and unsigned fixed-width integer types {i,u}{8,16,32,64}
-        // have the same layout the C fixed-width integer types from the <stdint.h> header
-        // {u,}int{8,16,32,64}_t. These fixed-width integer types are therefore safe to use
-        // directly in C FFI where the corresponding C fixed-width integer types are expected.
-        //
-        // https://rust-lang.github.io/unsafe-code-guidelines/layout/scalars.html#layout-compatibility-with-c-native-integer-types
-        // documents that "Rust does not support C platforms on which the C native integer type are
-        // not compatible with any of Rust's fixed-width integer type (e.g. because of
-        // padding-bits, lack of 2's complement, etc.)."
-        ty::TyKind::Int(int_ty) => {
-            FormattedCcType::non_pointer(format_int_ty_for_cc(tcx, int_ty, location)?)
-        }
-        ty::TyKind::Uint(uint_ty) => {
-            FormattedCcType::non_pointer(format_uint_ty_for_cc(tcx, uint_ty, location)?)
-        }
-
-        ty::TyKind::Adt(adt, substs)
-            if is_rvalue_reference(db, adt.did()) || is_ctor_by_value(db, adt.did()) =>
-        {
-            // TODO(jeanpierreda): We need to support const rvalue references and CRef/CMut.
-            // (Likely this should be merged with the handling for actual Rust references.)
-            let referent = substs[1].expect_ty();
-            let mut prereqs = CcPrerequisites::default();
-            let is_ref = matches!(
-                location,
-                TypeLocation::FnParam { .. } | TypeLocation::FnReturn
-            );
-            let sigil = if is_ref {
-                quote! { && }
-            } else {
-                let region = substs[0]
-                    .as_region()
-                    .expect("RvalueReference/ByValue's first parameter should be a lifetime");
-                format_non_owning_pointer_prefix(db, region, &mut prereqs)
-            };
-
-            let mut snippet =
-                format_pointer_or_reference_ty_for_cc(db, referent, Mutability::Mut, sigil)?;
-            snippet.prereqs += prereqs;
-            return Ok(FormattedCcType { snippet, is_pointer: !is_ref });
-        }
-
-        ty::TyKind::Adt(adt, substs) if is_std_ptr_non_null(tcx, adt.did()) => {
-            let pointee_ty = substs[0].expect_ty();
-            if !pointee_ty.is_sized(tcx, ty::TypingEnv::fully_monomorphized())
-                && !pointee_ty.is_c_void(tcx)
-            {
-                bail!(
-                    "NonNull with unsized pointee `{pointee_ty}` is not supported"
-                );
-            }
-            let mut snippet = if let Some(snippet) =
-                format_transparent_pointee_or_reference_for_cc(
-                    db,
-                    pointee_ty,
-                    Mutability::Mut,
-                    quote! { * crubit_nonnull },
-                )
-            {
-                snippet
-            } else {
-                format_pointer_or_reference_ty_for_cc(
-                    db,
-                    pointee_ty,
-                    Mutability::Mut,
-                    quote! { * crubit_nonnull },
-                )
-                .with_context(|| {
-                    format!("Failed to format the pointee of the pointer type `{ty}`")
-                })?
-            };
-            snippet.prereqs.includes.insert(db.support_header("annotations_internal.h"));
-            return Ok(FormattedCcType::pointer(snippet));
-        }
-
-        ty::TyKind::Adt(adt, substs) => {
-            if adt.is_pin()
-                && let Some((region, referent, mutability)) =
-                    query_compiler::as_ref_or_pinned_ref(ty)
-            {
-                return format_ref_for_cc(db, ty, region, referent, mutability, location);
-            }
-
-            if db.tcx().is_lang_item(adt.did(), LangItem::OwnedBox) {
-                let inner_ty = substs.type_at(0);
-                if let ty::TyKind::Slice(element_ty) = inner_ty.kind() {
-                    return format_box_for_cc(db, ty, *element_ty, BoxKind::SliceBox, location);
-                } else if matches!(inner_ty.kind(), ty::TyKind::Str) {
-                    return format_box_for_cc(db, ty, inner_ty, BoxKind::StrBox, location);
-                } else if inner_ty.is_sized(db.tcx(), ty::TypingEnv::fully_monomorphized()) {
-                    return format_box_for_cc(db, ty, inner_ty, BoxKind::Box, location);
-                }
-            }
-
-            if adt.is_pin()
-                && let ty::TyKind::Adt(inner_adt, inner_substs) = substs.type_at(0).kind()
-                && db.tcx().is_lang_item(inner_adt.did(), LangItem::OwnedBox)
-                && let box_pointee = inner_substs.type_at(0)
-                && box_pointee.is_sized(db.tcx(), ty::TypingEnv::fully_monomorphized())
-            {
-                return format_box_for_cc(db, ty, box_pointee, BoxKind::PinBox, location);
-            }
-
-            let def_id = adt.did();
-            let mut prereqs = CcPrerequisites::default();
-
-            if location.is_bridgeable() && is_c_abi_compatible_by_value(db, ty) {
-                ensure!(
-                    db.is_cpp_move_constructible(ty),
-                    "Can't pass a type by value without a move constructor. See crubit.rs/rust/movable_types for what types are C++ movable."
-                );
-            }
-
-            // `Option<T>` is bridged by value to `std::optional<T>` unless the payload is not
-            // C++-movable (e.g. `Box<T>`, see crubit.rs/types/box): such payloads can only be
-            // relocated, which `rs::Option<T>` supports via `crubit::UnsafeRelocateTag`, so
-            // they fall through to the layout-compatible template specialization below.
-            let is_bridged_option = location.is_bridgeable()
-                && matches!(BridgedBuiltin::new(db, adt), Some(BridgedBuiltin::Option))
-                && !db
-                    .crate_features(db.source_crate_num())
-                    .contains(CrubitFeature::AlwaysSpecializeGenericsInCppApiFromRust)
-                && db.is_cpp_move_constructible(substs[0].expect_ty());
-            if is_bridged_option {
-                let inner_ty = substs[0].expect_ty();
-                let mut prereqs = db
-                    .crubit_abi_type_from_ty(
-                        replace_all_regions_with_static(
-                            db.tcx(),
-                            inner_ty,
-                        ),
-                    )?
-                    .prereqs
-                    .clone();
-                prereqs.includes.insert(CcInclude::optional());
-                let inner_tokens = db
-                    .format_ty_for_cc(inner_ty, TypeLocation::NestedBridgeable)?
-                    .into_tokens(&mut prereqs);
-                return Ok(FormattedCcType::non_pointer(CcSnippet {
-                    tokens: quote! { ::std::optional<#inner_tokens> },
-                    prereqs,
-                }));
-            } else if let Some(adt_spec) = db
-                .parse_adt_template_specialization(ty)
-                .as_ref()
-                .map(|r| r.as_ref().map_err(Clone::clone))
-                .transpose()?
-            {
-                ensure_cpp_relocatable_if_by_value(db, ty, location)?;
-                let mut snippet = adt_spec.self_ty_cc.clone();
-                snippet.prereqs.depend_on_spec(db, location, adt_spec);
-                return Ok(maybe_wrap_in_movable(
-                    db,
-                    ty,
-                    location,
-                    FormattedCcType::non_pointer(snippet),
-                ));
-            } else if let Some((cpp_type, include_paths)) =
-                cpp_layout_equivalent_type(db, ty)?
-            {
-                prereqs.includes.extend(include_paths.iter().cloned());
-
-                let cpp_type_str = cpp_type.as_ref();
-
-                let mut is_pointer = matches!(cpp_type, CcType::Pointer(_));
-                let mut tokens = if cpp_type_str.contains('{') {
-                    let ExpandedCppType { tokens, wrapper_inner_is_pointer } =
-                        format_existing_cpp_type_with_placeholders(
-                            db,
-                            cpp_type_str,
-                            adt,
-                            substs,
-                            &mut prereqs,
-                            location,
-                        )?;
-                    is_pointer |= wrapper_inner_is_pointer;
-                    tokens
-                } else {
-                    match cpp_type_str.parse::<TokenStream>() {
-                        Ok(tokens) => tokens,
-                        Err(err) => {
-                            db.fatal_errors().report(&format!(
-                                "Failed to parse `cpp_type` `{}`: {err}",
-                                cpp_type_str
-                            ));
-                            quote! {}
-                        }
-                    }
-                };
-
-                // A bare smart pointer is non-null, and `Nullable<Ptr>` is the spelling for one
-                // that may be null. Bridged raw C++ pointers (`CcType::Pointer`) may be null
-                // unless explicitly wrapped.
-                if apply_default_nullability {
-                    if is_smart_pointer(db, ty)? {
-                        prereqs
-                            .includes
-                            .insert(db.support_header("annotations_internal.h"));
-                        tokens = quote! { #tokens crubit_nonnull };
-                    } else if matches!(cpp_type, CcType::Pointer(_)) {
-                        prereqs
-                            .includes
-                            .insert(db.support_header("annotations_internal.h"));
-                        tokens = quote! { #tokens crubit_nullable };
-                    }
-                }
-
-                ensure_cpp_relocatable_if_by_value(db, ty, location)?;
-                return Ok(maybe_wrap_in_movable(
-                    db,
-                    ty,
-                    location,
-                    FormattedCcType { snippet: CcSnippet { tokens, prereqs }, is_pointer },
-                ));
-            } else {
-                let has_cpp_type = crubit_attr::get_attrs(db.tcx(), adt.did())?.cpp_type.is_some();
-                ensure!(
-                    has_cpp_type || !has_non_lifetime_substs(substs) || adt.is_pin(),
-                    "Generic types are not supported yet (b/259749095)"
-                );
-                if let Some(bridged_type) = is_bridged_type(db, ty)? {
-                    match bridged_type {
-                        BridgedType::ExternCFuncConverters { include_paths, cpp_type, .. } => {
-                            if db.is_proto_message(ty) && !location.is_bridgeable() {
-                                return Ok(FormattedCcType::non_pointer(
-                                    format_layout_compatible_cpp_type_for_rust_proto_msg(
-                                        db,
-                                        &include_paths,
-                                        &cpp_type,
-                                    ),
-                                ));
-                            }
-                            location.check_bridgeable()?;
-                            prereqs.includes.extend(include_paths.iter().cloned());
-
-                            let is_pointer = matches!(cpp_type, CcType::Pointer(_));
-                            let cpp_type_str = cpp_type.as_ref();
-                            let mut tokens = match cpp_type_str.parse::<TokenStream>() {
+                        let mut is_pointer = matches!(cpp_type, CcType::Pointer(_));
+                        let mut tokens = if cpp_type_str.contains('{') {
+                            let ExpandedCppType { tokens, wrapper_inner_is_pointer } =
+                                format_existing_cpp_type_with_placeholders(
+                                    db,
+                                    cpp_type_str,
+                                    adt,
+                                    substs,
+                                    &mut prereqs,
+                                    location,
+                                )?;
+                            is_pointer |= wrapper_inner_is_pointer;
+                            tokens
+                        } else {
+                            match cpp_type_str.parse::<TokenStream>() {
                                 Ok(tokens) => tokens,
                                 Err(err) => {
                                     db.fatal_errors().report(&format!(
@@ -1360,157 +1214,268 @@ fn format_ty_for_cc_impl<'tcx>(
                                     ));
                                     quote! {}
                                 }
-                            };
-                            if apply_default_nullability && is_pointer {
-                                prereqs
-                                    .includes
-                                    .insert(db.support_header("annotations_internal.h"));
+                            }
+                        };
+
+                        // A bare smart pointer is non-null, and `Nullable<Ptr>` is the spelling
+                        // for one that may be null. Bridged raw C++ pointers
+                        // (`CcType::Pointer`) may be null unless explicitly wrapped.
+                        if apply_default_nullability {
+                            if is_smart_pointer(db, ty)? {
+                                prereqs.includes.insert(db.support_header("annotations_internal.h"));
+                                tokens = quote! { #tokens crubit_nonnull };
+                            } else if matches!(cpp_type, CcType::Pointer(_)) {
+                                prereqs.includes.insert(db.support_header("annotations_internal.h"));
                                 tokens = quote! { #tokens crubit_nullable };
                             }
-                            return Ok(FormattedCcType {
-                                snippet: CcSnippet { tokens, prereqs },
-                                is_pointer,
-                            });
                         }
-                        BridgedType::Option(_) => {
-                            unreachable!(
-                                "Option is handled by is_bridged_option or parse_adt_template_specialization"
-                            )
+
+                        ensure_cpp_relocatable_if_by_value(db, ty, location)?;
+                        maybe_wrap_in_movable(
+                            db,
+                            ty,
+                            location,
+                            FormattedCcType { snippet: CcSnippet { tokens, prereqs }, is_pointer },
+                        )
+                    } else if let Some(bridged_type) = is_bridged_type(db, ty)? {
+                        match bridged_type {
+                            BridgedType::ExternCFuncConverters { include_paths, cpp_type, .. } => {
+                                if db.is_proto_message(ty) && !location.is_bridgeable() {
+                                    return Ok(FormattedCcType::non_pointer(
+                                        format_layout_compatible_cpp_type_for_rust_proto_msg(
+                                            db,
+                                            &include_paths,
+                                            &cpp_type,
+                                        ),
+                                    ));
+                                }
+                                location.check_bridgeable()?;
+                                prereqs.includes.extend(include_paths.iter().cloned());
+
+                                let is_pointer = matches!(cpp_type, CcType::Pointer(_));
+                                let cpp_type_str = cpp_type.as_ref();
+                                let mut tokens = match cpp_type_str.parse::<TokenStream>() {
+                                    Ok(tokens) => tokens,
+                                    Err(err) => {
+                                        db.fatal_errors().report(&format!(
+                                            "Failed to parse `cpp_type` `{}`: {err}",
+                                            cpp_type_str
+                                        ));
+                                        quote! {}
+                                    }
+                                };
+                                if apply_default_nullability && is_pointer {
+                                    prereqs
+                                        .includes
+                                        .insert(db.support_header("annotations_internal.h"));
+                                    tokens = quote! { #tokens crubit_nullable };
+                                }
+                                FormattedCcType {
+                                    snippet: CcSnippet { tokens, prereqs },
+                                    is_pointer,
+                                }
+                            }
+                            BridgedType::Option(_) => {
+                                unreachable!("Option is handled in the Specialized(Option) arm")
+                            }
                         }
+                    } else {
+                        let has_cpp_type = matches!(category, AdtCategory::CppType { .. });
+                        ensure!(
+                            has_cpp_type || !has_non_lifetime_substs(substs),
+                            "Generic types are not supported yet (b/259749095)"
+                        );
+                        format_unbridged_adt_for_cc(db, ty, adt.did(), location, prereqs)?
                     }
                 }
-                ensure!(
-                    has_cpp_type || !has_non_lifetime_substs(substs),
-                    "Generic types are not supported yet (b/259749095)"
-                );
-                should_receive_bindings(db, adt.did())?;
-                db.symbol_canonical_name(adt.did())?;
-
-                prereqs.depend_on_def(db, def_id)?;
-
-                // Verify if definition of `ty` can be successfully imported and bail otherwise.
-                db.generate_adt_core(def_id).with_context(|| {
-                    format!("Failed to format type for the definition of `{ty}`")
-                })?;
+                AdtCategory::Coproduct { .. } | AdtCategory::CNil | AdtCategory::Other => {
+                    ensure_c_abi_by_value_is_movable(db, ty, location)?;
+                    crubit_attr::get_attrs(db.tcx(), adt.did())?;
+                    ensure!(
+                        !has_non_lifetime_substs(substs),
+                        "Generic types are not supported yet (b/259749095)"
+                    );
+                    format_unbridged_adt_for_cc(
+                        db,
+                        ty,
+                        adt.did(),
+                        location,
+                        CcPrerequisites::default(),
+                    )?
+                }
+            }
+        }
+        TyCategory::Other => match *ty.kind() {
+            ty::TyKind::Never => match location {
+                TypeLocation::FnReturn | TypeLocation::ClosureReturn => {
+                    keyword(db.tokens().void.clone())
+                }
+                _ => {
+                    // TODO(b/254507801): Maybe translate into `crubit::Never`?
+                    bail!("The never type `!` is only supported as a return type (b/254507801)");
+                }
+            },
+            ty::TyKind::Array(element_type, length) => {
+                ensure_cpp_relocatable_if_by_value(db, ty, location)?;
+                // We need to be able to handle expressions at the type level that are not simple
+                // numeric literals.
+                let target_size = evaluate_const_as_u64(db.tcx(), length)?;
+                let c_int = Literal::u64_unsuffixed(target_size);
+                let mut snippet = db
+                    .format_ty_for_cc(element_type, TypeLocation::Other)?
+                    .map_snippets(|cc_element_ty| quote! { ::std::array<#cc_element_ty, #c_int> });
+                snippet.prereqs.includes.insert(CcInclude::array());
+                FormattedCcType::non_pointer(snippet)
             }
 
-            let canonical_name = db.symbol_canonical_name(def_id)?;
+            // https://rust-lang.github.io/unsafe-code-guidelines/layout/scalars.html#bool documents
+            // that "Rust's bool has the same layout as C17's _Bool".  The details (e.g. size, valid
+            // bit patterns) are implementation-defined, but this is okay, because `bool` in the
+            // `extern "C"` functions in the generated `..._cc_api.h` will also be the C17's _Bool.
+            ty::TyKind::Bool => keyword(db.tokens().bool_.clone()),
 
-            let tokens = canonical_name.format_for_cc(db)?;
+            // https://rust-lang.github.io/unsafe-code-guidelines/layout/scalars.html#fixed-width-floating-point-types
+            // documents that "When the platforms' "math.h" header defines the __STDC_IEC_559__ macro,
+            // Rust's floating-point types are safe to use directly in C FFI where the appropriate C
+            // types are expected (f32 for float, f64 for double)."
+            //
+            // TODO(b/255768062): Generated bindings should explicitly check `__STDC_IEC_559__`
+            ty::TyKind::Float(ty::FloatTy::F32) => keyword(db.tokens().float.clone()),
+            ty::TyKind::Float(ty::FloatTy::F64) => keyword(db.tokens().double.clone()),
 
-            ensure_cpp_relocatable_if_by_value(db, ty, location)?;
+            // https://doc.rust-lang.org/std/primitive.char.html#validity-and-layout guarantees that
+            // `char` has the same size, alignment, and function call ABI as `u32` on all platforms.
+            // Layout compatibility with `rs::char_` is described in `crubit/support/rs_std/char.h`
+            // and verified in `crubit/support/rs_std/char_test.cc`.
+            ty::TyKind::Char => FormattedCcType::non_pointer(CcSnippet::with_include(
+                quote! { ::rs::char_ },
+                db.support_header("rs/char.h"),
+            )),
 
-            maybe_wrap_in_movable(
-                db,
-                ty,
-                location,
-                FormattedCcType::non_pointer(CcSnippet { tokens, prereqs }),
-            )
-        }
-
-        ty::TyKind::RawPtr(pointee_ty, mutbl) => {
-            if let ty::TyKind::Slice(slice_ty) = pointee_ty.kind() {
-                check_slice_layout(db.tcx(), ty);
-                return format_slice_ref_for_cc(db, *slice_ty, mutbl)
-                    .map(FormattedCcType::non_pointer);
+            // https://rust-lang.github.io/unsafe-code-guidelines/layout/scalars.html#isize-and-usize
+            // documents that "Rust's signed and unsigned fixed-width integer types {i,u}{8,16,32,64}
+            // have the same layout the C fixed-width integer types from the <stdint.h> header
+            // {u,}int{8,16,32,64}_t. These fixed-width integer types are therefore safe to use
+            // directly in C FFI where the corresponding C fixed-width integer types are expected.
+            //
+            // https://rust-lang.github.io/unsafe-code-guidelines/layout/scalars.html#layout-compatibility-with-c-native-integer-types
+            // documents that "Rust does not support C platforms on which the C native integer type are
+            // not compatible with any of Rust's fixed-width integer type (e.g. because of
+            // padding-bits, lack of 2's complement, etc.)."
+            ty::TyKind::Int(int_ty) => {
+                FormattedCcType::non_pointer(format_int_ty_for_cc(tcx, int_ty, location)?)
             }
-            // Early return in case we handle a transparent pointer type.
-            let mut snippet = if let Some(snippet) = format_transparent_pointee_or_reference_for_cc(
-                db,
-                pointee_ty,
-                mutbl,
-                quote! { * crubit_nullable },
-            ) {
-                snippet
-            } else {
-                format_pointer_or_reference_ty_for_cc(
-                    db,
-                    pointee_ty,
-                    mutbl,
-                    quote! { * crubit_nullable },
-                )
-                .with_context(|| {
-                    format!("Failed to format the pointee of the pointer type `{ty}`")
-                })?
-            };
-            snippet.prereqs.includes.insert(db.support_header("annotations_internal.h"));
-            FormattedCcType::pointer(snippet)
-        }
+            ty::TyKind::Uint(uint_ty) => {
+                FormattedCcType::non_pointer(format_uint_ty_for_cc(tcx, uint_ty, location)?)
+            }
 
-        ty::TyKind::Ref(region, referent, mutability) => {
-            format_ref_for_cc(db, ty, region, referent, mutability, location)?
-        }
-        ty::TyKind::FnPtr(sig_tys, fn_header) => {
-            let sig = {
-                let sig_tys = match sig_tys.no_bound_vars() {
-                    None => bail!("Generic function pointers are not supported yet (b/259749023)"),
-                    Some(sig_tys) => sig_tys,
+            ty::TyKind::RawPtr(pointee_ty, mutbl) => {
+                if let ty::TyKind::Slice(slice_ty) = pointee_ty.kind() {
+                    check_slice_layout(db.tcx(), ty);
+                    return format_slice_ref_for_cc(db, *slice_ty, mutbl)
+                        .map(FormattedCcType::non_pointer);
+                }
+                // Early return in case we handle a transparent pointer type.
+                let mut snippet = if let Some(snippet) =
+                    format_transparent_pointee_or_reference_for_cc(
+                        db,
+                        pointee_ty,
+                        mutbl,
+                        quote! { * crubit_nullable },
+                    ) {
+                    snippet
+                } else {
+                    format_pointer_or_reference_ty_for_cc(
+                        db,
+                        pointee_ty,
+                        mutbl,
+                        quote! { * crubit_nullable },
+                    )
+                    .with_context(|| {
+                        format!("Failed to format the pointee of the pointer type `{ty}`")
+                    })?
                 };
-                rustc_middle::ty::FnSig {
-                    inputs_and_output: sig_tys.inputs_and_output,
-                    // We do not support #[splat], so we do not set it here.
-                    fn_sig_kind: ty::FnSigKind::default()
-                        .set_abi(fn_header.abi())
-                        .set_safety(fn_header.safety())
-                        .set_c_variadic(fn_header.c_variadic()),
-                }
-            };
+                snippet.prereqs.includes.insert(db.support_header("annotations_internal.h"));
+                FormattedCcType::pointer(snippet)
+            }
 
-            check_fn_sig(&sig)?;
-            is_thunk_required(db, &sig).context("Function pointers can't have a thunk")?;
+            ty::TyKind::Ref(region, referent, mutability) => {
+                format_ref_for_cc(db, ty, region, referent, mutability, location)?
+            }
+            ty::TyKind::FnPtr(sig_tys, fn_header) => {
+                let sig = {
+                    let sig_tys = match sig_tys.no_bound_vars() {
+                        None => {
+                            bail!("Generic function pointers are not supported yet (b/259749023)")
+                        }
+                        Some(sig_tys) => sig_tys,
+                    };
+                    rustc_middle::ty::FnSig {
+                        inputs_and_output: sig_tys.inputs_and_output,
+                        // We do not support #[splat], so we do not set it here.
+                        fn_sig_kind: ty::FnSigKind::default()
+                            .set_abi(fn_header.abi())
+                            .set_safety(fn_header.safety())
+                            .set_c_variadic(fn_header.c_variadic()),
+                    }
+                };
 
-            // `is_thunk_required` check above implies `extern "C"` (or `"C-unwind"`).
-            // This assertion reinforces that the generated C++ code doesn't need
-            // to use calling convention attributes like `_stdcall`, etc.
-            assert!(matches!(sig.abi(), rustc_abi::ExternAbi::C { .. }));
+                check_fn_sig(&sig)?;
+                is_thunk_required(db, &sig).context("Function pointers can't have a thunk")?;
 
-            let mut prereqs = CcPrerequisites::default();
-            prereqs
-                .includes
-                .insert(db.support_header("internal/cxx20_backports.h"));
+                // `is_thunk_required` check above implies `extern "C"` (or `"C-unwind"`).
+                // This assertion reinforces that the generated C++ code doesn't need
+                // to use calling convention attributes like `_stdcall`, etc.
+                assert!(matches!(sig.abi(), rustc_abi::ExternAbi::C { .. }));
 
-            // C++ references are not rebindable and therefore can't be used to replicate
-            // semantics of Rust field types (or, say, element types of Rust
-            // arrays).  Because of this, C++ references are only used for
-            // top-level return types and parameter types (and pointers are used
-            // in other locations).
-            let (ptr_or_ref_sigil, is_pointer) = match location {
-                TypeLocation::FnReturn
-                | TypeLocation::FnParam { .. }
-                | TypeLocation::Const => (quote! { & }, false),
-                TypeLocation::NestedBridgeable
-                | TypeLocation::Other
-                | TypeLocation::IteratorItem
-                | TypeLocation::ClosureReturn
-                | TypeLocation::Field
-                | TypeLocation::TemplateArg
-                | TypeLocation::OptionArg => {
-                    prereqs.includes.insert(db.support_header("annotations_internal.h"));
-                    (quote! { * crubit_nonnull }, true)
-                }
-            };
+                let mut prereqs = CcPrerequisites::default();
+                prereqs
+                    .includes
+                    .insert(db.support_header("internal/cxx20_backports.h"));
 
-            let output_ty = sig.output();
-            let ret_type = db
-                .format_ty_for_cc(output_ty, TypeLocation::FnReturn)
-                .with_context(|| format!("Error formatting function return type `{output_ty}`"))?
-                .into_tokens(&mut prereqs);
-            let param_types =
-                format_param_types_for_cc_api(db, &sig, /*has_self_param=*/ false)?
-                    .into_iter()
-                    .map(|cc_param| cc_param.snippet.into_tokens(&mut prereqs));
-            let tokens = quote! {
-                crubit::type_identity_t<
-                    #ret_type( #( #param_types ),* )
-                > #ptr_or_ref_sigil
-            };
+                // C++ references are not rebindable and therefore can't be used to replicate
+                // semantics of Rust field types (or, say, element types of Rust
+                // arrays).  Because of this, C++ references are only used for
+                // top-level return types and parameter types (and pointers are used
+                // in other locations).
+                let (ptr_or_ref_sigil, is_pointer) = match location {
+                    TypeLocation::FnReturn
+                    | TypeLocation::FnParam { .. }
+                    | TypeLocation::Const => (quote! { & }, false),
+                    TypeLocation::NestedBridgeable
+                    | TypeLocation::Other
+                    | TypeLocation::IteratorItem
+                    | TypeLocation::ClosureReturn
+                    | TypeLocation::Field
+                    | TypeLocation::TemplateArg
+                    | TypeLocation::OptionArg => {
+                        prereqs.includes.insert(db.support_header("annotations_internal.h"));
+                        (quote! { * crubit_nonnull }, true)
+                    }
+                };
 
-            FormattedCcType { snippet: CcSnippet { tokens, prereqs }, is_pointer }
-        }
-        ty::TyKind::Param(_) => bail!(
-            "crubit.rs/errors/unsupported_type: Generic type parameter `{ty}` is not supported without monomorphization"
-        ),
-        _ => bail!("The following Rust type is not supported yet: {ty}"),
+                let output_ty = sig.output();
+                let ret_type = db
+                    .format_ty_for_cc(output_ty, TypeLocation::FnReturn)
+                    .with_context(|| format!("Error formatting function return type `{output_ty}`"))?
+                    .into_tokens(&mut prereqs);
+                let param_types =
+                    format_param_types_for_cc_api(db, &sig, /*has_self_param=*/ false)?
+                        .into_iter()
+                        .map(|cc_param| cc_param.snippet.into_tokens(&mut prereqs));
+                let tokens = quote! {
+                    crubit::type_identity_t<
+                        #ret_type( #( #param_types ),* )
+                    > #ptr_or_ref_sigil
+                };
+
+                FormattedCcType { snippet: CcSnippet { tokens, prereqs }, is_pointer }
+            }
+            ty::TyKind::Param(_) => bail!(
+                "crubit.rs/errors/unsupported_type: Generic type parameter `{ty}` is not supported without monomorphization"
+            ),
+            _ => bail!("The following Rust type is not supported yet: {ty}"),
+        },
     })
 }
 
@@ -1623,7 +1588,7 @@ fn treat_ref_as_ptr<'tcx>(
                 return RefConvert::ToRef;
             }
             // If this is not a reference don't convert to a pointer.
-            let Some((region, _, _)) = query_compiler::as_ref_or_pinned_ref(ty) else {
+            let Some((region, _, _)) = as_ref_or_pinned_ref(db, ty) else {
                 return RefConvert::ToRef;
             };
             // Explicit lifetimes are always converted to pointers.
@@ -1742,10 +1707,11 @@ pub fn format_param_types_for_cc_api<'db, 'tcx>(
         let location = TypeLocation::FnParam { elided_is_output, is_self_param };
 
         if ctor_plain_values
-            && let ty::TyKind::Adt(adt, substs) = param_type.kind()
-            && is_ctor_by_value(db, adt.did())
+            && let Some(AdtCategory::CtorWrapper {
+                kind: CtorWrapperKind::ByValue, referent, ..
+            }) = db.classify_ty(param_type).adt_category()
         {
-            param_type = substs[1].expect_ty();
+            param_type = *referent;
         }
 
         let cc_type = db
@@ -1902,6 +1868,51 @@ pub fn format_ty_for_closure_param_rs<'tcx>(
     format_ty_for_rs_with_lifetime_mode(db, ty, RsLifetimeMode::ClosureParam)
 }
 
+fn format_adt_for_rs<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    adt: AdtDef<'tcx>,
+    substs: GenericArgs<'tcx>,
+    lifetime_mode: RsLifetimeMode,
+) -> Result<TokenStream> {
+    let format_adt = || -> Result<TokenStream> {
+        let canonical_name = db.symbol_canonical_name(adt.did())?;
+        let type_name = canonical_name.format_for_rs();
+        let generic_params = if substs.is_empty() {
+            quote! {}
+        } else {
+            let generic_params = substs
+                .iter()
+                .map(|subst| match subst.kind() {
+                    ty::GenericArgKind::Type(ty) => lifetime_mode.format_ty(db, ty),
+                    ty::GenericArgKind::Lifetime(_) => match lifetime_mode {
+                        RsLifetimeMode::Default => Ok(db.tokens().lifetime_static.clone()),
+                        RsLifetimeMode::ClosureParam => Ok(db.tokens().lifetime_wildcard.clone()),
+                    },
+                    ty::GenericArgKind::Const(_) => {
+                        bail!("crubit.rs/errors/unsupported_type: `const`-generic ADTs are not supported yet (b/259749095)")
+                    }
+                })
+                .collect::<Result<Vec<_>>>()?;
+            quote! { < #(#generic_params),* > }
+        };
+        Ok(quote! { #type_name #generic_params })
+    };
+    match format_adt() {
+        Ok(tokens) => Ok(tokens),
+        Err(err) => {
+            let erased_ty = db.tcx().erase_and_anonymize_regions(ty);
+            if let Some(specialization) = db.specializations().iter().find(|s| s.ty == erased_ty)
+                && let Ok(canonical_name) = db.symbol_canonical_name(specialization.def_id)
+            {
+                Ok(canonical_name.format_for_rs())
+            } else {
+                Err(err)
+            }
+        }
+    }
+}
+
 fn format_ty_for_rs_with_lifetime_mode<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
@@ -1933,169 +1944,134 @@ fn format_ty_for_rs_with_lifetime_mode<'tcx>(
         });
     }
 
-    Ok(match *ty.kind() {
-        ty::TyKind::Bool
-        | ty::TyKind::Float(_)
-        | ty::TyKind::Char
-        | ty::TyKind::Int(_)
-        | ty::TyKind::Uint(_)
-        | ty::TyKind::Str
-        | ty::TyKind::Never => ty
-            .to_string()
-            .parse()
-            .expect("rustc_middle::ty::Ty::to_string() should produce no parsing errors"),
-        ty::TyKind::FnPtr(binder_with_fn_sig_tys, fn_header) => {
-            format_fn_ptr_for_rs(db, binder_with_fn_sig_tys, fn_header, lifetime_mode)?
+    Ok(match db.classify_ty(ty) {
+        TyCategory::Specialized { kind } => match kind {
+            SpecializableKind::Option { some_ty } => {
+                let some_rs = lifetime_mode.format_ty(db, *some_ty)?;
+                quote! { ::core::option::Option<#some_rs> }
+            }
+            SpecializableKind::Result { ok_ty, err_ty } => {
+                let ok_rs = lifetime_mode.format_ty(db, *ok_ty)?;
+                let err_rs = lifetime_mode.format_ty(db, *err_ty)?;
+                quote! { ::core::result::Result<#ok_rs, #err_rs> }
+            }
+            SpecializableKind::Vec { element_ty } => {
+                let elem_rs = lifetime_mode.format_ty(db, *element_ty)?;
+                quote! { ::alloc::vec::Vec<#elem_rs> }
+            }
+            SpecializableKind::Tuple { types } => {
+                let rs_types = types
+                    .iter()
+                    .map(|ty| lifetime_mode.format_ty(db, ty))
+                    .collect::<Result<Vec<_>>>()?;
+                quote! { (#(#rs_types,)*) }
+            }
+            SpecializableKind::UserDefined { adt, substs } => {
+                let _ = db.template_specialization(ty)?;
+                format_adt_for_rs(db, ty, *adt, *substs, lifetime_mode)?
+            }
+        },
+        TyCategory::Adt { adt, substs, category } => {
+            let (adt, substs) = (*adt, *substs);
+            match category {
+                AdtCategory::NonNull { pointee } => {
+                    let pointee = *pointee;
+                    let t_param = match format_transparent_pointee(db, pointee, lifetime_mode) {
+                        Some(generic_ty) => generic_ty,
+                        None => lifetime_mode.format_ty(db, pointee).with_context(|| {
+                            format!("Failed to format the pointee of the NonNull type `{ty}`")
+                        })?,
+                    };
+                    quote! { ::core::ptr::NonNull<#t_param> }
+                }
+                AdtCategory::PinRef { .. }
+                | AdtCategory::Box(BoxKind::PinBox { .. })
+                | AdtCategory::OtherPin { .. } => {
+                    let inner_rs = lifetime_mode.format_ty(db, substs.type_at(0))?;
+                    quote! { ::core::pin::Pin<#inner_rs> }
+                }
+                AdtCategory::Box(
+                    BoxKind::Box { .. } | BoxKind::SliceBox { .. } | BoxKind::StrBox,
+                )
+                | AdtCategory::UnsizedBox { .. }
+                | AdtCategory::CtorWrapper { .. }
+                | AdtCategory::Coproduct { .. }
+                | AdtCategory::CNil
+                | AdtCategory::CppType { .. } => {
+                    format_adt_for_rs(db, ty, adt, substs, lifetime_mode)?
+                }
+                AdtCategory::Other => {
+                    crubit_attr::get_attrs(db.tcx(), adt.did())?;
+                    ensure!(
+                        !has_non_lifetime_substs(substs),
+                        "Generic types without composable bridging are not supported yet (b/259749095)"
+                    );
+                    format_adt_for_rs(db, ty, adt, substs, lifetime_mode)?
+                }
+            }
         }
-        ty::TyKind::Tuple(types) => {
-            let rs_types = types
-                .iter()
-                .map(|ty| lifetime_mode.format_ty(db, ty))
-                .collect::<Result<Vec<_>>>()?;
-            quote! { (#(#rs_types,)*) }
-        }
-        ty::TyKind::Array(element_type, length) => {
-            let rs_element_type = lifetime_mode.format_ty(db, element_type)?;
-            let target_size = evaluate_const_as_u64(db.tcx(), length)?;
-            let unsuffixed_length = Literal::u64_unsuffixed(target_size);
-            quote! { [ #rs_element_type; #unsuffixed_length ] }
-        }
-        ty::TyKind::Adt(adt, substs) => {
-            if is_std_ptr_non_null(db.tcx(), adt.did()) {
-                let pointee_ty = substs[0].expect_ty();
-                let t_param = match format_transparent_pointee(db, pointee_ty, lifetime_mode) {
+        TyCategory::Unit => quote! { () },
+        TyCategory::Other => match *ty.kind() {
+            ty::TyKind::Bool
+            | ty::TyKind::Float(_)
+            | ty::TyKind::Char
+            | ty::TyKind::Int(_)
+            | ty::TyKind::Uint(_)
+            | ty::TyKind::Str
+            | ty::TyKind::Never => ty
+                .to_string()
+                .parse()
+                .expect("rustc_middle::ty::Ty::to_string() should produce no parsing errors"),
+            ty::TyKind::FnPtr(binder_with_fn_sig_tys, fn_header) => {
+                format_fn_ptr_for_rs(db, binder_with_fn_sig_tys, fn_header, lifetime_mode)?
+            }
+            ty::TyKind::Array(element_type, length) => {
+                let rs_element_type = lifetime_mode.format_ty(db, element_type)?;
+                let target_size = evaluate_const_as_u64(db.tcx(), length)?;
+                let unsuffixed_length = Literal::u64_unsuffixed(target_size);
+                quote! { [ #rs_element_type; #unsuffixed_length ] }
+            }
+            ty::TyKind::RawPtr(pointee_ty, mutbl) => {
+                let qualifier = match mutbl {
+                    Mutability::Mut => quote! { mut },
+                    Mutability::Not => quote! { const },
+                };
+                let ty = match format_transparent_pointee(db, pointee_ty, lifetime_mode) {
                     Some(generic_ty) => generic_ty,
                     None => lifetime_mode.format_ty(db, pointee_ty).with_context(|| {
-                        format!("Failed to format the pointee of the NonNull type `{ty}`")
+                        format!("Failed to format the pointee of the pointer type `{ty}`")
                     })?,
                 };
-                return Ok(quote! { ::core::ptr::NonNull<#t_param> });
+                quote! { * #qualifier #ty }
             }
-            if adt.is_pin() {
-                let inner_ty = substs[0].expect_ty();
-                let inner_rs = lifetime_mode.format_ty(db, inner_ty)?;
-                return Ok(quote! { ::core::pin::Pin<#inner_rs> });
-            }
-            if let Some(bridged_builtin) = BridgedBuiltin::new(db, adt) {
-                match bridged_builtin {
-                    BridgedBuiltin::Vec => {
-                        let t_param = lifetime_mode.format_ty(db, substs[0].expect_ty())?;
-                        return Ok(quote! { ::alloc::vec::Vec<#t_param> });
-                    }
-                    BridgedBuiltin::Option
-                        if db.crate_features(db.source_crate_num()).contains(
-                            crubit_feature::CrubitFeature::AlwaysSpecializeGenericsInCppApiFromRust,
-                        ) =>
-                    {
-                        let t_param = lifetime_mode.format_ty(db, substs[0].expect_ty())?;
-                        return Ok(quote! { ::core::option::Option<#t_param> });
-                    }
-                    _ => {}
-                }
-            }
-            let has_cpp_type = crubit_attr::get_attrs(db.tcx(), adt.did())?
-                .cpp_type
-                .is_some();
-            // We support generics if they're for `std::option::Option` or `std::result::Result`.
-            let is_supported_generic_type = BridgedBuiltin::new(db, adt).is_some()
-                || !has_non_lifetime_substs(substs)
-                || is_rvalue_reference(db, adt.did())
-                || is_ctor_by_value(db, adt.did())
-                || db
-                    .parse_adt_template_specialization(ty)
-                    .as_ref()
-                    .map(|r| r.as_ref().map_err(Clone::clone))
-                    .transpose()?
-                    .is_some()
-                || db.tcx().is_lang_item(adt.did(), LangItem::OwnedBox)
-                || adt.is_pin()
-                || is_support_crate_item(db, adt.did(), "Coproduct");
-            ensure!(
-                has_cpp_type || is_supported_generic_type,
-                "Generic types without composable bridging are not supported yet (b/259749095)"
-            );
-            let format_adt = || -> Result<TokenStream> {
-                let canonical_name = db.symbol_canonical_name(adt.did())?;
-                let type_name = canonical_name.format_for_rs();
-                let generic_params = if substs.is_empty() {
-                    quote! {}
-                } else {
-                    let generic_params = substs
-                        .iter()
-                        .map(|subst| match subst.kind() {
-                            ty::GenericArgKind::Type(ty) => lifetime_mode.format_ty(db, ty),
-                            ty::GenericArgKind::Lifetime(_) => match lifetime_mode {
-                                RsLifetimeMode::Default => {
-                                    Ok(db.tokens().lifetime_static.clone())
-                                }
-                                RsLifetimeMode::ClosureParam => {
-                                    Ok(db.tokens().lifetime_wildcard.clone())
-                                }
-                            },
-                            ty::GenericArgKind::Const(_) => {
-                                bail!("crubit.rs/errors/unsupported_type: `const`-generic ADTs are not supported yet (b/259749095)")
-                            }
-                        })
-                        .collect::<Result<Vec<_>>>()?;
-                    quote! { < #(#generic_params),* > }
+            ty::TyKind::Ref(region, referent_ty, mutability) => {
+                let lifetime = match lifetime_mode {
+                    RsLifetimeMode::Default => format_region_as_rs_lifetime(db.tcx(), region),
+                    RsLifetimeMode::ClosureParam => quote! {},
                 };
-                Ok(quote! { #type_name #generic_params })
-            };
-            match format_adt() {
-                Ok(tokens) => tokens,
-                Err(err) => {
-                    let erased_ty = db.tcx().erase_and_anonymize_regions(ty);
-                    if let Some(specialization) =
-                        db.specializations().iter().find(|s| s.ty == erased_ty)
-                        && let Ok(canonical_name) = db.symbol_canonical_name(specialization.def_id)
-                    {
-                        canonical_name.format_for_rs()
-                    } else {
-                        return Err(err);
-                    }
-                }
+                let mutability = match mutability {
+                    Mutability::Mut => quote! { mut },
+                    Mutability::Not => quote! {},
+                };
+                let ty = match format_transparent_pointee(db, referent_ty, lifetime_mode) {
+                    Some(generic_ty) => generic_ty,
+                    None => lifetime_mode.format_ty(db, referent_ty).with_context(|| {
+                        format!("Failed to format the referent of the reference type `{ty}`")
+                    })?,
+                };
+                quote! { & #lifetime #mutability #ty }
             }
-        }
-        ty::TyKind::RawPtr(pointee_ty, mutbl) => {
-            let qualifier = match mutbl {
-                Mutability::Mut => quote! { mut },
-                Mutability::Not => quote! { const },
-            };
-            let ty = match format_transparent_pointee(db, pointee_ty, lifetime_mode) {
-                Some(generic_ty) => generic_ty,
-                None => lifetime_mode.format_ty(db, pointee_ty).with_context(|| {
-                    format!("Failed to format the pointee of the pointer type `{ty}`")
-                })?,
-            };
-            quote! { * #qualifier #ty }
-        }
-        ty::TyKind::Ref(region, referent_ty, mutability) => {
-            let lifetime = match lifetime_mode {
-                RsLifetimeMode::Default => format_region_as_rs_lifetime(db.tcx(), region),
-                RsLifetimeMode::ClosureParam => quote! {},
-            };
-            let mutability = match mutability {
-                Mutability::Mut => quote! { mut },
-                Mutability::Not => quote! {},
-            };
-            let ty = match format_transparent_pointee(db, referent_ty, lifetime_mode) {
-                Some(generic_ty) => generic_ty,
-                None => lifetime_mode.format_ty(db, referent_ty).with_context(|| {
-                    format!("Failed to format the referent of the reference type `{ty}`")
-                })?,
-            };
-            quote! { & #lifetime #mutability #ty }
-        }
-        ty::TyKind::Slice(slice_ty) => {
-            let ty = lifetime_mode.format_ty(db, slice_ty).with_context(|| {
-                format!("Failed to format the element type of the slice type `{ty}`")
-            })?;
-            quote! { [#ty] }
-        }
-        ty::TyKind::Param(_) => bail!(
-            "crubit.rs/errors/unsupported_type: Generic type parameter `{ty}` is not supported without monomorphization"
-        ),
-        _ => bail!("The following Rust type is not supported yet: {ty}"),
+            ty::TyKind::Slice(slice_ty) => {
+                let ty = lifetime_mode.format_ty(db, slice_ty).with_context(|| {
+                    format!("Failed to format the element type of the slice type `{ty}`")
+                })?;
+                quote! { [#ty] }
+            }
+            ty::TyKind::Param(_) => bail!(
+                "crubit.rs/errors/unsupported_type: Generic type parameter `{ty}` is not supported without monomorphization"
+            ),
+            _ => bail!("The following Rust type is not supported yet: {ty}"),
+        },
     })
 }
 
@@ -2184,56 +2160,64 @@ pub fn crubit_abi_type_from_ty<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
 ) -> Result<CrubitAbiTypeWithCcPrereqs<'tcx>> {
-    Ok(CrubitAbiTypeWithCcPrereqs::from(match ty.kind() {
-        ty::TyKind::Bool => CrubitAbiType::transmute("bool", "bool"),
-        ty::TyKind::Char => CrubitAbiType::transmute("char", "::rs::char_"),
-        ty::TyKind::Int(int_ty) => match int_ty {
-            ty::IntTy::Isize => CrubitAbiType::transmute("isize", "::std::intptr_t"),
-            ty::IntTy::I8 => CrubitAbiType::transmute("i8", "::std::int8_t"),
-            ty::IntTy::I16 => CrubitAbiType::transmute("i16", "::std::int16_t"),
-            ty::IntTy::I32 => CrubitAbiType::transmute("i32", "::std::int32_t"),
-            ty::IntTy::I64 => CrubitAbiType::transmute("i64", "::std::int64_t"),
-            _ => bail!("Unsupported bridge type: {int_ty:?}"),
-        },
-        ty::TyKind::Uint(uint_ty) => match uint_ty {
-            ty::UintTy::Usize => CrubitAbiType::transmute("usize", "::std::uintptr_t"),
-            ty::UintTy::U8 => CrubitAbiType::transmute("u8", "::std::uint8_t"),
-            ty::UintTy::U16 => CrubitAbiType::transmute("u16", "::std::uint16_t"),
-            ty::UintTy::U32 => CrubitAbiType::transmute("u32", "::std::uint32_t"),
-            ty::UintTy::U64 => CrubitAbiType::transmute("u64", "::std::uint64_t"),
-            _ => bail!("Unsupported bridge type: {uint_ty:?}"),
-        },
-        ty::TyKind::Float(float_ty) => match float_ty {
-            ty::FloatTy::F32 => CrubitAbiType::transmute("f32", "float"),
-            ty::FloatTy::F64 => CrubitAbiType::transmute("f64", "double"),
-            _ => bail!("Unsupported bridge type: {float_ty:?}"),
-        },
-        &ty::TyKind::Adt(adt, substs) => {
-            // Check if it has it's own bridge attrs
-            let attrs = crubit_attr::get_attrs(db.tcx(), adt.did())
-                .unwrap_or_else(|e| panic!("Invalid attrs for {ty}: {e}"));
-
-            if let Some(convertible_attrs) =
-                attrs.get_cpp_convertible_attrs(db.crubit_support_path_format())?
-            {
-                bail!(
-                    "Failed to construct the CrubitAbiType for {ty} because it has bridging attrs for a different kind of bridging: {convertible_attrs:?}"
-                );
-            } else if let Some(cpp_type) = attrs.cpp_type {
-                let fully_qualified_name = db.symbol_canonical_name(adt.did())?;
-                let mut prereqs = CcPrerequisites::default();
-                for path in &attrs.include_paths {
-                    prereqs.includes.insert(include_from_path(db, path.as_str()));
-                }
+    Ok(CrubitAbiTypeWithCcPrereqs::from(match db.classify_ty(ty) {
+        TyCategory::Specialized { kind } => match kind {
+            SpecializableKind::Option { some_ty } => {
+                let inner = db.crubit_abi_type_from_ty(*some_ty)?.clone();
                 return Ok(CrubitAbiTypeWithCcPrereqs {
-                    crubit_abi_type: CrubitAbiType::Transmute {
-                        rust_type: fully_qualified_name.format_for_rs(),
-                        cpp_type: cpp_type.as_str().parse().expect("Malformed cpp_type annotation"),
-                    },
-                    prereqs,
+                    crubit_abi_type: CrubitAbiType::option(inner.crubit_abi_type),
+                    prereqs: inner.prereqs,
                 });
-            } else {
-                if is_std_ptr_non_null(db.tcx(), adt.did()) {
+            }
+            SpecializableKind::Result { .. }
+            | SpecializableKind::Vec { .. }
+            | SpecializableKind::UserDefined { .. } => {
+                // Specifically when embedding a template specialization within an Option, we
+                // need it to be movable.
+                if !db.is_cpp_move_constructible(ty) {
+                    bail!("Failed to construct CrubitAbiType for {ty} because it is not movable.");
+                }
+                let spec = db.template_specialization(ty)?;
+                let mut prereqs = CcPrerequisites::default();
+                let rust_type = db.format_ty_for_rs(spec.self_ty_rs)?.clone();
+                let cpp_type = (&spec.self_ty_cc).into_tokens(&mut prereqs).clone();
+                prereqs.template_specializations.insert(TemplateSpecialization::Adt(spec.clone()));
+                let crubit_abi_type = CrubitAbiType::Transmute { rust_type, cpp_type };
+                return Ok(CrubitAbiTypeWithCcPrereqs { crubit_abi_type, prereqs });
+            }
+            SpecializableKind::Tuple { .. } => {
+                bail!("composably bridging tuples is not yet supported.")
+            }
+        },
+        TyCategory::Unit => bail!("composably bridging tuples is not yet supported."),
+        TyCategory::Adt { adt, substs, category } => {
+            let (adt, substs) = (*adt, *substs);
+            match category {
+                AdtCategory::CppType { cpp_type, attrs } => {
+                    if let Some(convertible_attrs) =
+                        attrs.get_cpp_convertible_attrs(db.crubit_support_path_format())?
+                    {
+                        bail!(
+                            "Failed to construct the CrubitAbiType for {ty} because it has bridging attrs for a different kind of bridging: {convertible_attrs:?}"
+                        );
+                    }
+                    let fully_qualified_name = db.symbol_canonical_name(adt.did())?;
+                    let mut prereqs = CcPrerequisites::default();
+                    for path in &attrs.include_paths {
+                        prereqs.includes.insert(include_from_path(db, path.as_str()));
+                    }
+                    return Ok(CrubitAbiTypeWithCcPrereqs {
+                        crubit_abi_type: CrubitAbiType::Transmute {
+                            rust_type: fully_qualified_name.format_for_rs(),
+                            cpp_type: cpp_type
+                                .as_str()
+                                .parse()
+                                .expect("Malformed cpp_type annotation"),
+                        },
+                        prereqs,
+                    });
+                }
+                AdtCategory::NonNull { .. } => {
                     let rust_type = db.format_ty_for_rs(ty)?.clone();
                     let CcSnippet { tokens: cpp_type, prereqs } =
                         db.format_ty_for_cc(ty, TypeLocation::Other)?.clone();
@@ -2242,145 +2226,99 @@ pub fn crubit_abi_type_from_ty<'tcx>(
                         prereqs,
                     });
                 }
-
-                // if it doesn't, try seeing if it's a builtin.
-                if let Some(bridged_builtin @ BridgedBuiltin::Option) = BridgedBuiltin::new(db, adt)
-                {
-                    return bridged_builtin.crubit_abi_type(db, substs);
+                AdtCategory::Box(_) | AdtCategory::UnsizedBox { .. } => {
+                    bail!(
+                        "Type `{ty}` is not C++-movable. Box is layout-compatible but not C++-movable, see crubit.rs/types/box."
+                    );
                 }
-
-                if let Some(spec) = db.parse_adt_template_specialization(ty) {
-                    // Specifically when embedding a template specialization within an Option, we
-                    // need it to be movable.
-                    if !db.is_cpp_move_constructible(ty) {
+                AdtCategory::CtorWrapper { .. }
+                | AdtCategory::PinRef { .. }
+                | AdtCategory::OtherPin { .. }
+                | AdtCategory::Coproduct { .. }
+                | AdtCategory::CNil
+                | AdtCategory::Other => {
+                    let attrs = crubit_attr::get_attrs(db.tcx(), adt.did())
+                        .unwrap_or_else(|e| panic!("Invalid attrs for {ty}: {e}"));
+                    let _ = attrs.get_cpp_convertible_attrs(db.crubit_support_path_format())?;
+                    let fully_qualified_name = db.symbol_canonical_name(adt.did())?;
+                    let tcx = db.tcx();
+                    let normalized_ty = normalize_ty(
+                        tcx,
+                        tcx.param_env(adt.did()),
+                        tcx.type_of(adt.did()).instantiate(tcx, substs),
+                    );
+                    if !db.is_cpp_move_constructible(normalized_ty) {
                         bail!(
-                            "Failed to construct CrubitAbiType for {ty} because it is not movable."
+                            "Failed to construct CrubitAbiType for {ty} because it does not have a move ctor or assignment operator."
                         );
                     }
-                    let spec = spec.as_ref().map_err(Clone::clone)?;
-                    let mut prereqs = CcPrerequisites::default();
-                    let rust_type = db.format_ty_for_rs(spec.self_ty_rs)?.clone();
-                    let cpp_type = (&spec.self_ty_cc).into_tokens(&mut prereqs).clone();
-                    prereqs
-                        .template_specializations
-                        .insert(TemplateSpecialization::Adt(spec.clone()));
-                    let crubit_abi_type = CrubitAbiType::Transmute { rust_type, cpp_type };
-                    return Ok(CrubitAbiTypeWithCcPrereqs { crubit_abi_type, prereqs });
-                }
-
-                let fully_qualified_name = db.symbol_canonical_name(adt.did())?;
-
-                // It's just a regular old type.
-                // Question: do we need to check that it doesn't have any generics?
-
-                let tcx = db.tcx();
-                let normalized_ty = normalize_ty(
-                    tcx,
-                    tcx.param_env(adt.did()),
-                    tcx.type_of(adt.did()).instantiate(tcx, substs),
-                );
-                if !db.is_cpp_move_constructible(normalized_ty) {
-                    if query_compiler::is_owned_box_or_pinned_box(tcx, ty) {
-                        bail!("Type `{ty}` is not C++-movable. Box is layout-compatible but not C++-movable, see crubit.rs/types/box.");
-                    } else {
-                        bail!("Failed to construct CrubitAbiType for {ty} because it does not have a move ctor or assignment operator.");
+                    CrubitAbiType::Transmute {
+                        rust_type: fully_qualified_name.format_for_rs(),
+                        cpp_type: fully_qualified_name.format_for_cc(db)?,
                     }
                 }
-
-                CrubitAbiType::Transmute {
-                    rust_type: fully_qualified_name.format_for_rs(),
-                    cpp_type: fully_qualified_name.format_for_cc(db)?,
+            }
+        }
+        TyCategory::Other => match ty.kind() {
+            ty::TyKind::Bool => CrubitAbiType::transmute("bool", "bool"),
+            ty::TyKind::Char => CrubitAbiType::transmute("char", "::rs::char_"),
+            ty::TyKind::Int(int_ty) => match int_ty {
+                ty::IntTy::Isize => CrubitAbiType::transmute("isize", "::std::intptr_t"),
+                ty::IntTy::I8 => CrubitAbiType::transmute("i8", "::std::int8_t"),
+                ty::IntTy::I16 => CrubitAbiType::transmute("i16", "::std::int16_t"),
+                ty::IntTy::I32 => CrubitAbiType::transmute("i32", "::std::int32_t"),
+                ty::IntTy::I64 => CrubitAbiType::transmute("i64", "::std::int64_t"),
+                _ => bail!("Unsupported bridge type: {int_ty:?}"),
+            },
+            ty::TyKind::Uint(uint_ty) => match uint_ty {
+                ty::UintTy::Usize => CrubitAbiType::transmute("usize", "::std::uintptr_t"),
+                ty::UintTy::U8 => CrubitAbiType::transmute("u8", "::std::uint8_t"),
+                ty::UintTy::U16 => CrubitAbiType::transmute("u16", "::std::uint16_t"),
+                ty::UintTy::U32 => CrubitAbiType::transmute("u32", "::std::uint32_t"),
+                ty::UintTy::U64 => CrubitAbiType::transmute("u64", "::std::uint64_t"),
+                _ => bail!("Unsupported bridge type: {uint_ty:?}"),
+            },
+            ty::TyKind::Float(float_ty) => match float_ty {
+                ty::FloatTy::F32 => CrubitAbiType::transmute("f32", "float"),
+                ty::FloatTy::F64 => CrubitAbiType::transmute("f64", "double"),
+                _ => bail!("Unsupported bridge type: {float_ty:?}"),
+            },
+            ty::TyKind::Never => bail!("Never type is unsupported in bridging"),
+            &ty::TyKind::RawPtr(mut pointee, mutability) => {
+                let mut is_rust_slice = false;
+                if let ty::TyKind::Slice(slice_ty) = pointee.kind() {
+                    pointee = *slice_ty;
+                    is_rust_slice = true;
                 }
-            }
-        }
-        ty::TyKind::Never => bail!("Never type is unsupported in bridging"),
-        ty::TyKind::Tuple(_tys) => bail!("composably bridging tuples is not yet supported."),
-        &ty::TyKind::RawPtr(mut pointee, mutability) => {
-            let mut is_rust_slice = false;
-            if let ty::TyKind::Slice(slice_ty) = pointee.kind() {
-                pointee = *slice_ty;
-                is_rust_slice = true;
-            }
-            // Do we need to confirm that pointee is layout compatible?
-            let rust_type = db.format_ty_for_rs(pointee)?.clone();
-            let CcSnippet { tokens: cpp_type, prereqs } =
-                db.format_ty_for_cc(pointee, TypeLocation::Other)?.clone();
+                // Do we need to confirm that pointee is layout compatible?
+                let rust_type = db.format_ty_for_rs(pointee)?.clone();
+                let CcSnippet { tokens: cpp_type, prereqs } =
+                    db.format_ty_for_cc(pointee, TypeLocation::Other)?.clone();
 
-            return Ok(CrubitAbiTypeWithCcPrereqs {
-                crubit_abi_type: CrubitAbiType::Ptr {
-                    is_const: mutability.is_not(),
-                    is_rust_slice,
-                    rust_type,
-                    cpp_type,
-                    is_cref: false,
-                    is_cpp_ref: false,
-                },
-                prereqs,
-            });
-        }
-        ty::TyKind::Ref(_, _, _) => {
-            let rust_type = db.format_ty_for_rs(ty)?.clone();
-            let CcSnippet { tokens: cpp_type, prereqs } =
-                db.format_ty_for_cc(ty, TypeLocation::Other)?.clone();
-            return Ok(CrubitAbiTypeWithCcPrereqs {
-                crubit_abi_type: CrubitAbiType::Transmute { rust_type, cpp_type },
-                prereqs,
-            });
-        }
-        _ => bail!("Unsupported bridge type: {ty}"),
+                return Ok(CrubitAbiTypeWithCcPrereqs {
+                    crubit_abi_type: CrubitAbiType::Ptr {
+                        is_const: mutability.is_not(),
+                        is_rust_slice,
+                        rust_type,
+                        cpp_type,
+                        is_cref: false,
+                        is_cpp_ref: false,
+                    },
+                    prereqs,
+                });
+            }
+            ty::TyKind::Ref(_, _, _) => {
+                let rust_type = db.format_ty_for_rs(ty)?.clone();
+                let CcSnippet { tokens: cpp_type, prereqs } =
+                    db.format_ty_for_cc(ty, TypeLocation::Other)?.clone();
+                return Ok(CrubitAbiTypeWithCcPrereqs {
+                    crubit_abi_type: CrubitAbiType::Transmute { rust_type, cpp_type },
+                    prereqs,
+                });
+            }
+            _ => bail!("Unsupported bridge type: {ty}"),
+        },
     }))
-}
-
-#[derive(Copy, Clone)]
-pub enum BridgedBuiltin {
-    Result,
-    Option,
-    Vec,
-}
-
-impl BridgedBuiltin {
-    /// Determines if an AdtDef is for a Result, Option, or Vec.
-    pub fn new(db: &BindingsGenerator<'_>, adt: AdtDef<'_>) -> Option<Self> {
-        let tcx = db.tcx();
-        if adt.is_struct() {
-            if tcx.is_diagnostic_item(rustc_span::symbol::sym::Vec, adt.did())
-                || matches_qualified_name(db, adt.did(), &["alloc", "vec", "Vec"])
-            {
-                return Some(BridgedBuiltin::Vec);
-            }
-            return None;
-        }
-
-        let variant = adt.variants().iter().next()?;
-
-        match tcx.lang_items().from_def_id(variant.def_id) {
-            Some(LangItem::ResultOk | LangItem::ResultErr) => Some(BridgedBuiltin::Result),
-            Some(LangItem::OptionSome | LangItem::OptionNone) => Some(BridgedBuiltin::Option),
-            _ => None,
-        }
-    }
-
-    /// Returns a CrubitAbiType for a bridged builtin like Result or Option.
-    /// Returns Ok(None) if the type is not a bridged builtin.
-    /// Returns an error is `crubit_abi_type_from_ty` fails for any of the generic args.
-    pub fn crubit_abi_type<'tcx>(
-        self,
-        db: &BindingsGenerator<'tcx>,
-        substs: GenericArgs<'tcx>,
-    ) -> Result<CrubitAbiTypeWithCcPrereqs<'tcx>> {
-        match self {
-            BridgedBuiltin::Result | BridgedBuiltin::Vec => {
-                bail!("Result/Vec as a bridge type is not yet supported")
-            }
-            BridgedBuiltin::Option => {
-                let inner = db.crubit_abi_type_from_ty(substs[0].expect_ty())?.clone();
-                Ok(CrubitAbiTypeWithCcPrereqs {
-                    crubit_abi_type: CrubitAbiType::option(inner.crubit_abi_type),
-                    prereqs: inner.prereqs,
-                })
-            }
-        }
-    }
 }
 
 /// Returns `Some((CcType, Vec<CcInclude>))` if `ty` is an ADT (or `Pin` wrapping an ADT) annotated
@@ -2394,18 +2332,22 @@ pub fn cpp_layout_equivalent_type<'tcx>(
     ty: Ty<'tcx>,
 ) -> Result<Option<(CcType, Vec<CcInclude>)>> {
     let ty = replace_all_regions_with_static(db.tcx(), ty);
-    let ty::TyKind::Adt(adt, substs) = *ty.kind() else {
-        return Ok(None);
-    };
-    if adt.is_pin() {
-        let inner_pointer = substs[0].expect_ty();
+    let (adt, substs, attrs) = match db.classify_ty(ty) {
         // `Pin` is a `repr(transparent)` wrapper around its inner pointer, so we check the inner
         // type instead.
-        return cpp_layout_equivalent_type(db, inner_pointer);
-    }
-
-    let attrs = crubit_attr::get_attrs(db.tcx(), adt.did())
-        .unwrap_or_else(|e| panic!("Invalid attrs for {ty}: {e}"));
+        TyCategory::Adt { category: AdtCategory::OtherPin { inner }, .. } => {
+            return cpp_layout_equivalent_type(db, *inner);
+        }
+        TyCategory::Adt { adt, substs, category: AdtCategory::CppType { attrs, .. } } => {
+            (*adt, *substs, attrs)
+        }
+        TyCategory::Adt { .. }
+        | TyCategory::Specialized { .. }
+        | TyCategory::Unit
+        | TyCategory::Other => {
+            return Ok(None);
+        }
+    };
 
     let Some(CppLayoutEquivalentAttrs { include_paths, cpp_type }) =
         attrs.get_cpp_layout_equivalent_attrs(db.crubit_support_path_format())?
@@ -2450,21 +2392,13 @@ pub fn cpp_layout_equivalent_type<'tcx>(
 }
 
 /// Returns a `BridgedType` for an ADT manually annotated with
-/// `#[crubit_annotate::cpp_convertible]`, along with whether the ADT has a `cpp_type` annotation.
-/// Returns `(None, has_cpp_type)` if the type is not annotated with `cpp_convertible`.
-/// Returns an error if getting the attributes fails.
-fn is_bridged_adt<'tcx>(
+/// `#[crubit_annotate::cpp_convertible]`. Returns `None` if the type is not annotated with
+/// `cpp_convertible`. Returns an error if getting the attributes fails.
+fn is_bridged_adt_from_attrs<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
-) -> Result<(Option<BridgedType<'static>>, bool)> {
-    // We take a `Ty` instead of adt + substs directly so we can use `Ty` in error messages.
-    let ty::TyKind::Adt(adt, _) = ty.kind() else {
-        panic!("should only be called on an ADT type");
-    };
-    let attrs = crubit_attr::get_attrs(db.tcx(), adt.did())
-        .unwrap_or_else(|e| panic!("Invalid attrs for {ty}: {e}"));
-    let has_cpp_type = attrs.cpp_type.is_some();
-
+    attrs: &crubit_attr::CrubitAttrs,
+) -> Result<Option<BridgedType<'static>>> {
     let Some(CppConvertibleAttrs {
         include_paths,
         cpp_type,
@@ -2472,7 +2406,7 @@ fn is_bridged_adt<'tcx>(
         rust_to_cpp_converter,
     }) = attrs.get_cpp_convertible_attrs(db.crubit_support_path_format())?
     else {
-        return Ok((None, has_cpp_type));
+        return Ok(None);
     };
 
     if include_paths.is_empty() {
@@ -2485,18 +2419,15 @@ fn is_bridged_adt<'tcx>(
         bail!("Failed to parse CrubitAttrs.cpp_type for {ty} = {cpp_type}");
     };
 
-    Ok((
-        Some(BridgedType::ExternCFuncConverters {
-            cpp_type: match code_gen_utils::is_cpp_pointer_type(ts) {
-                Some(_) => CcType::Pointer(cpp_type),
-                None => CcType::Other(cpp_type),
-            },
-            include_paths,
-            cpp_to_rust_converter,
-            rust_to_cpp_converter,
-        }),
-        has_cpp_type,
-    ))
+    Ok(Some(BridgedType::ExternCFuncConverters {
+        cpp_type: match code_gen_utils::is_cpp_pointer_type(ts) {
+            Some(_) => CcType::Pointer(cpp_type),
+            None => CcType::Other(cpp_type),
+        },
+        include_paths,
+        cpp_to_rust_converter,
+        rust_to_cpp_converter,
+    }))
 }
 
 /// Returns whether a type can be made layout-compatible.
@@ -2519,11 +2450,9 @@ pub fn can_be_made_layout_compatible<'tcx>(
     if db.is_proto_message(ty) {
         return Ok(true);
     }
-    if let ty::TyKind::Adt(adt, substs) = ty.kind()
-        && let Some(BridgedBuiltin::Option) = BridgedBuiltin::new(db, *adt)
-    {
+    if let Some(SpecializableKind::Option { some_ty }) = db.classify_ty(ty).specializable_kind() {
         // Option can be made layout-compatible if its only type parameter is.
-        return db.can_be_made_layout_compatible(substs[0].expect_ty());
+        return db.can_be_made_layout_compatible(*some_ty);
     }
     Ok(false)
 }
@@ -2556,76 +2485,87 @@ pub fn is_bridged_type<'db, 'tcx>(
     // lifetimes with static.
     let ty = replace_all_regions_with_static(db.tcx(), ty);
 
-    match *ty.kind() {
-        ty::TyKind::Ref(_, referent, _) => {
-            ensure_layout_compatible_pointee(db, referent)?;
-            Ok(None)
-        }
-        ty::TyKind::RawPtr(pointee, _) => {
-            ensure_layout_compatible_pointee(db, pointee)?;
-            Ok(None)
-        }
-        ty::TyKind::Adt(adt, substs) => {
-            if is_std_ptr_non_null(db.tcx(), adt.did()) {
-                let pointee = substs[0].expect_ty();
+    let substs_to_check = match db.classify_ty(ty) {
+        TyCategory::Adt { substs, category, .. } => match category {
+            AdtCategory::NonNull { pointee } => {
+                ensure_layout_compatible_pointee(db, *pointee)?;
+                return Ok(None);
+            }
+            AdtCategory::PinRef { inner, .. } | AdtCategory::OtherPin { inner } => {
+                // Unlike the other pointer or reference-like types, `Pin` is a `repr(transparent)`
+                // wrapper around its inner pointer, so we check the inner type instead.
+                return is_bridged_type(db, *inner);
+            }
+            AdtCategory::Box(BoxKind::PinBox { .. }) => {
+                return is_bridged_type(db, substs.type_at(0));
+            }
+            AdtCategory::CppType { attrs, .. } => {
+                if let Some(bridged_type) = is_bridged_adt_from_attrs(db, ty, attrs)? {
+                    return Ok(Some(bridged_type));
+                }
+                *substs
+            }
+            AdtCategory::Box(BoxKind::Box { .. } | BoxKind::SliceBox { .. } | BoxKind::StrBox)
+            | AdtCategory::UnsizedBox { .. } => *substs,
+            // Only `cpp_type` ADTs and `Box` spell out their generic type arguments in C++, so
+            // only their type arguments are checked below. Other generic ADTs are not supported
+            // as generics (b/259749095).
+            AdtCategory::CtorWrapper { .. }
+            | AdtCategory::Coproduct { .. }
+            | AdtCategory::CNil
+            | AdtCategory::Other => return Ok(None),
+        },
+        TyCategory::Specialized { kind } => match kind {
+            SpecializableKind::Result { .. } | SpecializableKind::Vec { .. } => {
+                // We can't ask for the CrubitAbiType of a Result/Vec, because it will return an
+                // Err, so we check for it here and return Ok.
+                //
+                // This is deliberately checked regardless of `always_specialize_generics`:
+                // `Result`/`Vec` are never composable bridged types, they are rendered as
+                // `rs_std` template specializations instead. Checking their type arguments
+                // would incorrectly reject types such as `Vec<SomeProto>`, whose element type is
+                // a (non-layout-compatible) bridged type but is still representable inside the
+                // specialization.
+                return Ok(None);
+            }
+            SpecializableKind::Option { .. }
+                if !db
+                    .crate_features(db.source_crate_num())
+                    .contains(CrubitFeature::AlwaysSpecializeGenericsInCppApiFromRust) =>
+            {
+                // The ADT is an Option, which is a composable bridged type.
+                return Ok(Some(BridgedType::Option(
+                    &db.crubit_abi_type_from_ty(ty)?.crubit_abi_type,
+                )));
+            }
+            SpecializableKind::Option { .. }
+            | SpecializableKind::UserDefined { .. }
+            | SpecializableKind::Tuple { .. } => return Ok(None),
+        },
+        TyCategory::Unit => return Ok(None),
+        TyCategory::Other => match *ty.kind() {
+            ty::TyKind::Ref(_, referent, _) => {
+                ensure_layout_compatible_pointee(db, referent)?;
+                return Ok(None);
+            }
+            ty::TyKind::RawPtr(pointee, _) => {
                 ensure_layout_compatible_pointee(db, pointee)?;
                 return Ok(None);
             }
-            if adt.is_pin() {
-                let inner_pointer = substs[0].expect_ty();
-                // Unlike the other pointer or reference-like types, `Pin` is a repr(transparent)
-                // wrapper around its inner pointer, so we check the inner type instead.
-                return is_bridged_type(db, inner_pointer);
-            }
+            _ => return Ok(None),
+        },
+    };
 
-            let (bridged_adt, has_cpp_type) = is_bridged_adt(db, ty)?;
-            if let Some(bridged_type) = bridged_adt {
-                return Ok(Some(bridged_type));
-            }
-
-            let always_specialize_generics = db
-                .crate_features(db.source_crate_num())
-                .contains(CrubitFeature::AlwaysSpecializeGenericsInCppApiFromRust);
-
-            if let Some(bridged_builtin) = BridgedBuiltin::new(db, adt) {
-                if let BridgedBuiltin::Result | BridgedBuiltin::Vec = bridged_builtin {
-                    // We can't ask for the CrubitAbiType of a Result/Vec, because it will return an
-                    // Err, so we check for it here and return Ok.
-                    //
-                    // This is deliberately checked regardless of `always_specialize_generics`:
-                    // `Result`/`Vec` are never composable bridged types, they are rendered as
-                    // `rs_std` template specializations instead. Falling through to the
-                    // bridged-substs check below would incorrectly reject types such as
-                    // `Vec<SomeProto>`, whose element type is a (non-layout-compatible) bridged
-                    // type but is still representable inside the specialization.
-                    return Ok(None);
-                }
-                if !always_specialize_generics {
-                    // The ADT is an Option, which is a composable bridged type.
-                    return Ok(Some(BridgedType::Option(
-                        &db.crubit_abi_type_from_ty(ty)?.crubit_abi_type,
-                    )));
-                }
-            }
-
-            // Unannotated generic Rust ADTs (other than `Box` and `BridgedBuiltin`, handled
-            // above or via `OwnedBox`) are not supported in C++ bindings (b/259749095), so only
-            // check generic type arguments when the ADT can actually be formatted as a generic.
-            if has_cpp_type || db.tcx().is_lang_item(adt.did(), LangItem::OwnedBox) {
-                for subst in substs {
-                    if let Some(ty) = subst.as_type()
-                        && !db.can_be_made_layout_compatible(ty)?
-                    {
-                        bail!(
-                            "crubit.rs/errors/unsupported_type: non-layout-compatible type `{ty}` cannot be used as a generic parameter."
-                        );
-                    }
-                }
-            }
-            Ok(None)
+    for subst in substs_to_check {
+        if let Some(ty) = subst.as_type()
+            && !db.can_be_made_layout_compatible(ty)?
+        {
+            bail!(
+                "crubit.rs/errors/unsupported_type: non-layout-compatible type `{ty}` cannot be used as a generic parameter."
+            );
         }
-        _ => Ok(None),
     }
+    Ok(None)
 }
 
 // Evaluates a constant (such as the length of an array type).
@@ -2866,39 +2806,45 @@ fn unpack_variant_type_list<'tcx>(
     ty: ty::Ty<'tcx>,
     splat_placeholder: &str,
 ) -> Result<Vec<ty::Ty<'tcx>>> {
-    let elements: Vec<ty::Ty<'tcx>> = if let ty::Tuple(tys) = ty.kind() {
-        tys.iter().collect()
-    } else {
-        let mut elements = Vec::new();
-        let mut cur = ty;
-        let mut terminated = false;
-        while let ty::Adt(adt, substs) = cur.kind() {
-            if is_support_crate_item(db, adt.did(), "Coproduct") && substs.len() == 2 {
-                let (ty::GenericArgKind::Type(head), ty::GenericArgKind::Type(tail)) =
-                    (substs[0].kind(), substs[1].kind())
-                else {
-                    break;
-                };
-                elements.push(head);
-                cur = tail;
-            } else if is_support_crate_item(db, adt.did(), "CNil") && substs.is_empty() {
-                terminated = true;
-                break;
-            } else {
-                break;
-            }
+    let elements: Vec<ty::Ty<'tcx>> = match db.classify_ty(ty) {
+        TyCategory::Specialized { kind: SpecializableKind::Tuple { types } } => {
+            types.iter().collect()
         }
-        if !terminated {
-            if cur == ty {
+        TyCategory::Unit => Vec::new(),
+        TyCategory::Adt { .. } | TyCategory::Specialized { .. } | TyCategory::Other => {
+            let mut elements = Vec::new();
+            let mut cur = ty;
+            let mut terminated = false;
+            loop {
+                match db.classify_ty(cur) {
+                    TyCategory::Adt {
+                        category: AdtCategory::Coproduct { head_and_tail: Some((head, tail)) },
+                        ..
+                    } => {
+                        elements.push(*head);
+                        cur = *tail;
+                    }
+                    TyCategory::Adt { substs, category: AdtCategory::CNil, .. }
+                        if substs.is_empty() =>
+                    {
+                        terminated = true;
+                        break;
+                    }
+                    _ => break,
+                }
+            }
+            if !terminated {
+                if cur == ty {
+                    bail!(
+                        "Unable to splat `{splat_placeholder}`: expected a tuple or `Coproduct<..., CNil>` type list, got `{ty}`"
+                    );
+                }
                 bail!(
-                    "Unable to splat `{splat_placeholder}`: expected a tuple or `Coproduct<..., CNil>` type list, got `{ty}`"
+                    "Unable to splat `{splat_placeholder}` in `{ty}`: expected `Coproduct<..., CNil>` tail, got `{cur}`"
                 );
             }
-            bail!(
-                "Unable to splat `{splat_placeholder}` in `{ty}`: expected `Coproduct<..., CNil>` tail, got `{cur}`"
-            );
+            elements
         }
-        elements
     };
     if elements.is_empty() || elements.len() >= 255 {
         bail!(
