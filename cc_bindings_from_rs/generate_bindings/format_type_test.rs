@@ -707,19 +707,19 @@ fn test_format_ty_for_rs_successes() {
         ("*mut [i32]", "*mut [i32]"),
         // str reference:
         ("&'static str", "& 'static str"),
-        // MaybeUninit:
-        ("&'static std::mem::MaybeUninit<i32>", "& 'static std :: mem :: MaybeUninit < i32 >"),
+        // MaybeUninit (spelled through `::core` so it also resolves in `#![no_std]` crates):
+        ("&'static std::mem::MaybeUninit<i32>", "& 'static ::core::mem::MaybeUninit < i32 >"),
         (
             "&'static mut std::mem::MaybeUninit<i32>",
-            "& 'static mut std :: mem :: MaybeUninit < i32 >",
+            "& 'static mut ::core::mem::MaybeUninit < i32 >",
         ),
-        ("*const std::mem::MaybeUninit<i32>", "*const std::mem::MaybeUninit<i32>"),
-        ("*mut std::mem::MaybeUninit<i32>", "*mut std::mem::MaybeUninit<i32>"),
+        ("*const std::mem::MaybeUninit<i32>", "*const ::core::mem::MaybeUninit<i32>"),
+        ("*mut std::mem::MaybeUninit<i32>", "*mut ::core::mem::MaybeUninit<i32>"),
         ("std::ptr::NonNull<i32>", "::core::ptr::NonNull<i32>"),
         ("std::ptr::NonNull<SomeStruct>", "::core::ptr::NonNull< ::rust_out::SomeStruct >"),
         (
             "std::ptr::NonNull<std::mem::MaybeUninit<i32>>",
-            "::core::ptr::NonNull< std::mem::MaybeUninit<i32> >",
+            "::core::ptr::NonNull< ::core::mem::MaybeUninit<i32> >",
         ),
         ("core::pin::Pin<&i32>", "::core::pin::Pin< & '__anon1 i32 >"),
         ("core::pin::Pin<&'static i32>", "::core::pin::Pin< & 'static i32 >"),

@@ -43,6 +43,11 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: no_std_golden :: NoStdStruct")
   static void __crubit_field_offset_assertions();
 };
 
+//  The generated thunk for this function names `MaybeUninit`, which must be
+//  spelled through `core` because a `#![no_std]` crate has no `std`.
+::std::int32_t const* crubit_nullable
+maybe_uninit_ptr_identity(::std::int32_t const* crubit_nullable ptr);
+
 static_assert(
     sizeof(::no_std::NoStdStruct) == 12,
     "Verify that ADT layout didn't change since this header got generated");
@@ -77,6 +82,16 @@ inline void ::no_std::NoStdStruct::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::no_std::NoStdStruct;
   static_assert(0 == offsetof(__crubit_assert_type, test));
 }
+namespace __crubit_internal {
+extern "C" ::std::int32_t const* crubit_nullable
+__crubit_thunk_maybe_uuninit_uptr_uidentity(
+    ::std::int32_t const* crubit_nullable);
+}
+inline ::std::int32_t const* crubit_nullable
+maybe_uninit_ptr_identity(::std::int32_t const* crubit_nullable ptr) {
+  return __crubit_internal::__crubit_thunk_maybe_uuninit_uptr_uidentity(ptr);
+}
+
 }
 
 #pragma clang assume_nonnull end

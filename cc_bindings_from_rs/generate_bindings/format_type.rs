@@ -1787,7 +1787,7 @@ fn format_transparent_pointee<'tcx>(
 ) -> Option<TokenStream> {
     let generic_arg = try_ty_as_maybe_uninit(db, ty)?;
     let generic_ty = lifetime_mode.format_ty(db, generic_arg.expect_ty()).ok()?;
-    Some(quote! { std::mem::MaybeUninit<#generic_ty> })
+    Some(quote! { ::core::mem::MaybeUninit<#generic_ty> })
 }
 
 fn has_non_lifetime_substs(substs: GenericArgs<'_>) -> bool {

@@ -34,3 +34,9 @@ unsafe extern "C" fn __crubit_thunk_display(
     }
 }
 const _: () = assert!(::core::mem::offset_of!(::no_std_golden::NoStdStruct, test) == 0);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_maybe_uuninit_uptr_uidentity(
+    ptr: *const ::core::mem::MaybeUninit<i32>,
+) -> *const ::core::mem::MaybeUninit<i32> {
+    unsafe { ::no_std_golden::maybe_uninit_ptr_identity(ptr) }
+}

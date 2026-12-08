@@ -440,8 +440,8 @@ unsafe extern "C" fn __crubit_thunk_return_unon_unull_uc_uvoid(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_return_unon_unull_umaybe_uuninit(
-    ptr: ::core::ptr::NonNull<std::mem::MaybeUninit<i32>>,
-) -> ::core::ptr::NonNull<std::mem::MaybeUninit<i32>> {
+    ptr: ::core::ptr::NonNull<::core::mem::MaybeUninit<i32>>,
+) -> ::core::ptr::NonNull<::core::mem::MaybeUninit<i32>> {
     unsafe { ::functions_golden::non_null_tests::return_non_null_maybe_uninit(ptr) }
 }
 #[unsafe(no_mangle)]

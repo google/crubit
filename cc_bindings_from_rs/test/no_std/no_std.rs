@@ -19,3 +19,11 @@ impl NoStdStruct {
         &self.test
     }
 }
+
+/// The generated thunk for this function names `MaybeUninit`, which must be spelled through
+/// `core` because a `#![no_std]` crate has no `std`.
+pub fn maybe_uninit_ptr_identity(
+    ptr: *const core::mem::MaybeUninit<i32>,
+) -> *const core::mem::MaybeUninit<i32> {
+    ptr
+}

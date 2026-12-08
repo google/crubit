@@ -262,25 +262,25 @@ unsafe extern "C" fn __crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_maybe_uuninit_uptr(
-    maybe_uninit: *const std::mem::MaybeUninit<i32>,
-) -> *const std::mem::MaybeUninit<i32> {
+    maybe_uninit: *const ::core::mem::MaybeUninit<i32>,
+) -> *const ::core::mem::MaybeUninit<i32> {
     unsafe { ::primitive_types_golden::test_maybe_uninit::maybe_uninit_ptr(maybe_uninit) }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_maybe_uuninit_uptr_umut(
-    maybe_uninit: *mut std::mem::MaybeUninit<i32>,
-) -> *mut std::mem::MaybeUninit<i32> {
+    maybe_uninit: *mut ::core::mem::MaybeUninit<i32>,
+) -> *mut ::core::mem::MaybeUninit<i32> {
     unsafe { ::primitive_types_golden::test_maybe_uninit::maybe_uninit_ptr_mut(maybe_uninit) }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_maybe_uuninit_uref(
-    maybe_uninit: &'static std::mem::MaybeUninit<i32>,
-) -> &'static std::mem::MaybeUninit<i32> {
+    maybe_uninit: &'static ::core::mem::MaybeUninit<i32>,
+) -> &'static ::core::mem::MaybeUninit<i32> {
     unsafe { ::primitive_types_golden::test_maybe_uninit::maybe_uninit_ref(maybe_uninit) }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_maybe_uuninit_uref_umut(
-    maybe_uninit: &'static mut std::mem::MaybeUninit<i32>,
-) -> &'static mut std::mem::MaybeUninit<i32> {
+    maybe_uninit: &'static mut ::core::mem::MaybeUninit<i32>,
+) -> &'static mut ::core::mem::MaybeUninit<i32> {
     unsafe { ::primitive_types_golden::test_maybe_uninit::maybe_uninit_ref_mut(maybe_uninit) }
 }
