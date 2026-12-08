@@ -451,6 +451,15 @@
 // level `const` object, or else all mutating operations must be made valid on a
 // `const` object, by marking all mutated fields as `mutable`.
 //
+// Since every method takes `&self` (and every `T&` parameter becomes `&T`), a
+// borrow of the object does not keep other methods from mutating it. So a
+// result that views the object's state, such as a `std::string_view` of a
+// member string, can dangle after another call. Crubit binds a function whose
+// result borrows a thread-safe object as `unsafe`. If no method mutates the
+// state that the result views, mark that function `CRUBIT_UNSAFE_MARK_SAFE` to
+// keep it safe. Write `$static` on the result only if the data it views really
+// is static, never for a result that borrows the object.
+//
 // Example:
 //
 // ```c++
