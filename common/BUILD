@@ -210,6 +210,15 @@ rust_test(
 )
 
 bzl_library(
+    name = "golden_test_bzl",
+    srcs = ["golden_test.bzl"],
+    visibility = [
+        "//:__subpackages__",
+    ],
+    deps = ["@rules_shell//shell:rules_bzl"],
+)
+
+bzl_library(
     name = "multiplatform_testing_bzl",
     srcs = ["multiplatform_testing.bzl"],
     visibility = [

@@ -5,7 +5,7 @@
 """A rule that generates bindings source files for a given C++ library."""
 
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
-load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//common:golden_test.bzl", "bindings_golden_test")
 load(
     "//common:crubit_wrapper_macros_oss.bzl",
     "ENABLE_CRUBIT_ASSERTIONS_ATTR",
@@ -94,89 +94,16 @@ def golden_test(
             explicitly requested incompatible targets.)
 
     """
-    if not basename:
-        basename = name
-    if not tags:
-        tags = []
-    tags.append("crubit_golden_test")
-
-    bindings_name = basename + ".generated_bindings"
-
-    _generate_bindings(
-        name = bindings_name,
-        cc_library = cc_library,
-    )
-    args = []
-    data = ["//common:LICENSE_HEADER"]
-    owned_files = []
-    if golden_cc:
-        new_cc = basename + ".cc_file"
-        native.filegroup(
-            name = new_cc,
-            srcs = [bindings_name],
-            output_group = "cc_file",
-        )
-        args += [
-            "$(location %s)" % golden_cc,
-            "$(location %s)" % new_cc,
-        ]
-        data += [
-            golden_cc,
-            new_cc,
-        ]
-        owned_files.append(golden_cc)
-
-    if golden_rs:
-        new_rs = basename + ".rs_file"
-        native.filegroup(
-            name = new_rs,
-            srcs = [bindings_name],
-            output_group = "rust_file",
-        )
-        args += [
-            "$(location %s)" % golden_rs,
-            "$(location %s)" % new_rs,
-        ]
-        data += [
-            golden_rs,
-            new_rs,
-        ]
-        owned_files.append(golden_rs)
-
-    if golden_namespaces:
-        new_namespaces = basename + ".namespaces_file"
-        native.filegroup(
-            name = new_namespaces,
-            srcs = [bindings_name],
-            output_group = "namespaces_file",
-        )
-        args += [
-            "$(location %s)" % golden_namespaces,
-            "$(location %s)" % new_namespaces,
-        ]
-        data += [
-            golden_namespaces,
-            new_namespaces,
-        ]
-        owned_files.append(golden_namespaces)
-
-    if requires_header_modules:
-        # With no files to compare, `golden_test.sh` passes.
-        args = select({
-            "//rs_bindings_from_cc/test/golden:header_modules_off": [],
-            "//conditions:default": args,
-        })
-
-    sh_test(
+    bindings_golden_test(
         name = name,
-        srcs = ["//common:golden_test.sh"],
-        args = args,
-        data = data,
+        basename = basename,
+        generate_bindings_rule = _generate_bindings,
+        target_kwargs = {"cc_library": cc_library},
+        output_groups = {
+            "cc_file": golden_cc,
+            "rust_file": golden_rs,
+            "namespaces_file": golden_namespaces,
+        },
         tags = tags,
-    )
-    native.filegroup(
-        name = basename + ".build_cleaner_optout",
-        srcs = owned_files,
-        tags = ["ignore_srcs"],
-        visibility = ["//visibility:private"],
+        skip_when = Label("//rs_bindings_from_cc/test/golden:header_modules_off") if requires_header_modules else None,
     )

@@ -239,10 +239,10 @@ bzl_library(
     srcs = ["golden_test.bzl"],
     visibility = ["//visibility:private"],
     deps = [
+        "//common:golden_test_bzl",
         "//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_aspect",
         "//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_utils_bzl",
         "@rules_cc//cc/common",
-        "@rules_shell//shell:rules_bzl",
     ],
 )
 

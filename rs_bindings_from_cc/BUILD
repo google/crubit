@@ -5,7 +5,7 @@ load(
     "@rules_rust//rust:defs.bzl",
     "rust_library",
 )
-load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//common:golden_test.bzl", "golden_files_test")
 load(
     "//common:multiplatform_testing.bzl",
     "multiplatform_rust_test",
@@ -427,27 +427,13 @@ genrule(
     tools = [":ir_codegen"],
 )
 
-sh_test(
+golden_files_test(
     name = "ir_generated_golden_test",
-    srcs = ["//common:golden_test.sh"],
-    args = [
-        "$(rootpath ir_generated.h)",
-        "$(rootpath :ir_generated.h.gen)",
-        "$(rootpath ir_generated.rs)",
-        "$(rootpath :ir_generated.rs.gen)",
-        "$(rootpath ir_layout_assertions_generated.rs)",
-        "$(rootpath :ir_layout_assertions_generated.rs.gen)",
-    ],
-    data = [
-        "ir_generated.h",
-        "ir_generated.rs",
-        "ir_layout_assertions_generated.rs",
-        ":ir_generated.h.gen",
-        ":ir_generated.rs.gen",
-        ":ir_layout_assertions_generated.rs.gen",
-        "//common:LICENSE_HEADER",
-    ],
-    tags = ["crubit_golden_test"],
+    files = {
+        "ir_generated.h": ":ir_generated.h.gen",
+        "ir_generated.rs": ":ir_generated.rs.gen",
+        "ir_layout_assertions_generated.rs": ":ir_layout_assertions_generated.rs.gen",
+    },
 )
 
 cc_library(

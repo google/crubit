@@ -9,7 +9,6 @@ load(
     rust_library_rule = "rust_library",
 )
 load("@rules_rust//rust/private:providers.bzl", "CrateInfo")  # buildifier: disable=bzl-visibility
-load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load(
     "//cc_bindings_from_rs/bazel_support:cc_bindings_from_rust_cli_flag_aspect_hint.bzl",
     "cc_bindings_from_rust_cli_flag",
@@ -23,10 +22,11 @@ load(
     "//cc_bindings_from_rs/bazel_support:providers.bzl",
     "GeneratedBindingsInfo",
 )
+load("//common:golden_test.bzl", "bindings_golden_test")
 load(
     "//common:crubit_wrapper_macros_oss.bzl",
     "ENABLE_CRUBIT_ASSERTIONS_ATTR",
-    "crubit_multiplatform_golden_transition",
+    "crubit_golden_flavor_transition",
 )
 
 def _generate_bindings_impl(ctx):
@@ -41,11 +41,10 @@ def _generate_bindings_impl(ctx):
 
 _generate_bindings = rule(
     attrs = ENABLE_CRUBIT_ASSERTIONS_ATTR | {
-        # Multi-platform variant of crubit_flavor_transition.
         "rust_library": attr.label(
             providers = [CrateInfo],
             aspects = [cc_bindings_from_rust_aspect],
-            cfg = crubit_multiplatform_golden_transition,
+            cfg = crubit_golden_flavor_transition,
         ),
         "target_platform": attr.label(),
         # Synthetic dependency to ensure even a coarse `bazel query` analysis finds a transitive
@@ -59,85 +58,6 @@ _generate_bindings = rule(
     },
     implementation = _generate_bindings_impl,
 )
-
-def _generate_golden_subtest(
-        name,
-        basename,
-        rust_library,
-        tags,
-        golden_h,
-        golden_rs,
-        target_platform = None,
-        golden_dir = None,
-        abi_tier = None):
-    """Instantiates binding generation, output filegroups, and sh_test for a platform configuration."""
-
-    bindings_name = basename + ".generated_bindings"
-    _generate_bindings(
-        name = bindings_name,
-        rust_library = rust_library,
-        target_platform = target_platform,
-        testonly = True,
-    )
-
-    sh_args = []
-    if golden_dir:
-        sh_args.extend(["--platform", golden_dir])
-    if abi_tier:
-        sh_args.extend(["--tier", abi_tier])
-
-    data = ["//common:LICENSE_HEADER"]
-    owned_files = []
-
-    for output_grp, golden_file in (("h_file", golden_h), ("rust_file", golden_rs)):
-        if not golden_file:
-            continue
-        new_file = "%s.%s" % (basename, output_grp)
-        native.filegroup(
-            name = new_file,
-            srcs = [bindings_name],
-            output_group = output_grp,
-            testonly = True,
-        )
-
-        # Hierarchical golden resolution order:
-        # 1. Architecture-specific override (e.g. goldens/android_x86/foo.h)
-        # 2. ABI-tier shared golden (e.g. goldens/android_32/foo.h)
-        # 3. Default host golden (foo.h)
-        read_target = golden_file
-        candidates = []
-        if golden_dir:
-            candidates.append("goldens/%s/%s" % (golden_dir, golden_file))
-        if abi_tier and abi_tier != golden_dir:
-            candidates.append("goldens/%s/%s" % (abi_tier, golden_file))
-
-        for cand in candidates:
-            if native.glob([cand]):
-                read_target = cand
-                break
-
-        sh_args.extend(["$(location %s)" % read_target, "$(location %s)" % new_file])
-
-        data.extend([read_target, new_file])
-        owned_files.append(read_target)
-
-    if not native.package_name().startswith("third_party/crosstool/"):
-        sh_test(
-            name = name,
-            srcs = ["//common:golden_test.sh"],
-            args = sh_args,
-            data = data,
-            tags = tags,
-            testonly = True,
-        )
-
-    native.filegroup(
-        name = basename + ".build_cleaner_optout",
-        srcs = owned_files,
-        tags = ["ignore_srcs"],
-        visibility = ["//visibility:private"],
-        testonly = True,
-    )
 
 def golden_test(
         name,
@@ -162,11 +82,7 @@ def golden_test(
         golden_rs: The generated Rust source code for the bindings.
         kythe_annotations: Whether to generate Kythe annotations.
     """
-    if not basename:
-        basename = name
-
     tags = list(tags) if tags else []
-    tags.append("crubit_golden_test")
 
     # Turn on annotations if necessary.
     # TODO(jeanpierreda): Move this out to a separate
@@ -204,12 +120,15 @@ def golden_test(
         **args
     )
 
-    # 1. Always generate the host test with the original name.
-    _generate_golden_subtest(
+    bindings_golden_test(
         name = name,
         basename = basename,
-        rust_library = patched_name,
+        generate_bindings_rule = _generate_bindings,
+        target_kwargs = {"rust_library": patched_name},
+        output_groups = {
+            "h_file": golden_h,
+            "rust_file": golden_rs,
+        },
         tags = tags,
-        golden_h = golden_h,
-        golden_rs = golden_rs,
+        multiplatform = True,
     )

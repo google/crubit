@@ -63,19 +63,10 @@ crubit_golden_flavor_transition = transition(
     inputs = [],
     outputs = [_IS_GOLDEN_TEST],
 )
-crubit_multiplatform_golden_transition = crubit_golden_flavor_transition
 crubit_make_analysis_test = analysistest.make
 
 def crubit_ios_device_test(**_kwargs):
     pass
-
-CRUBIT_ANDROID_ABI_TIERS = {}
-CRUBIT_ANDROID_PLATFORMS = {}
-CRUBIT_TAGS_MAPPING = {}
-CRUBIT_IOS_SIM_PLATFORMS = {}
-CRUBIT_IOS_SIM_TAGS_MAPPING = {}
-CRUBIT_MACOS_PLATFORMS = {}
-CRUBIT_MACOS_TAGS_MAPPING = {}
 
 # Placeholder for an internal attribute that asks Crubit's own tests to be
 # built with debug assertions.  OSS builds neither enable nor test for debug
