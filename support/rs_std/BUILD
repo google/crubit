@@ -619,8 +619,11 @@ alias(
     visibility = ["//visibility:public"],
 )
 
+# Target-scoped so `crubit_stdlib_cc_test` transitions (`:rs_alloc`, `:rs_core`)
+# do not propagate into the `exec` configuration and duplicate host tool builds.
 label_flag(
     name = "stdlib",
     build_setting_default = ":default_stdlib",
+    scope = "target",
     visibility = ["//visibility:public"],
 )

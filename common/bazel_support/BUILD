@@ -28,34 +28,42 @@ bzl_library(
 # =====
 #
 # The following flags can be used by either direction of interop to control behavior of the tool.
+# Explicit `scope = "target"` keeps transitions on these flags from propagating into `exec`
+# configurations in OSS (where bazel_skylib defaults `scope` to `"universal"` instead of
+# `"target"`), avoiding duplicate host-tool and LLVM builds.
 
 bool_flag(
     name = "is_golden_test",
     build_setting_default = False,
+    scope = "target",
     visibility = ["//:__subpackages__"],
 )
 
 bool_flag(
     name = "use_label_encoded_names_for_deps",
     build_setting_default = True,
+    scope = "target",
     visibility = ["//:__subpackages__"],
 )
 
 string_list_flag(
     name = "globally_enabled_features",
     build_setting_default = ["no_impl_cxx_extern_type"],
+    scope = "target",
     visibility = ["//visibility:public"],
 )
 
 string_list_flag(
     name = "template_blocklist_path_regex",
     build_setting_default = [],
+    scope = "target",
     visibility = ["//visibility:public"],
 )
 
 string_list_flag(
     name = "verbose_log_targets",
     build_setting_default = [],
+    scope = "target",
     visibility = ["//:__subpackages__"],
 )
 
