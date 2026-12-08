@@ -1155,8 +1155,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x000000204_x00000020_x0000003e_x00000020_x0000003e
 template <>
 struct alignas(8)
-    CRUBIT_INTERNAL_RUST_TYPE(":: alloc :: vec :: Vec < [i32 ; 4] >")::rs::Vec<
-        ::std::array<::std::int32_t, 4>>
+    CRUBIT_INTERNAL_RUST_TYPE(":: alloc :: vec :: Vec < [i32 ; 4] >")
+        [[clang::trivial_abi]] ::rs::Vec<::std::array<::std::int32_t, 4>>
     : public ::rs::VecBase<::std::array<::std::int32_t, 4>> {
  public:
   using ::rs::VecBase<::std::array<::std::int32_t, 4>>::VecBase;
@@ -1207,9 +1207,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020double_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020double_x00000020_x0000003e
 template <>
-struct alignas(8)
-    CRUBIT_INTERNAL_RUST_TYPE(":: alloc :: vec :: Vec < f64 >")::rs::Vec<double>
-    : public ::rs::VecBase<double> {
+struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(":: alloc :: vec :: Vec < f64 >")
+    [[clang::trivial_abi]] ::rs::Vec<double> : public ::rs::VecBase<double> {
  public:
   using ::rs::VecBase<double>::VecBase;
 
@@ -1257,8 +1256,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
-struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    ":: alloc :: vec :: Vec < i32 >")::rs::Vec<::std::int32_t>
+struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(":: alloc :: vec :: Vec < i32 >")
+    [[clang::trivial_abi]] ::rs::Vec<::std::int32_t>
     : public ::rs::VecBase<::std::int32_t> {
  public:
   using ::rs::VecBase<::std::int32_t>::VecBase;
@@ -1330,8 +1329,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int64_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int64_ut_x00000020_x0000003e
 template <>
-struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    ":: alloc :: vec :: Vec < i64 >")::rs::Vec<::std::int64_t>
+struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(":: alloc :: vec :: Vec < i64 >")
+    [[clang::trivial_abi]] ::rs::Vec<::std::int64_t>
     : public ::rs::VecBase<::std::int64_t> {
  public:
   using ::rs::VecBase<::std::int64_t>::VecBase;
@@ -1381,8 +1380,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000003e
 template <>
-struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    ":: alloc :: vec :: Vec < u32 >")::rs::Vec<::std::uint32_t>
+struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(":: alloc :: vec :: Vec < u32 >")
+    [[clang::trivial_abi]] ::rs::Vec<::std::uint32_t>
     : public ::rs::VecBase<::std::uint32_t> {
  public:
   using ::rs::VecBase<::std::uint32_t>::VecBase;
