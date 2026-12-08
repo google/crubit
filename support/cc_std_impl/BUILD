@@ -24,6 +24,7 @@ _MANUALLY_BRIDGED_TYPES = [
     "allocator.rs",
     "nullable.rs",
     "optional.rs",
+    "pair.rs",
     "shared_ptr.rs",
     "string.rs",
     "string_view.rs",

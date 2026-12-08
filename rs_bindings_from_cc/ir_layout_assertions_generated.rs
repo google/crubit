@@ -452,6 +452,15 @@ const _: () = {
 #[rustfmt::skip]
 #[cfg(target_pointer_width = "64")]
 const _: () = {
+    assert!(core::mem::size_of::<ir::ir_generated::template_specialization::StdPair>() == 272);
+    assert!(core::mem::align_of::<ir::ir_generated::template_specialization::StdPair>() == 8);
+    assert!(core::mem::offset_of!(ir::ir_generated::template_specialization::StdPair, first_type) == 0);
+    assert!(core::mem::offset_of!(ir::ir_generated::template_specialization::StdPair, second_type) == 136);
+};
+
+#[rustfmt::skip]
+#[cfg(target_pointer_width = "64")]
+const _: () = {
     assert!(core::mem::size_of::<ir::ir_generated::template_specialization::StdSharedPtr>() == 136);
     assert!(core::mem::align_of::<ir::ir_generated::template_specialization::StdSharedPtr>() == 8);
     assert!(core::mem::offset_of!(ir::ir_generated::template_specialization::StdSharedPtr, element_type) == 0);

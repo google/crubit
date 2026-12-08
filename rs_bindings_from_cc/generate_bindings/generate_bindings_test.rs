@@ -2057,6 +2057,97 @@ fn test_std_string_with_layout_compat_feature() -> Result<()> {
 }
 
 #[gtest]
+fn test_std_pair_with_layout_compat_feature() -> Result<()> {
+    let proto = ir_proto_from_cc_dependency(
+        r#"
+        std::pair<int, int> returns_pair();
+        void takes_pair(std::pair<int, int> p);
+        void takes_pair_ref(const std::pair<int, int>& p);
+        "#,
+        r#"
+        namespace std {
+            template <typename T1, typename T2>
+            struct pair {
+                T1 first;
+                T2 second;
+            };
+        }
+        "#,
+    )?;
+    let mut ir = make_test_ir_dependency(&proto, None)?;
+    let target = ir.current_target().clone();
+    let features = ir.target_crubit_features(&target);
+    *ir.target_crubit_features_mut(&target) =
+        features | crubit_feature::CrubitFeature::LayoutCompatPair;
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn returns_pair() -> ::cc_std::std::pair::<::ffi_11::c_int, ::ffi_11::c_int>
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn takes_pair(
+                p: ::cc_std::std::pair::<::ffi_11::c_int, ::ffi_11::c_int>
+            )
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn takes_pair_ref(
+                p: *const ::cc_std::std::pair::<::ffi_11::c_int, ::ffi_11::c_int>
+            )
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_std_pair_with_layout_compat_feature_rejects_non_layout_compat_bridged_element() -> Result<()>
+{
+    let proto = ir_proto_from_cc_dependency(
+        r#"
+        struct [[clang::annotate("crubit_bridge_rust_name", "BridgedType"),
+                 clang::annotate("crubit_bridge_abi_rust", "BridgedAbi"),
+                 clang::annotate("crubit_bridge_abi_cpp", "BridgedAbi")]] BridgedType {};
+        std::pair<BridgedType, int> returns_bridged_pair();
+        "#,
+        r#"
+        namespace std {
+            template <typename T1, typename T2>
+            struct pair {
+                T1 first;
+                T2 second;
+            };
+        }
+        "#,
+    )?;
+    let mut ir = make_test_ir_dependency(&proto, None)?;
+    let target = ir.current_target().clone();
+    let features = ir.target_crubit_features(&target);
+    *ir.target_crubit_features_mut(&target) =
+        features | crubit_feature::CrubitFeature::LayoutCompatPair;
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+    assert_rs_not_matches!(
+        rs_api,
+        quote! {
+            pub fn returns_bridged_pair
+        }
+    );
+    let formatted = rs_tokens_to_formatted_string_for_tests(rs_api)?;
+    expect_that!(
+        formatted,
+        contains_substring(
+            "cannot be used as a template argument because it is a non-layout-compatible bridged type"
+        )
+    );
+    Ok(())
+}
+
+#[gtest]
 fn test_existing_rust_type_with_std_string_without_layout_compat_feature() -> Result<()> {
     let rs_api = generate_bindings_tokens_from_cc_dependency(
         r#"

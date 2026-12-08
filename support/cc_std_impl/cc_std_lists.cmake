@@ -93,6 +93,7 @@ set(_CRUBIT_STD_EXTRA_RS_SRCS
   "allocator.rs=std"
   "nullable.rs=std"
   "optional.rs=std"
+  "pair.rs=std"
   "shared_ptr.rs=std"
   "string.rs=std"
   "string_view.rs=std"

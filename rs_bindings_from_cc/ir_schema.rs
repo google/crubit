@@ -465,6 +465,11 @@ pub(crate) fn schema() -> Schema {
             element_type: CcType,
         }
         #[scope("TemplateSpecialization")]
+        struct StdPair {
+            first_type: CcType,
+            second_type: CcType,
+        }
+        #[scope("TemplateSpecialization")]
         struct StdSharedPtr {
             element_type: CcType,
         }
@@ -503,6 +508,7 @@ pub(crate) fn schema() -> Schema {
             StdWStringView,
             StdVector(template_specialization::StdVector),
             StdOptional(template_specialization::StdOptional),
+            StdPair(template_specialization::StdPair),
             StdSharedPtr(template_specialization::StdSharedPtr),
             StdUniquePtr(template_specialization::StdUniquePtr),
             StdVariant(template_specialization::StdVariant),

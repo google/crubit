@@ -183,6 +183,35 @@ crubit_rust_test(
 )
 
 cc_library(
+    name = "pair_lib",
+    hdrs = ["pair_lib.h"],
+    aspect_hints = [
+        "//features:layout_compat_pair",
+    ],
+    deps = [
+        "//support:annotations",
+        "@abseil-cpp//absl/base:nullability",
+    ],
+)
+
+rust_api_from_cpp(
+    name = "pair_lib_rust",
+    cpp_target = ":pair_lib",
+)
+
+crubit_rust_test(
+    name = "pair_test",
+    srcs = ["pair_test.rs"],
+    deps = [
+        ":pair_lib_rust",
+        "//support:ctor",
+        "//support/cc_std",
+        "@crate_index//:googletest",
+        "@crate_index//:static_assertions",  # v1
+    ],
+)
+
+cc_library(
     name = "optional_nested_pair_lib",
     hdrs = ["optional_nested_pair_lib.h"],
     aspect_hints = [

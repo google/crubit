@@ -61,6 +61,9 @@ flagset::flags! {
         /// Emit layout-compatible `std::string` everywhere instead of `string_wrapper`.
         LayoutCompatString,
 
+        /// Emit `cc_std::std::pair<T1, T2>` everywhere instead of composable bridging to `(T1, T2)`.
+        LayoutCompatPair,
+
 
         /// Always specialize generics in cpp_api_from_rust, instead of doing composable bridging
         /// when possible.
@@ -177,6 +180,7 @@ impl CrubitFeature {
             Self::TemplateInstantiation => "template_instantiation",
             Self::LayoutCompatTuple => "layout_compat_tuple",
             Self::LayoutCompatString => "layout_compat_string",
+            Self::LayoutCompatPair => "layout_compat_pair",
             Self::AlwaysSpecializeGenericsInCppApiFromRust => {
                 "always_specialize_generics_in_cpp_api_from_rust"
             }
@@ -229,6 +233,7 @@ impl CrubitFeature {
             Self::TemplateInstantiation => "//features:template_instantiation",
             Self::LayoutCompatTuple => "//features:layout_compat_tuple",
             Self::LayoutCompatString => "//features:layout_compat_string",
+            Self::LayoutCompatPair => "//features:layout_compat_pair",
             Self::AlwaysSpecializeGenericsInCppApiFromRust => {
                 "//features:always_specialize_generics_in_cpp_api_from_rust"
             }
@@ -274,6 +279,7 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
                 - CrubitFeature::NoImplCxxExternType
                 - CrubitFeature::LayoutCompatTuple
                 - CrubitFeature::LayoutCompatString
+                - CrubitFeature::LayoutCompatPair
                 - CrubitFeature::AlwaysSpecializeGenericsInCppApiFromRust
                 - CrubitFeature::OoCasting
                 - CrubitFeature::ProtoReferences
@@ -315,6 +321,7 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
         b"template_instantiation" => CrubitFeature::TemplateInstantiation.into(),
         b"layout_compat_tuple" => CrubitFeature::LayoutCompatTuple.into(),
         b"layout_compat_string" => CrubitFeature::LayoutCompatString.into(),
+        b"layout_compat_pair" => CrubitFeature::LayoutCompatPair.into(),
         b"always_specialize_generics_in_cpp_api_from_rust" => {
             CrubitFeature::AlwaysSpecializeGenericsInCppApiFromRust.into()
         }
@@ -556,6 +563,13 @@ mod tests {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"option_references\"").unwrap();
         assert_eq!(features, CrubitFeature::OptionReferences);
+    }
+
+    #[gtest]
+    fn test_serialized_crubit_feature_layout_compat_pair() {
+        let SerializedCrubitFeature(features) =
+            serde_json::from_str("\"layout_compat_pair\"").unwrap();
+        assert_eq!(features, CrubitFeature::LayoutCompatPair);
     }
 
     #[gtest]

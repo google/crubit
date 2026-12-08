@@ -326,6 +326,12 @@ pub enum UniformReprTemplateType {
         // No lifetime: owned by the optional
         element_type: RsTypeKind,
     },
+    /// std::pair<T1, T2>
+    StdPair {
+        // No lifetime: owned by the pair
+        first_type: RsTypeKind,
+        second_type: RsTypeKind,
+    },
     /// std::unique_ptr<T, std::default_delete<T>>
     StdUniquePtr {
         // No lifetime here: owned by the unique_ptr
@@ -494,6 +500,30 @@ impl UniformReprTemplateType {
                     element_type.display(db));
                 Ok(Some(Rc::new(UniformReprTemplateType::StdOptional { element_type })))
             }
+            Some(TemplateSpecializationKind::StdPair(p)) => {
+                if !db
+                    .ir()
+                    .target_crubit_features(db.ir().current_target())
+                    .contains(CrubitFeature::LayoutCompatPair)
+                {
+                    return Ok(None);
+                }
+                let [first_type, second_type] =
+                    choose_types(&[&p.first_type, &p.second_type], template_args);
+                let first_type = type_arg(&first_type)?;
+                let second_type = type_arg(&second_type)?;
+                ensure!(
+                    first_type.is_destructible(),
+                    "`{}` can't be used in a Rust std::pair<T1, T2> because it has a deleted or non-public destructor",
+                    first_type.display(db),
+                );
+                ensure!(
+                    second_type.is_destructible(),
+                    "`{}` can't be used in a Rust std::pair<T1, T2> because it has a deleted or non-public destructor",
+                    second_type.display(db),
+                );
+                Ok(Some(Rc::new(UniformReprTemplateType::StdPair { first_type, second_type })))
+            }
             Some(TemplateSpecializationKind::StdVariant(v)) => {
                 let element_types: Result<Vec<_>> = template_args
                     .as_deref()
@@ -652,6 +682,11 @@ impl UniformReprTemplateType {
                     quote! { ::cc_std::std::trivial_optional::<#element_type_tokens> }
                 }
             }
+            Self::StdPair { first_type, second_type } => {
+                let first_type_tokens = first_type.to_token_stream(db);
+                let second_type_tokens = second_type.to_token_stream(db);
+                quote! { ::cc_std::std::pair::<#first_type_tokens, #second_type_tokens> }
+            }
             Self::StdVariant { element_types } => {
                 let iter = element_types.iter().map(|t| t.to_token_stream(db)).collect::<Vec<_>>();
                 if self.is_non_trivial_variant() {
@@ -726,6 +761,7 @@ impl UniformReprTemplateType {
         match self {
             Self::StdVector { .. } => None,
             Self::StdOptional { .. } => None,
+            Self::StdPair { .. } => None,
             Self::StdUniquePtr { .. } => None,
             Self::StdVariant { .. } => None,
             Self::StdAtomic { .. } => None,
@@ -950,6 +986,7 @@ impl CustomizeMethodsKind {
                 | TemplateSpecializationKind::StdWStringView
                 | TemplateSpecializationKind::StdVector(_)
                 | TemplateSpecializationKind::StdOptional(_)
+                | TemplateSpecializationKind::StdPair(_)
                 | TemplateSpecializationKind::StdSharedPtr(_)
                 | TemplateSpecializationKind::StdUniquePtr(_)
                 | TemplateSpecializationKind::StdVariant(_)
@@ -1287,6 +1324,13 @@ impl BridgeRsTypeKind {
                 BridgeRsTypeKind::StdOptional(Rc::new(inner))
             }
             BridgeType::StdPair(p) => {
+                if db
+                    .ir()
+                    .target_crubit_features(db.ir().current_target())
+                    .contains(CrubitFeature::LayoutCompatPair)
+                {
+                    return Ok(None);
+                }
                 // Prefer the arguments as written at the use site (which carry e.g. their
                 // nullability) over the specialization's.
                 let [t1, t2] = choose_types(&[p.first_type(), p.second_type()], template_args);
@@ -2143,6 +2187,9 @@ impl RsTypeKind {
                     Some(UniformReprTemplateType::StdOptional { element_type }) => {
                         element_type.is_unpin()
                     }
+                    Some(UniformReprTemplateType::StdPair { first_type, second_type }) => {
+                        first_type.is_unpin() && second_type.is_unpin()
+                    }
                     Some(UniformReprTemplateType::StdVariant { element_types }) => {
                         element_types.iter().all(RsTypeKind::is_unpin)
                     }
@@ -2269,6 +2316,11 @@ impl RsTypeKind {
                     .is_some_and(|t| t.is_non_trivial_optional() || t.is_non_trivial_variant())
                 {
                     return true;
+                }
+                if let Some(UniformReprTemplateType::StdPair { first_type, second_type }) =
+                    uniform_repr_template_type.as_deref()
+                {
+                    return first_type.needs_destruction() || second_type.needs_destruction();
                 }
                 !matches!(
                     record.destructor(),
@@ -2789,6 +2841,11 @@ impl RsTypeKind {
                 {
                     return false;
                 }
+                if let Some(UniformReprTemplateType::StdPair { first_type, second_type }) =
+                    uniform_repr_template_type.as_deref()
+                {
+                    return first_type.implements_copy() && second_type.implements_copy();
+                }
                 record.should_derive_copy()
             }
             RsTypeKind::Enum { .. } => true,
@@ -2986,6 +3043,10 @@ impl RsTypeKind {
                                 }
                                 UniformReprTemplateType::StdVariant { element_types } => {
                                     element_types.iter().any(Self::has_elided_lifetime)
+                                }
+                                UniformReprTemplateType::StdPair { first_type, second_type } => {
+                                    first_type.has_elided_lifetime()
+                                        || second_type.has_elided_lifetime()
                                 }
                                 UniformReprTemplateType::StdStringView { .. } => false,
                             }
@@ -3323,6 +3384,12 @@ fn all_static_lifetimes_internal(
                     UniformReprTemplateType::StdOptional { element_type } => {
                         UniformReprTemplateType::StdOptional {
                             element_type: recurse(element_type).as_ref().clone(),
+                        }
+                    }
+                    UniformReprTemplateType::StdPair { first_type, second_type } => {
+                        UniformReprTemplateType::StdPair {
+                            first_type: recurse(first_type).as_ref().clone(),
+                            second_type: recurse(second_type).as_ref().clone(),
                         }
                     }
                     UniformReprTemplateType::StdVariant { element_types } => {
@@ -4391,6 +4458,8 @@ fn record_contains_borrowed_callable_impl(
             ir::TemplateSpecializationKind::AbslFlatHashSet(s) => check(&s.element_type),
             ir::TemplateSpecializationKind::StdStringView
             | ir::TemplateSpecializationKind::StdWStringView
+            // `BridgeType::StdPair` above already checks both element types.
+            | ir::TemplateSpecializationKind::StdPair(_)
             | ir::TemplateSpecializationKind::NonSpecial => None,
         };
         if found.is_some() {
@@ -4541,6 +4610,9 @@ pub fn record_template_params<'a>(
                 vec![element_type.clone()]
             }
             UniformReprTemplateType::StdVariant { element_types } => element_types.to_vec(),
+            UniformReprTemplateType::StdPair { first_type, second_type } => {
+                vec![first_type.clone(), second_type.clone()]
+            }
             UniformReprTemplateType::StdStringView { .. } => vec![],
         });
     }
@@ -4597,6 +4669,9 @@ pub fn record_template_params<'a>(
             }
             TemplateSpecializationKind::StdStringView
             | TemplateSpecializationKind::StdWStringView
+            // With `layout_compat_pair`, `UniformReprTemplateType::StdPair` is handled above;
+            // without it, preserve the prior `NonSpecial` behavior for per-instantiation structs.
+            | TemplateSpecializationKind::StdPair(_)
             | TemplateSpecializationKind::NonSpecial => Ok(vec![]),
         };
     }
