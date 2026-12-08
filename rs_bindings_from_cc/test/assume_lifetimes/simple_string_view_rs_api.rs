@@ -69,7 +69,7 @@ pub fn sv_ident<'s>(s: crate::SV<'s>) -> crate::SV<'s> {
 /// # Safety
 ///
 /// The caller must ensure that the following unsafe arguments are not misused by the function:
-/// * `s`: type SV has 1 lifetime parameter, but 0 were provided; callers must ensure that arguments have the appropriate lifetime
+/// * `s`: the C++ function does not say how long it keeps this value or what it may store into it (its lifetime is unknown), so it is bound as `'static`
 ///
 /// The C++ function does not say what the return value borrows from (its lifetime is unknown), so it is bound as `'static`. The caller must ensure that the data it borrows outlives it.
 #[inline(always)]
@@ -88,7 +88,7 @@ pub unsafe fn sv_ident_unknown(s: crate::SV<'static>) -> crate::SV<'static> {
 /// # Safety
 ///
 /// The caller must ensure that the following unsafe arguments are not misused by the function:
-/// * `s`: type SV has 1 lifetime parameter, but 0 were provided; callers must ensure that arguments have the appropriate lifetime
+/// * `s`: the C++ function does not say how long it keeps this value or what it may store into it (its lifetime is unknown), so it is bound as `'static`
 #[inline(always)]
 pub unsafe fn sv_ident_unknown_elided(s: crate::SV<'static>) -> crate::SV<'static> {
     let mut s = ::core::mem::MaybeUninit::new(s);

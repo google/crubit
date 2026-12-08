@@ -7061,6 +7061,164 @@ fn test_explicit_unknown_nested_in_existing_rust_type_and_func_ptr() -> Result<(
     Ok(())
 }
 
+/// Explicit `$unknown` in the type arguments of `std::optional` and `std::pair` is lowered like
+/// other nested `$unknown`s (projecting `View` to `'static`) instead of being emitted as an
+/// undeclared `'unknown`, and functions whose results or parameters carry it become `unsafe fn`.
+#[gtest]
+fn test_explicit_unknown_in_optional_and_pair_type_args() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        namespace std {
+        template <typename T>
+        class optional final {};
+        template <typename T1, typename T2>
+        struct pair {
+            T1 first;
+            T2 second;
+        };
+        }
+        struct LIFETIME_PARAMS("p") View final { int value; };
+        std::optional<View $unknown> opt_get();
+        std::pair<View $unknown, int> pair_get();
+        std::optional<std::pair<View $unknown, int>> opt_pair_get();
+        void opt_take(std::optional<View $unknown> v);
+        void pair_take(std::pair<View $unknown, int> v);
+        std::optional<View $unknown>* opt_ptr_get();
+        void opt_ptr_take(std::optional<View $unknown>* v);
+        std::optional<View $unknown>** opt_pp_get();
+        void opt_pp_take(std::optional<View $unknown>** pp);
+        void opt_fill(std::optional<View $unknown>& out);
+        void view_fill(View $unknown& out);
+        void view_take(View $unknown v);
+        void mixed_take(std::pair<int*, View $unknown> m);
+        std::pair<View $a, int> pair_bound(int& $a x);
+        "#,
+    )?;
+    let rs_api_str = rs_api.to_string();
+    expect_that!(rs_api_str, not(contains_substring("'unknown")));
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn opt_get() -> ::cc_std::std::trivial_optional::<crate::View<'static>> { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn pair_get() -> (crate::View<'static>, ::ffi_11::c_int) { ... }
+        }
+    );
+    assert_rs_matches!(rs_api, quote! { pub unsafe fn opt_pair_get() });
+    // Parameters that carry `$unknown` make the function unsafe, as for a plain `View $unknown&`:
+    // through `opt_fill`, C++ may store a view of any lifetime that Rust reads as `'static`.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn opt_take(v: ::cc_std::std::trivial_optional::<crate::View<'static>>)
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn pair_take(v: (crate::View<'static>, ::ffi_11::c_int))
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn opt_fill<'out>(
+                out: &'out mut ::cc_std::std::trivial_optional::<crate::View<'static>>
+            )
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! { pub unsafe fn view_fill<'out>(out: &'out mut crate::View<'static>) }
+    );
+    // A plain by-value `View $unknown` parameter is already unsafe through `rs_type_kind_safety`,
+    // so `opt_take` and `pair_take` match it.
+    assert_rs_matches!(rs_api, quote! { pub unsafe fn view_take(v: crate::View<'static>) });
+    // Nested and plain `$unknown` parameters get the same safety line, in place of the generic
+    // lifetime-arity reason: `out` of `opt_fill` and `view_fill`, and `v` of `opt_take`,
+    // `pair_take` and `view_take`. (`v` of `opt_ptr_take` keeps "raw pointer".)
+    let unknown_reason = |ident: &str| {
+        format!(
+            "* `{ident}`: the C++ function does not say how long it keeps this value or what it may store into it (its lifetime is unknown), so it is bound as `'static`"
+        )
+    };
+    expect_that!(rs_api_str.matches(&unknown_reason("out")).count(), eq(2));
+    expect_that!(rs_api_str.matches(&unknown_reason("v")).count(), eq(3));
+    expect_that!(rs_api_str, not(contains_substring("* `v`: type View has 1 lifetime parameter")));
+    // Another unsafe part of the same parameter is still listed next to the `$unknown` line.
+    assert_rs_matches!(rs_api, quote! { pub unsafe fn mixed_take });
+    expect_that!(rs_api_str.matches(&unknown_reason("m")).count(), eq(1));
+    expect_that!(
+        rs_api_str,
+        contains_substring("* `m`: pair's first element is unsafe: raw pointer")
+    );
+    // A raw pointer is unsafe to dereference, so the pointer result stays safe.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn opt_ptr_get() -> *mut ::cc_std::std::trivial_optional::<crate::View<'static>> { ... }
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { unsafe fn opt_ptr_get });
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn opt_ptr_take(v: *mut ::cc_std::std::trivial_optional::<crate::View<'static>>)
+        }
+    );
+    // The same holds through any number of pointer levels.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn opt_pp_get() -> *mut *mut ::cc_std::std::trivial_optional::<crate::View<'static>> { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn opt_pp_take(
+                pp: *mut *mut ::cc_std::std::trivial_optional::<crate::View<'static>>
+            )
+        }
+    );
+    // Control: a bound lifetime in a pair is kept and the function stays safe.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn pair_bound<'a>(x: &'a mut ::ffi_11::c_int) -> (crate::View<'a>, ::ffi_11::c_int) { ... }
+        }
+    );
+    Ok(())
+}
+
+/// An `$unknown` inside the template argument of a `lifetimebound` method's result is not a
+/// written result lifetime, so `self` is not tied to it; the method is `unsafe` instead.
+#[gtest]
+fn test_explicit_unknown_in_optional_result_of_lifetimebound_method() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        namespace std {
+        template <typename T>
+        class optional final {};
+        }
+        struct LIFETIME_PARAMS("p") View final { int value; };
+        struct LIFETIME_PARAMS("a") H final {
+          std::optional<View $unknown> get() const [[clang::lifetimebound]];
+         private:
+          int* $a p;
+        };"#,
+    )?
+    .rs_api;
+    expect_that!(rs_api.to_string(), not(contains_substring("'unknown")));
+    assert_rs_matches!(rs_api, quote! { pub unsafe fn get });
+    assert_rs_not_matches!(rs_api, quote! { fn get(&'a self) });
+    Ok(())
+}
+
 /// Invalid type-alias and wrong-arity lifetime annotations also produce unconditional fatal build
 /// errors.
 #[gtest]
