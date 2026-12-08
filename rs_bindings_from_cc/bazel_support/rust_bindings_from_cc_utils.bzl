@@ -548,6 +548,9 @@ bindings_attrs = {
     "_lazy_import_alien_decls": attr.label(
         default = Label("//rs_bindings_from_cc/bazel_support:lazy_import_alien_decls"),
     ),
+    "_skip_dependency_function_bodies": attr.label(
+        default = Label("//rs_bindings_from_cc/bazel_support:skip_dependency_function_bodies"),
+    ),
     "_use_header_modules": attr.label(
         default = Label("//rs_bindings_from_cc/bazel_support:use_header_modules"),
     ),

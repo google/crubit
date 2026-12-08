@@ -328,7 +328,8 @@ llvm::Expected<IR> IrFromCc(IrFromCcOptions options) {
       std::move(options.crubit_features), std::move(options.crate_names),
       options.kythe_annotations, options.template_blocklist_path_regex,
       options.carcinize_mode, options.lazy_import_alien_decls,
-      options.check_importer_invariants);
+      options.check_importer_invariants,
+      options.skip_dependency_function_bodies);
 
   llvm::StringSet<> in_memory_files;
   for (const auto& [path, _] : file_contents) {

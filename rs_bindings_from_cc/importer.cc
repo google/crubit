@@ -2100,7 +2100,8 @@ void Importer::ImportMacroConstants() {
     }
     // `SynthesizeMacroConstant` checks whether the macro itself is supported.
     if (macro_info == nullptr ||
-        GetOwningTargetOfLocation(macro_info->getDefinitionLoc()) !=
+        GetOwningTargetOfLocation(invocation_, ctx_.getSourceManager(),
+                                  macro_info->getDefinitionLoc()) !=
             invocation_.target_) {
       continue;
     }
@@ -2850,11 +2851,15 @@ BazelLabel Importer::GetOwningTarget(const clang::Decl& decl) const {
   if (&decl == inherited_friend_operator_) {
     return invocation_.target_;
   }
+  return crubit::GetOwningTarget(invocation_, decl);
+}
 
+BazelLabel GetOwningTarget(const Invocation& invocation,
+                           const clang::Decl& decl) {
   // Template instantiations need to be generated in the target that triggered
   // the instantiation (not in the target where the template is defined).
   if (IsFullClassTemplateSpecializationOrChild(&decl)) {
-    return invocation_.target_;
+    return invocation.target_;
   }
 
   // Built-in functions are defined by the compiler and are not associated with
@@ -2865,13 +2870,13 @@ BazelLabel Importer::GetOwningTarget(const clang::Decl& decl) const {
     return BazelLabel("//:virtual_clang_resource_dir_target");
   }
 
-  return GetOwningTargetOfLocation(decl.getLocation());
+  return GetOwningTargetOfLocation(
+      invocation, decl.getASTContext().getSourceManager(), decl.getLocation());
 }
 
-BazelLabel Importer::GetOwningTargetOfLocation(
-    clang::SourceLocation source_location) const {
-  clang::SourceManager& source_manager = ctx_.getSourceManager();
-
+BazelLabel GetOwningTargetOfLocation(const Invocation& invocation,
+                                     const clang::SourceManager& source_manager,
+                                     clang::SourceLocation source_location) {
   // If the header this location comes from is not associated with a target,
   // and appears to be a textual header, then we go up the include stack
   // until we find a header that has an owning target.
@@ -2895,7 +2900,7 @@ BazelLabel Importer::GetOwningTargetOfLocation(
       filename->erase(0, 2);
     }
 
-    if (auto target = invocation_.header_target(HeaderName(*filename))) {
+    if (auto target = invocation.header_target(HeaderName(*filename))) {
       return *target;
     }
 

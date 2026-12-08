@@ -70,6 +70,10 @@ struct IrFromCcOptions final {
   // If true, run (potentially expensive) consistency checks on the importer's
   // internal state, crashing if they fail.
   bool check_importer_invariants = false;
+
+  // If true, don't parse the bodies of non-templated functions from other
+  // targets that the importer doesn't need. This is a kill switch.
+  bool skip_dependency_function_bodies = true;
 };
 
 static_assert(std::is_aggregate_v<IrFromCcOptions>);

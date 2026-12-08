@@ -136,6 +136,8 @@ def generate_bindings(
 
     if ctx.attr._lazy_import_alien_decls[BuildSettingInfo].value:
         rs_bindings_from_cc_flags.append("--lazy_import_alien_decls")
+    if not ctx.attr._skip_dependency_function_bodies[BuildSettingInfo].value:
+        rs_bindings_from_cc_flags.append("--skip_dependency_function_bodies=false")
 
     if ctx.attr._generate_error_report[BuildSettingInfo].value:
         error_report_output = ctx.actions.declare_file(file_stem + "_rust_api_error_report.json")

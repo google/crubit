@@ -115,7 +115,9 @@ llvm::Expected<BindingsAndMetadata> GenerateBindingsAndMetadata(
                  .template_blocklist_path_regex = template_blocklist_path_regex,
                  .carcinize_mode = args.carcinize_mode,
                  .lazy_import_alien_decls = args.lazy_import_alien_decls,
-                 .check_importer_invariants = args.check_importer_invariants}));
+                 .check_importer_invariants = args.check_importer_invariants,
+                 .skip_dependency_function_bodies =
+                     args.skip_dependency_function_bodies}));
 
   if (!args.instantiations_out.empty()) {
     ir.set_crate_root_path("__cc_template_instantiations_rs_api");

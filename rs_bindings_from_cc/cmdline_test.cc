@@ -160,6 +160,7 @@ TEST(CmdlineTest, DefaultValues) {
   EXPECT_EQ(args.kythe_default_corpus, "corpus");
   EXPECT_EQ(args.lazy_import_alien_decls, false);
   EXPECT_EQ(args.check_importer_invariants, false);
+  EXPECT_EQ(args.skip_dependency_function_bodies, true);
   EXPECT_EQ(args.carcinize_mode, CarcinizeMode::kOff);
   EXPECT_EQ(args.do_not_bind_allowlist, std::nullopt);
   EXPECT_THAT(args.extra_rs_srcs, IsEmpty());
@@ -172,7 +173,8 @@ TEST(CmdlineTest, FlagSyntaxVariations) {
       ParseArgv({"--ir_out", "ir_out", "--namespaces_out=namespaces_out",
                  "--is_golden_test", "--kythe_annotations=false",
                  "--check_importer_invariants=true",
-                 "--lazy_import_alien_decls=True", "--carcinize=strict"}));
+                 "--lazy_import_alien_decls=True", "--carcinize=strict",
+                 "--skip_dependency_function_bodies=false"}));
   EXPECT_EQ(args.ir_out, "ir_out");
   EXPECT_EQ(args.namespaces_out, "namespaces_out");
   EXPECT_EQ(args.is_golden_test, true);
@@ -180,6 +182,7 @@ TEST(CmdlineTest, FlagSyntaxVariations) {
   EXPECT_EQ(args.check_importer_invariants, true);
   EXPECT_EQ(args.lazy_import_alien_decls, true);
   EXPECT_EQ(args.carcinize_mode, CarcinizeMode::kStrict);
+  EXPECT_EQ(args.skip_dependency_function_bodies, false);
 }
 
 TEST(CmdlineTest, InvalidBoolValue) {

@@ -587,6 +587,58 @@ def _test_cpp_deps_target_args_are_local():
         target_under_test = ":somelib_with_cpp_deps_with_aspect",
     )
 
+_SKIP_DEPENDENCY_FUNCTION_BODIES_FLAG = "--skip_dependency_function_bodies"
+
+def _get_header_analysis_argv(target_under_test):
+    return [
+        a
+        for a in target_under_test[ActionsInfo].actions
+        if a.mnemonic in ("CppHeaderAnalysis", "RustBindingsFromCc")
+    ][0].argv
+
+def _skip_dependency_function_bodies_default_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    argv = _get_header_analysis_argv(analysistest.target_under_test(env))
+
+    # The flag is omitted by default, because older `rs_bindings_from_cc`
+    # binaries don't accept it.
+    asserts.equals(
+        env,
+        [],
+        [arg for arg in argv if arg.startswith(_SKIP_DEPENDENCY_FUNCTION_BODIES_FLAG)],
+    )
+
+    return analysistest.end(env)
+
+skip_dependency_function_bodies_default_test = crubit_make_analysis_test(
+    _skip_dependency_function_bodies_default_test_impl,
+)
+
+def _skip_dependency_function_bodies_disabled_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    argv = _get_header_analysis_argv(analysistest.target_under_test(env))
+
+    asserts.true(env, _SKIP_DEPENDENCY_FUNCTION_BODIES_FLAG + "=false" in argv)
+
+    return analysistest.end(env)
+
+skip_dependency_function_bodies_disabled_test = crubit_make_analysis_test(
+    _skip_dependency_function_bodies_disabled_test_impl,
+    config_settings = {
+        str(Label("//rs_bindings_from_cc/bazel_support:skip_dependency_function_bodies")): False,
+    },
+)
+
+def _test_skip_dependency_function_bodies():
+    skip_dependency_function_bodies_default_test(
+        name = "skip_dependency_function_bodies_default_test",
+        target_under_test = ":somelib_with_aspect",
+    )
+    skip_dependency_function_bodies_disabled_test(
+        name = "skip_dependency_function_bodies_disabled_test",
+        target_under_test = ":somelib_with_aspect",
+    )
+
 def target_args_test(name):
     """Sets up rust_bindings_from_cc_aspect test suite.
 
@@ -603,6 +655,7 @@ def target_args_test(name):
     _test_target_features_nonempty()
     _test_virtual_include_headers_in_target_args()
     _test_cpp_deps_target_args_are_local()
+    _test_skip_dependency_function_bodies()
 
     native.test_suite(
         name = name,
@@ -618,5 +671,7 @@ def target_args_test(name):
             ":target_features_nonempty_test",
             ":virtual_include_headers_in_target_args_test",
             ":cpp_deps_target_args_are_local_test",
+            ":skip_dependency_function_bodies_default_test",
+            ":skip_dependency_function_bodies_disabled_test",
         ],
     )

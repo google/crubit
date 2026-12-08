@@ -10,6 +10,7 @@
 #include "rs_bindings_from_cc/decl_importer.h"
 #include "clang/AST/ASTConsumer.h"
 #include "clang/AST/ASTContext.h"
+#include "clang/AST/DeclBase.h"
 #include "clang/Frontend/CompilerInstance.h"
 #include "clang/Parse/Parser.h"
 
@@ -26,6 +27,8 @@ class AstConsumer : public clang::ASTConsumer {
                        Invocation& invocation,
                        const std::unique_ptr<clang::Parser>& parser)
       : instance_(instance), invocation_(invocation), parser_(parser) {}
+
+  bool shouldSkipFunctionBody(clang::Decl* decl) override;
 
   void HandleTranslationUnit(clang::ASTContext& context) override;
 

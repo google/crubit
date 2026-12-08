@@ -49,7 +49,8 @@ class Invocation {
              std::shared_ptr<const llvm::Regex> template_blocklist_path_regex,
              CarcinizeMode carcinize_mode = CarcinizeMode::kOff,
              bool lazy_import_alien_decls = false,
-             bool check_importer_invariants = false)
+             bool check_importer_invariants = false,
+             bool skip_dependency_function_bodies = true)
       : target_(target),
         public_headers_(public_headers),
         lifetime_context_(std::make_shared<
@@ -61,7 +62,8 @@ class Invocation {
             std::move(template_blocklist_path_regex)),
         carcinize_mode_(carcinize_mode),
         lazy_import_alien_decls_(lazy_import_alien_decls),
-        check_importer_invariants_(check_importer_invariants) {
+        check_importer_invariants_(check_importer_invariants),
+        skip_dependency_function_bodies_(skip_dependency_function_bodies) {
     // Caller should verify that the inputs are non-empty.
     CRUBIT_CHECK(!public_headers_.empty());
     CRUBIT_CHECK(!header_targets_.empty());
@@ -127,6 +129,13 @@ class Invocation {
   // importer's internal state, crashing if they fail.
   bool check_importer_invariants() const { return check_importer_invariants_; }
 
+  // Returns whether Clang skips the bodies of the non-templated functions of
+  // other targets that the importer doesn't need (see
+  // `AstConsumer::shouldSkipFunctionBody`).
+  bool skip_dependency_function_bodies() const {
+    return skip_dependency_function_bodies_;
+  }
+
   CarcinizeMode carcinize_mode() const { return carcinize_mode_; }
   bool is_carcinize() const { return carcinize_mode_ != CarcinizeMode::kOff; }
   bool allow_incomplete_migration() const {
@@ -178,6 +187,9 @@ class Invocation {
 
   // Whether to run consistency checks on the importer's internal state.
   bool check_importer_invariants_;
+
+  // Whether to skip unneeded function bodies of other targets.
+  bool skip_dependency_function_bodies_;
 };
 
 // Explicitly defined interface that defines how `DeclImporter`s are allowed to

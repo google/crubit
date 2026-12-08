@@ -379,6 +379,13 @@ struct CmdlineFlags {
           "debugging."),
       llvm::cl::cat(rs_bindings_from_cc_category)};
 
+  BoolFlag skip_dependency_function_bodies{
+      "skip_dependency_function_bodies", llvm::cl::init(true),
+      llvm::cl::desc(
+          "If true, don't parse the bodies of non-templated functions from "
+          "other targets that the importer doesn't need."),
+      llvm::cl::cat(rs_bindings_from_cc_category)};
+
   llvm::cl::list<std::string> clang_args{
       llvm::cl::Positional, llvm::cl::desc("<clang args>"),
       llvm::cl::cat(rs_bindings_from_cc_category)};
@@ -442,6 +449,7 @@ llvm::Expected<Cmdline> Cmdline::FromArgv(int argc, const char* const* argv) {
       .kythe_default_corpus = flags.kythe_default_corpus,
       .lazy_import_alien_decls = flags.lazy_import_alien_decls,
       .check_importer_invariants = flags.check_importer_invariants,
+      .skip_dependency_function_bodies = flags.skip_dependency_function_bodies,
       .extra_rs_srcs = ListFlagValue(flags.extra_rs_srcs),
       .extra_cpp_srcs = ListFlagValue(flags.extra_cpp_srcs),
       .reexported_namespaces = ListFlagValue(flags.reexported_namespaces),
