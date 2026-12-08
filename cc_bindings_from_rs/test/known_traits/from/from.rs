@@ -238,3 +238,50 @@ impl From<isize> for BoolAndStr {
         Self { is_bool: false, str_len: 0, int_val: i }
     }
 }
+
+#[must_bind]
+pub struct StrAndBytes {
+    is_str: bool,
+    byte_len: usize,
+}
+
+impl StrAndBytes {
+    #[must_bind]
+    pub fn is_str(&self) -> bool {
+        self.is_str
+    }
+    #[must_bind]
+    pub fn byte_len(&self) -> usize {
+        self.byte_len
+    }
+}
+
+impl From<&str> for StrAndBytes {
+    fn from(s: &str) -> Self {
+        Self { is_str: true, byte_len: s.len() }
+    }
+}
+
+impl From<&[u8]> for StrAndBytes {
+    fn from(b: &[u8]) -> Self {
+        Self { is_str: false, byte_len: b.len() }
+    }
+}
+
+#[must_bind]
+pub struct BytesOnly {
+    byte_len: usize,
+}
+
+impl BytesOnly {
+    #[must_bind]
+    pub fn byte_len(&self) -> usize {
+        self.byte_len
+    }
+}
+
+impl From<&[u8]> for BytesOnly {
+    fn from(b: &[u8]) -> Self {
+        Self { byte_len: b.len() }
+    }
+}

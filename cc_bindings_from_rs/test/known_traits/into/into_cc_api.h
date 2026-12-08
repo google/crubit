@@ -18,12 +18,15 @@
 #include "support/annotations_internal.h"
 #include "support/internal/slot.h"
 #include "support/lifetime_annotations.h"
+#include "support/rs/slice_ref.h"
 #include "support/rs/str_ref.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <span>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -286,6 +289,52 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: into_golden :: NotFfiSafe") alignas(8)
  private:
   // Field type has been replaced with a blob of bytes: Field is private
   ::std::array<unsigned char, 8> __field0;
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+// CRUBIT_ANNOTATE: must_bind=
+struct CRUBIT_INTERNAL_RUST_TYPE(":: into_golden :: StrAndBytesInto") alignas(8)
+    [[clang::trivial_abi]] StrAndBytesInto final {
+ public:
+  // `into_golden::StrAndBytesInto` doesn't implement the `Default` trait
+  StrAndBytesInto() = delete;
+
+  // No custom `Drop` impl and no custom "drop glue" required
+  ~StrAndBytesInto() = default;
+  StrAndBytesInto(StrAndBytesInto&&) = default;
+  StrAndBytesInto& operator=(StrAndBytesInto&&) = default;
+
+  // `into_golden::StrAndBytesInto` doesn't implement the `Clone` trait
+  StrAndBytesInto(const StrAndBytesInto&) = delete;
+  StrAndBytesInto& operator=(const StrAndBytesInto&) = delete;
+  StrAndBytesInto(::crubit::UnsafeRelocateTag, StrAndBytesInto&& value);
+
+  // CRUBIT_ANNOTATE: must_bind=
+  bool is_str() const;
+
+  // CRUBIT_ANNOTATE: must_bind=
+  ::std::uintptr_t byte_len() const;
+
+  explicit StrAndBytesInto(::rs::StrRef value);
+
+  template <typename __CrubitParamT>
+    requires(::std::is_convertible_v<__CrubitParamT&&,
+                                     ::rs::SliceRef<const ::std::uint8_t>> &&
+             (!::std::is_convertible_v<
+                  const ::std::remove_reference_t<__CrubitParamT>&,
+                  ::std::string_view> ||
+              ::std::is_convertible_v<
+                  const ::std::remove_reference_t<__CrubitParamT>&,
+                  ::std::span<const ::std::uint8_t>>))
+  explicit StrAndBytesInto(__CrubitParamT&& __crubit_arg);
+
+ private:
+  // Field type has been replaced with a blob of bytes: Field is private
+  ::std::array<unsigned char, 8> byte_len_;
+  // Field type has been replaced with a blob of bytes: Field is private
+  ::std::array<unsigned char, 8> is_str_;
 
  private:
   static void __crubit_field_offset_assertions();
@@ -759,6 +808,73 @@ inline ::into::NotFfiSafe::NotFfiSafe(::crubit::UnsafeRelocateTag,
 inline void ::into::NotFfiSafe::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::into::NotFfiSafe;
   static_assert(0 == offsetof(__crubit_assert_type, __field0));
+}
+static_assert(
+    sizeof(::into::StrAndBytesInto) == 16,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::into::StrAndBytesInto) == 8,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(::std::is_trivially_destructible_v<::into::StrAndBytesInto>);
+static_assert(
+    ::std::is_trivially_move_constructible_v<::into::StrAndBytesInto>);
+static_assert(::std::is_trivially_move_assignable_v<::into::StrAndBytesInto>);
+inline ::into::StrAndBytesInto::StrAndBytesInto(::crubit::UnsafeRelocateTag,
+                                                StrAndBytesInto&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+
+namespace __crubit_internal {
+extern "C" bool __crubit_thunk_is_ustr(::into::StrAndBytesInto const&);
+}
+inline bool(StrAndBytesInto::is_str)() const {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_is_ustr(self);
+}
+
+namespace __crubit_internal {
+extern "C" ::std::uintptr_t __crubit_thunk_byte_ulen(
+    ::into::StrAndBytesInto const&);
+}
+inline ::std::uintptr_t(StrAndBytesInto::byte_len)() const {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_byte_ulen(self);
+}
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Into_uinto_u_x00000026str_uinto_ugolden_x0000003a_x0000003aStrAndBytesInto(
+    ::rs::StrRef*, ::into::StrAndBytesInto* __ret_ptr);
+}
+inline ::into::StrAndBytesInto::StrAndBytesInto(::rs::StrRef value) {
+  __crubit_internal::
+      __crubit_thunk_Into_uinto_u_x00000026str_uinto_ugolden_x0000003a_x0000003aStrAndBytesInto(
+          &value, this);
+}
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Into_uinto_u_x00000026_x0000005bu8_x0000005d_uinto_ugolden_x0000003a_x0000003aStrAndBytesInto(
+    ::rs::SliceRef<const ::std::uint8_t>*, ::into::StrAndBytesInto* __ret_ptr);
+}
+template <typename __CrubitParamT>
+  requires(
+      ::std::is_convertible_v<__CrubitParamT&&,
+                              ::rs::SliceRef<const ::std::uint8_t>> &&
+      (!::std::is_convertible_v<
+           const ::std::remove_reference_t<__CrubitParamT>&,
+           ::std::string_view> ||
+       ::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&,
+                               ::std::span<const ::std::uint8_t>>))
+inline ::into::StrAndBytesInto::StrAndBytesInto(__CrubitParamT&& __crubit_arg) {
+  ::rs::SliceRef<const ::std::uint8_t> value(
+      ::std::forward<__CrubitParamT>(__crubit_arg));
+  __crubit_internal::
+      __crubit_thunk_Into_uinto_u_x00000026_x0000005bu8_x0000005d_uinto_ugolden_x0000003a_x0000003aStrAndBytesInto(
+          &value, this);
+}
+inline void ::into::StrAndBytesInto::__crubit_field_offset_assertions() {
+  using __crubit_assert_type = ::into::StrAndBytesInto;
+  static_assert(0 == offsetof(__crubit_assert_type, byte_len_));
+  static_assert(8 == offsetof(__crubit_assert_type, is_str_));
 }
 }
 

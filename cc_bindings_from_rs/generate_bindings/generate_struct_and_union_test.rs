@@ -2952,3 +2952,272 @@ fn test_synthesized_tuple_struct_ctor_constexpr_reordered_with_padding() {
         );
     });
 }
+
+#[test]
+fn test_constructor_string_like_priority_constraints() {
+    let test_src = r#"
+        #[doc = "CRUBIT_ANNOTATE: cpp_type = ::std::string_view"]
+        #[doc = "CRUBIT_ANNOTATE: include_path = <string_view>"]
+        pub struct MyStringView(pub u8);
+
+        #[doc = "CRUBIT_ANNOTATE: cpp_type = ::std::string"]
+        #[doc = "CRUBIT_ANNOTATE: include_path = <string>"]
+        pub struct MyString(pub u8);
+
+        pub struct AllFour {
+            _x: i32,
+        }
+        impl From<&str> for AllFour {
+            fn from(_: &str) -> Self { Self { _x: 1 } }
+        }
+        impl From<MyStringView> for AllFour {
+            fn from(_: MyStringView) -> Self { Self { _x: 2 } }
+        }
+        impl From<MyString> for AllFour {
+            fn from(_: MyString) -> Self { Self { _x: 3 } }
+        }
+        impl From<&[u8]> for AllFour {
+            fn from(_: &[u8]) -> Self { Self { _x: 4 } }
+        }
+
+        pub struct WithoutStrRef {
+            _x: i32,
+        }
+        impl From<MyStringView> for WithoutStrRef {
+            fn from(_: MyStringView) -> Self { Self { _x: 2 } }
+        }
+        impl From<MyString> for WithoutStrRef {
+            fn from(_: MyString) -> Self { Self { _x: 3 } }
+        }
+        impl From<&[u8]> for WithoutStrRef {
+            fn from(_: &[u8]) -> Self { Self { _x: 4 } }
+        }
+
+        pub struct StrAndViewOnly {
+            _x: i32,
+        }
+        impl From<&str> for StrAndViewOnly {
+            fn from(_: &str) -> Self { Self { _x: 1 } }
+        }
+        impl From<MyStringView> for StrAndViewOnly {
+            fn from(_: MyStringView) -> Self { Self { _x: 2 } }
+        }
+
+        pub struct BytesOnly {
+            _x: i32,
+        }
+        impl From<&[u8]> for BytesOnly {
+            fn from(_: &[u8]) -> Self { Self { _x: 4 } }
+        }
+
+        pub struct RustStringAndView {
+            _x: i32,
+        }
+        impl From<String> for RustStringAndView {
+            fn from(_: String) -> Self { Self { _x: 1 } }
+        }
+        impl From<MyStringView> for RustStringAndView {
+            fn from(_: MyStringView) -> Self { Self { _x: 2 } }
+        }
+    "#;
+
+    // Full priority set: `&str` > `string_view` > `string` > `&[u8]`.
+    test_format_item(test_src, "AllFour", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                explicit AllFour(::rs::StrRef value);
+                ...
+                template <typename __CrubitParamT>
+                  requires(::std::is_convertible_v<__CrubitParamT&&, ::std::string_view> &&
+                           !::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, const char*> &&
+                           ::std::is_trivially_copyable_v<::std::remove_cvref_t<__CrubitParamT>> &&
+                           !::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, ::std::span<const ::std::uint8_t>>)
+                explicit AllFour(__CrubitParamT&& __crubit_arg);
+                ...
+                template <typename __CrubitParamT>
+                  requires(::std::is_convertible_v<__CrubitParamT&&, ::std::string> &&
+                           !::std::is_trivially_copyable_v<::std::remove_cvref_t<__CrubitParamT>>)
+                explicit AllFour(__CrubitParamT&& __crubit_arg);
+                ...
+                template <typename __CrubitParamT>
+                  requires(::std::is_convertible_v<__CrubitParamT&&, ::rs::SliceRef<const ::std::uint8_t>> &&
+                           (!::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, ::std::string_view> ||
+                            ::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, ::std::span<const ::std::uint8_t>>))
+                explicit AllFour(__CrubitParamT&& __crubit_arg);
+            }
+        );
+    });
+
+    // Without `&str`, `string_view` accepts C strings while yielding `std::string` and byte slices.
+    test_format_item(test_src, "WithoutStrRef", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                template <typename __CrubitParamT>
+                  requires(::std::is_convertible_v<__CrubitParamT&&, ::std::string_view> &&
+                           ::std::is_trivially_copyable_v<::std::remove_cvref_t<__CrubitParamT>> &&
+                           !::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, ::std::span<const ::std::uint8_t>>)
+                explicit WithoutStrRef(__CrubitParamT&& __crubit_arg);
+            }
+        );
+        assert_cc_not_matches!(result.main_api.tokens, quote! { const char* });
+    });
+
+    // With only `&str` and `string_view`, `string_view` only excludes C strings.
+    test_format_item(test_src, "StrAndViewOnly", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                explicit StrAndViewOnly(::rs::StrRef value);
+                ...
+                template <typename __CrubitParamT>
+                  requires(::std::is_convertible_v<__CrubitParamT&&, ::std::string_view> &&
+                           !::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, const char*>)
+                explicit StrAndViewOnly(__CrubitParamT&& __crubit_arg);
+            }
+        );
+        assert_cc_not_matches!(result.main_api.tokens, quote! { is_trivially_copyable_v });
+        assert_cc_not_matches!(result.main_api.tokens, quote! { ::std::span });
+    });
+
+    // `&[u8]` alone stays unconstrained so `ByteSliceTarget` continues to work.
+    test_format_item(test_src, "BytesOnly", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                explicit BytesOnly(::rs::SliceRef<const ::std::uint8_t> value);
+            }
+        );
+        assert_cc_not_matches!(result.main_api.tokens, quote! { __CrubitParamT });
+    });
+
+    // Rust `alloc::string::String` is not C++ `::std::string`, so `string_view` stays unconstrained.
+    test_format_item(test_src, "RustStringAndView", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                explicit RustStringAndView(::std::string_view value);
+            }
+        );
+        assert_cc_not_matches!(result.main_api.tokens, quote! { __CrubitParamT });
+    });
+}
+
+#[test]
+fn test_constructor_string_like_ref_classification_matches_format_ref() {
+    let test_src = r#"
+        #[doc = "CRUBIT_ANNOTATE: cpp_type = ::std::string"]
+        #[doc = "CRUBIT_ANNOTATE: include_path = <string>"]
+        pub struct MyString(pub u8);
+
+        pub struct ExplicitLifetimeStringRef {
+            _x: i32,
+        }
+        impl From<&str> for ExplicitLifetimeStringRef {
+            fn from(_: &str) -> Self { Self { _x: 1 } }
+        }
+        impl<'a> From<&'a MyString> for ExplicitLifetimeStringRef {
+            fn from(_: &'a MyString) -> Self { Self { _x: 2 } }
+        }
+
+        pub struct ElidedLifetimeStringRef {
+            _x: i32,
+        }
+        impl From<&str> for ElidedLifetimeStringRef {
+            fn from(_: &str) -> Self { Self { _x: 1 } }
+        }
+        impl From<&MyString> for ElidedLifetimeStringRef {
+            fn from(_: &MyString) -> Self { Self { _x: 2 } }
+        }
+
+        pub struct NestedStringRef {
+            _x: i32,
+        }
+        impl From<&str> for NestedStringRef {
+            fn from(_: &str) -> Self { Self { _x: 1 } }
+        }
+        impl From<&&MyString> for NestedStringRef {
+            fn from(_: &&MyString) -> Self { Self { _x: 2 } }
+        }
+
+        pub struct ExplicitLifetimeStrAndBytes {
+            _x: i32,
+        }
+        impl<'a> From<&'a str> for ExplicitLifetimeStrAndBytes {
+            fn from(_: &'a str) -> Self { Self { _x: 1 } }
+        }
+        impl<'a> From<&'a [u8]> for ExplicitLifetimeStrAndBytes {
+            fn from(_: &'a [u8]) -> Self { Self { _x: 2 } }
+        }
+    "#;
+
+    // `&'a MyString` formats as a C++ pointer, so it must NOT get `ExcludeBorrowedStrings`.
+    test_format_item(test_src, "ExplicitLifetimeStringRef", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                explicit ExplicitLifetimeStringRef(::rs::StrRef value);
+                ...
+                explicit ExplicitLifetimeStringRef(::std::string const* $a crubit_nonnull value);
+            }
+        );
+        assert_cc_not_matches!(result.main_api.tokens, quote! { __CrubitParamT });
+    });
+
+    // Elided `&MyString` formats as `::std::string const&`, so it DOES get
+    // `ExcludeBorrowedStrings`.
+    test_format_item(test_src, "ElidedLifetimeStringRef", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                explicit ElidedLifetimeStringRef(::rs::StrRef value);
+                ...
+                template <typename __CrubitParamT>
+                  requires(::std::is_convertible_v<__CrubitParamT&&, ::std::string const&> &&
+                           !::std::is_trivially_copyable_v<::std::remove_cvref_t<__CrubitParamT>>)
+                explicit ElidedLifetimeStringRef(__CrubitParamT&& __crubit_arg);
+            }
+        );
+    });
+
+    // `&&MyString` formats the inner ref in `TypeLocation::Other` as a C++ pointer, so it must
+    // NOT get `ExcludeBorrowedStrings`.
+    test_format_item(test_src, "NestedStringRef", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                explicit NestedStringRef(::rs::StrRef value);
+                ...
+                explicit NestedStringRef(::std::string const* crubit_nonnull const& value);
+            }
+        );
+        assert_cc_not_matches!(result.main_api.tokens, quote! { __CrubitParamT });
+    });
+
+    // `&'a str` and `&'a [u8]` still format as `::rs::StrRef` and `::rs::SliceRef` despite
+    // explicit lifetimes, so `&'a [u8]` still gets `ExcludeAllStrings`.
+    test_format_item(test_src, "ExplicitLifetimeStrAndBytes", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                explicit ExplicitLifetimeStrAndBytes(::rs::StrRef value);
+                ...
+                template <typename __CrubitParamT>
+                  requires(::std::is_convertible_v<__CrubitParamT&&, ::rs::SliceRef<const ::std::uint8_t>> &&
+                           (!::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, ::std::string_view> ||
+                            ::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, ::std::span<const ::std::uint8_t>>))
+                explicit ExplicitLifetimeStrAndBytes(__CrubitParamT&& __crubit_arg);
+            }
+        );
+    });
+}
