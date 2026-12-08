@@ -142,6 +142,16 @@ fn test_upcast_pin_mut() {
     base.non_const_method();
 }
 
+#[gtest]
+fn test_virtual_upcast_null() {
+    let null_const: *const Base1 =
+        unsafe { core::ptr::null::<another_namespace::VirtualBase2>().virtual_upcast() };
+    expect_eq!(null_const, core::ptr::null());
+    let null_mut: *mut Base1 =
+        unsafe { core::ptr::null_mut::<another_namespace::VirtualBase2>().virtual_upcast() };
+    expect_eq!(null_mut, core::ptr::null_mut());
+}
+
 // `Pin<&mut Derived>` can only be upcast if the base is `!Unpin`: if it were `Unpin`, safe code
 // could turn the `Pin<&mut Base>` into a `&mut Base` and overwrite the base subobject.
 static_assertions::assert_impl_all!(
