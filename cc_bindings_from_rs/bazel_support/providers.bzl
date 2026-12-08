@@ -21,6 +21,11 @@ CcBindingsFromRustInfo = provider(
                                    "`SUPPORTED_FEATURE_DENYLISTS`, overriding `--default-features`. Optional."),
         "configuration": "A CcBindingsFromRustLibraryConfigInfo provider.",
         "transitive_infos": "A depset of direct and transitive CcBindingsFromRustInfo providers.",
+        "additional_rust_srcs": ("A depset of the hand-written Rust sources (`srcs`) of every " +
+                                 "`rust_api_from_cpp` crate among this crate and its transitive " +
+                                 "dependencies. Their items have no C++ declarations, so the C++ " +
+                                 "bindings of a dependent crate must not name them, even through " +
+                                 "a re-export. Optional."),
     },
 )
 

@@ -292,6 +292,27 @@ def _build_crubit_rustc_args(ctx, toolchain, original_args = None, dep_info = No
         supports_path_mapping = supports_path_mapping,
     )
 
+def _additional_rust_srcs(dep):
+    """Returns the hand-written Rust sources of the C++ libraries' Rust crates `dep` brings in.
+
+    Their items have no C++ declarations, so the C++ bindings of a crate that depends on `dep`
+    must not name them. A C++ library in `cc_deps` provides its own through
+    `RustBindingsFromCcInfo`. Any other dependency provides, through `CcBindingsFromRustInfo`,
+    those of every `rust_api_from_cpp` crate among itself and its transitive dependencies, since
+    a crate can re-export such an item (as `pub use`) to its dependents.
+
+    Args:
+      dep: A direct dependency of the crate.
+
+    Returns:
+      A depset of Files.
+    """
+    if RustBindingsFromCcInfo in dep:
+        return dep[RustBindingsFromCcInfo].additional_rust_srcs
+    if CcBindingsFromRustInfo in dep:
+        return getattr(dep[CcBindingsFromRustInfo], "additional_rust_srcs", None) or depset()
+    return depset()
+
 def _generate_bindings(ctx, dep_bindings_infos, config, label, features, cli_flags, crate_name, basename, inputs, args, rustc_env, proto_crate_renames, self_rmeta, dep_extra_named_deps = depset(), use_label_encoded_names_for_deps = False, is_golden_test_override = None, target_denied_features = [], ignore_symbols_from_files = []):
     """Invokes the `cc_bindings_from_rs` tool to generate C++ bindings for a Rust crate.
 
@@ -718,13 +739,13 @@ def _cc_bindings_from_rust_aspect_impl(target, ctx):
     target_denied_features = find_denied_crubit_features(target, ctx)
     cli_flags = collect_cc_bindings_from_rust_cli_flags(target, ctx)
 
+    additional_rust_srcs = depset(transitive = [
+        _additional_rust_srcs(dep)
+        for dep in getattr(ctx.rule.attr, "deps", []) + getattr(ctx.rule.attr, "cc_deps", [])
+    ])
     ignore_symbols_from_files = [
         file
-        for file in depset(transitive = [
-            dep[RustBindingsFromCcInfo].additional_rust_srcs
-            for dep in getattr(ctx.rule.attr, "deps", []) + getattr(ctx.rule.attr, "cc_deps", [])
-            if RustBindingsFromCcInfo in dep
-        ]).to_list()
+        for file in additional_rust_srcs.to_list()
         # These are internal to Crubit and we want them receive bindings despite being in additional
         # sources.
         if "cc_std_impl" not in file.path and "cc_std_impl" not in file.short_path
@@ -804,6 +825,7 @@ def _cc_bindings_from_rust_aspect_impl(target, ctx):
                 direct = dep_bindings_infos,
                 transitive = [dep.transitive_infos for dep in dep_bindings_infos],
             ),
+            additional_rust_srcs = additional_rust_srcs,
             extra_named_deps = depset(
                 direct = [AliasableDepInfo(name = encoded_crate_key, dep = crate_info)],
                 transitive = [dep_extra_named_deps],

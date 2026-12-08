@@ -91,6 +91,7 @@ def _rust_api_from_cpp_generate_bindings_impl(ctx):
                 target_denied_features = getattr(cc_bindings_info, "target_denied_features", []),
                 configuration = cc_bindings_info.configuration,
                 transitive_infos = cc_bindings_info.transitive_infos,
+                additional_rust_srcs = getattr(cc_bindings_info, "additional_rust_srcs", depset()),
             )
         providers.append(cc_bindings_info)
     return providers

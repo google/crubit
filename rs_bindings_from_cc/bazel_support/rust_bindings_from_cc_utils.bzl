@@ -450,6 +450,11 @@ def generate_and_compile_bindings(
         cc_infos = [cc_info, dep_variant_info.cc_info],
     )
 
+    all_additional_rust_srcs = depset(
+        direct = [file for (file, _) in extra_rs_srcs],
+        transitive = [additional_rust_srcs],
+    )
+
     return [
         RustBindingsFromCcInfo(
             cc_info = merged_cc_info,
@@ -458,10 +463,7 @@ def generate_and_compile_bindings(
             target_args = target_args,
             namespaces = namespaces_output,
             pass_through_dep_variant_infos = depset(),
-            additional_rust_srcs = depset(
-                direct = [file for (file, _) in extra_rs_srcs],
-                transitive = [additional_rust_srcs],
-            ),
+            additional_rust_srcs = all_additional_rust_srcs,
             extra_named_deps = self_extra_named_deps,
         ),
         GeneratedBindingsInfo(
@@ -493,6 +495,8 @@ def generate_and_compile_bindings(
             target_args = target_args,
             configuration = None,
             transitive_infos = depset(),
+            # The hand-written Rust in the crate has no C++ declarations.
+            additional_rust_srcs = all_additional_rust_srcs,
         ),
     ]
 
