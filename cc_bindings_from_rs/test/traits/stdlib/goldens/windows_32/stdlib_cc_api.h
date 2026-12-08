@@ -373,7 +373,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
-    ::stdlib::MyStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::stdlib::MyStruct* __ret_ptr);
 }
 inline ::stdlib::MyStruct::MyStruct() {
   __crubit_internal::
@@ -401,7 +401,8 @@ inline ::stdlib::MyStruct& ::stdlib::MyStruct::operator=(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
-    ::stdlib::MyStruct const&, ::stdlib::MyStruct* __ret_ptr);
+    ::stdlib::MyStruct const&,
+    CRUBIT_INTERNAL_NOESCAPE::stdlib::MyStruct* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -428,8 +429,8 @@ inline ::stdlib::MyStruct::MyStruct(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t,
-                                   ::stdlib::MyStruct* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::stdlib::MyStruct* __ret_ptr);
 }
 inline ::stdlib::MyStruct(MyStruct::new_)(::std::int32_t x) {
   crubit::Slot<::stdlib::MyStruct> __return_value_ret_val_holder;
@@ -440,7 +441,7 @@ inline ::stdlib::MyStruct(MyStruct::new_)(::std::int32_t x) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_From_ufrom_ustdlib_ugolden_x0000003a_x0000003aMyStruct_ui32(
-    ::std::int32_t, ::stdlib::MyStruct* __ret_ptr);
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::stdlib::MyStruct* __ret_ptr);
 }
 inline ::stdlib::MyStruct::MyStruct(::std::int32_t value) {
   __crubit_internal::
@@ -464,8 +465,9 @@ static_assert(
 static_assert(
     ::std::is_trivially_move_assignable_v<::stdlib::NonCloneableIterator>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t,
-                                   ::stdlib::NonCloneableIterator* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::stdlib::NonCloneableIterator* __ret_ptr);
 }
 inline ::stdlib::NonCloneableIterator(NonCloneableIterator::new_)(
     ::std::int32_t x) {
@@ -504,7 +506,8 @@ static_assert(::std::is_trivially_move_constructible_v<::stdlib::RefIterator>);
 static_assert(::std::is_trivially_move_assignable_v<::stdlib::RefIterator>);
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new_u_x00000027a(
-    ::rs::SliceRef<const ::std::int32_t>*, ::stdlib::RefIterator* __ret_ptr);
+    ::rs::SliceRef<const ::std::int32_t>*,
+    CRUBIT_INTERNAL_NOESCAPE::stdlib::RefIterator* __ret_ptr);
 }
 inline ::stdlib::RefIterator(RefIterator::new_)(
     ::rs::SliceRef<const ::std::int32_t> slice) {
@@ -527,7 +530,8 @@ namespace stdlib {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
-    ::stdlib::MyStruct&, ::rs::Option<::std::int32_t>* __ret_ptr);
+    ::stdlib::MyStruct&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t>* __ret_ptr);
 }
 }
 inline ::rs::Option<::std::int32_t>(
@@ -545,7 +549,8 @@ namespace stdlib {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_ToString_uto_ustring_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
-    ::stdlib::MyStruct const&, ::rs::alloc::string::String* __ret_ptr);
+    ::stdlib::MyStruct const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::alloc::string::String* __ret_ptr);
 }
 }
 inline ::rs::alloc::string::String(
@@ -564,7 +569,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aNonCloneableIterator(
     ::stdlib::NonCloneableIterator&,
-    ::rs::Option<::stdlib::NonCloneableValue>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::stdlib::NonCloneableValue>*
+        __ret_ptr);
 }
 }
 inline ::rs::Option<::stdlib::NonCloneableValue>(
@@ -585,7 +591,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aRefIterator_x0000003c_x00000027a_x0000003e_u_x00000027a(
     ::stdlib::RefIterator&,
-    ::rs::Option<::std::int32_t const * $static crubit_nonnull>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t const *
+                                         $static crubit_nonnull>* __ret_ptr);
 }
 }
 inline ::rs::Option<::std::int32_t const * $static crubit_nonnull>(

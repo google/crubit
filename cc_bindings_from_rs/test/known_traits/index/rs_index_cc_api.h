@@ -145,8 +145,9 @@ static_assert(
     ::std::is_trivially_copy_constructible_v<::rs_index::CustomIndex>);
 static_assert(::std::is_trivially_copy_assignable_v<::rs_index::CustomIndex>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uintptr_t,
-                                   ::rs_index::CustomIndex* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uintptr_t,
+    CRUBIT_INTERNAL_NOESCAPE::rs_index::CustomIndex* __ret_ptr);
 }
 inline ::rs_index::CustomIndex(CustomIndex::new_)(::std::uintptr_t index) {
   crubit::Slot<::rs_index::CustomIndex> __return_value_ret_val_holder;
@@ -168,7 +169,8 @@ static_assert(::std::is_trivially_destructible_v<::rs_index::Id>);
 static_assert(::std::is_trivially_move_constructible_v<::rs_index::Id>);
 static_assert(::std::is_trivially_move_assignable_v<::rs_index::Id>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t, ::rs_index::Id* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::rs_index::Id* __ret_ptr);
 }
 inline ::rs_index::Id(Id::new_)(::std::int32_t id) {
   crubit::Slot<::rs_index::Id> __return_value_ret_val_holder;
@@ -190,8 +192,9 @@ static_assert(::std::is_trivially_destructible_v<::rs_index::IntPair>);
 static_assert(::std::is_trivially_move_constructible_v<::rs_index::IntPair>);
 static_assert(::std::is_trivially_move_assignable_v<::rs_index::IntPair>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t, ::std::int32_t,
-                                   ::rs_index::IntPair* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t, ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::rs_index::IntPair* __ret_ptr);
 }
 inline ::rs_index::IntPair(IntPair::new_)(::std::int32_t x, ::std::int32_t y) {
   crubit::Slot<::rs_index::IntPair> __return_value_ret_val_holder;
@@ -277,8 +280,9 @@ inline ::rs_index::Map::Map(::crubit::UnsafeRelocateTag, Map&& value) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uintptr_t, ::std::uintptr_t,
-                                   ::rs_index::Map* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uintptr_t, ::std::uintptr_t,
+    CRUBIT_INTERNAL_NOESCAPE::rs_index::Map* __ret_ptr);
 }
 inline ::rs::Movable<::rs_index::Map>(Map::new_)(::std::uintptr_t row_size,
                                                  ::std::uintptr_t col_size) {
@@ -294,7 +298,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Index_uindex_urs_uindex_ugolden_x0000003a_x0000003aMap_u_x00000028usize_x0000002c_x00000020usize_x00000029(
     ::rs_index::Map const&, void* crubit_nonnull* crubit_nonnull,
-    ::rs::StrRef* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(Map::operator[])(
     ::std::tuple<::std::uintptr_t, ::std::uintptr_t> index) const& $(__anon1)
@@ -317,7 +321,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Index_uindex_urs_uindex_ugolden_x0000003a_x0000003aMap_u_x00000026rs_uindex_ugolden_x0000003a_x0000003aId_u_x00000027_u(
     ::rs_index::Map const&, ::rs_index::Id const* $(__anon2) crubit_nonnull,
-    ::rs::StrRef* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(Map::operator[])(
     ::rs_index::Id const* $(__anon2) crubit_nonnull _index

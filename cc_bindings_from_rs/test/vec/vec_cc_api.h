@@ -369,7 +369,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uvec_ugolden_x0000003a_x0000003aMoveOnly(
-    ::vec::MoveOnly* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::vec::MoveOnly* __ret_ptr);
 }
 inline ::vec::MoveOnly::MoveOnly() {
   __crubit_internal::
@@ -398,7 +398,8 @@ inline ::vec::MoveOnly::MoveOnly(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::vec::MoveOnly* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    CRUBIT_INTERNAL_NOESCAPE::vec::MoveOnly* __ret_ptr);
 }
 inline ::vec::MoveOnly(MoveOnly::new_)() {
   crubit::Slot<::vec::MoveOnly> __return_value_ret_val_holder;
@@ -438,7 +439,8 @@ inline ::vec::NonDefault::~NonDefault() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_uvec_ugolden_x0000003a_x0000003aNonDefault(
-    ::vec::NonDefault const&, ::vec::NonDefault* __ret_ptr);
+    ::vec::NonDefault const&,
+    CRUBIT_INTERNAL_NOESCAPE::vec::NonDefault* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -465,8 +467,8 @@ inline ::vec::NonDefault::NonDefault(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t,
-                                   ::vec::NonDefault* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::vec::NonDefault* __ret_ptr);
 }
 inline ::vec::NonDefault(NonDefault::new_)(::std::int32_t value) {
   crubit::Slot<::vec::NonDefault> __return_value_ret_val_holder;
@@ -495,7 +497,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uvec_ugolden_x0000003a_x0000003aRustVecOwner(
-    ::vec::RustVecOwner* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::vec::RustVecOwner* __ret_ptr);
 }
 inline ::vec::RustVecOwner::RustVecOwner() {
   __crubit_internal::
@@ -527,7 +529,8 @@ inline ::vec::RustVecOwner::RustVecOwner(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::vec::RustVecOwner* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    CRUBIT_INTERNAL_NOESCAPE::vec::RustVecOwner* __ret_ptr);
 }
 inline ::vec::RustVecOwner(RustVecOwner::new_)() {
   crubit::Slot<::vec::RustVecOwner> __return_value_ret_val_holder;
@@ -582,8 +585,8 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t,
-                                   ::vec::StructWithVec* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::vec::StructWithVec* __ret_ptr);
 }
 inline ::vec::StructWithVec(StructWithVec::new_)(::std::int32_t val) {
   crubit::Slot<::vec::StructWithVec> __return_value_ret_val_holder;
@@ -604,7 +607,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uvec_ugolden_x0000003a_x0000003aTracked(
-    ::vec::Tracked* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::vec::Tracked* __ret_ptr);
 }
 inline ::vec::Tracked::Tracked() {
   __crubit_internal::
@@ -630,7 +633,7 @@ inline ::vec::Tracked& ::vec::Tracked::operator=(Tracked&& other) noexcept {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_uvec_ugolden_x0000003a_x0000003aTracked(
-    ::vec::Tracked const&, ::vec::Tracked* __ret_ptr);
+    ::vec::Tracked const&, CRUBIT_INTERNAL_NOESCAPE::vec::Tracked* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -656,7 +659,8 @@ inline ::vec::Tracked::Tracked(::crubit::UnsafeRelocateTag, Tracked&& value) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::vec::Tracked* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    CRUBIT_INTERNAL_NOESCAPE::vec::Tracked* __ret_ptr);
 }
 inline ::vec::Tracked(Tracked::new_)() {
   crubit::Slot<::vec::Tracked> __return_value_ret_val_holder;
@@ -686,7 +690,7 @@ inline void drop_vec(::rs::Vec<::std::int32_t> _v) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_ugrown_uvec(
-    ::rs::Vec<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Vec<::std::int32_t> return_grown_vec() {
   crubit::Slot<::rs::Vec<::std::int32_t>> __return_value_ret_val_holder;
@@ -697,7 +701,7 @@ inline ::rs::Vec<::std::int32_t> return_grown_vec() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uu8_uvec(
-    ::rs::Vec<::std::uint8_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<::std::uint8_t>* __ret_ptr);
 }
 inline ::rs::Vec<::std::uint8_t> return_u8_vec() {
   crubit::Slot<::rs::Vec<::std::uint8_t>> __return_value_ret_val_holder;
@@ -708,7 +712,7 @@ inline ::rs::Vec<::std::uint8_t> return_u8_vec() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uvec(
-    ::rs::Vec<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Vec<::std::int32_t> return_vec() {
   crubit::Slot<::rs::Vec<::std::int32_t>> __return_value_ret_val_holder;
@@ -767,7 +771,8 @@ inline ::std::int32_t take_vec(::rs::Vec<::std::int32_t> v) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003ci32_x0000003e(
-    ::rs::Vec<::std::int32_t> const&, ::rs::Vec<::std::int32_t>* __ret_ptr);
+    ::rs::Vec<::std::int32_t> const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<::std::int32_t>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -814,7 +819,8 @@ inline ::rs::Vec<::std::int32_t>::~Vec() noexcept { destroy(); }
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cu8_x0000003e(
-    ::rs::Vec<::std::uint8_t> const&, ::rs::Vec<::std::uint8_t>* __ret_ptr);
+    ::rs::Vec<::std::uint8_t> const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<::std::uint8_t>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -885,7 +891,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cvec_ugolden_x0000003a_x0000003aNonDefault_x0000003e(
     ::rs::Vec<::vec::NonDefault> const&,
-    ::rs::Vec<::vec::NonDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<::vec::NonDefault>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -934,7 +940,8 @@ inline ::rs::Vec<::vec::NonDefault>::~Vec() noexcept { destroy(); }
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cvec_ugolden_x0000003a_x0000003aTracked_x0000003e(
-    ::rs::Vec<::vec::Tracked> const&, ::rs::Vec<::vec::Tracked>* __ret_ptr);
+    ::rs::Vec<::vec::Tracked> const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<::vec::Tracked>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void

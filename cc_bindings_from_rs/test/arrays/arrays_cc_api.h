@@ -400,8 +400,8 @@ inline ::arrays::HasDrop::HasDrop(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t,
-                                   ::arrays::HasDrop* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::arrays::HasDrop* __ret_ptr);
 }
 inline ::rs::Movable<::arrays::HasDrop>(HasDrop::new_)(::std::int32_t x) {
   crubit::Slot<::arrays::HasDrop> __return_value_ret_val_holder;
@@ -423,7 +423,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uarrays_ugolden_x0000003a_x0000003aHasDropAndDefault(
-    ::arrays::HasDropAndDefault* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::arrays::HasDropAndDefault* __ret_ptr);
 }
 inline ::arrays::HasDropAndDefault::HasDropAndDefault() {
   __crubit_internal::
@@ -461,7 +461,7 @@ inline void ::arrays::HasDropAndDefault::__crubit_field_offset_assertions() {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_uempty_uarray_udrop_ustruct(
     ::std::uint32_t, ::std::uint16_t,
-    ::arrays::EmptyArrayDropStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::arrays::EmptyArrayDropStruct* __ret_ptr);
 }
 inline ::rs::Movable<::arrays::EmptyArrayDropStruct>
 create_empty_array_drop_struct(::std::uint32_t x, ::std::uint16_t y) {
@@ -474,8 +474,8 @@ create_empty_array_drop_struct(::std::uint32_t x, ::std::uint16_t y) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_function_uwith_uarray_uid(void*,
-                                                         void* __ret_ptr);
+extern "C" void __crubit_thunk_function_uwith_uarray_uid(
+    void*, CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr);
 }
 inline ::std::array<::std::int32_t, 2> function_with_array_id(
     ::std::array<::std::int32_t, 2> array) {
@@ -488,7 +488,8 @@ inline ::std::array<::std::int32_t, 2> function_with_array_id(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_function_uwith_uarray_ustruct_uid(
-    ::arrays::ArrayStruct*, ::arrays::ArrayStruct* __ret_ptr);
+    ::arrays::ArrayStruct*,
+    CRUBIT_INTERNAL_NOESCAPE::arrays::ArrayStruct* __ret_ptr);
 }
 inline ::arrays::ArrayStruct function_with_array_struct_id(
     ::arrays::ArrayStruct array_struct) {
@@ -502,7 +503,7 @@ inline ::arrays::ArrayStruct function_with_array_struct_id(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_function_uwith_uarray_utuple_uid(
     void* crubit_nonnull* crubit_nonnull,
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::std::array<::std::int32_t, 2>,
                     ::std::array<::std::int32_t, 2>>
@@ -540,8 +541,8 @@ function_with_const_array_ptr_id(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_function_uwith_uempty_uarray(void*,
-                                                            void* __ret_ptr);
+extern "C" void __crubit_thunk_function_uwith_uempty_uarray(
+    void*, CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr);
 }
 inline ::std::array<::std::int32_t, 0> function_with_empty_array(
     ::std::array<::std::int32_t, 0> array) {
@@ -555,7 +556,7 @@ inline ::std::array<::std::int32_t, 0> function_with_empty_array(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_function_uwith_uhas_udrop_uand_udefault_uarray_uid(
-    void*, void* __ret_ptr);
+    void*, CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr);
 }
 inline ::std::array<::arrays::HasDropAndDefault, 2>
 function_with_has_drop_and_default_array_id(
@@ -572,7 +573,7 @@ function_with_has_drop_and_default_array_id(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_function_uwith_uhas_udrop_uarray_uid(
-    void*, void* __ret_ptr);
+    void*, CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr);
 }
 inline ::std::array<::arrays::HasDrop, 2> function_with_has_drop_array_id(
     ::std::array<::arrays::HasDrop, 2> array) {
@@ -587,7 +588,7 @@ inline ::std::array<::arrays::HasDrop, 2> function_with_has_drop_array_id(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_function_uwith_uhas_udrop_uret_uonly(
-    void* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr);
 }
 inline ::std::array<::arrays::HasDrop, 2> function_with_has_drop_ret_only() {
   crubit::Slot<::std::array<::arrays::HasDrop, 2>>
@@ -612,8 +613,8 @@ function_with_mut_array_named_size_ptr_id(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_function_uwith_unested_uarrays(void*,
-                                                              void* __ret_ptr);
+extern "C" void __crubit_thunk_function_uwith_unested_uarrays(
+    void*, CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr);
 }
 inline ::std::array<::std::array<::std::int32_t, 2>, 2>
 function_with_nested_arrays(
@@ -628,7 +629,7 @@ function_with_nested_arrays(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_function_uwith_unested_udrop_udefault_uarrays(
-    void*, void* __ret_ptr);
+    void*, CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr);
 }
 inline ::std::array<::std::array<::arrays::HasDropAndDefault, 2>, 2>
 function_with_nested_drop_default_arrays(
@@ -645,7 +646,7 @@ function_with_nested_drop_default_arrays(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_function_uwith_utuple_uarray_uid(
-    void*, void* __ret_ptr);
+    void*, CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr);
 }
 inline ::std::array<::rs::Tuple<::std::int32_t, ::std::int32_t>, 2>
 function_with_tuple_array_id(
@@ -665,7 +666,8 @@ function_with_tuple_array_id(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028i32_x0000002c_x00000020i32_x00000029(
-    ::rs::Tuple<::std::int32_t, ::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::std::int32_t, ::std::int32_t>*
+        __ret_ptr);
 }
 inline ::rs::Tuple<::std::int32_t, ::std::int32_t>::Tuple() {
   ::__crubit_internal::

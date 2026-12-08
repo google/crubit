@@ -70,8 +70,8 @@ static_assert(::std::is_trivially_move_assignable_v<::str::TypeWithStr>);
 static_assert(::std::is_trivially_copy_constructible_v<::str::TypeWithStr>);
 static_assert(::std::is_trivially_copy_assignable_v<::str::TypeWithStr>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::rs::StrRef*,
-                                      ::str::TypeWithStr* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    ::rs::StrRef*, CRUBIT_INTERNAL_NOESCAPE::str::TypeWithStr* __ret_ptr);
 }
 inline ::str::TypeWithStr(TypeWithStr::create)(::rs::StrRef s) {
   crubit::Slot<::str::TypeWithStr> __return_value_ret_val_holder;
@@ -103,7 +103,8 @@ inline void ::str::TypeWithStr::__crubit_field_offset_assertions() {
   static_assert(0 == offsetof(__crubit_assert_type, str_field));
 }
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_foo_uas_ustr(::rs::StrRef* __ret_ptr);
+extern "C" void __crubit_thunk_foo_uas_ustr(
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef foo_as_str() {
   crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;

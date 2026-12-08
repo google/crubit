@@ -570,7 +570,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uboxes_ugolden_x0000003a_x0000003aHolder(
-    ::boxes::Holder* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::boxes::Holder* __ret_ptr);
 }
 inline ::boxes::Holder::Holder() {
   __crubit_internal::
@@ -660,7 +660,8 @@ inline ::boxes::Tracked::~Tracked() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_uboxes_ugolden_x0000003a_x0000003aTracked(
-    ::boxes::Tracked const&, ::boxes::Tracked* __ret_ptr);
+    ::boxes::Tracked const&,
+    CRUBIT_INTERNAL_NOESCAPE::boxes::Tracked* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -713,8 +714,9 @@ inline void ::boxes::UnmovableHolder::__crubit_field_offset_assertions() {
   static_assert(0 == offsetof(__crubit_assert_type, b));
 }
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_clone_uhandle(::boxes::Tracked const&,
-                                             ::boxes::Tracked* __ret_ptr);
+extern "C" void __crubit_thunk_clone_uhandle(
+    ::boxes::Tracked const&,
+    CRUBIT_INTERNAL_NOESCAPE::boxes::Tracked* __ret_ptr);
 }
 inline ::boxes::Tracked clone_handle(::boxes::Tracked const& t) {
   crubit::Slot<::boxes::Tracked> __return_value_ret_val_holder;
@@ -780,8 +782,9 @@ inline ::std::int32_t holder_value(::boxes::Holder const& h) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_make_ubox(::std::int32_t,
-                                         ::rs::Box<::std::int32_t>* __ret_ptr);
+extern "C" void __crubit_thunk_make_ubox(
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Box<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::Box<::std::int32_t>> make_box(::std::int32_t x) {
   crubit::Slot<::rs::Box<::std::int32_t>> __return_value_ret_val_holder;
@@ -793,7 +796,7 @@ inline ::rs::Movable<::rs::Box<::std::int32_t>> make_box(::std::int32_t x) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_ubox_unot_uunpin(
-    ::rs::Box<::boxes::NotUnpin>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Box<::boxes::NotUnpin>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::Box<::boxes::NotUnpin>> make_box_not_unpin() {
   crubit::Slot<::rs::Box<::boxes::NotUnpin>> __return_value_ret_val_holder;
@@ -806,7 +809,7 @@ inline ::rs::Movable<::rs::Box<::boxes::NotUnpin>> make_box_not_unpin() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_uboxed_upoint(
-    ::rs::Box<::boxes::Point>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Box<::boxes::Point>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::Box<::boxes::Point>> make_boxed_point() {
   crubit::Slot<::rs::Box<::boxes::Point>> __return_value_ret_val_holder;
@@ -817,7 +820,8 @@ inline ::rs::Movable<::rs::Box<::boxes::Point>> make_boxed_point() {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_make_uholder(::boxes::Holder* __ret_ptr);
+extern "C" void __crubit_thunk_make_uholder(
+    CRUBIT_INTERNAL_NOESCAPE::boxes::Holder* __ret_ptr);
 }
 inline ::boxes::Holder make_holder() {
   crubit::Slot<::boxes::Holder> __return_value_ret_val_holder;
@@ -828,7 +832,8 @@ inline ::boxes::Holder make_holder() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_uopt_ubox(
-    bool, ::rs::Option<::rs::Box<::std::int32_t>>* __ret_ptr);
+    bool,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::rs::Box<::std::int32_t>>* __ret_ptr);
 }
 inline ::rs::Option<::rs::Box<::std::int32_t>> make_opt_box(bool some) {
   crubit::Slot<::rs::Option<::rs::Box<::std::int32_t>>>
@@ -841,7 +846,8 @@ inline ::rs::Option<::rs::Box<::std::int32_t>> make_opt_box(bool some) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_uopt_ubox_uslice(
-    bool, ::rs::Option<::rs::SliceBox<::std::int32_t>>* __ret_ptr);
+    bool, CRUBIT_INTERNAL_NOESCAPE::rs::Option<::rs::SliceBox<::std::int32_t>>*
+              __ret_ptr);
 }
 inline ::rs::Option<::rs::SliceBox<::std::int32_t>> make_opt_box_slice(
     bool some) {
@@ -855,7 +861,7 @@ inline ::rs::Option<::rs::SliceBox<::std::int32_t>> make_opt_box_slice(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_uopt_ubox_ustr(
-    bool, ::rs::Option<::rs::StrBox>* __ret_ptr);
+    bool, CRUBIT_INTERNAL_NOESCAPE::rs::Option<::rs::StrBox>* __ret_ptr);
 }
 inline ::rs::Option<::rs::StrBox> make_opt_box_str(bool some) {
   crubit::Slot<::rs::Option<::rs::StrBox>> __return_value_ret_val_holder;
@@ -867,7 +873,8 @@ inline ::rs::Option<::rs::StrBox> make_opt_box_str(bool some) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_uopt_upin_ubox(
-    bool, ::rs::Option<::rs::PinBox<::boxes::NotUnpin>>* __ret_ptr);
+    bool, CRUBIT_INTERNAL_NOESCAPE::rs::Option<::rs::PinBox<::boxes::NotUnpin>>*
+              __ret_ptr);
 }
 inline ::rs::Option<::rs::PinBox<::boxes::NotUnpin>> make_opt_pin_box(
     bool some) {
@@ -881,7 +888,7 @@ inline ::rs::Option<::rs::PinBox<::boxes::NotUnpin>> make_opt_pin_box(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_upin_ubox(
-    ::rs::PinBox<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::PinBox<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::PinBox<::std::int32_t>> make_pin_box() {
   crubit::Slot<::rs::PinBox<::std::int32_t>> __return_value_ret_val_holder;
@@ -893,7 +900,7 @@ inline ::rs::Movable<::rs::PinBox<::std::int32_t>> make_pin_box() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_upin_ubox_unot_uunpin(
-    ::rs::PinBox<::boxes::NotUnpin>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::PinBox<::boxes::NotUnpin>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::PinBox<::boxes::NotUnpin>> make_pin_box_not_unpin() {
   crubit::Slot<::rs::PinBox<::boxes::NotUnpin>> __return_value_ret_val_holder;
@@ -906,7 +913,8 @@ inline ::rs::Movable<::rs::PinBox<::boxes::NotUnpin>> make_pin_box_not_unpin() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_uslice_ubox(
-    ::std::uintptr_t, ::rs::SliceBox<::std::int32_t>* __ret_ptr);
+    ::std::uintptr_t,
+    CRUBIT_INTERNAL_NOESCAPE::rs::SliceBox<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::SliceBox<::std::int32_t>> make_slice_box(
     ::std::uintptr_t n) {
@@ -918,7 +926,8 @@ inline ::rs::Movable<::rs::SliceBox<::std::int32_t>> make_slice_box(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_make_ustr_ubox(::rs::StrBox* __ret_ptr);
+extern "C" void __crubit_thunk_make_ustr_ubox(
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrBox* __ret_ptr);
 }
 inline ::rs::Movable<::rs::StrBox> make_str_box() {
   crubit::Slot<::rs::StrBox> __return_value_ret_val_holder;
@@ -930,7 +939,7 @@ inline ::rs::Movable<::rs::StrBox> make_str_box() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_utracked_ubox(
-    ::rs::Box<::boxes::Tracked>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Box<::boxes::Tracked>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::Box<::boxes::Tracked>> make_tracked_box() {
   crubit::Slot<::rs::Box<::boxes::Tracked>> __return_value_ret_val_holder;
@@ -942,7 +951,7 @@ inline ::rs::Movable<::rs::Box<::boxes::Tracked>> make_tracked_box() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_uunmovable_uholder(
-    ::boxes::UnmovableHolder* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::boxes::UnmovableHolder* __ret_ptr);
 }
 inline ::rs::Movable<::boxes::UnmovableHolder> make_unmovable_holder() {
   crubit::Slot<::boxes::UnmovableHolder> __return_value_ret_val_holder;
@@ -996,7 +1005,8 @@ inline ::std::int32_t read_pin_box(::rs::PinBox<::std::int32_t> const& b) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_roundtrip_ubox(
-    ::rs::Box<::std::int32_t>*, ::rs::Box<::std::int32_t>* __ret_ptr);
+    ::rs::Box<::std::int32_t>*,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Box<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::Box<::std::int32_t>> roundtrip_box(
     ::rs::Movable<::rs::Box<::std::int32_t>> b) {
@@ -1131,7 +1141,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003cstd_x0000003a_x0000003aboxed_x0000003a_x0000003aBox_x0000003c_x0000005bi32_x0000005d_x0000003e_x0000003e(
     ::rs::Option<::rs::SliceBox<::std::int32_t>> const&,
-    ::rs::Option<::rs::SliceBox<::std::int32_t>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::rs::SliceBox<::std::int32_t>>*
+        __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -1238,7 +1249,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003cstd_x0000003a_x0000003aboxed_x0000003a_x0000003aBox_x0000003ci32_x0000003e_x0000003e(
     ::rs::Option<::rs::Box<::std::int32_t>> const&,
-    ::rs::Option<::rs::Box<::std::int32_t>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::rs::Box<::std::int32_t>>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -1339,7 +1350,8 @@ inline ::rs::Option<::rs::Box<::std::int32_t>>::Option(::std::in_place_t ip,
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003cstd_x0000003a_x0000003aboxed_x0000003a_x0000003aBox_x0000003cstr_x0000003e_x0000003e(
-    ::rs::Option<::rs::StrBox> const&, ::rs::Option<::rs::StrBox>* __ret_ptr);
+    ::rs::Option<::rs::StrBox> const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::rs::StrBox>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void

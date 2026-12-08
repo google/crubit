@@ -2357,8 +2357,8 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::rs::StrRef*,
-                                   ::option::HasDefault* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::rs::StrRef*, CRUBIT_INTERNAL_NOESCAPE::option::HasDefault* __ret_ptr);
 }
 inline ::option::HasDefault(HasDefault::new_)(::rs::StrRef s) {
   crubit::Slot<::option::HasDefault> __return_value_ret_val_holder;
@@ -2369,7 +2369,8 @@ inline ::option::HasDefault(HasDefault::new_)(::rs::StrRef s) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_get_ustring_uinside_uoption(
-    ::option::HasDefault const&, ::rs::StrRef* __ret_ptr);
+    ::option::HasDefault const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(HasDefault::get_string_inside_option)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
@@ -2395,8 +2396,8 @@ static_assert(
     ::std::is_trivially_move_constructible_v<::option::HasHasOptions>);
 static_assert(::std::is_trivially_move_assignable_v<::option::HasHasOptions>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint8_t,
-                                   ::option::HasHasOptions* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint8_t, CRUBIT_INTERNAL_NOESCAPE::option::HasHasOptions* __ret_ptr);
 }
 inline ::option::HasHasOptions(HasHasOptions::new_)(::std::uint8_t value) {
   crubit::Slot<::option::HasHasOptions> __return_value_ret_val_holder;
@@ -2416,8 +2417,8 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::rs::StrRef*,
-                                   ::option::HasNoDefault* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::rs::StrRef*, CRUBIT_INTERNAL_NOESCAPE::option::HasNoDefault* __ret_ptr);
 }
 inline ::rs::Movable<::option::HasNoDefault>(HasNoDefault::new_)(
     ::rs::StrRef s) {
@@ -2430,7 +2431,8 @@ inline ::rs::Movable<::option::HasNoDefault>(HasNoDefault::new_)(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_get_ustring_uinside_uoption(
-    ::option::HasNoDefault const&, ::rs::StrRef* __ret_ptr);
+    ::option::HasNoDefault const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(HasNoDefault::get_string_inside_option)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
@@ -2456,8 +2458,8 @@ static_assert(::std::is_trivially_destructible_v<::option::HasOptions>);
 static_assert(::std::is_trivially_move_constructible_v<::option::HasOptions>);
 static_assert(::std::is_trivially_move_assignable_v<::option::HasOptions>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint8_t,
-                                   ::option::HasOptions* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint8_t, CRUBIT_INTERNAL_NOESCAPE::option::HasOptions* __ret_ptr);
 }
 inline ::option::HasOptions(HasOptions::new_)(::std::uint8_t value) {
   crubit::Slot<::option::HasOptions> __return_value_ret_val_holder;
@@ -2467,8 +2469,9 @@ inline ::option::HasOptions(HasOptions::new_)(::std::uint8_t value) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_with_uoption(::rs::Option<::std::uint8_t>*,
-                                            ::option::HasOptions* __ret_ptr);
+extern "C" void __crubit_thunk_with_uoption(
+    ::rs::Option<::std::uint8_t>*,
+    CRUBIT_INTERNAL_NOESCAPE::option::HasOptions* __ret_ptr);
 }
 inline ::option::HasOptions(HasOptions::with_option)(
     ::rs::Option<::std::uint8_t> value) {
@@ -2480,8 +2483,9 @@ inline ::option::HasOptions(HasOptions::with_option)(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_from_uref(::rs::Option<::std::uint8_t> const&,
-                                         ::option::HasOptions* __ret_ptr);
+extern "C" void __crubit_thunk_from_uref(
+    ::rs::Option<::std::uint8_t> const&,
+    CRUBIT_INTERNAL_NOESCAPE::option::HasOptions* __ret_ptr);
 }
 inline ::option::HasOptions(HasOptions::from_ref)(
     ::rs::Option<::std::uint8_t> const& value) {
@@ -2492,7 +2496,8 @@ inline ::option::HasOptions(HasOptions::from_ref)(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_with_unone(::option::HasOptions* __ret_ptr);
+extern "C" void __crubit_thunk_with_unone(
+    CRUBIT_INTERNAL_NOESCAPE::option::HasOptions* __ret_ptr);
 }
 inline ::option::HasOptions(HasOptions::with_none)() {
   crubit::Slot<::option::HasOptions> __return_value_ret_val_holder;
@@ -2524,7 +2529,8 @@ inline ::option::LessThan20U8::LessThan20U8(::crubit::UnsafeRelocateTag,
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(
-    ::std::uint8_t, ::rs::Option<::option::LessThan20U8>* __ret_ptr);
+    ::std::uint8_t,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::option::LessThan20U8>* __ret_ptr);
 }
 inline ::rs::Option<::option::LessThan20U8>(LessThan20U8::new_)(
     ::std::uint8_t value) {
@@ -2555,8 +2561,9 @@ static_assert(
 static_assert(
     ::std::is_trivially_move_assignable_v<::option::OptCloneNoDefault>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint8_t,
-                                   ::option::OptCloneNoDefault* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint8_t,
+    CRUBIT_INTERNAL_NOESCAPE::option::OptCloneNoDefault* __ret_ptr);
 }
 inline ::option::OptCloneNoDefault(OptCloneNoDefault::new_)(::std::uint8_t x) {
   crubit::Slot<::option::OptCloneNoDefault> __return_value_ret_val_holder;
@@ -2584,8 +2591,9 @@ static_assert(
 static_assert(
     ::std::is_trivially_copy_assignable_v<::option::OptCopyNoDefault>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint8_t,
-                                   ::option::OptCopyNoDefault* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint8_t,
+    CRUBIT_INTERNAL_NOESCAPE::option::OptCopyNoDefault* __ret_ptr);
 }
 inline ::option::OptCopyNoDefault(OptCopyNoDefault::new_)(::std::uint8_t x) {
   crubit::Slot<::option::OptCopyNoDefault> __return_value_ret_val_holder;
@@ -2605,8 +2613,9 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::rs::StrRef*,
-                                   ::option::OptDefaultWithDrop* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::rs::StrRef*,
+    CRUBIT_INTERNAL_NOESCAPE::option::OptDefaultWithDrop* __ret_ptr);
 }
 inline ::rs::Movable<::option::OptDefaultWithDrop>(OptDefaultWithDrop::new_)(
     ::rs::StrRef s) {
@@ -2628,8 +2637,9 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::rs::StrRef*,
-                                   ::option::OptNoDefaultWithDrop* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::rs::StrRef*,
+    CRUBIT_INTERNAL_NOESCAPE::option::OptNoDefaultWithDrop* __ret_ptr);
 }
 inline ::rs::Movable<::option::OptNoDefaultWithDrop>(
     OptNoDefaultWithDrop::new_)(::rs::StrRef s) {
@@ -2642,7 +2652,8 @@ inline ::rs::Movable<::option::OptNoDefaultWithDrop>(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_get_ustring_uinside_uoption(
-    ::option::OptNoDefaultWithDrop const&, ::rs::StrRef* __ret_ptr);
+    ::option::OptNoDefaultWithDrop const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(OptNoDefaultWithDrop::get_string_inside_option)() const& $(
     __anon1) CRUBIT_LIFETIME_BOUND {
@@ -2666,7 +2677,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uoption_ugolden_x0000003a_x0000003aOptZst(
-    ::option::OptZst* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::option::OptZst* __ret_ptr);
 }
 inline ::option::OptZst::OptZst() {
   __crubit_internal::
@@ -2696,9 +2707,9 @@ static_assert(
 static_assert(
     ::std::is_trivially_move_assignable_v<::option::OptionWithSizeTypes>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::rs::Option<::std::uint64_t>*,
-                                   ::rs::Option<::std::int64_t>*,
-                                   ::option::OptionWithSizeTypes* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::rs::Option<::std::uint64_t>*, ::rs::Option<::std::int64_t>*,
+    CRUBIT_INTERNAL_NOESCAPE::option::OptionWithSizeTypes* __ret_ptr);
 }
 inline ::option::OptionWithSizeTypes(OptionWithSizeTypes::new_)(
     ::rs::Option<::std::uint64_t> uval, ::rs::Option<::std::int64_t> ival) {
@@ -2724,7 +2735,7 @@ static_assert(
 static_assert(::std::is_trivially_move_assignable_v<::option::UnitOptionField>);
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new_uwith_usome(
-    ::option::UnitOptionField* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::option::UnitOptionField* __ret_ptr);
 }
 inline ::option::UnitOptionField(UnitOptionField::new_with_some)() {
   crubit::Slot<::option::UnitOptionField> __return_value_ret_val_holder;
@@ -2752,7 +2763,8 @@ inline void ::option::ZStream::__crubit_field_offset_assertions() {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_pass_uoption_uptr(
     ::rs::Option<::std::int32_t const * crubit_nullable>*,
-    ::rs::Option<::std::int32_t const * crubit_nullable>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t const *
+                                         crubit_nullable>* __ret_ptr);
 }
 inline ::rs::Option<::std::int32_t const * crubit_nullable> pass_option_ptr(
     ::rs::Option<::std::int32_t const * crubit_nullable> x) {
@@ -2766,8 +2778,8 @@ inline ::rs::Option<::std::int32_t const * crubit_nullable> pass_option_ptr(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uoption_uresult(
-    ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<
+        ::rs::Result<::std::int32_t, ::rs::alloc::string::String>>* __ret_ptr);
 }
 inline ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>
 return_option_result() {
@@ -2782,8 +2794,9 @@ return_option_result() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uoption_uresult_uunmovable(
-    ::rs::Option<::rs::Result<::option::HasNoDefault,
-                              ::rs::alloc::string::String>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<
+        ::rs::Result<::option::HasNoDefault, ::rs::alloc::string::String>>*
+        __ret_ptr);
 }
 inline ::rs::Option<
     ::rs::Result<::option::HasNoDefault, ::rs::alloc::string::String>>
@@ -2799,7 +2812,7 @@ return_option_result_unmovable() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_stress_utesting_unested_utypes(
-    ::rs::Option<::rs::Result<
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::rs::Result<
         ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>,
         ::rs::Result<::rs::Option<::std::int32_t>,
                      ::rs::Option<::std::int32_t>>>>* __ret_ptr);
@@ -2822,7 +2835,7 @@ stress_testing_nested_types() {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_stringify_ulen(
     ::rs::Option<::option::HasDefault> const&,
-    ::rs::Option<::std::uint32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::uint32_t>* __ret_ptr);
 }
 inline ::rs::Option<::std::uint32_t> stringify_len(
     ::rs::Option<::option::HasDefault> const& x) {
@@ -3224,7 +3237,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003coption_ugolden_x0000003a_x0000003aCloneNoDefault_x0000003e(
     ::rs::Option<::option::CloneNoDefault> const&,
-    ::rs::Option<::option::CloneNoDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::option::CloneNoDefault>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3762,8 +3775,8 @@ extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003cstd_x0000003a_x0000003aresult_x0000003a_x0000003aResult_x0000003ci32_x0000002c_x00000020std_x0000003a_x0000003astring_x0000003a_x0000003aString_x0000003e_x0000003e(
     ::rs::Option<
         ::rs::Result<::std::int32_t, ::rs::alloc::string::String>> const&,
-    ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<
+        ::rs::Result<::std::int32_t, ::rs::alloc::string::String>>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3993,7 +4006,7 @@ __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_x0000003a_x0000003aOp
         ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>,
         ::rs::Result<::rs::Option<::std::int32_t>,
                      ::rs::Option<::std::int32_t>>>> const&,
-    ::rs::Option<::rs::Result<
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::rs::Result<
         ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>,
         ::rs::Result<::rs::Option<::std::int32_t>,
                      ::rs::Option<::std::int32_t>>>>* __ret_ptr);
@@ -4535,7 +4548,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aresult_x0000003a_x0000003aResult_x0000003ci32_x0000002c_x00000020std_x0000003a_x0000003astring_x0000003a_x0000003aString_x0000003e(
     ::rs::Result<::std::int32_t, ::rs::alloc::string::String> const&,
-    ::rs::Result<::std::int32_t, ::rs::alloc::string::String>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<
+        ::std::int32_t, ::rs::alloc::string::String>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -4800,7 +4814,7 @@ __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aresult_x0000003a_x0000003aRe
         ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>,
         ::rs::Result<::rs::Option<::std::int32_t>,
                      ::rs::Option<::std::int32_t>>> const&,
-    ::rs::Result<
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<
         ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>,
         ::rs::Result<::rs::Option<::std::int32_t>,
                      ::rs::Option<::std::int32_t>>>* __ret_ptr);

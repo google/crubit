@@ -180,7 +180,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uasync_ufn_ugolden_x0000003a_x0000003aStructWithDrop(
-    ::async_fn::StructWithDrop* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::async_fn::StructWithDrop* __ret_ptr);
 }
 inline ::async_fn::StructWithDrop::StructWithDrop() {
   __crubit_internal::
@@ -218,7 +218,8 @@ inline void ::async_fn::StructWithDrop::__crubit_field_offset_assertions() {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_add(
     ::std::int32_t, ::std::int32_t,
-    ::crubit::DynErasedFuture<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::crubit::DynErasedFuture<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::crubit::DynErasedFuture<::std::int32_t> add(::std::int32_t x,
                                                      ::std::int32_t y) {
@@ -231,7 +232,7 @@ inline ::crubit::DynErasedFuture<::std::int32_t> add(::std::int32_t x,
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_do_unothing(
-    ::crubit::DynErasedFuture<void>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::crubit::DynErasedFuture<void>* __ret_ptr);
 }
 inline ::crubit::DynErasedFuture<void> do_nothing() {
   ::crubit::Slot<::crubit::DynErasedFuture<void>> __return_value_ret_val_holder;
@@ -242,7 +243,8 @@ inline ::crubit::DynErasedFuture<void> do_nothing() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_pend_u5_utimes(
-    ::crubit::DynErasedFuture<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::crubit::DynErasedFuture<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::crubit::DynErasedFuture<::std::int32_t> pend_5_times() {
   ::crubit::Slot<::crubit::DynErasedFuture<::std::int32_t>>
@@ -254,9 +256,8 @@ inline ::crubit::DynErasedFuture<::std::int32_t> pend_5_times() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_ucpp_ulayout_uequivalent(
-    ::std::int32_t,
-    ::crubit::DynErasedFuture<crubit::test::AsyncFnCppLayoutEquivalent>*
-        __ret_ptr);
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::crubit::DynErasedFuture<
+                        crubit::test::AsyncFnCppLayoutEquivalent>* __ret_ptr);
 }
 inline ::crubit::DynErasedFuture<crubit::test::AsyncFnCppLayoutEquivalent>
 return_cpp_layout_equivalent(::std::int32_t x) {
@@ -270,7 +271,9 @@ return_cpp_layout_equivalent(::std::int32_t x) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uimpl_ufuture(
-    ::std::int32_t, ::crubit::DynErasedFuture<::std::int32_t>* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::crubit::DynErasedFuture<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::crubit::DynErasedFuture<::std::int32_t> return_impl_future(
     ::std::int32_t x) {
@@ -283,7 +286,9 @@ inline ::crubit::DynErasedFuture<::std::int32_t> return_impl_future(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_upin_ubox_udyn_ufuture(
-    ::std::int32_t, ::crubit::DynErasedFuture<::std::int32_t>* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::crubit::DynErasedFuture<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::crubit::DynErasedFuture<::std::int32_t> return_pin_box_dyn_future(
     ::std::int32_t x) {
@@ -296,8 +301,8 @@ inline ::crubit::DynErasedFuture<::std::int32_t> return_pin_box_dyn_future(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_ustruct_uwith_udrop(
-    ::std::int32_t,
-    ::crubit::DynErasedFuture<::async_fn::StructWithDrop>* __ret_ptr);
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::crubit::DynErasedFuture<
+                        ::async_fn::StructWithDrop>* __ret_ptr);
 }
 inline ::crubit::DynErasedFuture<::async_fn::StructWithDrop>
 return_struct_with_drop(::std::int32_t x) {
@@ -310,8 +315,8 @@ return_struct_with_drop(::std::int32_t x) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uunmovable(
-    ::std::int32_t,
-    ::crubit::DynErasedFuture<::async_fn::NotCppMovable>* __ret_ptr);
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::crubit::DynErasedFuture<
+                        ::async_fn::NotCppMovable>* __ret_ptr);
 }
 inline ::crubit::DynErasedFuture<::async_fn::NotCppMovable> return_unmovable(
     ::std::int32_t x) {
@@ -325,7 +330,8 @@ inline ::crubit::DynErasedFuture<::async_fn::NotCppMovable> return_unmovable(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_sum_uslice(
     ::rs::SliceRef<const ::std::int32_t>*,
-    ::crubit::DynErasedFuture<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::crubit::DynErasedFuture<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::crubit::DynErasedFuture<::std::int32_t> sum_slice(
     ::rs::SliceRef<const ::std::int32_t> slice CRUBIT_LIFETIME_BOUND) {

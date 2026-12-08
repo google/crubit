@@ -183,7 +183,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_urust_ulib_ugolden_x0000003a_x0000003aFooService(
-    ::rust_lib::FooService* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rust_lib::FooService* __ret_ptr);
 }
 inline ::rust_lib::FooService::FooService() {
   __crubit_internal::
@@ -238,7 +238,8 @@ inline const ::foo_service::FooRequestStats* crubit_nullable(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_clone_urequest_ustats(
-    ::rust_lib::FooService const&, ::foo_service::FooRequestStats* __ret_ptr);
+    ::rust_lib::FooService const&,
+    CRUBIT_INTERNAL_NOESCAPE::foo_service::FooRequestStats* __ret_ptr);
 }
 inline ::foo_service::FooRequestStats(FooService::clone_request_stats)() const {
   auto&& self = *this;
@@ -284,7 +285,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_urust_ulib_ugolden_x0000003a_x0000003aStructWithProto(
-    ::rust_lib::StructWithProto* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rust_lib::StructWithProto* __ret_ptr);
 }
 inline ::rust_lib::StructWithProto::StructWithProto() {
   __crubit_internal::
@@ -322,7 +323,8 @@ inline void ::rust_lib::StructWithProto::__crubit_field_offset_assertions() {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_uproto_ustatus_uor(
     ::std::int32_t,
-    absl::StatusOr<::proto::Rust<::foo_service::FooRequestStats>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE absl::StatusOr<
+        ::proto::Rust<::foo_service::FooRequestStats>>* __ret_ptr);
 }
 inline absl::StatusOr<::proto::Rust<::foo_service::FooRequestStats>>
 create_proto_status_or(::std::int32_t num) {
@@ -345,7 +347,8 @@ create_proto_status_or(::std::int32_t num) {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_uproto_uvec(
     ::std::int32_t,
-    ::rs::Vec<::proto::Rust<::foo_service::FooRequestStats>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<
+        ::proto::Rust<::foo_service::FooRequestStats>>* __ret_ptr);
 }
 inline ::rs::Vec<::proto::Rust<::foo_service::FooRequestStats>>
 create_proto_vec(::std::int32_t num) {
@@ -359,7 +362,8 @@ create_proto_vec(::std::int32_t num) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_ustruct_uwith_uproto(
-    ::std::int32_t, ::rust_lib::StructWithProto* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::rust_lib::StructWithProto* __ret_ptr);
 }
 inline ::rust_lib::StructWithProto create_struct_with_proto(
     ::std::int32_t num) {
@@ -396,7 +400,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cfoo_uproto_x0000003a_x0000003athird_uparty_ucrubit_ucc_ubindings_ufrom_urs_utest_ubridging_uprotobuf_ufoo_uproto_x0000003a_x0000003aFooRequestStats_x0000003e(
     ::rs::Vec<::proto::Rust<::foo_service::FooRequestStats>> const&,
-    ::rs::Vec<::proto::Rust<::foo_service::FooRequestStats>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<
+        ::proto::Rust<::foo_service::FooRequestStats>>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void

@@ -1533,7 +1533,8 @@ inline void accept_generic_with_drop_unmovable(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_uderived_ugeneric_uat_ui32(
-    ::generics::DerivedGeneric<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::DerivedGeneric<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::generics::DerivedGeneric<::std::int32_t>
 instantiate_derived_generic_at_i32() {
@@ -1548,7 +1549,8 @@ instantiate_derived_generic_at_i32() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_instantiate_uderived_ugeneric_uat_unot_upartial_ueq_uor_udefault(
-    ::generics::DerivedGeneric<::generics::NotPartialEqOrDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::DerivedGeneric<
+        ::generics::NotPartialEqOrDefault>* __ret_ptr);
 }
 inline ::generics::DerivedGeneric<::generics::NotPartialEqOrDefault>
 instantiate_derived_generic_at_not_partial_eq_or_default() {
@@ -1563,7 +1565,7 @@ instantiate_derived_generic_at_not_partial_eq_or_default() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_ugeneric_uenum(
-    ::generics::GenericEnum<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericEnum<::std::int32_t>* __ret_ptr);
 }
 inline ::generics::GenericEnum<::std::int32_t> instantiate_generic_enum() {
   crubit::Slot<::generics::GenericEnum<::std::int32_t>>
@@ -1576,7 +1578,8 @@ inline ::generics::GenericEnum<::std::int32_t> instantiate_generic_enum() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_ugeneric_ustruct_uat_ui32(
-    ::generics::GenericStruct<::generics::PartialEqAndDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<
+        ::generics::PartialEqAndDefault>* __ret_ptr);
 }
 inline ::generics::GenericStruct<::generics::PartialEqAndDefault>
 instantiate_generic_struct_at_i32() {
@@ -1591,7 +1594,8 @@ instantiate_generic_struct_at_i32() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_instantiate_ugeneric_ustruct_uat_unot_upartial_ueq_uor_udefault(
-    ::generics::GenericStruct<::generics::NotPartialEqOrDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<
+        ::generics::NotPartialEqOrDefault>* __ret_ptr);
 }
 inline ::generics::GenericStruct<::generics::NotPartialEqOrDefault>
 instantiate_generic_struct_at_not_partial_eq_or_default() {
@@ -1606,7 +1610,8 @@ instantiate_generic_struct_at_not_partial_eq_or_default() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_ugeneric_ustruct_uat_uprimitive_ui32(
-    ::generics::GenericStruct<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericStruct<::std::int32_t>
 instantiate_generic_struct_at_primitive_i32() {
@@ -1621,7 +1626,8 @@ instantiate_generic_struct_at_primitive_i32() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_ugeneric_uunion(
-    ::generics::GenericUnion<::std::uint32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericUnion<::std::uint32_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericUnion<::std::uint32_t> instantiate_generic_union() {
   crubit::Slot<::generics::GenericUnion<::std::uint32_t>>
@@ -1634,7 +1640,8 @@ inline ::generics::GenericUnion<::std::uint32_t> instantiate_generic_union() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_ugeneric_uwith_udrop_umovable(
-    ::generics::GenericWithDrop<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericWithDrop<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericWithDrop<::std::int32_t>
 instantiate_generic_with_drop_movable() {
@@ -1648,7 +1655,8 @@ instantiate_generic_with_drop_movable() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_ugeneric_uwith_udrop_uunmovable(
-    ::generics::GenericWithDrop<::generics::NotPartialEqOrDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericWithDrop<
+        ::generics::NotPartialEqOrDefault>* __ret_ptr);
 }
 inline ::generics::GenericWithDrop<::generics::NotPartialEqOrDefault>
 instantiate_generic_with_drop_unmovable() {
@@ -1663,7 +1671,8 @@ instantiate_generic_with_drop_unmovable() {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_ulifetime_uand_utype_ugeneric(
     ::std::int32_t const* $(__anon1) crubit_nonnull,
-    ::generics::LifetimeAndTypeGeneric<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::LifetimeAndTypeGeneric<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::generics::LifetimeAndTypeGeneric<::std::int32_t>
 instantiate_lifetime_and_type_generic(
@@ -1678,7 +1687,8 @@ instantiate_lifetime_and_type_generic(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_uf64(
-    ::generics::MultiGenericStruct<bool, double>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::MultiGenericStruct<bool, double>*
+        __ret_ptr);
 }
 inline ::generics::MultiGenericStruct<bool, double>
 instantiate_multi_generic_at_bool_f64() {
@@ -1692,7 +1702,8 @@ instantiate_multi_generic_at_bool_f64() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_ui32(
-    ::generics::MultiGenericStruct<bool, ::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::MultiGenericStruct<
+        bool, ::std::int32_t>* __ret_ptr);
 }
 inline ::generics::MultiGenericStruct<bool, ::std::int32_t>
 instantiate_multi_generic_at_bool_i32() {
@@ -1706,7 +1717,7 @@ instantiate_multi_generic_at_bool_i32() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_uping(
-    ::generics::Ping<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::Ping<::std::int32_t>* __ret_ptr);
 }
 inline ::generics::Ping<::std::int32_t> instantiate_ping() {
   crubit::Slot<::generics::Ping<::std::int32_t>> __return_value_ret_val_holder;
@@ -1717,7 +1728,7 @@ inline ::generics::Ping<::std::int32_t> instantiate_ping() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_uself_ureferential_uphantom(
-    ::generics::SelfReferentialViaPhantom* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::SelfReferentialViaPhantom* __ret_ptr);
 }
 inline ::generics::SelfReferentialViaPhantom
 instantiate_self_referential_phantom() {
@@ -1731,7 +1742,8 @@ instantiate_self_referential_phantom() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_usub_ugeneric(
-    ::generics::RenamedSubGeneric<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::RenamedSubGeneric<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::generics::RenamedSubGeneric<::std::int32_t> instantiate_sub_generic() {
   crubit::Slot<::generics::RenamedSubGeneric<::std::int32_t>>
@@ -1744,7 +1756,8 @@ inline ::generics::RenamedSubGeneric<::std::int32_t> instantiate_sub_generic() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_instantiate_uwith_uarray(
-    ::generics::GenericStruct<::std::array<::std::int32_t, 4>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<
+        ::std::array<::std::int32_t, 4>>* __ret_ptr);
 }
 inline ::generics::GenericStruct<::std::array<::std::int32_t, 4>>
 instantiate_with_array() {
@@ -1771,7 +1784,8 @@ namespace generics {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_use_ualiased_ugeneric(
     ::generics::GenericStruct<::std::int64_t>*,
-    ::generics::GenericStruct<::std::int64_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<::std::int64_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericStruct<::std::int64_t> use_aliased_generic(
     ::generics::GenericStruct<::std::int64_t> x) {
@@ -1912,7 +1926,8 @@ inline constexpr ::generics::GenericEnum<::std::int32_t>(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_Value_ui32(
-    ::std::int32_t, ::generics::GenericEnum<::std::int32_t>* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericEnum<::std::int32_t>* __ret_ptr);
 }
 inline ::generics::GenericEnum<::std::int32_t>(
     ::generics::GenericEnum<::std::int32_t>::MakeValue)(
@@ -1970,8 +1985,8 @@ static_assert(::std::is_trivially_move_assignable_v<
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_new_u_x0000005bi32_x0000003b_x000000204_x0000005d(
-    void*,
-    ::generics::GenericStruct<::std::array<::std::int32_t, 4>>* __ret_ptr);
+    void*, CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<
+               ::std::array<::std::int32_t, 4>>* __ret_ptr);
 }
 inline ::generics::GenericStruct<::std::array<::std::int32_t, 4>>(
     ::generics::GenericStruct<::std::array<::std::int32_t, 4>>::new_)(
@@ -2016,7 +2031,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_into_uinner_u_x0000005bi32_x0000003b_x000000204_x0000005d(
     ::generics::GenericStruct<::std::array<::std::int32_t, 4>>*,
-    void* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr);
 }
 inline ::std::array<::std::int32_t, 4>(
     ::generics::GenericStruct<
@@ -2072,8 +2087,9 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_into_umulti_u_x0000005bi32_x0000003b_x000000204_x0000005d(
     ::generics::GenericStruct<::std::array<::std::int32_t, 4>> const&,
-    ::generics::MultiGenericStruct<::std::array<::std::int32_t, 4>,
-                                   ::std::array<::std::int32_t, 4>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::MultiGenericStruct<
+        ::std::array<::std::int32_t, 4>, ::std::array<::std::int32_t, 4>>*
+        __ret_ptr);
 }
 inline ::generics::MultiGenericStruct<::std::array<::std::int32_t, 4>,
                                       ::std::array<::std::int32_t, 4>>(
@@ -2125,8 +2141,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
     ::generics::GenericStruct<::std::uint32_t>*,
-    ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<
+        ::generics::GenericStruct<::std::uint32_t>>* __ret_ptr);
 }
 inline ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>(
     ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>::
@@ -2175,7 +2191,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
     ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>*,
-    ::generics::GenericStruct<::std::uint32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<::std::uint32_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericStruct<::std::uint32_t>(
     ::generics::GenericStruct<
@@ -2221,8 +2238,8 @@ extern "C" void
 __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
     ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>*,
     ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>*,
-    ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<
+        ::generics::GenericStruct<::std::uint32_t>>* __ret_ptr);
 }
 inline ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>(
     ::generics::GenericStruct<
@@ -2243,7 +2260,7 @@ extern "C" void
 __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cgenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e_x0000003e(
     ::generics::GenericStruct<
         ::generics::GenericStruct<::std::uint32_t>> const&,
-    ::rs::alloc::string::String* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::alloc::string::String* __ret_ptr);
 inline void ::generics::GenericStruct<::generics::GenericStruct<
     ::std::uint32_t>>::__crubit_field_offset_assertions() {
   using __crubit_assert_type =
@@ -2275,7 +2292,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault(
     ::generics::NotPartialEqOrDefault*,
-    ::generics::GenericStruct<::generics::NotPartialEqOrDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<
+        ::generics::NotPartialEqOrDefault>* __ret_ptr);
 }
 inline ::generics::GenericStruct<::generics::NotPartialEqOrDefault>(
     ::generics::GenericStruct<::generics::NotPartialEqOrDefault>::new_)(
@@ -2321,7 +2339,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault(
     ::generics::GenericStruct<::generics::NotPartialEqOrDefault>*,
-    ::generics::NotPartialEqOrDefault* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::NotPartialEqOrDefault* __ret_ptr);
 }
 inline ::generics::NotPartialEqOrDefault(
     ::generics::GenericStruct<
@@ -2389,7 +2407,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault(
     ::generics::PartialEqAndDefault*,
-    ::generics::GenericStruct<::generics::PartialEqAndDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<
+        ::generics::PartialEqAndDefault>* __ret_ptr);
 }
 inline ::generics::GenericStruct<::generics::PartialEqAndDefault>(
     ::generics::GenericStruct<::generics::PartialEqAndDefault>::new_)(
@@ -2435,7 +2454,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault(
     ::generics::GenericStruct<::generics::PartialEqAndDefault>*,
-    ::generics::PartialEqAndDefault* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::PartialEqAndDefault* __ret_ptr);
 }
 inline ::generics::PartialEqAndDefault(
     ::generics::GenericStruct<
@@ -2529,7 +2548,9 @@ static_assert(::std::is_trivially_move_assignable_v<
               ::generics::GenericStruct<::std::int32_t>>);
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new_ui32(
-    ::std::int32_t, ::generics::GenericStruct<::std::int32_t>* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericStruct<::std::int32_t>(
     ::generics::GenericStruct<::std::int32_t>::new_)(::std::int32_t value) {
@@ -2624,7 +2645,8 @@ inline ::std::int32_t const& $(__anon1)(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_into_umulti_ui32(
     ::generics::GenericStruct<::std::int32_t> const&,
-    ::generics::MultiGenericStruct<::std::int32_t, ::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::MultiGenericStruct<
+        ::std::int32_t, ::std::int32_t>* __ret_ptr);
 }
 inline ::generics::MultiGenericStruct<::std::int32_t, ::std::int32_t>(
     ::generics::GenericStruct<::std::int32_t>::into_multi)() const {
@@ -2642,7 +2664,8 @@ extern "C" void
 __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui32(
     ::generics::GenericStruct<::std::int32_t>*,
     ::generics::GenericStruct<::std::int32_t>*,
-    ::generics::GenericStruct<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericStruct<::std::int32_t>(
     ::generics::GenericStruct<::std::int32_t>::operator+)(
@@ -2659,7 +2682,7 @@ inline ::generics::GenericStruct<::std::int32_t>(
 extern "C" void
 __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003ci32_x0000003e(
     ::generics::GenericStruct<::std::int32_t> const&,
-    ::rs::alloc::string::String* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::alloc::string::String* __ret_ptr);
 inline void ::generics::GenericStruct<
     ::std::int32_t>::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::generics::GenericStruct<::std::int32_t>;
@@ -2688,7 +2711,9 @@ static_assert(::std::is_trivially_move_assignable_v<
               ::generics::GenericStruct<::std::int64_t>>);
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new_ui64(
-    ::std::int64_t, ::generics::GenericStruct<::std::int64_t>* __ret_ptr);
+    ::std::int64_t,
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<::std::int64_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericStruct<::std::int64_t>(
     ::generics::GenericStruct<::std::int64_t>::new_)(::std::int64_t value) {
@@ -2771,7 +2796,8 @@ inline ::std::int64_t const& $(__anon1)(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_into_umulti_ui64(
     ::generics::GenericStruct<::std::int64_t> const&,
-    ::generics::MultiGenericStruct<::std::int64_t, ::std::int64_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::MultiGenericStruct<
+        ::std::int64_t, ::std::int64_t>* __ret_ptr);
 }
 inline ::generics::MultiGenericStruct<::std::int64_t, ::std::int64_t>(
     ::generics::GenericStruct<::std::int64_t>::into_multi)() const {
@@ -2789,7 +2815,8 @@ extern "C" void
 __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui64(
     ::generics::GenericStruct<::std::int64_t>*,
     ::generics::GenericStruct<::std::int64_t>*,
-    ::generics::GenericStruct<::std::int64_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<::std::int64_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericStruct<::std::int64_t>(
     ::generics::GenericStruct<::std::int64_t>::operator+)(
@@ -2806,7 +2833,7 @@ inline ::generics::GenericStruct<::std::int64_t>(
 extern "C" void
 __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003ci64_x0000003e(
     ::generics::GenericStruct<::std::int64_t> const&,
-    ::rs::alloc::string::String* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::alloc::string::String* __ret_ptr);
 inline void ::generics::GenericStruct<
     ::std::int64_t>::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::generics::GenericStruct<::std::int64_t>;
@@ -2835,7 +2862,9 @@ static_assert(::std::is_trivially_move_assignable_v<
               ::generics::GenericStruct<::std::uint32_t>>);
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new_uu32(
-    ::std::uint32_t, ::generics::GenericStruct<::std::uint32_t>* __ret_ptr);
+    ::std::uint32_t,
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<::std::uint32_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericStruct<::std::uint32_t>(
     ::generics::GenericStruct<::std::uint32_t>::new_)(::std::uint32_t value) {
@@ -2910,8 +2939,8 @@ inline ::std::uint32_t const& $(__anon1)(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_into_umulti_uu32(
     ::generics::GenericStruct<::std::uint32_t> const&,
-    ::generics::MultiGenericStruct<::std::uint32_t, ::std::uint32_t>*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::MultiGenericStruct<
+        ::std::uint32_t, ::std::uint32_t>* __ret_ptr);
 }
 inline ::generics::MultiGenericStruct<::std::uint32_t, ::std::uint32_t>(
     ::generics::GenericStruct<::std::uint32_t>::into_multi)() const {
@@ -2929,7 +2958,8 @@ extern "C" void
 __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_uu32(
     ::generics::GenericStruct<::std::uint32_t>*,
     ::generics::GenericStruct<::std::uint32_t>*,
-    ::generics::GenericStruct<::std::uint32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericStruct<::std::uint32_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericStruct<::std::uint32_t>(
     ::generics::GenericStruct<::std::uint32_t>::operator+)(
@@ -2946,7 +2976,7 @@ inline ::generics::GenericStruct<::std::uint32_t>(
 extern "C" void
 __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
     ::generics::GenericStruct<::std::uint32_t> const&,
-    ::rs::alloc::string::String* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::alloc::string::String* __ret_ptr);
 inline void ::generics::GenericStruct<
     ::std::uint32_t>::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::generics::GenericStruct<::std::uint32_t>;
@@ -3018,7 +3048,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e(
     ::generics::Wrapper<::generics::NotPartialEqOrDefault>*,
-    ::generics::GenericWithDrop<::generics::NotPartialEqOrDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericWithDrop<
+        ::generics::NotPartialEqOrDefault>* __ret_ptr);
 }
 inline ::generics::GenericWithDrop<::generics::NotPartialEqOrDefault>::
     GenericWithDrop(
@@ -3051,7 +3082,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e(
-    ::generics::GenericWithDrop<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericWithDrop<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericWithDrop<::std::int32_t>::GenericWithDrop() {
   __crubit_internal::
@@ -3086,7 +3118,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e(
     ::generics::GenericWithDrop<::std::int32_t>*,
-    ::generics::Wrapper<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::Wrapper<::std::int32_t>* __ret_ptr);
 }
 inline ::generics::GenericWithDrop<
     ::std::int32_t>::operator ::generics::Wrapper<::std::int32_t>() {
@@ -3104,7 +3136,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e(
     ::generics::Wrapper<::std::int32_t>*,
-    ::generics::GenericWithDrop<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericWithDrop<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::generics::GenericWithDrop<::std::int32_t>::GenericWithDrop(
     ::generics::Wrapper<::std::int32_t> value) {
@@ -3189,7 +3222,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_first_uand_ulen_ubool(
     ::generics::MultiGenericStruct<bool, ::std::int32_t> const&,
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<bool, ::std::uintptr_t>(
     ::generics::MultiGenericStruct<bool, ::std::int32_t>::first_and_len)()
@@ -3273,7 +3306,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_to_upong_ui32(
     ::generics::Ping<::std::int32_t> const&,
-    ::generics::Pong<::generics::Wrapper<::std::int32_t>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::Pong<
+        ::generics::Wrapper<::std::int32_t>>* __ret_ptr);
 }
 inline ::generics::Pong<::generics::Wrapper<::std::int32_t>>(
     ::generics::Ping<::std::int32_t>::to_pong)() const {
@@ -3364,7 +3398,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_first_uand_ulen_ui32(
     ::generics::MultiGenericStruct<::std::int32_t, ::std::int32_t> const&,
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::std::int32_t, ::std::uintptr_t>(
     ::generics::MultiGenericStruct<::std::int32_t,
@@ -3488,7 +3522,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e(
     ::generics::Wrapper<::generics::NotPartialEqOrDefault>*,
-    ::generics::GenericWithDrop<::generics::NotPartialEqOrDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericWithDrop<
+        ::generics::NotPartialEqOrDefault>* __ret_ptr);
 }
 inline ::generics::Wrapper<::generics::NotPartialEqOrDefault>::operator ::
     generics::GenericWithDrop<::generics::NotPartialEqOrDefault>() {
@@ -3532,7 +3567,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e(
     ::generics::Wrapper<::std::int32_t>*,
-    ::generics::GenericWithDrop<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::generics::GenericWithDrop<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::generics::Wrapper<
     ::std::int32_t>::operator ::generics::GenericWithDrop<::std::int32_t>() {
@@ -3559,7 +3595,8 @@ inline void ::generics::Wrapper<
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cf64_x0000003e(
-    ::rs::Vec<double> const&, ::rs::Vec<double>* __ret_ptr);
+    ::rs::Vec<double> const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<double>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3604,7 +3641,8 @@ inline ::rs::Vec<double>::~Vec() noexcept { destroy(); }
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003ci32_x0000003e(
-    ::rs::Vec<::std::int32_t> const&, ::rs::Vec<::std::int32_t>* __ret_ptr);
+    ::rs::Vec<::std::int32_t> const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<::std::int32_t>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3652,7 +3690,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003c_x0000005bi32_x0000003b_x000000204_x0000005d_x0000003e(
     ::rs::Vec<::std::array<::std::int32_t, 4>> const&,
-    ::rs::Vec<::std::array<::std::int32_t, 4>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<::std::array<::std::int32_t, 4>>*
+        __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3706,7 +3745,8 @@ inline ::rs::Vec<::std::array<::std::int32_t, 4>>::~Vec() noexcept {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003ci64_x0000003e(
-    ::rs::Vec<::std::int64_t> const&, ::rs::Vec<::std::int64_t>* __ret_ptr);
+    ::rs::Vec<::std::int64_t> const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<::std::int64_t>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3753,7 +3793,8 @@ inline ::rs::Vec<::std::int64_t>::~Vec() noexcept { destroy(); }
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cu32_x0000003e(
-    ::rs::Vec<::std::uint32_t> const&, ::rs::Vec<::std::uint32_t>* __ret_ptr);
+    ::rs::Vec<::std::uint32_t> const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Vec<::std::uint32_t>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void

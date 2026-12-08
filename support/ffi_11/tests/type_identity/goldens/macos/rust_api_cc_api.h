@@ -15,6 +15,7 @@
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 #pragma clang diagnostic ignored "-Wignored-attributes"
 #pragma clang diagnostic ignored "-Wshadow"
+#include "support/annotations_internal.h"
 #include "support/internal/slot.h"
 
 #include <cstdint>
@@ -68,7 +69,8 @@ unsigned long c_ulong();
 // is a C++ reserved word and can't be used as a C++ identifier
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_c_uchar(decltype(char(0))* __ret_ptr);
+extern "C" void __crubit_thunk_c_uchar(
+    CRUBIT_INTERNAL_NOESCAPE decltype(char(0))* __ret_ptr);
 }
 inline decltype(char(0)) c_char() {
   crubit::Slot<decltype(char(0))> __return_value_ret_val_holder;
@@ -78,7 +80,8 @@ inline decltype(char(0)) c_char() {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_c_uchar16_ut(decltype(char16_t(0))* __ret_ptr);
+extern "C" void __crubit_thunk_c_uchar16_ut(
+    CRUBIT_INTERNAL_NOESCAPE decltype(char16_t(0))* __ret_ptr);
 }
 inline decltype(char16_t(0)) c_char16_t() {
   crubit::Slot<decltype(char16_t(0))> __return_value_ret_val_holder;
@@ -88,7 +91,8 @@ inline decltype(char16_t(0)) c_char16_t() {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_c_uchar32_ut(decltype(char32_t(0))* __ret_ptr);
+extern "C" void __crubit_thunk_c_uchar32_ut(
+    CRUBIT_INTERNAL_NOESCAPE decltype(char32_t(0))* __ret_ptr);
 }
 inline decltype(char32_t(0)) c_char32_t() {
   crubit::Slot<decltype(char32_t(0))> __return_value_ret_val_holder;
@@ -98,7 +102,8 @@ inline decltype(char32_t(0)) c_char32_t() {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_c_uchar8_ut(decltype(char8_t(0))* __ret_ptr);
+extern "C" void __crubit_thunk_c_uchar8_ut(
+    CRUBIT_INTERNAL_NOESCAPE decltype(char8_t(0))* __ret_ptr);
 }
 inline decltype(char8_t(0)) c_char8_t() {
   crubit::Slot<decltype(char8_t(0))> __return_value_ret_val_holder;
@@ -127,7 +132,8 @@ inline ::std::int32_t c_int() {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_c_ulong(decltype(long(0))* __ret_ptr);
+extern "C" void __crubit_thunk_c_ulong(
+    CRUBIT_INTERNAL_NOESCAPE decltype(long(0))* __ret_ptr);
 }
 inline decltype(long(0)) c_long() {
   crubit::Slot<decltype(long(0))> __return_value_ret_val_holder;
@@ -144,7 +150,8 @@ inline ::std::int64_t c_longlong() {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_c_unullptr_ut(decltype(nullptr)* __ret_ptr);
+extern "C" void __crubit_thunk_c_unullptr_ut(
+    CRUBIT_INTERNAL_NOESCAPE decltype(nullptr)* __ret_ptr);
 }
 inline decltype(nullptr) c_nullptr_t() {
   crubit::Slot<decltype(nullptr)> __return_value_ret_val_holder;
@@ -182,7 +189,8 @@ inline ::std::uint32_t c_uint() {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_c_uulong(unsigned long* __ret_ptr);
+extern "C" void __crubit_thunk_c_uulong(
+    CRUBIT_INTERNAL_NOESCAPE unsigned long* __ret_ptr);
 }
 inline unsigned long c_ulong() {
   crubit::Slot<unsigned long> __return_value_ret_val_holder;

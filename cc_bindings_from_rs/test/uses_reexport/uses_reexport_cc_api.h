@@ -182,7 +182,8 @@ inline ::uses_reexport::Foo::Foo(::crubit::UnsafeRelocateTag, Foo&& value) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::uses_reexport::Foo* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    CRUBIT_INTERNAL_NOESCAPE::uses_reexport::Foo* __ret_ptr);
 }
 inline ::uses_reexport::Foo(Foo::create)() {
   crubit::Slot<::uses_reexport::Foo> __return_value_ret_val_holder;
@@ -192,7 +193,8 @@ inline ::uses_reexport::Foo(Foo::create)() {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_bar(::uses_reexport::Bar* __ret_ptr);
+extern "C" void __crubit_thunk_bar(
+    CRUBIT_INTERNAL_NOESCAPE::uses_reexport::Bar* __ret_ptr);
 }
 inline ::uses_reexport::Bar(Foo::bar)() {
   crubit::Slot<::uses_reexport::Bar> __return_value_ret_val_holder;

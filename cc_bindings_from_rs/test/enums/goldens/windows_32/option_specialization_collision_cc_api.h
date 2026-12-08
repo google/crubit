@@ -157,7 +157,8 @@ static_assert(::std::is_trivially_copy_assignable_v<
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_get(
     ::option_specialization_collision::Value const&,
-    ::rs::Option<::std::int32_t const * $static crubit_nonnull>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t const *
+                                         $static crubit_nonnull>* __ret_ptr);
 }
 inline ::rs::Option<::std::int32_t const * $static crubit_nonnull>(
     Value::get)() const& $(__anon1) CRUBIT_LIFETIME_BOUND {
@@ -176,7 +177,8 @@ inline void ::option_specialization_collision::Value::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_by_uref(
     ::std::int32_t const* $(__anon1) crubit_nonnull,
-    ::rs::Option<::std::int32_t const * $static crubit_nonnull>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t const *
+                                         $static crubit_nonnull>* __ret_ptr);
 }
 inline ::rs::Option<::std::int32_t const * $static crubit_nonnull> by_ref(
     ::std::int32_t const* $(__anon1)

@@ -1544,7 +1544,7 @@ fn test_format_item_struct_with_custom_drop_and_no_default_and_clone(test_src: &
                 }
                 ...
                 namespace __crubit_internal {  // `pass_by_value` thunk decl
-                extern "C" void ...(::rust_out::TypeUnderTest* __ret_ptr);
+                extern "C" void ...(CRUBIT_INTERNAL_NOESCAPE ::rust_out::TypeUnderTest* __ret_ptr);
                 }
                 inline ::rust_out::TypeUnderTest (TypeUnderTest::pass_by_value)() {
                     crubit::Slot<::rust_out::TypeUnderTest> __return_value_ret_val_holder;

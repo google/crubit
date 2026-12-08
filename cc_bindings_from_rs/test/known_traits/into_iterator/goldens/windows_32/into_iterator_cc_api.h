@@ -771,7 +771,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_IntoIterator_uinto_uiter_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer(
     ::into_iterator_rust::MyContainer*,
-    ::into_iterator_rust::MyContainerIntoIter* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::into_iterator_rust::MyContainerIntoIter*
+        __ret_ptr);
 }
 template <typename TAdaptedSelf_>
 inline ::into_iterator_rust::MyContainerIntoIter(
@@ -792,7 +793,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_IntoIterator_uinto_uiter_u_x00000026into_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer(
     ::into_iterator_rust::MyContainer const&,
-    ::into_iterator_rust::MyContainerIter* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::into_iterator_rust::MyContainerIter* __ret_ptr);
 }
 template <typename TAdaptedSelf_>
 inline ::rs::IteratorAdapter<::into_iterator_rust::MyContainerIter>(
@@ -818,7 +819,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_IntoIterator_uinto_uiter_u_x00000026mut_x00000020into_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer(
     ::into_iterator_rust::MyContainer&,
-    ::into_iterator_rust::MyContainerIterMut* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::into_iterator_rust::MyContainerIterMut*
+        __ret_ptr);
 }
 template <typename TAdaptedSelf_>
 inline ::rs::IteratorAdapter<::into_iterator_rust::MyContainerIterMut>(
@@ -946,7 +948,7 @@ inline void ::into_iterator_rust::SimpleIntoIter::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_ucontainer(
     ::std::int32_t, ::std::int32_t, ::std::int32_t,
-    ::into_iterator_rust::MyContainer* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::into_iterator_rust::MyContainer* __ret_ptr);
 }
 inline ::into_iterator_rust::MyContainer make_container(::std::int32_t a,
                                                         ::std::int32_t b,
@@ -960,7 +962,8 @@ inline ::into_iterator_rust::MyContainer make_container(::std::int32_t a,
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_uinherent_ucontainer(
-    ::into_iterator_rust::ContainerWithInherentBegin* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::into_iterator_rust::ContainerWithInherentBegin*
+        __ret_ptr);
 }
 inline ::into_iterator_rust::ContainerWithInherentBegin
 make_inherent_container() {
@@ -974,7 +977,8 @@ make_inherent_container() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_uiterator(
-    ::std::int32_t, ::into_iterator_rust::MyIterator* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::into_iterator_rust::MyIterator* __ret_ptr);
 }
 inline ::into_iterator_rust::MyIterator make_iterator(::std::int32_t value) {
   crubit::Slot<::into_iterator_rust::MyIterator> __return_value_ret_val_holder;
@@ -987,7 +991,7 @@ inline ::into_iterator_rust::MyIterator make_iterator(::std::int32_t value) {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_umove_uonly_uiterator(
     ::std::int32_t, ::std::int32_t,
-    ::into_iterator_rust::MoveOnlyIterator* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::into_iterator_rust::MoveOnlyIterator* __ret_ptr);
 }
 inline ::into_iterator_rust::MoveOnlyIterator make_move_only_iterator(
     ::std::int32_t val, ::std::int32_t count) {
@@ -1002,7 +1006,8 @@ inline ::into_iterator_rust::MoveOnlyIterator make_move_only_iterator(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_uref_ucontainer(
     ::into_iterator_rust::MyIterator* $a crubit_nonnull,
-    ::into_iterator_rust::ContainerWithRefIntoIter* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::into_iterator_rust::ContainerWithRefIntoIter*
+        __ret_ptr);
 }
 inline ::into_iterator_rust::ContainerWithRefIntoIter make_ref_container(
     ::into_iterator_rust::MyIterator* $a crubit_nonnull iter) {
@@ -1021,7 +1026,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_IntoIterator_uinto_uiter_uinto_uiterator_urust_ugolden_x0000003a_x0000003aContainerWithInherentBegin(
     ::into_iterator_rust::ContainerWithInherentBegin*,
-    ::into_iterator_rust::SimpleIntoIter* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::into_iterator_rust::SimpleIntoIter* __ret_ptr);
 }
 }
 inline ::into_iterator_rust::SimpleIntoIter(
@@ -1058,7 +1063,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMoveOnlyIterator(
     ::into_iterator_rust::MoveOnlyIterator&,
-    ::rs::Option<::into_iterator_rust::MoveOnlyPayload>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::into_iterator_rust::MoveOnlyPayload>*
+        __ret_ptr);
 }
 }
 inline ::rs::Option<::into_iterator_rust::MoveOnlyPayload>(
@@ -1079,7 +1085,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_IntoIterator_uinto_uiter_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer(
     ::into_iterator_rust::MyContainer*,
-    ::into_iterator_rust::MyContainerIntoIter* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::into_iterator_rust::MyContainerIntoIter*
+        __ret_ptr);
 }
 }
 inline ::into_iterator_rust::MyContainerIntoIter(
@@ -1100,7 +1107,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainerIntoIter(
     ::into_iterator_rust::MyContainerIntoIter&,
-    ::rs::Option<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t>* __ret_ptr);
 }
 }
 inline ::rs::Option<::std::int32_t>(
@@ -1120,7 +1127,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainerIter_x0000003c_x00000027a_x0000003e_u_x00000027a(
     ::into_iterator_rust::MyContainerIter&,
-    ::rs::Option<::std::int32_t const * $static crubit_nonnull>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t const *
+                                         $static crubit_nonnull>* __ret_ptr);
 }
 }
 inline ::rs::Option<::std::int32_t const * $static crubit_nonnull>(
@@ -1141,7 +1149,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainerIterMut_x0000003c_x00000027a_x0000003e_u_x00000027a(
     ::into_iterator_rust::MyContainerIterMut&,
-    ::rs::Option<::std::int32_t* $static crubit_nonnull>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<
+        ::std::int32_t* $static crubit_nonnull>* __ret_ptr);
 }
 }
 inline ::rs::Option<::std::int32_t* $static crubit_nonnull>(
@@ -1161,7 +1170,8 @@ namespace into_iterator_rust {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyIterator(
-    ::into_iterator_rust::MyIterator&, ::rs::Option<::std::int32_t>* __ret_ptr);
+    ::into_iterator_rust::MyIterator&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t>* __ret_ptr);
 }
 }
 inline ::rs::Option<::std::int32_t>(
@@ -1181,7 +1191,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aSimpleIntoIter(
     ::into_iterator_rust::SimpleIntoIter&,
-    ::rs::Option<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t>* __ret_ptr);
 }
 }
 inline ::rs::Option<::std::int32_t>(

@@ -163,7 +163,7 @@ inline ::function_pointers::HasFnPtrField::HasFnPtrField(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_with_uadd_uten(
-    ::function_pointers::HasFnPtrField* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::function_pointers::HasFnPtrField* __ret_ptr);
 }
 inline ::function_pointers::HasFnPtrField(HasFnPtrField::with_add_ten)() {
   crubit::Slot<::function_pointers::HasFnPtrField>

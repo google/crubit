@@ -77,7 +77,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_unon_utrivially_udestructible_ugolden_x0000003a_x0000003aNonTriviallyDestructable(
-    ::non_trivially_destructible::NonTriviallyDestructable* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::non_trivially_destructible::
+        NonTriviallyDestructable* __ret_ptr);
 }
 inline ::non_trivially_destructible::NonTriviallyDestructable::
     NonTriviallyDestructable() {
@@ -111,7 +112,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_unon_utrivially_udestructible_ugolden_x0000003a_x0000003aNonTriviallyDestructable(
     ::non_trivially_destructible::NonTriviallyDestructable const&,
-    ::non_trivially_destructible::NonTriviallyDestructable* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::non_trivially_destructible::
+        NonTriviallyDestructable* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -148,7 +150,8 @@ inline void ::non_trivially_destructible::NonTriviallyDestructable::
 }
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uby_uvalue(
-    ::non_trivially_destructible::NonTriviallyDestructable* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::non_trivially_destructible::
+        NonTriviallyDestructable* __ret_ptr);
 }
 inline ::non_trivially_destructible::NonTriviallyDestructable
 return_by_value() {

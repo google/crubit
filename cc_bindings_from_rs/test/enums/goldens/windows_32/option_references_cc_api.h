@@ -382,7 +382,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uoption_ureferences_ugolden_x0000003a_x0000003aValues(
-    ::option_references::Values* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::option_references::Values* __ret_ptr);
 }
 inline ::option_references::Values::Values() {
   __crubit_internal::
@@ -404,9 +404,9 @@ inline ::option_references::Values::Values(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t, ::std::int32_t,
-                                   ::std::int32_t,
-                                   ::option_references::Values* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t, ::std::int32_t, ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::option_references::Values* __ret_ptr);
 }
 inline ::option_references::Values(Values::new_)(::std::int32_t a,
                                                  ::std::int32_t b,
@@ -420,7 +420,8 @@ inline ::option_references::Values(Values::new_)(::std::int32_t a,
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_get(
     ::option_references::Values const&, ::std::uintptr_t,
-    ::rs::Option<::std::int32_t const & $static>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t const & $static>*
+        __ret_ptr);
 }
 inline ::rs::Option<::std::int32_t const & $static>(Values::get)(
     ::std::uintptr_t index) const& $(__anon1) CRUBIT_LIFETIME_BOUND {
@@ -435,7 +436,7 @@ inline ::rs::Option<::std::int32_t const & $static>(Values::get)(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_get_umut(
     ::option_references::Values&, ::std::uintptr_t,
-    ::rs::Option<::std::int32_t& $static>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t& $static>* __ret_ptr);
 }
 inline ::rs::Option<::std::int32_t& $static>(Values::get_mut)(
     ::std::uintptr_t index) &
@@ -450,8 +451,9 @@ inline ::rs::Option<::std::int32_t& $static>(Values::get_mut)(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_iter(::option_references::Values const&,
-                                    ::option_references::ValuesIter* __ret_ptr);
+extern "C" void __crubit_thunk_iter(
+    ::option_references::Values const&,
+    CRUBIT_INTERNAL_NOESCAPE::option_references::ValuesIter* __ret_ptr);
 }
 inline ::option_references::ValuesIter(Values::iter)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
@@ -489,8 +491,8 @@ inline void ::option_references::ValuesIter::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_as_uptr(
     ::option_references::Value const&,
-    ::rs::Option<::option_references::Value const * crubit_nullable>*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::option_references::Value const *
+                                         crubit_nullable>* __ret_ptr);
 }
 inline ::rs::Option<::option_references::Value const * crubit_nullable> as_ptr(
     ::option_references::Value const& v) {
@@ -504,7 +506,8 @@ inline ::rs::Option<::option_references::Value const * crubit_nullable> as_ptr(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_if_upositive(
     ::option_references::Value const* $(__anon1) crubit_nonnull,
-    ::rs::Option<::option_references::Value const & $static>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::option_references::Value const &
+                                         $static>* __ret_ptr);
 }
 inline ::rs::Option<::option_references::Value const & $static> if_positive(
     ::option_references::Value const* $(__anon1)
@@ -519,7 +522,8 @@ inline ::rs::Option<::option_references::Value const & $static> if_positive(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_if_upositive_umut(
     ::option_references::Value* $(__anon1) crubit_nonnull,
-    ::rs::Option<::option_references::Value & $static>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::option_references::Value & $static>*
+        __ret_ptr);
 }
 inline ::rs::Option<::option_references::Value & $static> if_positive_mut(
     ::option_references::Value* $(__anon1)
@@ -568,7 +572,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Iterator_unext_uoption_ureferences_ugolden_x0000003a_x0000003aValuesIter_x0000003c_x00000027a_x0000003e_u_x00000027a(
     ::option_references::ValuesIter&,
-    ::rs::Option<::std::int32_t const & $static>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t const & $static>*
+        __ret_ptr);
 }
 }
 inline ::rs::Option<::std::int32_t const & $static>(

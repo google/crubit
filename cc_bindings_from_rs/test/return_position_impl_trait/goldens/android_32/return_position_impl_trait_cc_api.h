@@ -96,7 +96,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_ureturn_uposition_uimpl_utrait_ugolden_x0000003a_x0000003aArcWrapper(
-    ::return_position_impl_trait::ArcWrapper* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::return_position_impl_trait::ArcWrapper*
+        __ret_ptr);
 }
 inline ::return_position_impl_trait::ArcWrapper::ArcWrapper() {
   __crubit_internal::
@@ -127,7 +128,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ureturn_uposition_uimpl_utrait_ugolden_x0000003a_x0000003aArcWrapper(
     ::return_position_impl_trait::ArcWrapper const&,
-    ::return_position_impl_trait::ArcWrapper* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::return_position_impl_trait::ArcWrapper*
+        __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -170,7 +172,9 @@ inline void ::return_position_impl_trait::ArcWrapper::
 }
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uimpl_ufuture_utrivial(
-    ::std::int32_t, ::crubit::DynErasedFuture<::std::int32_t>* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::crubit::DynErasedFuture<::std::int32_t>*
+        __ret_ptr);
 }
 inline ::crubit::DynErasedFuture<::std::int32_t> return_impl_future_trivial(
     ::std::int32_t x) {
@@ -184,7 +188,7 @@ inline ::crubit::DynErasedFuture<::std::int32_t> return_impl_future_trivial(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uimpl_ufuture_uwith_udrop(
     ::return_position_impl_trait::ArcWrapper const* $(__anon1) crubit_nonnull,
-    ::crubit::DynErasedFuture<void>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::crubit::DynErasedFuture<void>* __ret_ptr);
 }
 inline ::crubit::DynErasedFuture<void> return_impl_future_with_drop(
     ::return_position_impl_trait::ArcWrapper const* $(__anon1)

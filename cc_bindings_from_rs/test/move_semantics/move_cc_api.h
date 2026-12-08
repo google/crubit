@@ -215,8 +215,8 @@ static_assert(::std::is_trivially_move_assignable_v<::move::Copyable>);
 static_assert(::std::is_trivially_copy_constructible_v<::move::Copyable>);
 static_assert(::std::is_trivially_copy_assignable_v<::move::Copyable>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_from_ubyte(::std::uint8_t,
-                                          ::move::Copyable* __ret_ptr);
+extern "C" void __crubit_thunk_from_ubyte(
+    ::std::uint8_t, CRUBIT_INTERNAL_NOESCAPE::move::Copyable* __ret_ptr);
 }
 inline ::move::Copyable(Copyable::from_byte)(::std::uint8_t byte) {
   crubit::Slot<::move::Copyable> __return_value_ret_val_holder;
@@ -245,7 +245,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_umove_ugolden_x0000003a_x0000003aFoo(
-    ::move::Foo* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::move::Foo* __ret_ptr);
 }
 inline ::move::Foo::Foo() {
   __crubit_internal::
@@ -272,8 +272,8 @@ inline ::move::Foo::Foo(::crubit::UnsafeRelocateTag, Foo&& value) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_from_ubyte(::std::uint8_t,
-                                          ::move::Foo* __ret_ptr);
+extern "C" void __crubit_thunk_from_ubyte(
+    ::std::uint8_t, CRUBIT_INTERNAL_NOESCAPE::move::Foo* __ret_ptr);
 }
 inline ::move::Foo(Foo::from_byte)(::std::uint8_t byte) {
   crubit::Slot<::move::Foo> __return_value_ret_val_holder;
@@ -324,8 +324,8 @@ inline ::move::UnmovableFoo::UnmovableFoo(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_from_ubyte(::std::uint8_t,
-                                          ::move::UnmovableFoo* __ret_ptr);
+extern "C" void __crubit_thunk_from_ubyte(
+    ::std::uint8_t, CRUBIT_INTERNAL_NOESCAPE::move::UnmovableFoo* __ret_ptr);
 }
 inline ::rs::Movable<::move::UnmovableFoo>(UnmovableFoo::from_byte)(
     ::std::uint8_t byte) {
@@ -380,7 +380,7 @@ inline void initialize_unmovable_foo(::move::UnmovableFoo* crubit_nullable out,
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new_uunmovable_ufoo(
-    ::std::uint8_t, ::move::UnmovableFoo* __ret_ptr);
+    ::std::uint8_t, CRUBIT_INTERNAL_NOESCAPE::move::UnmovableFoo* __ret_ptr);
 }
 inline ::rs::Movable<::move::UnmovableFoo> new_unmovable_foo(
     ::std::uint8_t byte) {
@@ -395,7 +395,8 @@ inline ::rs::Movable<::move::UnmovableFoo> new_unmovable_foo(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new_uunmovable_ufoo_uresult(
     ::std::uint8_t,
-    ::rs::Result<::move::UnmovableFoo, ::std::uint8_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<::move::UnmovableFoo, ::std::uint8_t>*
+        __ret_ptr);
 }
 inline ::rs::Movable<::rs::Result<::move::UnmovableFoo, ::std::uint8_t>>
 new_unmovable_foo_result(::std::uint8_t byte) {

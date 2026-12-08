@@ -2039,8 +2039,9 @@ inline ::result::CloneNoDefaultResult::CloneNoDefaultResult(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint8_t,
-                                   ::result::CloneNoDefaultResult* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint8_t,
+    CRUBIT_INTERNAL_NOESCAPE::result::CloneNoDefaultResult* __ret_ptr);
 }
 inline ::result::CloneNoDefaultResult(CloneNoDefaultResult::new_)(
     ::std::uint8_t val) {
@@ -2089,8 +2090,9 @@ inline ::result::CopyNoDefaultResult::CopyNoDefaultResult(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint8_t,
-                                   ::result::CopyNoDefaultResult* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint8_t,
+    CRUBIT_INTERNAL_NOESCAPE::result::CopyNoDefaultResult* __ret_ptr);
 }
 inline ::result::CopyNoDefaultResult(CopyNoDefaultResult::new_)(
     ::std::uint8_t val) {
@@ -2143,8 +2145,8 @@ inline ::result::GetsResult::GetsResult(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint32_t,
-                                   ::result::GetsResult* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint32_t, CRUBIT_INTERNAL_NOESCAPE::result::GetsResult* __ret_ptr);
 }
 inline ::result::GetsResult(GetsResult::new_)(::std::uint32_t val) {
   crubit::Slot<::result::GetsResult> __return_value_ret_val_holder;
@@ -2164,8 +2166,8 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::rs::StrRef*,
-                                   ::result::HasDefault* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::rs::StrRef*, CRUBIT_INTERNAL_NOESCAPE::result::HasDefault* __ret_ptr);
 }
 inline ::result::HasDefault(HasDefault::new_)(::rs::StrRef val) {
   crubit::Slot<::result::HasDefault> __return_value_ret_val_holder;
@@ -2175,8 +2177,9 @@ inline ::result::HasDefault(HasDefault::new_)(::rs::StrRef val) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_val(::result::HasDefault const&,
-                                   ::rs::StrRef* __ret_ptr);
+extern "C" void __crubit_thunk_val(
+    ::result::HasDefault const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(HasDefault::val)() const& $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
@@ -2211,8 +2214,9 @@ inline ::result::HasDefaultResult::HasDefaultResult(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::rs::StrRef*,
-                                   ::result::HasDefaultResult* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::rs::StrRef*,
+    CRUBIT_INTERNAL_NOESCAPE::result::HasDefaultResult* __ret_ptr);
 }
 inline ::rs::Movable<::result::HasDefaultResult>(HasDefaultResult::new_)(
     ::rs::StrRef val) {
@@ -2235,8 +2239,9 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_val(::result::HasNoDefault const&,
-                                   ::rs::StrRef* __ret_ptr);
+extern "C" void __crubit_thunk_val(
+    ::result::HasNoDefault const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(HasNoDefault::val)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
@@ -2272,8 +2277,9 @@ inline ::result::HasNoDefaultResult::HasNoDefaultResult(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::rs::StrRef*,
-                                   ::result::HasNoDefaultResult* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::rs::StrRef*,
+    CRUBIT_INTERNAL_NOESCAPE::result::HasNoDefaultResult* __ret_ptr);
 }
 inline ::rs::Movable<::result::HasNoDefaultResult>(HasNoDefaultResult::new_)(
     ::rs::StrRef val) {
@@ -2303,8 +2309,8 @@ inline ::result::NestedResult::NestedResult(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint32_t,
-                                   ::result::NestedResult* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint32_t, CRUBIT_INTERNAL_NOESCAPE::result::NestedResult* __ret_ptr);
 }
 inline ::result::NestedResult(NestedResult::new_)(::std::uint32_t val) {
   crubit::Slot<::result::NestedResult> __return_value_ret_val_holder;
@@ -2359,7 +2365,8 @@ inline void ::result::ZStream::__crubit_field_offset_assertions() {
 }
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uresult_uby_uvalue(
-    ::rs::Result<::std::uint8_t, ::std::uint8_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<::std::uint8_t, ::std::uint8_t>*
+        __ret_ptr);
 }
 inline ::rs::Result<::std::uint8_t, ::std::uint8_t> return_result_by_value() {
   crubit::Slot<::rs::Result<::std::uint8_t, ::std::uint8_t>>
@@ -2372,7 +2379,8 @@ inline ::rs::Result<::std::uint8_t, ::std::uint8_t> return_result_by_value() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uresult_udrop_uno_udefault_utuple(
-    bool, void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    bool,
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<
     ::rs::Movable<::rs::Result<::std::uint8_t, ::result::DropNoDefault>>>
@@ -2390,7 +2398,8 @@ return_result_drop_no_default_tuple(bool success) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uresult_uunit_uerr(
-    bool, ::rs::Result<::std::uint8_t, ::rs::unit_t>* __ret_ptr);
+    bool, CRUBIT_INTERNAL_NOESCAPE::rs::Result<::std::uint8_t, ::rs::unit_t>*
+              __ret_ptr);
 }
 inline ::rs::Result<::std::uint8_t, ::rs::unit_t> return_result_unit_err(
     bool has_err) {
@@ -2404,7 +2413,8 @@ inline ::rs::Result<::std::uint8_t, ::rs::unit_t> return_result_unit_err(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uresult_uunit_uok(
-    bool, ::rs::Result<::rs::unit_t, ::std::uint8_t>* __ret_ptr);
+    bool, CRUBIT_INTERNAL_NOESCAPE::rs::Result<::rs::unit_t, ::std::uint8_t>*
+              __ret_ptr);
 }
 inline ::rs::Result<::rs::unit_t, ::std::uint8_t> return_result_unit_ok(
     bool has_val) {
@@ -2490,7 +2500,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_take_uresult_uhas_udefault(
     ::rs::Result<::result::HasDefault, ::std::uint8_t> const* $(__anon1)
         crubit_nonnull,
-    ::rs::StrRef* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef take_result_has_default(
     ::rs::Result<::result::HasDefault, ::std::uint8_t> const* $(__anon1)
@@ -2809,7 +2819,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aresult_x0000003a_x0000003aResult_x0000003cresult_ugolden_x0000003a_x0000003aCloneNoDefault_x0000002c_x00000020u8_x0000003e(
     ::rs::Result<::result::CloneNoDefault, ::std::uint8_t> const&,
-    ::rs::Result<::result::CloneNoDefault, ::std::uint8_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<::result::CloneNoDefault,
+                                         ::std::uint8_t>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3521,7 +3532,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aresult_x0000003a_x0000003aResult_x0000003cu8_x0000002c_x00000020result_ugolden_x0000003a_x0000003aCloneNoDefault_x0000003e(
     ::rs::Result<::std::uint8_t, ::result::CloneNoDefault> const&,
-    ::rs::Result<::std::uint8_t, ::result::CloneNoDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<::std::uint8_t,
+                                         ::result::CloneNoDefault>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void

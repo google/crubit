@@ -312,7 +312,8 @@ inline void ::unions::repr_c::U::__crubit_field_offset_assertions() {
   static_assert(0 == offsetof(__crubit_assert_type, y));
 }
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::unions::repr_c::U* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    CRUBIT_INTERNAL_NOESCAPE::unions::repr_c::U* __ret_ptr);
 }
 inline ::unions::repr_c::U create() {
   crubit::Slot<::unions::repr_c::U> __return_value_ret_val_holder;
@@ -338,7 +339,8 @@ static_assert(::std::is_trivially_move_assignable_v<::unions::repr_c_clone::U>);
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_uunions_ugolden_x0000003a_x0000003arepr_uc_uclone_x0000003a_x0000003aU(
-    ::unions::repr_c_clone::U const&, ::unions::repr_c_clone::U* __ret_ptr);
+    ::unions::repr_c_clone::U const&,
+    CRUBIT_INTERNAL_NOESCAPE::unions::repr_c_clone::U* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -367,7 +369,8 @@ inline void ::unions::repr_c_clone::U::__crubit_field_offset_assertions() {
   static_assert(0 == offsetof(__crubit_assert_type, x));
 }
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::unions::repr_c_clone::U* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    CRUBIT_INTERNAL_NOESCAPE::unions::repr_c_clone::U* __ret_ptr);
 }
 inline ::unions::repr_c_clone::U create() {
   crubit::Slot<::unions::repr_c_clone::U> __return_value_ret_val_holder;
@@ -389,7 +392,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uunions_ugolden_x0000003a_x0000003arepr_uc_udrop_x0000003a_x0000003aU(
-    ::unions::repr_c_drop::U* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::unions::repr_c_drop::U* __ret_ptr);
 }
 inline ::unions::repr_c_drop::U::U() {
   __crubit_internal::
@@ -445,7 +448,8 @@ inline void ::unions::repr_c_packed::U::__crubit_field_offset_assertions() {
   static_assert(0 == offsetof(__crubit_assert_type, y));
 }
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::unions::repr_c_packed::U* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    CRUBIT_INTERNAL_NOESCAPE::unions::repr_c_packed::U* __ret_ptr);
 }
 inline ::unions::repr_c_packed::U create() {
   crubit::Slot<::unions::repr_c_packed::U> __return_value_ret_val_holder;
@@ -508,7 +512,8 @@ inline void ::unions::repr_rust::U::__crubit_field_offset_assertions() {
   static_assert(0 == offsetof(__crubit_assert_type, y));
 }
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::unions::repr_rust::U* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    CRUBIT_INTERNAL_NOESCAPE::unions::repr_rust::U* __ret_ptr);
 }
 inline ::unions::repr_rust::U create() {
   crubit::Slot<::unions::repr_rust::U> __return_value_ret_val_holder;
@@ -536,7 +541,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_uunions_ugolden_x0000003a_x0000003arepr_urust_uclone_x0000003a_x0000003aU(
     ::unions::repr_rust_clone::U const&,
-    ::unions::repr_rust_clone::U* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::unions::repr_rust_clone::U* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -583,7 +588,8 @@ inline void ::unions::repr_rust_clone::U::__crubit_field_offset_assertions() {
   static_assert(0 == offsetof(__crubit_assert_type, x));
 }
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::unions::repr_rust_clone::U* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    CRUBIT_INTERNAL_NOESCAPE::unions::repr_rust_clone::U* __ret_ptr);
 }
 inline ::unions::repr_rust_clone::U create() {
   crubit::Slot<::unions::repr_rust_clone::U> __return_value_ret_val_holder;
@@ -605,7 +611,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uunions_ugolden_x0000003a_x0000003arepr_urust_udrop_x0000003a_x0000003aU(
-    ::unions::repr_rust_drop::U* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::unions::repr_rust_drop::U* __ret_ptr);
 }
 inline ::unions::repr_rust_drop::U::U() {
   __crubit_internal::
@@ -681,7 +687,8 @@ inline void ::unions::repr_rust_packed::U::__crubit_field_offset_assertions() {
   static_assert(0 == offsetof(__crubit_assert_type, y));
 }
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::unions::repr_rust_packed::U* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    CRUBIT_INTERNAL_NOESCAPE::unions::repr_rust_packed::U* __ret_ptr);
 }
 inline ::unions::repr_rust_packed::U create() {
   crubit::Slot<::unions::repr_rust_packed::U> __return_value_ret_val_holder;

@@ -585,7 +585,7 @@ inline ::std::int32_t apply_binary_i32_op(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_char_uto_uascii_ulowercase(
-    ::rs::char_*, ::rs::char_* __ret_ptr);
+    ::rs::char_*, CRUBIT_INTERNAL_NOESCAPE::rs::char_* __ret_ptr);
 }
 inline ::rs::char_ char_to_ascii_lowercase(::rs::char_ c) {
   crubit::Slot<::rs::char_> __return_value_ret_val_holder;
@@ -598,7 +598,8 @@ inline ::rs::char_ char_to_ascii_lowercase(::rs::char_ c) {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_ustruct_uwith_upinned_urefs(
     ::std::int32_t const* $a crubit_nonnull, ::std::int32_t* $a crubit_nonnull,
-    ::functions::fn_param_ty_tests::StructWithPinnedRefs* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::functions::fn_param_ty_tests::
+        StructWithPinnedRefs* __ret_ptr);
 }
 inline ::functions::fn_param_ty_tests::StructWithPinnedRefs
 create_struct_with_pinned_refs(
@@ -737,8 +738,8 @@ inline ::functions::generic_fn_tests::as_ref_trait_tests::MyStruct::MyStruct(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(
-    ::std::int32_t,
-    ::functions::generic_fn_tests::as_ref_trait_tests::MyStruct* __ret_ptr);
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::functions::generic_fn_tests::
+                        as_ref_trait_tests::MyStruct* __ret_ptr);
 }
 inline ::functions::generic_fn_tests::as_ref_trait_tests::MyStruct(
     MyStruct::new_)(::std::int32_t x) {
@@ -841,8 +842,8 @@ static_assert(::std::is_trivially_move_assignable_v<
               ::functions::generic_fn_tests::ctor_trait_tests::CppMovable>);
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(
-    ::std::int32_t,
-    ::functions::generic_fn_tests::ctor_trait_tests::CppMovable* __ret_ptr);
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::functions::generic_fn_tests::
+                        ctor_trait_tests::CppMovable* __ret_ptr);
 }
 inline ::functions::generic_fn_tests::ctor_trait_tests::CppMovable(
     CppMovable::new_)(::std::int32_t value) {
@@ -955,7 +956,7 @@ return_rvalue_reference(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_urvalue_ureference_uarray(
     ::functions::generic_fn_tests::ctor_trait_tests::CppMovable&&,
-    void* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr);
 }
 inline ::std::array<
     ::functions::generic_fn_tests::ctor_trait_tests::CppMovable *
@@ -977,7 +978,7 @@ return_rvalue_reference_array(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_urvalue_ureference_utuple(
     ::functions::generic_fn_tests::ctor_trait_tests::CppMovable&&,
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<
     ::functions::generic_fn_tests::ctor_trait_tests::CppMovable *

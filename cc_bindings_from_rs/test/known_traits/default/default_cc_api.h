@@ -225,7 +225,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_urs_udefault_ugolden_x0000003a_x0000003aderived_uimpl_x0000003a_x0000003aSomeStruct(
-    ::rs_default::derived_impl::SomeStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs_default::derived_impl::SomeStruct* __ret_ptr);
 }
 inline ::rs_default::derived_impl::SomeStruct::SomeStruct() {
   __crubit_internal::
@@ -269,7 +269,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_urs_udefault_ugolden_x0000003a_x0000003aexplicit_uimpl_x0000003a_x0000003aSomeStruct(
-    ::rs_default::explicit_impl::SomeStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs_default::explicit_impl::SomeStruct* __ret_ptr);
 }
 inline ::rs_default::explicit_impl::SomeStruct::SomeStruct() {
   __crubit_internal::
@@ -315,8 +315,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_urs_udefault_ugolden_x0000003a_x0000003afield_uwith_uno_udefault_x0000003a_x0000003aStructWithFieldWithNoDefault(
-    ::rs_default::field_with_no_default::StructWithFieldWithNoDefault*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs_default::field_with_no_default::
+        StructWithFieldWithNoDefault* __ret_ptr);
 }
 inline ::rs_default::field_with_no_default::StructWithFieldWithNoDefault::
     StructWithFieldWithNoDefault() {

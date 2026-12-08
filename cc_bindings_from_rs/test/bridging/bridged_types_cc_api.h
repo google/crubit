@@ -80,7 +80,8 @@ namespace bridged_types::test_format_bridged_return_type_by_pointer {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_test_uformat_ubridged_ureturn_utype_uby_upointer(
-    CppType * crubit_nullable * crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE CppType * crubit_nullable *
+    crubit_nonnull __ret_ptr);
 }
 inline CppType* crubit_nullable test_format_bridged_return_type_by_pointer() {
   crubit::Slot<CppType * crubit_nullable> __return_value_ret_val_holder;
@@ -97,7 +98,7 @@ namespace bridged_types::test_format_bridged_return_type_by_value {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_test_uformat_ubridged_ureturn_utype_uby_uvalue(
-    cpp_ns::CppType* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE cpp_ns::CppType* __ret_ptr);
 }
 inline cpp_ns::CppType test_format_bridged_return_type_by_value() {
   crubit::Slot<cpp_ns::CppType> __return_value_ret_val_holder;
