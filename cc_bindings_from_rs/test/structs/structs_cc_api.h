@@ -17,6 +17,7 @@
 #pragma clang diagnostic ignored "-Wshadow"
 #include "support/annotations_internal.h"
 #include "support/internal/slot.h"
+#include "support/lifetime_annotations.h"
 #include "support/movable.h"
 #include "support/rs/char.h"
 #include "support/rs/traits.h"
@@ -34,6 +35,10 @@
 #include "support/rs_std/rs_core.h"
 
 #pragma clang assume_nonnull begin
+
+namespace structs::interior_mutability {
+struct SomeStruct;
+}
 
 namespace structs::abi_classification {
 
@@ -443,40 +448,6 @@ namespace structs::dynamically_sized_type {
 
 }
 
-namespace structs::interior_mutability {
-
-// CRUBIT_ANNOTATE: must_bind=
-struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: structs_golden :: interior_mutability :: SomeStruct") alignas(4)
-    [[clang::trivial_abi]] SomeStruct final {
- public:
-  // Type is not a C++ aggregate: Field `field` has a type unsupported in C++
-
-  // Default::default
-  SomeStruct();
-
-  // No custom `Drop` impl and no custom "drop glue" required
-  ~SomeStruct() = default;
-  SomeStruct(SomeStruct&&) = default;
-  SomeStruct& operator=(SomeStruct&&) = default;
-
-  // `structs_golden::interior_mutability::SomeStruct` doesn't implement the
-  // `Clone` trait
-  SomeStruct(const SomeStruct&) = delete;
-  SomeStruct& operator=(const SomeStruct&) = delete;
-  SomeStruct(::crubit::UnsafeRelocateTag, SomeStruct&& value);
-
- private:
-  // Field type has been replaced with a blob of bytes: Generic types are not
-  // supported yet (b/259749095)
-  ::std::array<unsigned char, 4> field;
-
- private:
-  static void __crubit_field_offset_assertions();
-};
-
-}
-
 namespace structs::keyword_named_fields_and_methods {
 
 // CRUBIT_ANNOTATE: must_bind=
@@ -843,6 +814,429 @@ struct ::rs::impl<::structs::interior_mutability::SomeStruct,
   // definition of `std::fmt::Error`: Zero-sized types (ZSTs) are not supported
   // (b/258259459)
 };
+#ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020core_x00000020_x0000003a_x0000003a_x00000020cell_x00000020_x0000003a_x0000003a_x00000020UnsafeCell_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+#define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020core_x00000020_x0000003a_x0000003a_x00000020cell_x00000020_x0000003a_x0000003a_x00000020UnsafeCell_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+
+//  The core primitive for interior mutability in Rust.
+//
+//  If you have a reference `&T`, then normally in Rust the compiler performs
+//  optimizations based on the knowledge that `&T` points to immutable data.
+//  Mutating that data, for example through an alias or by transmuting a `&T`
+//  into a `&mut T`, is considered undefined behavior. `UnsafeCell<T>` opts-out
+//  of the immutability guarantee for `&T`: a shared reference
+//  `&UnsafeCell<T>` may point to data that is being mutated. This is called
+//  "interior mutability".
+//
+//  All other types that allow internal mutability, such as [`Cell<T>`] and
+//  [`RefCell<T>`], internally use `UnsafeCell` to wrap their data.
+//
+//  Note that only the immutability guarantee for shared references is affected
+//  by `UnsafeCell`. The uniqueness guarantee for mutable references is
+//  unaffected. As explained below, for the duration of the lifetime of an
+//  `&mut`, no other reference may exist and no pointer may be used to access
+//  that memory; this applies even with `UnsafeCell<T>`.
+//
+//  `UnsafeCell` does nothing to avoid data races; they are still undefined
+//  behavior. If multiple threads have access to the same `UnsafeCell`, they
+//  must follow the usual rules of the [concurrent memory model]: conflicting
+//  non-synchronized accesses must be done via the APIs in
+//  [`core::sync::atomic`].
+//
+//  The `UnsafeCell` API itself is technically very simple: [`.get()`] gives you
+//  a raw pointer
+//  `*mut T` to its contents. It is up to _you_ as the abstraction designer to
+//  use that raw pointer correctly.
+//
+//  [`.get()`]: `UnsafeCell::get`
+//  [concurrent memory model]:
+//  ../sync/atomic/index.html#memory-model-for-atomic-accesses
+//
+//  # Aliasing rules
+//
+//  The precise Rust aliasing rules are somewhat in flux, but the main points
+//  are not contentious:
+//
+//  - If you create a safe reference with lifetime `'a` (either a `&T` or `&mut
+//  T` reference), then
+//    you must not access the data in any way that contradicts that reference
+//    for the remainder of
+//    `'a`, and you must not create any contradicting references. For example,
+//    this means that if you take the `*mut T` from an `UnsafeCell<T>` and cast
+//    it to a `&T`, then the data in `T` must remain immutable (modulo any
+//    `UnsafeCell` data found within `T`, of course) until that reference's
+//    lifetime expires, and no `&mut` reference to this data may be created.
+//    Similarly, if you create a `&mut T` reference, then you must not access
+//    the data within the `UnsafeCell` with any other pointer/reference until
+//    that reference expires, and no reference of any kind may be created.
+//
+//  - For both `&T` without `UnsafeCell<_>` and `&mut T`, you must also not
+//  deallocate the data
+//    until the reference expires. As a special exception, given a `&T`, any
+//    part of it that is inside an `UnsafeCell<_>` may be deallocated during the
+//    lifetime of the reference, after the last time the reference is used
+//    (dereferenced or reborrowed). Since you cannot deallocate a part of what a
+//    reference points to, this means the memory a `&T` points to can be
+//    deallocated only if *every part of it* (including padding) is inside an
+//    `UnsafeCell`.
+//
+//  However, whenever a `&UnsafeCell<T>` is constructed or dereferenced, it must
+//  still point to live memory and the compiler is allowed to insert spurious
+//  reads if it can prove that this memory has not yet been deallocated.
+//
+//  To assist with proper design, the following scenarios are explicitly
+//  declared legal for single-threaded code:
+//
+//  1. A `&T` reference can be released to safe code and there it can co-exist
+//  with other `&T`
+//     references, but not with a `&mut T`
+//
+//  2. A `&mut T` reference may be released to safe code provided neither other
+//  `&mut T` nor `&T`
+//     co-exist with it. A `&mut T` must always be unique.
+//
+//  Note that whilst mutating the contents of a `&UnsafeCell<T>` (even while
+//  other
+//  `&UnsafeCell<T>` references alias the cell) is
+//  ok (provided you enforce the above invariants some other way), it is still
+//  undefined behavior to have aliasing `&mut UnsafeCell<T>` (or aliasing `&mut`
+//  of *any* type). That is, `UnsafeCell` is a wrapper designed to have a
+//  special interaction with _shared_ accesses (_i.e._, through an
+//  `&UnsafeCell<_>` reference); there is no magic whatsoever when dealing with
+//  _exclusive_ accesses (_e.g._, through a `&mut UnsafeCell<_>`): neither the
+//  cell nor the wrapped value may be aliased for the duration of that `&mut`
+//  borrow. This is showcased by the [`.get_mut()`] accessor, which is a _safe_
+//  getter that yields a `&mut T`.
+//
+//  [`.get_mut()`]: `UnsafeCell::get_mut`
+//
+//  # Memory layout
+//
+//  `UnsafeCell<T>` has the same in-memory representation as its inner type `T`.
+//  A consequence of this guarantee is that it is possible to convert between
+//  `T` and `UnsafeCell<T>`. Special care has to be taken when converting a
+//  nested `T` inside of an `Outer<T>` type to an `Outer<UnsafeCell<T>>` type:
+//  this is not sound when the `Outer<T>` type enables [niche] optimizations.
+//  For example, the type `Option<NonNull<u8>>` is typically 8 bytes large on
+//  64-bit platforms, but the type `Option<UnsafeCell<NonNull<u8>>>` takes up 16
+//  bytes of space. Therefore this is not a valid conversion, despite
+//  `NonNull<u8>` and `UnsafeCell<NonNull<u8>>>` having the same memory layout.
+//  This is because `UnsafeCell` disables niche optimizations in order to avoid
+//  its interior mutability property from spreading from `T` into the `Outer`
+//  type, thus this can cause distortions in the type size in these cases.
+//
+//  The following examples make use of this guarantee:
+//
+//  ```rust
+//  # use std::cell::UnsafeCell;
+//  /// # Safety
+//  /// The caller must not call `get_mut_unchecked` again (on any alias of
+//  `ptr`) for the duration
+//  /// of the lifetime of the returned reference.
+//  unsafe fn get_mut_unchecked<T>(ptr: &UnsafeCell<T>) -> &mut T {
+//    let t = ptr as *const UnsafeCell<T> as *mut T;
+//    unsafe { &mut *t }
+//  }
+//  ```
+//
+//  ```rust
+//  # use std::cell::UnsafeCell;
+//  fn get_shared<T>(ptr: &mut T) -> &UnsafeCell<T> {
+//    let t = ptr as *mut T as *const UnsafeCell<T>;
+//    // SAFETY: `T` and `UnsafeCell<T>` have the same memory layout
+//    unsafe { &*t }
+//  }
+//  ```
+//
+//  [niche]:
+//  https://rust-lang.github.io/unsafe-code-guidelines/glossary.html#niche
+//
+//  # Examples
+//
+//  Here is an example showcasing how to soundly mutate the contents of an
+//  `UnsafeCell<_>` despite there being multiple references aliasing the cell:
+//
+//  ```
+//  use std::cell::UnsafeCell;
+//
+//  let x: UnsafeCell<i32> = 42.into();
+//  // Get multiple / concurrent / shared references to the same `x`.
+//  let (p1, p2): (&UnsafeCell<i32>, &UnsafeCell<i32>) = (&x, &x);
+//
+//  unsafe {
+//      // SAFETY: within this scope there are no other references to `x`'s
+//      contents,
+//      // so ours is effectively unique.
+//      let p1_exclusive: &mut i32 = &mut *p1.get(); // -- borrow --+
+//      *p1_exclusive += 27; //                                     |
+//  } // <---------- cannot go beyond this point -------------------+
+//
+//  unsafe {
+//      // SAFETY: within this scope nobody expects to have exclusive access to
+//      `x`'s contents,
+//      // so we can have multiple shared accesses concurrently.
+//      let p2_shared: &i32 = &*p2.get();
+//      assert_eq!(*p2_shared, 42 + 27);
+//      let p1_shared: &i32 = &*p1.get();
+//      assert_eq!(*p1_shared, *p2_shared);
+//  }
+//  ```
+//
+//  The following example showcases the fact that exclusive access to an
+//  `UnsafeCell<T>` implies exclusive access to its `T`:
+//
+//  ```rust
+//  #![forbid(unsafe_code)]
+//  // with exclusive accesses, `UnsafeCell` is a transparent no-op wrapper, so
+//  no need for
+//  // `unsafe` here.
+//  use std::cell::UnsafeCell;
+//
+//  let mut x: UnsafeCell<i32> = 42.into();
+//
+//  // Get a compile-time-checked unique reference to `x`.
+//  let p_unique: &mut UnsafeCell<i32> = &mut x;
+//  // With an exclusive reference, we can mutate the contents for free.
+//  *p_unique.get_mut() = 0;
+//  // Or, equivalently:
+//  x = UnsafeCell::new(0);
+//
+//  // When we own the value, we can extract the contents for free.
+//  let contents: i32 = x.into_inner();
+//  assert_eq!(contents, 0);
+//  ```
+
+template <>
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: core :: cell :: UnsafeCell < i32 >") alignas(4)
+    [[clang::trivial_abi]] ::rs::core::cell::UnsafeCell<::std::int32_t> final {
+ public:
+  // Default::default
+  UnsafeCell();
+
+  // No custom `Drop` impl and no custom "drop glue" required
+  ~UnsafeCell() = default;
+  UnsafeCell(UnsafeCell&&) = default;
+  UnsafeCell& operator=(UnsafeCell&&) = default;
+
+  // `core::cell::UnsafeCell` doesn't implement the `Clone` trait
+  UnsafeCell(const UnsafeCell&) = delete;
+  UnsafeCell& operator=(const UnsafeCell&) = delete;
+  UnsafeCell(::crubit::UnsafeRelocateTag, UnsafeCell&& value);
+
+  //  Constructs a new instance of `UnsafeCell` which will wrap the specified
+  //  value.
+  //
+  //  All access to the inner value through `&UnsafeCell<T>` requires `unsafe`
+  //  code.
+  //
+  //  # Examples
+  //
+  //  ```
+  //  use std::cell::UnsafeCell;
+  //
+  //  let uc = UnsafeCell::new(5);
+  //  ```
+  static ::rs::core::cell::UnsafeCell<::std::int32_t> new_(
+      ::std::int32_t value);
+
+  //  Unwraps the value, consuming the cell.
+  //
+  //  # Examples
+  //
+  //  ```
+  //  use std::cell::UnsafeCell;
+  //
+  //  let uc = UnsafeCell::new(5);
+  //
+  //  let five = uc.into_inner();
+  //  ```
+  ::std::int32_t into_inner() &&;
+
+  //  Replace the value in this `UnsafeCell` and return the old value.
+  //
+  //  # Safety
+  //
+  //  The caller must take care to avoid aliasing and data races.
+  //
+  //  - It is Undefined Behavior to allow calls to race with
+  //    any other access to the wrapped value.
+  //  - It is Undefined Behavior to call this while any other
+  //    reference(s) to the wrapped value are alive.
+  //
+  //  # Examples
+  //
+  //  ```
+  //  use std::cell::UnsafeCell;
+  //
+  //  let uc = UnsafeCell::new(5);
+  //
+  //  let old = unsafe { uc.replace(10) };
+  //  assert_eq!(old, 5);
+  //  ```
+  ::std::int32_t replace(::std::int32_t value) const;
+
+  //  Converts from `&mut T` to `&mut UnsafeCell<T>`.
+  //
+  //  # Examples
+  //
+  //  ```
+  //  use std::cell::UnsafeCell;
+  //
+  //  let mut val = 42;
+  //  let uc = UnsafeCell::from_mut(&mut val);
+  //
+  //  *uc.get_mut() -= 1;
+  //  assert_eq!(*uc.get_mut(), 41);
+  //  ```
+  static ::rs::core::cell::UnsafeCell<::std::int32_t>& $(__anon1)
+      from_mut(::std::int32_t* $(__anon1)
+                   crubit_nonnull value CRUBIT_LIFETIME_BOUND);
+
+  //  Gets a mutable pointer to the wrapped value.
+  //
+  //  This can be cast to a pointer of any kind. When creating (shared or
+  //  mutable) references, you must uphold the aliasing rules; see [the
+  //  type-level docs][UnsafeCell#aliasing-rules] for more discussion and
+  //  caveats.
+  //
+  //  This is equivalent to casting `self` to a raw pointer and then casting
+  //  that raw pointer to `*mut T`.
+  //
+  //  # Examples
+  //
+  //  ```
+  //  use std::cell::UnsafeCell;
+  //
+  //  let uc = UnsafeCell::new(5);
+  //
+  //  let five = uc.get();
+  //  ```
+  ::std::int32_t* crubit_nullable get() const;
+
+  //  Returns a mutable reference to the underlying data.
+  //
+  //  This call borrows the `UnsafeCell` mutably (at compile-time) which
+  //  guarantees that we possess the only reference.
+  //
+  //  # Examples
+  //
+  //  ```
+  //  use std::cell::UnsafeCell;
+  //
+  //  let mut c = UnsafeCell::new(5);
+  //  *c.get_mut() += 1;
+  //
+  //  assert_eq!(*c.get_mut(), 6);
+  //  ```
+  ::std::int32_t& $(__anon1) get_mut() & $(__anon1) CRUBIT_LIFETIME_BOUND;
+
+  //  Gets a mutable pointer to the wrapped value.
+  //  The difference from [`get`] is that this function accepts a raw pointer,
+  //  which is useful to avoid the creation of temporary references.
+  //
+  //  This can be cast to a pointer of any kind. When creating (shared or
+  //  mutable) references, you must uphold the aliasing rules; see [the
+  //  type-level docs][UnsafeCell#aliasing-rules] for more discussion and
+  //  caveats.
+  //
+  //  This is equivalent to casting `this` to `*mut T`.
+  //
+  //  [`get`]: UnsafeCell::get()
+  //
+  //  # Examples
+  //
+  //  Gradual initialization of an `UnsafeCell` requires `raw_get`, as
+  //  calling `get` would require creating a reference to uninitialized data:
+  //
+  //  ```
+  //  use std::cell::UnsafeCell;
+  //  use std::mem::MaybeUninit;
+  //
+  //  let m = MaybeUninit::<UnsafeCell<i32>>::uninit();
+  //  unsafe { UnsafeCell::raw_get(m.as_ptr()).write(5); }
+  //  // avoid below which references to uninitialized data
+  //  // unsafe { UnsafeCell::get(&*m.as_ptr()).write(5); }
+  //  let uc = unsafe { m.assume_init() };
+  //
+  //  assert_eq!(uc.into_inner(), 5);
+  //  ```
+  static ::std::int32_t* crubit_nullable raw_get(
+      ::rs::core::cell::UnsafeCell<::std::int32_t> const* crubit_nullable
+          this_);
+
+  //  Get a shared reference to the value within the `UnsafeCell`.
+  //
+  //  # Safety
+  //
+  //  - It is Undefined Behavior to call this while any mutable
+  //    reference to the wrapped value is alive.
+  //  - Mutating the wrapped value while the returned
+  //    reference is alive is Undefined Behavior.
+  //
+  //  # Examples
+  //
+  //  ```
+  //  use std::cell::UnsafeCell;
+  //
+  //  let uc = UnsafeCell::new(5);
+  //
+  //  let val = unsafe { uc.as_ref_unchecked() };
+  //  assert_eq!(val, &5);
+  //  ```
+  ::std::int32_t const& $(__anon1)
+      as_ref_unchecked() const& $(__anon1) CRUBIT_LIFETIME_BOUND;
+
+  //  Get an exclusive reference to the value within the `UnsafeCell`.
+  //
+  //  # Safety
+  //
+  //  - It is Undefined Behavior to call this while any other
+  //    reference(s) to the wrapped value are alive.
+  //  - Mutating the wrapped value through other means while the
+  //    returned reference is alive is Undefined Behavior.
+  //
+  //  # Examples
+  //
+  //  ```
+  //  use std::cell::UnsafeCell;
+  //
+  //  let uc = UnsafeCell::new(5);
+  //
+  //  unsafe { *uc.as_mut_unchecked() += 1; }
+  //  assert_eq!(uc.into_inner(), 6);
+  //  ```
+  ::std::int32_t& $(__anon1)
+      as_mut_unchecked() const& $(__anon1) CRUBIT_LIFETIME_BOUND;
+
+  explicit UnsafeCell(::std::int32_t value);
+
+ private:
+  // Field type has been replaced with a blob of bytes: Field is private
+  ::std::array<unsigned char, 4> value;
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+#endif
+
+namespace structs::interior_mutability {
+
+// CRUBIT_ANNOTATE: must_bind=
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: structs_golden :: interior_mutability :: SomeStruct")
+    [[clang::trivial_abi]] SomeStruct final {
+ public:
+  //  `pub` to make sure that `assert!(::core::mem::offset_of!(...) ==
+  //  ...)` is generated. (Such assertions are skipped for private
+  //  fields.)
+  ::rs::core::cell::UnsafeCell<::std::int32_t> field{};
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+}
 
 namespace structs::abi_classification {
 
@@ -1326,26 +1720,12 @@ static_assert(
 static_assert(
     alignof(::structs::interior_mutability::SomeStruct) == 4,
     "Verify that ADT layout didn't change since this header got generated");
-namespace __crubit_internal {
-extern "C" void
-__crubit_thunk_Default_udefault_ustructs_ugolden_x0000003a_x0000003ainterior_umutability_x0000003a_x0000003aSomeStruct(
-    ::structs::interior_mutability::SomeStruct* __ret_ptr);
-}
-inline ::structs::interior_mutability::SomeStruct::SomeStruct() {
-  __crubit_internal::
-      __crubit_thunk_Default_udefault_ustructs_ugolden_x0000003a_x0000003ainterior_umutability_x0000003a_x0000003aSomeStruct(
-          this);
-}
 static_assert(::std::is_trivially_destructible_v<
               ::structs::interior_mutability::SomeStruct>);
 static_assert(::std::is_trivially_move_constructible_v<
               ::structs::interior_mutability::SomeStruct>);
 static_assert(::std::is_trivially_move_assignable_v<
               ::structs::interior_mutability::SomeStruct>);
-inline ::structs::interior_mutability::SomeStruct::SomeStruct(
-    ::crubit::UnsafeRelocateTag, SomeStruct&& value) {
-  ::std::memcpy(this, &value, sizeof(value));
-}
 inline void ::structs::interior_mutability::SomeStruct::
     __crubit_field_offset_assertions() {
   using __crubit_assert_type = ::structs::interior_mutability::SomeStruct;
@@ -1882,6 +2262,154 @@ inline ::std::int32_t get_value(::structs::zst_fields::ZstFields x) {
 }
 
 }
+
+#ifndef _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020core_x00000020_x0000003a_x0000003a_x00000020cell_x00000020_x0000003a_x0000003a_x00000020UnsafeCell_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+#define _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020core_x00000020_x0000003a_x0000003a_x00000020cell_x00000020_x0000003a_x0000003a_x00000020UnsafeCell_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
+
+namespace rs::core::cell {
+
+static_assert(
+    sizeof(::rs::core::cell::UnsafeCell<::std::int32_t>) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::rs::core::cell::UnsafeCell<::std::int32_t>) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Default_udefault_ustd_x0000003a_x0000003acell_x0000003a_x0000003aUnsafeCell_x0000003ci32_x0000003e(
+    ::rs::core::cell::UnsafeCell<::std::int32_t>* __ret_ptr);
+}
+inline ::rs::core::cell::UnsafeCell<::std::int32_t>::UnsafeCell() {
+  __crubit_internal::
+      __crubit_thunk_Default_udefault_ustd_x0000003a_x0000003acell_x0000003a_x0000003aUnsafeCell_x0000003ci32_x0000003e(
+          this);
+}
+static_assert(::std::is_trivially_destructible_v<
+              ::rs::core::cell::UnsafeCell<::std::int32_t>>);
+static_assert(::std::is_trivially_move_constructible_v<
+              ::rs::core::cell::UnsafeCell<::std::int32_t>>);
+static_assert(::std::is_trivially_move_assignable_v<
+              ::rs::core::cell::UnsafeCell<::std::int32_t>>);
+inline ::rs::core::cell::UnsafeCell<::std::int32_t>::UnsafeCell(
+    ::crubit::UnsafeRelocateTag, UnsafeCell&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+
+namespace __crubit_internal {
+extern "C" void __crubit_thunk_new_ui32(
+    ::std::int32_t, ::rs::core::cell::UnsafeCell<::std::int32_t>* __ret_ptr);
+}
+inline ::rs::core::cell::UnsafeCell<::std::int32_t>(
+    ::rs::core::cell::UnsafeCell<::std::int32_t>::new_)(::std::int32_t value) {
+  crubit::Slot<::rs::core::cell::UnsafeCell<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new_ui32(value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+}
+
+namespace __crubit_internal {
+extern "C" ::std::int32_t __crubit_thunk_into_uinner_ui32(
+    ::rs::core::cell::UnsafeCell<::std::int32_t>*);
+}
+inline ::std::int32_t(
+    ::rs::core::cell::UnsafeCell<::std::int32_t>::into_inner)() && {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_into_uinner_ui32(&self);
+}
+
+namespace __crubit_internal {
+extern "C" ::std::int32_t __crubit_thunk_replace_ui32(
+    ::rs::core::cell::UnsafeCell<::std::int32_t> const&, ::std::int32_t);
+}
+inline ::std::int32_t(::rs::core::cell::UnsafeCell<::std::int32_t>::replace)(
+    ::std::int32_t value) const {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_replace_ui32(self, value);
+}
+
+namespace __crubit_internal {
+extern "C" ::rs::core::cell::UnsafeCell<::std::int32_t>& $(__anon1)
+    __crubit_thunk_from_umut_ui32(::std::int32_t* $(__anon1) crubit_nonnull);
+}
+inline ::rs::core::cell::UnsafeCell<::std::int32_t>& $(__anon1)(
+    ::rs::core::cell::UnsafeCell<::std::int32_t>::from_mut)(
+    ::std::int32_t* $(__anon1) crubit_nonnull value CRUBIT_LIFETIME_BOUND) {
+  return __crubit_internal::__crubit_thunk_from_umut_ui32(value);
+}
+
+namespace __crubit_internal {
+extern "C" ::std::int32_t* crubit_nullable
+__crubit_thunk_get_ui32(::rs::core::cell::UnsafeCell<::std::int32_t> const&);
+}
+inline ::std::int32_t* crubit_nullable(
+    ::rs::core::cell::UnsafeCell<::std::int32_t>::get)() const {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_get_ui32(self);
+}
+
+namespace __crubit_internal {
+extern "C" ::std::int32_t& $(__anon1)
+    __crubit_thunk_get_umut_ui32(::rs::core::cell::UnsafeCell<::std::int32_t>&);
+}
+inline ::std::int32_t& $(__anon1)(
+    ::rs::core::cell::UnsafeCell<::std::int32_t>::get_mut)() &
+    $(__anon1) CRUBIT_LIFETIME_BOUND {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_get_umut_ui32(self);
+}
+
+namespace __crubit_internal {
+extern "C" ::std::int32_t* crubit_nullable __crubit_thunk_raw_uget_ui32(
+    ::rs::core::cell::UnsafeCell<::std::int32_t> const* crubit_nullable);
+}
+inline ::std::int32_t* crubit_nullable(
+    ::rs::core::cell::UnsafeCell<::std::int32_t>::raw_get)(
+    ::rs::core::cell::UnsafeCell<::std::int32_t> const* crubit_nullable this_) {
+  return __crubit_internal::__crubit_thunk_raw_uget_ui32(this_);
+}
+
+namespace __crubit_internal {
+extern "C" ::std::int32_t const& $(__anon1)
+    __crubit_thunk_as_uref_uunchecked_ui32(
+        ::rs::core::cell::UnsafeCell<::std::int32_t> const&);
+}
+inline ::std::int32_t const& $(__anon1)(
+    ::rs::core::cell::UnsafeCell<::std::int32_t>::as_ref_unchecked)()
+    const& $(__anon1) CRUBIT_LIFETIME_BOUND {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_as_uref_uunchecked_ui32(self);
+}
+
+namespace __crubit_internal {
+extern "C" ::std::int32_t& $(__anon1) __crubit_thunk_as_umut_uunchecked_ui32(
+    ::rs::core::cell::UnsafeCell<::std::int32_t> const&);
+}
+inline ::std::int32_t& $(__anon1)(
+    ::rs::core::cell::UnsafeCell<::std::int32_t>::as_mut_unchecked)()
+    const& $(__anon1) CRUBIT_LIFETIME_BOUND {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_as_umut_uunchecked_ui32(self);
+}
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_From_ufrom_ustd_x0000003a_x0000003acell_x0000003a_x0000003aUnsafeCell_x0000003ci32_x0000003e_ui32(
+    ::std::int32_t, ::rs::core::cell::UnsafeCell<::std::int32_t>* __ret_ptr);
+}
+inline ::rs::core::cell::UnsafeCell<::std::int32_t>::UnsafeCell(
+    ::std::int32_t value) {
+  __crubit_internal::
+      __crubit_thunk_From_ufrom_ustd_x0000003a_x0000003acell_x0000003a_x0000003aUnsafeCell_x0000003ci32_x0000003e_ui32(
+          value, this);
+}
+inline void ::rs::core::cell::UnsafeCell<
+    ::std::int32_t>::__crubit_field_offset_assertions() {
+  using __crubit_assert_type = ::rs::core::cell::UnsafeCell<::std::int32_t>;
+  static_assert(0 == offsetof(__crubit_assert_type, value));
+}
+}
+
+#endif
 
 #pragma clang assume_nonnull end
 
