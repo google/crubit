@@ -46,7 +46,7 @@ use database::code_snippet::{
 };
 use database::{
     AdtCategory, AdtCoreBindings, BindingsGenerator, CoreBindingsCommon, GenericArgs,
-    SpecializableKind, StaticMethodMode, TyCategory, TypeLocation,
+    MoveCodegenStyle, SpecializableKind, StaticMethodMode, TyCategory, TypeLocation,
 };
 use error_report::{anyhow, bail, ensure};
 use itertools::{Either, Itertools};
@@ -2009,6 +2009,38 @@ pub fn is_struct_aggregate<'tcx>(
     Ok(())
 }
 
+/// Returns whether the C++ constructor generated for a tuple struct, taking `field_tys` (as
+/// returned by `variant_ctor_param_tys`), is `constexpr`.
+fn is_tuple_struct_ctor_constexpr<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    field_tys: &[Ty<'tcx>],
+) -> bool {
+    field_tys.iter().all(|&ty| db.is_cpp_constexpr_move_constructible(ty))
+}
+
+/// Returns true if a non-aggregate struct `ty` receives a `constexpr` tuple struct constructor
+/// (see `variant_ctor_param_tys`) and a trivial move constructor, making it a C++20 literal type
+/// with a `constexpr` move constructor.
+fn has_constexpr_tuple_struct_ctor<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    adt_def: ty::AdtDef<'tcx>,
+    substs: GenericArgs<'tcx>,
+    ty: Ty<'tcx>,
+) -> bool {
+    // The move constructor must be the trivial `= default` one to be `constexpr`.
+    if !matches!(
+        db.move_ctor_and_assignment_operator_codegen_style(ty),
+        Some(MoveCodegenStyle::Default)
+    ) {
+        return false;
+    }
+    let variant = adt_def.non_enum_variant();
+    // Structs with named fields (`struct S { x: i32 }`) have no tuple struct constructor.
+    variant.ctor_def_id().is_some()
+        && variant_ctor_param_tys(db, variant, substs)
+            .is_ok_and(|field_tys| is_tuple_struct_ctor_constexpr(db, &field_tys))
+}
+
 fn is_unbridged_adt_cpp_constexpr_move_constructible<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
@@ -2022,12 +2054,15 @@ fn is_unbridged_adt_cpp_constexpr_move_constructible<'tcx>(
     }
     match adt_def.adt_kind() {
         ty::AdtKind::Struct => {
-            is_struct_aggregate(db, Some(adt_def.did()), ty).is_ok()
-                && adt_def.non_enum_variant().fields.iter().all(|f| {
+            if is_struct_aggregate(db, Some(adt_def.did()), ty).is_ok() {
+                adt_def.non_enum_variant().fields.iter().all(|f| {
                     let field_ty = f.ty(tcx, substs);
                     let field_ty = normalize_ty(tcx, tcx.param_env(f.did), field_ty);
                     db.is_cpp_constexpr_move_constructible(field_ty)
                 })
+            } else {
+                has_constexpr_tuple_struct_ctor(db, adt_def, substs, ty)
+            }
         }
         ty::AdtKind::Enum => {
             !adt_def.repr().c()
@@ -2918,6 +2953,62 @@ fn get_enum_kind<'tcx>(adt_def: ty::AdtDef<'tcx>) -> Option<EnumKind> {
     }
 }
 
+/// Returns the C++ parameter types for binding `variant`'s Rust tuple-like constructor (the
+/// constructor function rustc implicitly defines for a tuple struct or a tuple/unit enum variant),
+/// or the reason why it can't be bound.
+///
+/// Tuple structs are included because rustc models a struct as an ADT with a single variant
+/// (`AdtDef::non_enum_variant`).
+///
+/// Doesn't check that `variant` has such a constructor (`variant.ctor_def_id()`) (callers can
+/// if needed).
+fn variant_ctor_param_tys<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    variant: &ty::VariantDef,
+    generic_args: GenericArgs<'tcx>,
+) -> Result<Vec<Ty<'tcx>>> {
+    let tcx = db.tcx();
+
+    if variant.is_field_list_non_exhaustive() {
+        // The constructor of a `#[non_exhaustive]` struct or variant isn't public outside its
+        // crate.
+        bail!("`#[non_exhaustive]` structs don't get public constructors");
+    }
+
+    let field_tys = variant
+        .fields
+        .iter()
+        .map(|field_def| {
+            if let Err(private_or_unstable) = field_def_is_pub_and_stable(tcx, field_def) {
+                // The Rust constructor is only as visible as its least visible field, and C++
+                // can't mirror that restricted visibility.
+                bail!("Field `{}` is {private_or_unstable}", field_def.name)
+            }
+            let ty = field_def.ty(tcx, generic_args);
+            let ty = normalize_ty(tcx, tcx.param_env(field_def.did), ty);
+
+            if !db.is_cpp_move_constructible(ty) {
+                // Each field is passed to the binding by value, so it must be movable in C++.
+                bail!("Field `{}` is not movable in C++", field_def.name)
+            }
+
+            Ok(ty)
+        })
+        .collect::<Result<Vec<Ty<'tcx>>>>()?;
+
+    // A field type that can't be expressed in C++ is replaced by a blob of bytes in the struct
+    // layout, which shouldn't appear in the binding's signature. Zero-sized fields can't be
+    // expressed in C++ either.
+    for (i, &field_ty) in field_tys.iter().enumerate() {
+        db.format_ty_for_cc(field_ty, TypeLocation::Other)?;
+        if get_layout(tcx, field_ty)?.size().bytes() == 0 {
+            bail!("Field `{i}` is zero-sized");
+        }
+    }
+
+    Ok(field_tys)
+}
+
 fn generate_variant_ctor<'db, 'tcx>(
     db: &'db BindingsGenerator<'tcx>,
     core: &AdtCoreBindings<'tcx>,
@@ -2927,51 +3018,18 @@ fn generate_variant_ctor<'db, 'tcx>(
 ) -> Result<Cow<'db, ApiSnippets<'tcx>>> {
     let tcx = db.tcx();
 
-    if variant.is_field_list_non_exhaustive() {
-        // If the definition is marked #[non_exhaustive], don't generate a C++ constructor.
-        // #[non_exhaustive] tuple structs do not have a public synthesized constructor.
-        bail!("`#[non_exhaustive]` structs don't get public constructors");
-    }
-
     let TyKind::Adt(adt_def, adt_generic_args) = *core.common.self_ty.kind() else {
         panic!("Attempted to generate constructor for a non-ADT type: {:?}", core.common.self_ty)
     };
 
-    let field_tys = variant
-        .fields
-        .iter()
-        .map(|field_def| {
-            if let Err(private_or_unstable) = field_def_is_pub_and_stable(tcx, field_def) {
-                // If our synthesized constructor would have a non public
-                // visibility, don't generate it as we can't mirror that
-                // visibility in C++.
-                bail!("Field `{}` is {private_or_unstable}", field_def.name)
-            }
-            let ty = field_def.ty(tcx, adt_generic_args);
-            let ty = normalize_ty(tcx, tcx.param_env(field_def.did), ty);
+    let field_tys = variant_ctor_param_tys(db, variant, adt_generic_args)?;
 
-            if !db.is_cpp_move_constructible(ty) {
-                // If one of our fields isn't movable in C++, we can't generate a C++ constructor.
-                bail!("Field `{}` is not movable in C++", field_def.name)
-            }
-
-            Ok(ty)
-        })
-        .collect::<Result<Vec<Ty<'tcx>>>>()?;
-
-    // If we fail to convert a field type, don't generate a constructor.
-    // Our uncovertible fields will be replaced by a blob of bytes that we do not want to appear
-    // in our API, so opt to avoid presenting a constructor for types that contain a blob of
-    // bytes.
     let mut main_api_prereqs = CcPrerequisites::default();
     let main_api_params = field_tys
-        .into_iter()
+        .iter()
         .enumerate()
-        .map(|(i, field_ty)| {
+        .map(|(i, &field_ty)| {
             let cpp_type = db.format_ty_for_cc(field_ty, TypeLocation::Other)?;
-            if get_layout(tcx, field_ty)?.size().bytes() == 0 {
-                bail!("Field `{i}` is zero-sized");
-            }
             let cc_name = anonymous_field_ident(i);
             let cpp_type = cpp_type.into_tokens(&mut main_api_prereqs);
             Ok(quote! { #cpp_type #cc_name })
@@ -2989,19 +3047,46 @@ fn generate_variant_ctor<'db, 'tcx>(
     let cc_fully_qualified_name = &core.common.cc_fully_qualified_name;
     match adt_def.adt_kind() {
         ty::AdtKind::Struct => {
+            let constexpr =
+                is_tuple_struct_ctor_constexpr(db, &field_tys).then_some(quote! { constexpr });
             let explicit = (main_api_params.len() == 1).then_some(quote! { explicit });
-            let initializer_list = (0..main_api_params.len()).map(|i| {
-                let cc_name = anonymous_field_ident(i);
-                quote! { #cc_name ( ::std::move ( #cc_name ) ) }
-            });
+            // Initialize fields (and, when `constexpr`, any emitted padding members) in memory
+            // order so they match the class member declaration order from `emit_struct_field`.
+            // C++ initializes members in declaration order regardless, but a mismatch would
+            // trigger a warning from `-Wreorder-ctor`.
+            // Padding members are only value-initialized for a `constexpr` constructor, because
+            // constant evaluation requires every subobject to be initialized.
+            let layout = get_layout(tcx, core.common.self_ty)?;
+            let always_omit_padding = adt_def.repr().c();
+            let mut initializers = Vec::with_capacity(field_tys.len());
+            for (index, offset, offset_of_next_field) in
+                CppFieldGenerator::field_offsets(&layout.fields, 0, layout.size.bytes())
+            {
+                let cc_name = anonymous_field_ident(index);
+                initializers.push(quote! { #cc_name ( ::std::move ( #cc_name ) ) });
+                if constexpr.is_some() && !always_omit_padding {
+                    let field_size = get_layout(tcx, field_tys[index])?.size().bytes();
+                    let padding = offset_of_next_field - offset - field_size;
+                    if padding > 0 {
+                        let padding_ident = format_ident!("__padding{index}");
+                        initializers.push(quote! { #padding_ident {} });
+                    }
+                }
+            }
+            let initializer_list = if initializers.is_empty() {
+                quote! {}
+            } else {
+                quote! { : #( #initializers ),* }
+            };
+            prereqs.includes.insert(CcInclude::utility());
             Ok(Cow::Owned(ApiSnippets {
                 main_api: CcSnippet {
                     prereqs,
                     tokens: quote! {
                     __NEWLINE__ __COMMENT__ "Synthesized tuple constructor"
-                    #explicit #adt_cc_name (
+                    #constexpr #explicit #adt_cc_name (
                         #( #main_api_params ),*
-                    ) : #( #initializer_list ),* { }
+                    ) #initializer_list { }
                     __NEWLINE__
                     },
                 },

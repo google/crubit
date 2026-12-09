@@ -4,8 +4,8 @@
 
 #include "cc_bindings_from_rs/test/structs/tuple_structs/tuple_structs.h"
 
+#include <cstdint>
 #include <type_traits>
-#include <utility>
 
 #include "gtest/gtest.h"
 
@@ -16,6 +16,10 @@ using ::tuple_structs::CloneNoDefault;
 using ::tuple_structs::CopyNoDefault;
 using ::tuple_structs::DefaultAndCloneNoUnpin;
 using ::tuple_structs::DefaultNoCopyNoClone;
+using ::tuple_structs::InnerNestedTupleStructWithManualDefault;
+using ::tuple_structs::NestedTupleStructWithManualDefault;
+using ::tuple_structs::PaddedTupleStructWithManualDefault;
+using ::tuple_structs::ReprCPaddedTupleStructWithManualDefault;
 using ::tuple_structs::TupleStructOnePrivateArg;
 using ::tuple_structs::TupleStructOnePublicArg;
 using ::tuple_structs::TupleStructOnePublicArgOnePrivateArg;
@@ -25,6 +29,8 @@ using ::tuple_structs::TupleStructWithCloneNoDefault;
 using ::tuple_structs::TupleStructWithCppImmovableType;
 using ::tuple_structs::TupleStructWithDefaultAndCloneNoUnpin;
 using ::tuple_structs::TupleStructWithDefaultNoCopyNoClone;
+using ::tuple_structs::TupleStructWithDrop;
+using ::tuple_structs::TupleStructWithManualDefault;
 using ::tuple_structs::TupleStructWithNoDefault;
 using ::tuple_structs::TupleStructWithNonExhaustiveCtor;
 using ::tuple_structs::TupleStructWithTupleFieldType;
@@ -131,6 +137,49 @@ TEST(TupleStructsTest, TupleStructWithDefaultAndCloneNoUnpinIsConstructible) {
   TupleStructWithDefaultAndCloneNoUnpin arg =
       TupleStructWithDefaultAndCloneNoUnpin::create();
   EXPECT_EQ(arg.__field0.value, 0);
+}
+
+TEST(TupleStructsTest, TupleStructWithManualDefaultIsConstexpr) {
+  constexpr TupleStructWithManualDefault kVal(0, 4, 5);
+  static_assert(kVal.__field0 == 0);
+  static_assert(kVal.__field1 == 4);
+  static_assert(kVal.__field2 == 5);
+}
+
+TEST(TupleStructsTest, PaddedTupleStructWithManualDefaultIsConstexpr) {
+  constexpr PaddedTupleStructWithManualDefault kVal(7, 42);
+  static_assert(kVal.__field0 == 7);
+  static_assert(kVal.__field1 == 42);
+}
+
+TEST(TupleStructsTest, ReprCPaddedTupleStructWithManualDefaultIsConstexpr) {
+  constexpr ReprCPaddedTupleStructWithManualDefault kVal(9, 99);
+  static_assert(kVal.__field0 == 9);
+  static_assert(kVal.__field1 == 99);
+}
+
+TEST(TupleStructsTest, NestedTupleStructWithManualDefaultIsConstexpr) {
+  constexpr NestedTupleStructWithManualDefault kVal(
+      TupleStructWithManualDefault(1, 2, 3),
+      InnerNestedTupleStructWithManualDefault(4));
+  static_assert(kVal.__field0.__field0 == 1);
+  static_assert(kVal.__field0.__field1 == 2);
+  static_assert(kVal.__field0.__field2 == 3);
+  static_assert(kVal.__field1.__field0 == 4);
+}
+
+TEST(TupleStructsTest, TupleStructWithDropHasConstexprCtor) {
+  // Types implementing `Drop` have a non-constexpr destructor so they cannot be
+  // `constexpr` variables, but their synthesized tuple constructor is still
+  // `constexpr` (enabling `constinit` and constant initialization in unions).
+  union ConstexprDropHolder {
+    constexpr explicit ConstexprDropHolder(int32_t x) : value(x) {}
+    constexpr ~ConstexprDropHolder() {}
+    char empty;
+    TupleStructWithDrop value;
+  };
+  constexpr ConstexprDropHolder kHolder(123);
+  static_assert(kHolder.value.__field0 == 123);
 }
 
 }  // namespace

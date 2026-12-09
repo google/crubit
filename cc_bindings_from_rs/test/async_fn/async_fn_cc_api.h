@@ -41,7 +41,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: async_fn_golden :: NotCppMovable") alignas(
   NotCppMovable() = delete;
 
   // Synthesized tuple constructor
-  explicit NotCppMovable(::std::int32_t __field0)
+  constexpr explicit NotCppMovable(::std::int32_t __field0)
       : __field0(::std::move(__field0)) {}
 
   // Drop::drop

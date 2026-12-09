@@ -95,7 +95,7 @@ CppMovableDrop final {
   CppMovableDrop();
 
   // Synthesized tuple constructor
-  explicit CppMovableDrop(::std::int32_t __field0)
+  constexpr explicit CppMovableDrop(::std::int32_t __field0)
       : __field0(::std::move(__field0)) {}
 
   // Drop::drop
@@ -127,7 +127,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
   NonCppMovable() = delete;
 
   // Synthesized tuple constructor
-  explicit NonCppMovable(::std::int32_t __field0)
+  constexpr explicit NonCppMovable(::std::int32_t __field0)
       : __field0(::std::move(__field0)) {}
 
   // Drop::drop

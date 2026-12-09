@@ -2921,3 +2921,34 @@ fn test_format_item_struct_with_drop_and_default_keeps_trivial_abi() {
         assert_cc_matches!(result.main_api.tokens, quote! { [[clang::trivial_abi]] });
     });
 }
+
+/// Verifies that a `constexpr` synthesized tuple constructor initializes fields in memory order
+/// (which can differ from declaration order) and value-initializes padding members. The padding
+/// members are real C++ array members, and constant evaluation requires every member to be
+/// initialized, so without this a `constexpr` variable of the type would fail to compile.
+#[test]
+fn test_synthesized_tuple_struct_ctor_constexpr_reordered_with_padding() {
+    let test_src = r#"
+        pub struct PaddedManualDefaultTuple(pub u8, pub u32);
+        impl Default for PaddedManualDefaultTuple {
+            fn default() -> Self {
+                Self(0, 0)
+            }
+        }
+    "#;
+
+    test_format_item(test_src, "PaddedManualDefaultTuple", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                constexpr PaddedManualDefaultTuple(
+                    ::std::uint8_t __field0,
+                    ::std::uint32_t __field1
+                ) : __field1(::std::move(__field1)),
+                    __field0(::std::move(__field0)),
+                    __padding0 {} {}
+            }
+        );
+    });
+}

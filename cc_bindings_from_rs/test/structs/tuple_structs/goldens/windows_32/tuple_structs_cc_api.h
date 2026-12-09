@@ -156,6 +156,138 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 // CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: tuple_structs_golden :: "
+    "InnerNestedTupleStructWithManualDefault") alignas(2) [[clang::trivial_abi]]
+InnerNestedTupleStructWithManualDefault final {
+ public:
+  // Type is not a C++ aggregate: Type has a manual `Default` implementation
+
+  // Default::default
+  InnerNestedTupleStructWithManualDefault();
+
+  // Synthesized tuple constructor
+  constexpr explicit InnerNestedTupleStructWithManualDefault(
+      ::std::uint16_t __field0)
+      : __field0(::std::move(__field0)) {}
+
+  // No custom `Drop` impl and no custom "drop glue" required
+  ~InnerNestedTupleStructWithManualDefault() = default;
+  InnerNestedTupleStructWithManualDefault(
+      InnerNestedTupleStructWithManualDefault&&) = default;
+  InnerNestedTupleStructWithManualDefault& operator=(
+      InnerNestedTupleStructWithManualDefault&&) = default;
+
+  // `tuple_structs_golden::InnerNestedTupleStructWithManualDefault` doesn't
+  // implement the `Clone` trait
+  InnerNestedTupleStructWithManualDefault(
+      const InnerNestedTupleStructWithManualDefault&) = delete;
+  InnerNestedTupleStructWithManualDefault& operator=(
+      const InnerNestedTupleStructWithManualDefault&) = delete;
+  InnerNestedTupleStructWithManualDefault(
+      ::crubit::UnsafeRelocateTag,
+      InnerNestedTupleStructWithManualDefault&& value);
+
+  union {
+    ::std::uint16_t __field0;
+  };
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+// CRUBIT_ANNOTATE: must_bind=
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: tuple_structs_golden :: PaddedTupleStructWithManualDefault") alignas(4)
+    [[clang::trivial_abi]] PaddedTupleStructWithManualDefault final {
+ public:
+  // Type is not a C++ aggregate: Type has a manual `Default` implementation
+
+  // Default::default
+  PaddedTupleStructWithManualDefault();
+
+  // Synthesized tuple constructor
+  constexpr PaddedTupleStructWithManualDefault(::std::uint8_t __field0,
+                                               ::std::uint32_t __field1)
+      : __field1(::std::move(__field1)),
+        __field0(::std::move(__field0)),
+        __padding0{} {}
+
+  // No custom `Drop` impl and no custom "drop glue" required
+  ~PaddedTupleStructWithManualDefault() = default;
+  PaddedTupleStructWithManualDefault(PaddedTupleStructWithManualDefault&&) =
+      default;
+  PaddedTupleStructWithManualDefault& operator=(
+      PaddedTupleStructWithManualDefault&&) = default;
+
+  // `tuple_structs_golden::PaddedTupleStructWithManualDefault` doesn't
+  // implement the `Clone` trait
+  PaddedTupleStructWithManualDefault(
+      const PaddedTupleStructWithManualDefault&) = delete;
+  PaddedTupleStructWithManualDefault& operator=(
+      const PaddedTupleStructWithManualDefault&) = delete;
+  PaddedTupleStructWithManualDefault(
+      ::crubit::UnsafeRelocateTag, PaddedTupleStructWithManualDefault&& value);
+
+  union {
+    ::std::uint32_t __field1;
+  };
+  union {
+    ::std::uint8_t __field0;
+  };
+
+ private:
+  unsigned char __padding0[3];
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+// CRUBIT_ANNOTATE: must_bind=
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: tuple_structs_golden :: "
+    "ReprCPaddedTupleStructWithManualDefault") alignas(4) [[clang::trivial_abi]]
+ReprCPaddedTupleStructWithManualDefault final {
+ public:
+  // Type is not a C++ aggregate: Type has a manual `Default` implementation
+
+  // Default::default
+  ReprCPaddedTupleStructWithManualDefault();
+
+  // Synthesized tuple constructor
+  constexpr ReprCPaddedTupleStructWithManualDefault(::std::uint8_t __field0,
+                                                    ::std::uint32_t __field1)
+      : __field0(::std::move(__field0)), __field1(::std::move(__field1)) {}
+
+  // No custom `Drop` impl and no custom "drop glue" required
+  ~ReprCPaddedTupleStructWithManualDefault() = default;
+  ReprCPaddedTupleStructWithManualDefault(
+      ReprCPaddedTupleStructWithManualDefault&&) = default;
+  ReprCPaddedTupleStructWithManualDefault& operator=(
+      ReprCPaddedTupleStructWithManualDefault&&) = default;
+
+  // `tuple_structs_golden::ReprCPaddedTupleStructWithManualDefault` doesn't
+  // implement the `Clone` trait
+  ReprCPaddedTupleStructWithManualDefault(
+      const ReprCPaddedTupleStructWithManualDefault&) = delete;
+  ReprCPaddedTupleStructWithManualDefault& operator=(
+      const ReprCPaddedTupleStructWithManualDefault&) = delete;
+  ReprCPaddedTupleStructWithManualDefault(
+      ::crubit::UnsafeRelocateTag,
+      ReprCPaddedTupleStructWithManualDefault&& value);
+
+  union {
+    ::std::uint8_t __field0;
+  };
+  union {
+    ::std::uint32_t __field1;
+  };
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+// CRUBIT_ANNOTATE: must_bind=
+struct CRUBIT_INTERNAL_RUST_TYPE(
     ":: tuple_structs_golden :: TupleStructOnePrivateArg") alignas(4)
     [[clang::trivial_abi]] TupleStructOnePrivateArg final {
  public:
@@ -443,6 +575,138 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
     [[clang::trivial_abi]] TupleStructWithDefaultNoCopyNoClone final {
  public:
   ::tuple_structs::DefaultNoCopyNoClone __field0{};
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+// CRUBIT_ANNOTATE: must_bind=
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: tuple_structs_golden :: TupleStructWithDrop") alignas(4)
+    TupleStructWithDrop final {
+ public:
+  // Type is not a C++ aggregate: Type implements `Drop`
+
+  // `tuple_structs_golden::TupleStructWithDrop` doesn't implement the `Default`
+  // trait
+  TupleStructWithDrop() = delete;
+
+  // Synthesized tuple constructor
+  constexpr explicit TupleStructWithDrop(::std::int32_t __field0)
+      : __field0(::std::move(__field0)) {}
+
+  // Drop::drop
+  ~TupleStructWithDrop();
+
+  // C++ move operations are unavailable for this type. See
+  // http://crubit.rs/rust/movable_types for an explanation of Rust types that
+  // are C++ movable.
+  TupleStructWithDrop(TupleStructWithDrop&&) = delete;
+  ::tuple_structs::TupleStructWithDrop& operator=(TupleStructWithDrop&&) =
+      delete;
+  // `tuple_structs_golden::TupleStructWithDrop` doesn't implement the `Clone`
+  // trait
+  TupleStructWithDrop(const TupleStructWithDrop&) = delete;
+  TupleStructWithDrop& operator=(const TupleStructWithDrop&) = delete;
+  TupleStructWithDrop(::crubit::UnsafeRelocateTag, TupleStructWithDrop&& value);
+
+  union {
+    ::std::int32_t __field0;
+  };
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+// CRUBIT_ANNOTATE: must_bind=
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: tuple_structs_golden :: TupleStructWithManualDefault") alignas(4)
+    [[clang::trivial_abi]] TupleStructWithManualDefault final {
+ public:
+  // Type is not a C++ aggregate: Type has a manual `Default` implementation
+
+  // Default::default
+  TupleStructWithManualDefault();
+
+  // Synthesized tuple constructor
+  constexpr TupleStructWithManualDefault(::std::uint32_t __field0,
+                                         ::std::uint32_t __field1,
+                                         ::std::uint32_t __field2)
+      : __field0(::std::move(__field0)),
+        __field1(::std::move(__field1)),
+        __field2(::std::move(__field2)) {}
+
+  // No custom `Drop` impl and no custom "drop glue" required
+  ~TupleStructWithManualDefault() = default;
+  TupleStructWithManualDefault(TupleStructWithManualDefault&&) = default;
+  TupleStructWithManualDefault& operator=(TupleStructWithManualDefault&&) =
+      default;
+
+  // `tuple_structs_golden::TupleStructWithManualDefault` doesn't implement the
+  // `Clone` trait
+  TupleStructWithManualDefault(const TupleStructWithManualDefault&) = delete;
+  TupleStructWithManualDefault& operator=(const TupleStructWithManualDefault&) =
+      delete;
+  TupleStructWithManualDefault(::crubit::UnsafeRelocateTag,
+                               TupleStructWithManualDefault&& value);
+
+  union {
+    ::std::uint32_t __field0;
+  };
+  union {
+    ::std::uint32_t __field1;
+  };
+  union {
+    ::std::uint32_t __field2;
+  };
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+// CRUBIT_ANNOTATE: must_bind=
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: tuple_structs_golden :: NestedTupleStructWithManualDefault") alignas(4)
+    [[clang::trivial_abi]] NestedTupleStructWithManualDefault final {
+ public:
+  // Type is not a C++ aggregate: Type has a manual `Default` implementation
+
+  // Default::default
+  NestedTupleStructWithManualDefault();
+
+  // Synthesized tuple constructor
+  constexpr NestedTupleStructWithManualDefault(
+      ::tuple_structs::TupleStructWithManualDefault __field0,
+      ::tuple_structs::InnerNestedTupleStructWithManualDefault __field1)
+      : __field0(::std::move(__field0)),
+        __field1(::std::move(__field1)),
+        __padding1{} {}
+
+  // No custom `Drop` impl and no custom "drop glue" required
+  ~NestedTupleStructWithManualDefault() = default;
+  NestedTupleStructWithManualDefault(NestedTupleStructWithManualDefault&&) =
+      default;
+  NestedTupleStructWithManualDefault& operator=(
+      NestedTupleStructWithManualDefault&&) = default;
+
+  // `tuple_structs_golden::NestedTupleStructWithManualDefault` doesn't
+  // implement the `Clone` trait
+  NestedTupleStructWithManualDefault(
+      const NestedTupleStructWithManualDefault&) = delete;
+  NestedTupleStructWithManualDefault& operator=(
+      const NestedTupleStructWithManualDefault&) = delete;
+  NestedTupleStructWithManualDefault(
+      ::crubit::UnsafeRelocateTag, NestedTupleStructWithManualDefault&& value);
+
+  union {
+    ::tuple_structs::TupleStructWithManualDefault __field0;
+  };
+  union {
+    ::tuple_structs::InnerNestedTupleStructWithManualDefault __field1;
+  };
+
+ private:
+  unsigned char __padding1[2];
 
  private:
   static void __crubit_field_offset_assertions();
@@ -796,6 +1060,149 @@ inline ::tuple_structs::DontMoveMe::DontMoveMe(::crubit::UnsafeRelocateTag,
 inline void ::tuple_structs::DontMoveMe::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuple_structs::DontMoveMe;
   static_assert(0 == offsetof(__crubit_assert_type, value));
+}
+static_assert(
+    sizeof(::tuple_structs::InnerNestedTupleStructWithManualDefault) == 2,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::tuple_structs::InnerNestedTupleStructWithManualDefault) == 2,
+    "Verify that ADT layout didn't change since this header got generated");
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aInnerNestedTupleStructWithManualDefault(
+    ::tuple_structs::InnerNestedTupleStructWithManualDefault* __ret_ptr);
+}
+inline ::tuple_structs::InnerNestedTupleStructWithManualDefault::
+    InnerNestedTupleStructWithManualDefault() {
+  __crubit_internal::
+      __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aInnerNestedTupleStructWithManualDefault(
+          this);
+}
+static_assert(::std::is_trivially_destructible_v<
+              ::tuple_structs::InnerNestedTupleStructWithManualDefault>);
+static_assert(::std::is_trivially_move_constructible_v<
+              ::tuple_structs::InnerNestedTupleStructWithManualDefault>);
+static_assert(::std::is_trivially_move_assignable_v<
+              ::tuple_structs::InnerNestedTupleStructWithManualDefault>);
+inline ::tuple_structs::InnerNestedTupleStructWithManualDefault::
+    InnerNestedTupleStructWithManualDefault(
+        ::crubit::UnsafeRelocateTag,
+        InnerNestedTupleStructWithManualDefault&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+inline void ::tuple_structs::InnerNestedTupleStructWithManualDefault::
+    __crubit_field_offset_assertions() {
+  using __crubit_assert_type =
+      ::tuple_structs::InnerNestedTupleStructWithManualDefault;
+  static_assert(0 == offsetof(__crubit_assert_type, __field0));
+}
+static_assert(
+    sizeof(::tuple_structs::NestedTupleStructWithManualDefault) == 16,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::tuple_structs::NestedTupleStructWithManualDefault) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aNestedTupleStructWithManualDefault(
+    ::tuple_structs::NestedTupleStructWithManualDefault* __ret_ptr);
+}
+inline ::tuple_structs::NestedTupleStructWithManualDefault::
+    NestedTupleStructWithManualDefault() {
+  __crubit_internal::
+      __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aNestedTupleStructWithManualDefault(
+          this);
+}
+static_assert(::std::is_trivially_destructible_v<
+              ::tuple_structs::NestedTupleStructWithManualDefault>);
+static_assert(::std::is_trivially_move_constructible_v<
+              ::tuple_structs::NestedTupleStructWithManualDefault>);
+static_assert(::std::is_trivially_move_assignable_v<
+              ::tuple_structs::NestedTupleStructWithManualDefault>);
+inline ::tuple_structs::NestedTupleStructWithManualDefault::
+    NestedTupleStructWithManualDefault(
+        ::crubit::UnsafeRelocateTag,
+        NestedTupleStructWithManualDefault&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+inline void ::tuple_structs::NestedTupleStructWithManualDefault::
+    __crubit_field_offset_assertions() {
+  using __crubit_assert_type =
+      ::tuple_structs::NestedTupleStructWithManualDefault;
+  static_assert(0 == offsetof(__crubit_assert_type, __field0));
+  static_assert(12 == offsetof(__crubit_assert_type, __field1));
+}
+static_assert(
+    sizeof(::tuple_structs::PaddedTupleStructWithManualDefault) == 8,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::tuple_structs::PaddedTupleStructWithManualDefault) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aPaddedTupleStructWithManualDefault(
+    ::tuple_structs::PaddedTupleStructWithManualDefault* __ret_ptr);
+}
+inline ::tuple_structs::PaddedTupleStructWithManualDefault::
+    PaddedTupleStructWithManualDefault() {
+  __crubit_internal::
+      __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aPaddedTupleStructWithManualDefault(
+          this);
+}
+static_assert(::std::is_trivially_destructible_v<
+              ::tuple_structs::PaddedTupleStructWithManualDefault>);
+static_assert(::std::is_trivially_move_constructible_v<
+              ::tuple_structs::PaddedTupleStructWithManualDefault>);
+static_assert(::std::is_trivially_move_assignable_v<
+              ::tuple_structs::PaddedTupleStructWithManualDefault>);
+inline ::tuple_structs::PaddedTupleStructWithManualDefault::
+    PaddedTupleStructWithManualDefault(
+        ::crubit::UnsafeRelocateTag,
+        PaddedTupleStructWithManualDefault&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+inline void ::tuple_structs::PaddedTupleStructWithManualDefault::
+    __crubit_field_offset_assertions() {
+  using __crubit_assert_type =
+      ::tuple_structs::PaddedTupleStructWithManualDefault;
+  static_assert(0 == offsetof(__crubit_assert_type, __field1));
+  static_assert(4 == offsetof(__crubit_assert_type, __field0));
+}
+static_assert(
+    sizeof(::tuple_structs::ReprCPaddedTupleStructWithManualDefault) == 8,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::tuple_structs::ReprCPaddedTupleStructWithManualDefault) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aReprCPaddedTupleStructWithManualDefault(
+    ::tuple_structs::ReprCPaddedTupleStructWithManualDefault* __ret_ptr);
+}
+inline ::tuple_structs::ReprCPaddedTupleStructWithManualDefault::
+    ReprCPaddedTupleStructWithManualDefault() {
+  __crubit_internal::
+      __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aReprCPaddedTupleStructWithManualDefault(
+          this);
+}
+static_assert(::std::is_trivially_destructible_v<
+              ::tuple_structs::ReprCPaddedTupleStructWithManualDefault>);
+static_assert(::std::is_trivially_move_constructible_v<
+              ::tuple_structs::ReprCPaddedTupleStructWithManualDefault>);
+static_assert(::std::is_trivially_move_assignable_v<
+              ::tuple_structs::ReprCPaddedTupleStructWithManualDefault>);
+inline ::tuple_structs::ReprCPaddedTupleStructWithManualDefault::
+    ReprCPaddedTupleStructWithManualDefault(
+        ::crubit::UnsafeRelocateTag,
+        ReprCPaddedTupleStructWithManualDefault&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+inline void ::tuple_structs::ReprCPaddedTupleStructWithManualDefault::
+    __crubit_field_offset_assertions() {
+  using __crubit_assert_type =
+      ::tuple_structs::ReprCPaddedTupleStructWithManualDefault;
+  static_assert(0 == offsetof(__crubit_assert_type, __field0));
+  static_assert(4 == offsetof(__crubit_assert_type, __field1));
 }
 static_assert(
     sizeof(::tuple_structs::TupleStructOnePrivateArg) == 4,
@@ -1229,6 +1636,66 @@ inline void ::tuple_structs::TupleStructWithDefaultNoCopyNoClone::
   using __crubit_assert_type =
       ::tuple_structs::TupleStructWithDefaultNoCopyNoClone;
   static_assert(0 == offsetof(__crubit_assert_type, __field0));
+}
+static_assert(
+    sizeof(::tuple_structs::TupleStructWithDrop) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::tuple_structs::TupleStructWithDrop) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Drop_udrop_utuple_ustructs_ugolden_x0000003a_x0000003aTupleStructWithDrop(
+    ::tuple_structs::TupleStructWithDrop&);
+}
+inline ::tuple_structs::TupleStructWithDrop::~TupleStructWithDrop() {
+  __crubit_internal::
+      __crubit_thunk_Drop_udrop_utuple_ustructs_ugolden_x0000003a_x0000003aTupleStructWithDrop(
+          *this);
+}
+inline ::tuple_structs::TupleStructWithDrop::TupleStructWithDrop(
+    ::crubit::UnsafeRelocateTag, TupleStructWithDrop&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+inline void ::tuple_structs::TupleStructWithDrop::
+    __crubit_field_offset_assertions() {
+  using __crubit_assert_type = ::tuple_structs::TupleStructWithDrop;
+  static_assert(0 == offsetof(__crubit_assert_type, __field0));
+}
+static_assert(
+    sizeof(::tuple_structs::TupleStructWithManualDefault) == 12,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::tuple_structs::TupleStructWithManualDefault) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aTupleStructWithManualDefault(
+    ::tuple_structs::TupleStructWithManualDefault* __ret_ptr);
+}
+inline ::tuple_structs::TupleStructWithManualDefault::
+    TupleStructWithManualDefault() {
+  __crubit_internal::
+      __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aTupleStructWithManualDefault(
+          this);
+}
+static_assert(::std::is_trivially_destructible_v<
+              ::tuple_structs::TupleStructWithManualDefault>);
+static_assert(::std::is_trivially_move_constructible_v<
+              ::tuple_structs::TupleStructWithManualDefault>);
+static_assert(::std::is_trivially_move_assignable_v<
+              ::tuple_structs::TupleStructWithManualDefault>);
+inline ::tuple_structs::TupleStructWithManualDefault::
+    TupleStructWithManualDefault(::crubit::UnsafeRelocateTag,
+                                 TupleStructWithManualDefault&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+inline void ::tuple_structs::TupleStructWithManualDefault::
+    __crubit_field_offset_assertions() {
+  using __crubit_assert_type = ::tuple_structs::TupleStructWithManualDefault;
+  static_assert(0 == offsetof(__crubit_assert_type, __field0));
+  static_assert(4 == offsetof(__crubit_assert_type, __field1));
+  static_assert(8 == offsetof(__crubit_assert_type, __field2));
 }
 static_assert(
     sizeof(::tuple_structs::TupleStructWithNoDefault) == 4,

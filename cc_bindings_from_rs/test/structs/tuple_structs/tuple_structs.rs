@@ -210,3 +210,62 @@ impl TupleStructWithDefaultAndCloneNoUnpin {
         self.0.value
     }
 }
+
+// A manual `Default` impl makes the `*WithManualDefault` structs below non-aggregate, so they get a
+// synthesized tuple constructor instead of aggregate initialization. (The impls use non-default
+// values so that they can't be replaced with `#[derive(Default)]`.)
+#[must_bind]
+pub struct TupleStructWithManualDefault(pub u32, pub u32, pub u32);
+
+impl Default for TupleStructWithManualDefault {
+    fn default() -> Self {
+        Self(1, 2, 3)
+    }
+}
+
+#[must_bind]
+pub struct PaddedTupleStructWithManualDefault(pub u8, pub u32);
+
+impl Default for PaddedTupleStructWithManualDefault {
+    fn default() -> Self {
+        Self(1, 2)
+    }
+}
+
+#[repr(C)]
+#[must_bind]
+pub struct ReprCPaddedTupleStructWithManualDefault(pub u8, pub u32);
+
+impl Default for ReprCPaddedTupleStructWithManualDefault {
+    fn default() -> Self {
+        Self(1, 2)
+    }
+}
+
+#[must_bind]
+pub struct InnerNestedTupleStructWithManualDefault(pub u16);
+
+impl Default for InnerNestedTupleStructWithManualDefault {
+    fn default() -> Self {
+        Self(1)
+    }
+}
+
+#[must_bind]
+pub struct NestedTupleStructWithManualDefault(
+    pub TupleStructWithManualDefault,
+    pub InnerNestedTupleStructWithManualDefault,
+);
+
+impl Default for NestedTupleStructWithManualDefault {
+    fn default() -> Self {
+        Self(TupleStructWithManualDefault::default(), InnerNestedTupleStructWithManualDefault(2))
+    }
+}
+
+#[must_bind]
+pub struct TupleStructWithDrop(pub i32);
+
+impl Drop for TupleStructWithDrop {
+    fn drop(&mut self) {}
+}

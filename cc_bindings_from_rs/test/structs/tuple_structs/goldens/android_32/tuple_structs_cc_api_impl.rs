@@ -104,6 +104,86 @@ extern "C" fn __crubit_thunk_Drop_udrop_utuple_ustructs_ugolden_x0000003a_x00000
     unsafe { ::core::ptr::drop_in_place(__self) };
 }
 const _: () = assert!(::core::mem::offset_of!(::tuple_structs_golden::DontMoveMe, value) == 0);
+const _: () = assert!(
+    ::core::mem::size_of::<::tuple_structs_golden::InnerNestedTupleStructWithManualDefault>() == 2
+);
+const _: () = assert!(
+    ::core::mem::align_of::<::tuple_structs_golden::InnerNestedTupleStructWithManualDefault>() == 2
+);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aInnerNestedTupleStructWithManualDefault(
+    __ret_ptr: *mut ::tuple_structs_golden::InnerNestedTupleStructWithManualDefault,
+) -> () {
+    unsafe {
+        __ret_ptr.write(<::tuple_structs_golden::InnerNestedTupleStructWithManualDefault as::core::default::Default>::default());
+    }
+}
+const _: () = assert!(
+    ::core::mem::offset_of!(::tuple_structs_golden::InnerNestedTupleStructWithManualDefault, 0)
+        == 0
+);
+const _: () = assert!(
+    ::core::mem::size_of::<::tuple_structs_golden::NestedTupleStructWithManualDefault>() == 16
+);
+const _: () = assert!(
+    ::core::mem::align_of::<::tuple_structs_golden::NestedTupleStructWithManualDefault>() == 4
+);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aNestedTupleStructWithManualDefault(
+    __ret_ptr: *mut ::tuple_structs_golden::NestedTupleStructWithManualDefault,
+) -> () {
+    unsafe {
+        __ret_ptr.write(<::tuple_structs_golden::NestedTupleStructWithManualDefault as::core::default::Default>::default());
+    }
+}
+const _: () = assert!(
+    ::core::mem::offset_of!(::tuple_structs_golden::NestedTupleStructWithManualDefault, 0) == 0
+);
+const _: () = assert!(
+    ::core::mem::offset_of!(::tuple_structs_golden::NestedTupleStructWithManualDefault, 1) == 12
+);
+const _: () = assert!(
+    ::core::mem::size_of::<::tuple_structs_golden::PaddedTupleStructWithManualDefault>() == 8
+);
+const _: () = assert!(
+    ::core::mem::align_of::<::tuple_structs_golden::PaddedTupleStructWithManualDefault>() == 4
+);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aPaddedTupleStructWithManualDefault(
+    __ret_ptr: *mut ::tuple_structs_golden::PaddedTupleStructWithManualDefault,
+) -> () {
+    unsafe {
+        __ret_ptr.write(<::tuple_structs_golden::PaddedTupleStructWithManualDefault as::core::default::Default>::default());
+    }
+}
+const _: () = assert!(
+    ::core::mem::offset_of!(::tuple_structs_golden::PaddedTupleStructWithManualDefault, 1) == 0
+);
+const _: () = assert!(
+    ::core::mem::offset_of!(::tuple_structs_golden::PaddedTupleStructWithManualDefault, 0) == 4
+);
+const _: () = assert!(
+    ::core::mem::size_of::<::tuple_structs_golden::ReprCPaddedTupleStructWithManualDefault>() == 8
+);
+const _: () = assert!(
+    ::core::mem::align_of::<::tuple_structs_golden::ReprCPaddedTupleStructWithManualDefault>() == 4
+);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aReprCPaddedTupleStructWithManualDefault(
+    __ret_ptr: *mut ::tuple_structs_golden::ReprCPaddedTupleStructWithManualDefault,
+) -> () {
+    unsafe {
+        __ret_ptr.write(<::tuple_structs_golden::ReprCPaddedTupleStructWithManualDefault as::core::default::Default>::default());
+    }
+}
+const _: () = assert!(
+    ::core::mem::offset_of!(::tuple_structs_golden::ReprCPaddedTupleStructWithManualDefault, 0)
+        == 0
+);
+const _: () = assert!(
+    ::core::mem::offset_of!(::tuple_structs_golden::ReprCPaddedTupleStructWithManualDefault, 1)
+        == 4
+);
 const _: () =
     assert!(::core::mem::size_of::<::tuple_structs_golden::TupleStructOnePrivateArg>() == 4);
 const _: () =
@@ -351,6 +431,33 @@ const _: () = assert!(
 const _: () = assert!(
     ::core::mem::offset_of!(::tuple_structs_golden::TupleStructWithDefaultNoCopyNoClone, 0) == 0
 );
+const _: () = assert!(::core::mem::size_of::<::tuple_structs_golden::TupleStructWithDrop>() == 4);
+const _: () = assert!(::core::mem::align_of::<::tuple_structs_golden::TupleStructWithDrop>() == 4);
+#[unsafe(no_mangle)]
+extern "C" fn __crubit_thunk_Drop_udrop_utuple_ustructs_ugolden_x0000003a_x0000003aTupleStructWithDrop(
+    __self: *mut ::tuple_structs_golden::TupleStructWithDrop,
+) {
+    unsafe { ::core::ptr::drop_in_place(__self) };
+}
+const _: () = assert!(::core::mem::offset_of!(::tuple_structs_golden::TupleStructWithDrop, 0) == 0);
+const _: () =
+    assert!(::core::mem::size_of::<::tuple_structs_golden::TupleStructWithManualDefault>() == 12);
+const _: () =
+    assert!(::core::mem::align_of::<::tuple_structs_golden::TupleStructWithManualDefault>() == 4);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aTupleStructWithManualDefault(
+    __ret_ptr: *mut ::tuple_structs_golden::TupleStructWithManualDefault,
+) -> () {
+    unsafe {
+        __ret_ptr.write(<::tuple_structs_golden::TupleStructWithManualDefault as::core::default::Default>::default());
+    }
+}
+const _: () =
+    assert!(::core::mem::offset_of!(::tuple_structs_golden::TupleStructWithManualDefault, 0) == 0);
+const _: () =
+    assert!(::core::mem::offset_of!(::tuple_structs_golden::TupleStructWithManualDefault, 1) == 4);
+const _: () =
+    assert!(::core::mem::offset_of!(::tuple_structs_golden::TupleStructWithManualDefault, 2) == 8);
 const _: () =
     assert!(::core::mem::size_of::<::tuple_structs_golden::TupleStructWithNoDefault>() == 4);
 const _: () =

@@ -23,11 +23,13 @@ namespace {
 
 using ::enum_api_v2::ClonedEnum;
 using ::enum_api_v2::CollidesWithDiscriminant;
+using ::enum_api_v2::Color;
 using ::enum_api_v2::Command;
 using ::enum_api_v2::CustomDropEnum;
 using ::enum_api_v2::Expr;
 using ::enum_api_v2::Instruction;
 using ::enum_api_v2::MaybeRef;
+using ::enum_api_v2::MaybeShapeAndColor;
 using ::enum_api_v2::MaybeTracked;
 using ::enum_api_v2::MoveOnlyOuter;
 using ::enum_api_v2::NestedMaybeTracked;
@@ -35,6 +37,7 @@ using ::enum_api_v2::NonExhaustive;
 using ::enum_api_v2::PayloadTracker;
 using ::enum_api_v2::Route;
 using ::enum_api_v2::Shape;
+using ::enum_api_v2::ShapeAndColor;
 using ::enum_api_v2::Sign;
 using ::enum_api_v2::TaggedEntry;
 using ::enum_api_v2::TrackedPayload;
@@ -349,6 +352,21 @@ TEST(EnumApiV2Test, RecursiveThroughSlice) {
 TEST(EnumApiV2Test, RecursiveThroughBox) {
   EXPECT_EQ(enum_api_v2::eval(Expr::Lit::Make(4)), 4);
   EXPECT_EQ(enum_api_v2::eval(enum_api_v2::negated_lit(3)), -3);
+}
+
+TEST(EnumApiV2Test, ConstexprTupleStructOfEnums) {
+  // `ShapeAndColor` is a non-aggregate tuple struct. Check that its synthesized
+  // constructor is `constexpr`.
+  constexpr ShapeAndColor kPair(Shape::Circle::Make(7), Color::Blue::Make());
+  static_assert(rs::get_unchecked<Shape::Circle>(&kPair.__field0)->__field0 ==
+                7);
+
+  constexpr MaybeShapeAndColor kSome = MaybeShapeAndColor::Some::Make(kPair);
+  static_assert(rs::get_unchecked<Shape::Circle>(
+                    &rs::get_unchecked<MaybeShapeAndColor::Some>(&kSome)
+                         ->__field0.__field0)
+                    ->__field0 == 7);
+  EXPECT_EQ(enum_api_v2::area_if_blue(kSome), 147);
 }
 
 }  // namespace

@@ -382,3 +382,35 @@ pub fn eval(expr: &Expr) -> i32 {
         Expr::Neg(neg) => -eval(&neg.operand),
     }
 }
+
+#[derive(Clone, Copy)]
+pub enum Color {
+    Red,
+    Yellow,
+    Blue,
+}
+
+/// A tuple struct with enum fields. The manual `Default` impl makes it non-aggregate, so it gets
+/// a synthesized C++ constructor, which is `constexpr` because its enum fields are.
+#[derive(Clone, Copy)]
+pub struct ShapeAndColor(pub Shape, pub Color);
+
+impl Default for ShapeAndColor {
+    fn default() -> Self {
+        Self(Shape::Point, Color::Red)
+    }
+}
+
+/// An enum with a variant that holds a non-aggregate tuple struct.
+#[derive(Clone, Copy)]
+pub enum MaybeShapeAndColor {
+    None,
+    Some(ShapeAndColor),
+}
+
+pub fn area_if_blue(value: MaybeShapeAndColor) -> i32 {
+    match value {
+        MaybeShapeAndColor::Some(ShapeAndColor(shape, Color::Blue)) => area(shape),
+        _ => 0,
+    }
+}
