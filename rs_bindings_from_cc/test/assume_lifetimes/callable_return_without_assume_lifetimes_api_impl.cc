@@ -30,9 +30,9 @@ __crubit_invoker___CcTemplateInstN4absl12AnyInvocableIKF7IntViewvEEE__2f_2fthird
     ::absl::internal_any_invocable::TypeErasedState* state, class IntView* out);
 extern "C" void
 __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKF7IntViewvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn_5fwithout_5fassume_5flifetimes(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" void
 __crubit_invoker___CcTemplateInstN4absl12AnyInvocableIKFNSt3__u17basic_string_viewIcNS1_11char_traitsIcEEEEvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn_5fwithout_5fassume_5flifetimes(
@@ -40,9 +40,9 @@ __crubit_invoker___CcTemplateInstN4absl12AnyInvocableIKFNSt3__u17basic_string_vi
     ::std::__u::string_view* out);
 extern "C" void
 __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKFNSt3__u17basic_string_viewIcNS1_11char_traitsIcEEEEvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn_5fwithout_5fassume_5flifetimes(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" void
 __crubit_invoke_any_invocable___CcTemplateInstN4absl12AnyInvocableIKF7IntViewvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn_5fwithout_5fassume_5flifetimes(
@@ -61,11 +61,11 @@ extern "C" void __rust_thunk___Z39MakeIntViewGetterWithoutAssumeLifetimesv(
       ::crubit::AnyInvocableAbi<class IntView() const>::kSize,
       __return_abi_buffer);
   ::crubit::AnyInvocableAbi<class IntView() const>(
-      [](::absl::internal_any_invocable::FunctionToCall operation,
+      [](::absl::internal_any_invocable::TypeErasedState* to,
          ::absl::internal_any_invocable::TypeErasedState* from,
-         ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+         ::absl::internal_any_invocable::FunctionToCall operation) noexcept {
         __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKF7IntViewvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn_5fwithout_5fassume_5flifetimes(
-            operation, from, to);
+            to, from, operation);
       },
       [](::absl::internal_any_invocable::TypeErasedState* state) noexcept
           -> class IntView {
@@ -86,11 +86,11 @@ extern "C" void __rust_thunk___Z42MakeStringViewGetterWithoutAssumeLifetimesv(
       ::crubit::AnyInvocableAbi<::std::__u::string_view() const>::kSize,
       __return_abi_buffer);
   ::crubit::AnyInvocableAbi<::std::__u::string_view() const>(
-      [](::absl::internal_any_invocable::FunctionToCall operation,
+      [](::absl::internal_any_invocable::TypeErasedState* to,
          ::absl::internal_any_invocable::TypeErasedState* from,
-         ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+         ::absl::internal_any_invocable::FunctionToCall operation) noexcept {
         __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKFNSt3__u17basic_string_viewIcNS1_11char_traitsIcEEEEvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn_5fwithout_5fassume_5flifetimes(
-            operation, from, to);
+            to, from, operation);
       },
       [](::absl::internal_any_invocable::TypeErasedState* state) noexcept
           -> ::std::__u::string_view {

@@ -54,7 +54,7 @@ class ManagedCallable {
   explicit ManagedCallable() : manager_(EmptyManager) {}
 
   ~ManagedCallable() {
-    manager_(FunctionToCall::dispose, &this->storage_, &this->storage_);
+    manager_(&this->storage_, nullptr, FunctionToCall::dispose);
   }
 
   ManagedCallable(ManagedCallable&) = delete;
@@ -66,11 +66,11 @@ class ManagedCallable {
 
   ManagedCallable& operator=(ManagedCallable&& other) {
     // Dispose this.
-    manager_(FunctionToCall::dispose, &this->storage_, &this->storage_);
+    manager_(&this->storage_, nullptr, FunctionToCall::dispose);
 
     // Move other into this.
-    other.manager_(FunctionToCall::relocate_from_to, /*from=*/&other.storage_,
-                   /*to=*/&this->storage_);
+    other.manager_(/*to=*/&this->storage_, /*from=*/&other.storage_,
+                   FunctionToCall::relocate_from_to);
     manager_ = other.manager_;
 
     // Remove the manager from other so it doesn't do anything on its
@@ -190,6 +190,22 @@ struct DynCallableAbi {
   explicit DynCallableAbi(ManagerType* absl_nonnull manager,
                           Value::Impl::InvokerType* absl_nonnull invoker)
       : manager(manager), invoker(invoker) {}
+
+  // Adapts prebuilt Crubit bindings that still use the old parameter order.
+  template <class LegacyManager,
+            ::std::enable_if_t<
+                ::std::is_invocable_v<LegacyManager, FunctionToCall,
+                                      TypeErasedState*, TypeErasedState*>&& ::
+                    std::is_default_constructible_v<LegacyManager>,
+                int> = 0>
+  explicit DynCallableAbi(LegacyManager,
+                          Value::Impl::InvokerType* absl_nonnull invoker)
+      : manager(+[](TypeErasedState* to, TypeErasedState* from,
+                    FunctionToCall operation) noexcept {
+          LegacyManager{}(operation,
+                          operation == FunctionToCall::dispose ? to : from, to);
+        }),
+        invoker(invoker) {}
 
   ManagerType* absl_nonnull manager;
   Value::Impl::InvokerType* absl_nonnull invoker;

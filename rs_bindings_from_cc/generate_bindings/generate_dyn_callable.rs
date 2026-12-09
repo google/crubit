@@ -200,11 +200,11 @@ pub fn callable_crubit_abi_type(
         quote! {
             #cpp_type_tokens(
                 [](
-                    ::absl::internal_any_invocable::FunctionToCall operation,
+                    ::absl::internal_any_invocable::TypeErasedState* to,
                     ::absl::internal_any_invocable::TypeErasedState* from,
-                    ::absl::internal_any_invocable::TypeErasedState* to
+                    ::absl::internal_any_invocable::FunctionToCall operation
                 ) noexcept {
-                    #manager_ident(operation, from, to);
+                    #manager_ident(to, from, operation);
                 },
                 #invoker_function_pointer
             )
