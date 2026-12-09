@@ -4,7 +4,7 @@
 
 #![feature(rustc_private)]
 
-use code_gen_utils::format_cc_includes;
+use code_gen_utils::{format_cc_includes, CcInclude};
 use proc_macro2::TokenStream;
 use quote::quote;
 use std::str::FromStr;
@@ -2965,6 +2965,50 @@ fn test_bridged_type_with_cpp_move_constructible_allows_unmovable_type_arg() {
             quote! {
                 std::unique_ptr<::rust_out::Unmovable> returns_unique_ptr_unmovable();
             }
+        );
+    });
+}
+
+#[test]
+fn test_cpp_layout_equivalent_pair_maps_to_std_pair_and_rejects_unmovable() {
+    let test_src = r#"
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=::std::pair<{T1}, {T2}>")]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=<utility>")]
+        #[repr(C)]
+        pub struct Pair<T1, T2>(pub T1, pub T2);
+
+        pub struct Unmovable(pub i32);
+        impl Drop for Unmovable {
+            fn drop(&mut self) {}
+        }
+
+        pub fn roundtrip_pair(p: Pair<i32, i32>) -> Pair<i32, i32> {
+            p
+        }
+
+        pub fn returns_unmovable_pair() -> Pair<Unmovable, i32> {
+            todo!()
+        }
+    "#;
+    test_format_item(test_src, "roundtrip_pair", |result| {
+        let result = result.unwrap().unwrap();
+        assert!(result.main_api.prereqs.includes.contains(&CcInclude::utility()));
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                ::std::pair<::std::int32_t, ::std::int32_t> roundtrip_pair(
+                    ::std::pair<::std::int32_t, ::std::int32_t> p
+                );
+            }
+        );
+    });
+    test_format_item(test_src, "returns_unmovable_pair", |result| {
+        let err = result.unwrap_err();
+        assert!(
+            err.contains(
+                "cannot be passed by value because `Unmovable` is not C++ move-constructible"
+            ),
+            "Unexpected error message: {err}"
         );
     });
 }

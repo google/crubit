@@ -2438,6 +2438,10 @@ fn safe_read_lifetimes(ty: &RsTypeKind, out: &mut Vec<Lifetime>) {
                         safe_read_lifetimes(element_type, out);
                     }
                 }
+                UniformReprTemplateType::StdPair { first_type, second_type } => {
+                    safe_read_lifetimes(first_type, out);
+                    safe_read_lifetimes(second_type, out);
+                }
                 UniformReprTemplateType::StdStringView { .. } => {}
             }
         }
