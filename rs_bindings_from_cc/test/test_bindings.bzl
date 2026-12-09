@@ -82,8 +82,6 @@ def _write_crubit_outs_impl(ctx):
             f = bindings.cc_file
         elif out.extension == "rs":
             f = bindings.rust_file
-        elif out.extension == "json":
-            f = bindings.namespaces_file
         else:
             fail("Unknown file extension; can't infer which output to copy out: " + out)
         ctx.actions.symlink(output = out, target_file = f)

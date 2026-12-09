@@ -9,7 +9,6 @@
 #include <vector>
 
 #include "rs_bindings_from_cc/cmdline.h"
-#include "rs_bindings_from_cc/collect_namespaces.h"
 #include "rs_bindings_from_cc/ir.h"
 #include "rs_bindings_from_cc/profiling.h"
 #include "llvm/ADT/DenseMap.h"
@@ -25,8 +24,6 @@ struct BindingsAndMetadata {
   std::string rs_api;
   // Generated C++ source code.
   std::string rs_api_impl;
-  // A hierarchy tree for all C++ namespaces used in the target.
-  NamespacesHierarchy namespaces;
   // C++ class templates explicitly instantiated in this TU and their Rust
   // struct name.
   llvm::DenseMap<Identifier, Identifier> instantiations;

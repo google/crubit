@@ -6,7 +6,6 @@
 
 extern crate cc_ir_sys;
 extern crate cmdline_sys;
-extern crate collect_namespaces_sys;
 extern crate file_io_sys;
 extern crate generate_bindings_and_metadata_sys;
 extern crate profiling_sys;

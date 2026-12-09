@@ -28,7 +28,6 @@ def _generate_bindings_impl(ctx):
     return OutputGroupInfo(
         cc_file = [bindings.cc_file],
         rust_file = [bindings.rust_file],
-        namespaces_file = [bindings.namespaces_file],
     )
 
 _generate_bindings = rule(
@@ -54,7 +53,7 @@ _generate_bindings = rule(
 def generated_bindings(name, cc_library, visibility = None):
     """Makes the generated bindings of `cc_library` available as output groups.
 
-    The output groups are `cc_file`, `rust_file` and `namespaces_file`.
+    The output groups are `cc_file` and `rust_file`.
 
     Args:
         name: The name of the target.
@@ -74,7 +73,6 @@ def golden_test(
         basename = None,
         golden_cc = None,
         golden_rs = None,
-        golden_namespaces = None,
         requires_header_modules = False):
     """Generates a golden test for `cc_library`.
 
@@ -85,7 +83,6 @@ def golden_test(
         basename: The name to use for generated files.
         golden_cc: The generated C++ source code for the bindings.
         golden_rs: The generated Rust source code for the bindings.
-        golden_namespaces: The generated namespaces JSON file for the bindings.
         requires_header_modules: Whether the golden files were generated with precompiled header
             modules (`//rs_bindings_from_cc/bazel_support:use_header_modules`), and differ without
             them. When the modules are off, such tests still generate the bindings, but don't
@@ -102,7 +99,6 @@ def golden_test(
         output_groups = {
             "cc_file": golden_cc,
             "rust_file": golden_rs,
-            "namespaces_file": golden_namespaces,
         },
         tags = tags,
         skip_when = Label("//rs_bindings_from_cc/test/golden:header_modules_off") if requires_header_modules else None,

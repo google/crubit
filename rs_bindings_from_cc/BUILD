@@ -100,7 +100,6 @@ cc_library(
     deps = [
         ":cc_ir",
         ":cmdline",
-        ":collect_namespaces",
         ":generate_bindings_and_metadata",
         ":profiling",
         ":src_code_gen_ffi",
@@ -125,7 +124,6 @@ cc_library(
         ":cc_collect_instantiations",
         ":cc_ir",
         ":cmdline",
-        ":collect_namespaces",
         ":ir_from_cc",
         ":profiling",
         ":src_code_gen",
@@ -154,7 +152,6 @@ crubit_cc_test(
     deps = [
         ":cc_ir",
         ":cmdline",
-        ":collect_namespaces",
         ":generate_bindings_and_metadata",
         "//common:cc_ffi_types",
         "//common:check",
@@ -774,38 +771,6 @@ crubit_rust_test(
     deps = [
         "@crate_index//:googletest",
         "@crate_index//:quote",  # v1
-    ],
-)
-
-cc_library(
-    name = "collect_namespaces",
-    srcs = ["collect_namespaces.cc"],
-    hdrs = ["collect_namespaces.h"],
-    visibility = ["//:__subpackages__"],
-    deps = [
-        ":bazel_types",
-        ":cc_ir",
-        "@llvm-project//llvm:Support",
-    ],
-)
-
-crubit_cc_test(
-    name = "collect_namespaces_test",
-    srcs = ["collect_namespaces_test.cc"],
-    # Unit test of Crubit's own C++ tooling: LLVM and //file/base don't build for Windows.
-    tags = [
-        "no_android",
-        "no_ios",
-        "no_windows",
-    ],
-    deps = [
-        ":cc_ir",
-        ":collect_namespaces",
-        ":ir_from_cc",
-        "//common:status",
-        "//common:status_macros",
-        "//common:status_test_matchers",
-        "@googletest//:gtest_main",
     ],
 )
 

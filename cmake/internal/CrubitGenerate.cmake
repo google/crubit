@@ -53,7 +53,6 @@ function(_crubit_generate)
   set(dir "${CRUBIT_CRATES_DIR}/${crate}")
   set(rs_out "${dir}/${crate}_rust_api.rs")
   set(cc_out "${dir}/${crate}_rust_api_impl.cc")
-  set(ns_out "${dir}/${crate}_namespaces.json")
   # The arguments, one per line. CrubitQuoteParams.cmake turns them into the
   # param file `params` at build time.
   set(rsp "${dir}/${crate}.rsp")
@@ -62,7 +61,6 @@ function(_crubit_generate)
     "--target=${ARG_LABEL}"
     --rs_out "${rs_out}"
     --cc_out "${cc_out}"
-    --namespaces_out "${ns_out}"
     --crubit_support_path_format "\"support/{header}\"")
   list(JOIN ARG_EXTRA_RS_SRCS "," extra_rs_srcs)
   if(extra_rs_srcs)
@@ -88,7 +86,7 @@ function(_crubit_generate)
 
   _crubit_rs_bindings_from_cc(tool)
   add_custom_command(
-    OUTPUT "${rs_out}" "${cc_out}" "${ns_out}"
+    OUTPUT "${rs_out}" "${cc_out}"
     COMMAND "${CMAKE_COMMAND}" "-DIN=${rsp}" "-DOUT=${params}"
       -P "${crubit_dir}/cmake/internal/CrubitQuoteParams.cmake"
     COMMAND "${tool}" --stderrthreshold=2 "@${params}"

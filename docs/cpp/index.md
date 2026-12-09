@@ -108,7 +108,6 @@ If you run the above command, you should see some output like the following:
 Aspect //rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_aspect.bzl%rust_bindings_from_cc_aspect of //examples/cpp/function:example_lib up-to-date:
   bazel-bin/examples/cpp/function/example_lib_rust_api_impl.cc
   bazel-bin/examples/cpp/function/example_lib_rust_api.rs
-  bazel-bin/examples/cpp/function/example_lib_namespaces.json
 ```
 
 These files **are** the generated bindings which are used under the hood when
@@ -116,7 +115,6 @@ depending on a C++ target from Rust. They consist of:
 
 1.  The supporting C++ code to glue Rust and C++ together. (The `.cc` file.)
 2.  The public Rust interface. (The `.rs` file.)
-3.  Supporting internal implementation details. (The `.json` file.)
 
 You don't need to check them in, as they are regenerated automatically whenever
 you build a Rust build target which depends on C++.

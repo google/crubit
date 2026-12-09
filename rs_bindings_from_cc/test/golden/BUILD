@@ -28,7 +28,6 @@ exports_files([
 TESTS = [name[:-2] for name in glob(
     ["*.h"],
     exclude = [
-        "*namespaces_json.h",
         "not_crubit_exposed.h",
         "operator_mixins.h",
         "template_def_with_crubit.h",
@@ -218,21 +217,6 @@ BUILDABLE_TESTS = [name for name in TESTS if name not in NON_BUILDABLE_TEST]
     srcs = ["empty_rs_test.rs"],
     deps = [":%s_cc_rust" % name],
 ) for name in BUILDABLE_TESTS]
-
-cc_library(
-    name = "namespaces_json",
-    hdrs = ["namespaces_json.h"],
-    aspect_hints = [
-        "//features:supported",
-    ],
-)
-
-golden_test(
-    name = "namespaces_json_test",
-    basename = "namespaces_json",
-    cc_library = "namespaces_json",
-    golden_namespaces = "namespaces_json.json",
-)
 
 bzl_library(
     name = "golden_test",

@@ -18,7 +18,6 @@
 #include "rs_bindings_from_cc/bazel_types.h"
 #include "rs_bindings_from_cc/cmdline.h"
 #include "rs_bindings_from_cc/collect_instantiations.h"
-#include "rs_bindings_from_cc/collect_namespaces.h"
 #include "rs_bindings_from_cc/ir.h"
 #include "rs_bindings_from_cc/ir_from_cc.h"
 #include "rs_bindings_from_cc/ir_generated.h"
@@ -143,11 +142,6 @@ llvm::Expected<BindingsAndMetadata> GenerateBindingsAndMetadata(
     }
   }
 
-  NamespacesHierarchy top_level_namespaces;
-  if (!args.namespaces_out.empty()) {
-    top_level_namespaces = crubit::CollectNamespaces(ir);
-  }
-
   IR ir_out;
   // In development builds, if `--ir-out` is specified, copy the IR to be
   // returned in the output.
@@ -168,7 +162,6 @@ llvm::Expected<BindingsAndMetadata> GenerateBindingsAndMetadata(
       .ir = std::move(ir_out),
       .rs_api = bindings.rs_api,
       .rs_api_impl = bindings.rs_api_impl,
-      .namespaces = std::move(top_level_namespaces),
       .instantiations = std::move(instantiations),
       .error_report = bindings.error_report,
   };

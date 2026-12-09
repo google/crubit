@@ -292,7 +292,7 @@ def generate_and_compile_bindings(
             use_header_modules,
         )
 
-    cc_output, rs_output, namespaces_output, error_report_output = generate_bindings(
+    cc_output, rs_output, error_report_output = generate_bindings(
         ctx = ctx,
         attr = attr,
         cc_toolchain = cc_toolchain,
@@ -461,7 +461,7 @@ def generate_and_compile_bindings(
             support_cc_info = support_cc_info,
             dep_variant_info = dep_variant_info,
             target_args = target_args,
-            namespaces = namespaces_output,
+            namespaces = None,
             pass_through_dep_variant_infos = depset(),
             additional_rust_srcs = all_additional_rust_srcs,
             extra_named_deps = self_extra_named_deps,
@@ -469,14 +469,12 @@ def generate_and_compile_bindings(
         GeneratedBindingsInfo(
             cc_file = cc_output,
             rust_file = rs_output,
-            namespaces_file = namespaces_output,
             error_report_file = error_report_output,
         ),
         OutputGroupInfo(
             out = depset([x for x in [
                 cc_output,
                 rs_output,
-                namespaces_output,
                 error_report_output,
             ] if x != None]),
             out_compiled = depset(

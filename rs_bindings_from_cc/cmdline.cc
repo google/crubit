@@ -309,12 +309,6 @@ struct CmdlineFlags {
           "with mapping from a template instantiation to a generated Rust "
           "struct name. This file is used by cc_template! macro expansion."),
       llvm::cl::cat(rs_bindings_from_cc_category)};
-  llvm::cl::opt<std::string> namespaces_out{
-      "namespaces_out", llvm::cl::init(""),
-      llvm::cl::desc(
-          "(optional) output path for the JSON file containing the target's"
-          "namespace hierarchy."),
-      llvm::cl::cat(rs_bindings_from_cc_category)};
   llvm::cl::opt<std::string> error_report_out{
       "error_report_out", llvm::cl::init(""),
       llvm::cl::desc("(optional) output path for the JSON error report"),
@@ -435,7 +429,6 @@ llvm::Expected<Cmdline> Cmdline::FromArgv(int argc, const char* const* argv) {
       .cc_out = flags.cc_out,
       .rs_out = flags.rs_out,
       .ir_out = flags.ir_out,
-      .namespaces_out = flags.namespaces_out,
       .crubit_support_path_format = flags.crubit_support_path_format,
       .crubit_support_versioned_path_format =
           flags.crubit_support_versioned_path_format,

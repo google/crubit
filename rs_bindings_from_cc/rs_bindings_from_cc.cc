@@ -14,7 +14,6 @@
 #include "common/file_io.h"
 #include "common/status_macros.h"
 #include "rs_bindings_from_cc/cmdline.h"
-#include "rs_bindings_from_cc/collect_namespaces.h"
 #include "rs_bindings_from_cc/generate_bindings_and_metadata.h"
 #include "rs_bindings_from_cc/ir.h"
 #include "rs_bindings_from_cc/profiling.h"
@@ -53,9 +52,6 @@ llvm::Error Main(int argc, const char* const* argv) {
     if (!args.instantiations_out.empty()) {
       CRUBIT_RETURN_IF_ERROR(SetFileContents(args.instantiations_out, "[]"));
     }
-    if (!args.namespaces_out.empty()) {
-      CRUBIT_RETURN_IF_ERROR(SetFileContents(args.namespaces_out, "[]"));
-    }
     return llvm::Error::success();
   }
 
@@ -89,12 +85,6 @@ llvm::Error Main(int argc, const char* const* argv) {
   if (!args.instantiations_out.empty()) {
     CRUBIT_RETURN_IF_ERROR(SetFileContents(
         args.instantiations_out, InstantiationsAsJson(bindings_and_metadata)));
-  }
-
-  if (!args.namespaces_out.empty()) {
-    CRUBIT_RETURN_IF_ERROR(SetFileContents(
-        args.namespaces_out,
-        crubit::NamespacesAsJson(bindings_and_metadata.namespaces)));
   }
 
   if (!args.error_report_out.empty()) {

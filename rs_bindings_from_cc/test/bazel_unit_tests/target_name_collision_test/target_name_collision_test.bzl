@@ -28,7 +28,6 @@ def _generated_files_test_impl(ctx):
     stem = ctx.attr.expected_stem
     asserts.equals(env, stem + "_rust_api_impl.cc", info.cc_file.basename)
     asserts.equals(env, stem + "_rust_api.rs", info.rust_file.basename)
-    asserts.equals(env, stem + "_namespaces.json", info.namespaces_file.basename)
     return analysistest.end(env)
 
 _generated_files_test = crubit_make_analysis_test(

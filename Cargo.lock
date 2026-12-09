@@ -1533,14 +1533,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rs_bindings_from_cc_collect_namespaces_sys"
-version = "0.0.0"
-dependencies = [
- "crubit_build",
- "rs_bindings_from_cc_cc_ir_sys",
-]
-
-[[package]]
 name = "rs_bindings_from_cc_cpp_type_name"
 version = "0.0.0"
 dependencies = [
@@ -1706,7 +1698,6 @@ dependencies = [
  "rs_bindings_from_cc_cc_collect_instantiations_sys",
  "rs_bindings_from_cc_cc_ir_sys",
  "rs_bindings_from_cc_cmdline_sys",
- "rs_bindings_from_cc_collect_namespaces_sys",
  "rs_bindings_from_cc_ir_from_cc_sys",
  "rs_bindings_from_cc_profiling_sys",
  "rs_bindings_from_cc_src_code_gen_sys",
@@ -1865,7 +1856,6 @@ dependencies = [
  "file_io_sys",
  "rs_bindings_from_cc_cc_ir_sys",
  "rs_bindings_from_cc_cmdline_sys",
- "rs_bindings_from_cc_collect_namespaces_sys",
  "rs_bindings_from_cc_generate_bindings_and_metadata_sys",
  "rs_bindings_from_cc_profiling_sys",
  "rs_bindings_from_cc_src_code_gen_ffi_sys",

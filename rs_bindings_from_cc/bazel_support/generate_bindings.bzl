@@ -100,7 +100,7 @@ def generate_bindings(
         after the other flags, like `cc_common.compile` does.
 
     Returns:
-      tuple(cc_output, rs_output, namespaces_output, error_report_output): The generated source files.
+      tuple(cc_output, rs_output, error_report_output): The generated source files.
     """
 
     # The generated files are named after the target, encoded reversibly: the crate name's escaping
@@ -111,7 +111,6 @@ def generate_bindings(
     file_stem = encode_raw_string_as_crate_name(ctx.label.name)
     cc_output = ctx.actions.declare_file(file_stem + "_rust_api_impl.cc")
     rs_output = ctx.actions.declare_file(file_stem + "_rust_api.rs")
-    namespaces_output = ctx.actions.declare_file(file_stem + "_namespaces.json")
     error_report_output = None
 
     verbose_log_flags = []
@@ -122,8 +121,6 @@ def generate_bindings(
         rs_output.path,
         "--cc_out",
         cc_output.path,
-        "--namespaces_out",
-        namespaces_output.path,
         "--crubit_support_path_format",
         "\"support/{header}\"",
         "--clang_format_exe_path",
@@ -156,10 +153,10 @@ def generate_bindings(
             command = (
                 "echo 'Crubit (rs_bindings_from_cc) is not available on this platform.\n" + "To debug, rerun with --toolchain_resolution_debug=" + str(_RS_BINDINGS_FROM_CC_TOOLCHAIN_TYPE) + "'" + " && false"
             ),
-            outputs = [cc_output, rs_output, namespaces_output] + ([error_report_output] if error_report_output != None else []),
+            outputs = [cc_output, rs_output] + ([error_report_output] if error_report_output != None else []),
             mnemonic = "RustBindingsFromCcUnsupported",
         )
-        return (cc_output, rs_output, namespaces_output, error_report_output)
+        return (cc_output, rs_output, error_report_output)
 
     rs_bindings_from_cc_tool = toolchain.rs_bindings_from_cc_toolchain_info.binary
 
@@ -251,7 +248,7 @@ def generate_bindings(
         variables = variables,
     ))
     ctx.actions.run(
-        outputs = [x for x in [cc_output, rs_output, namespaces_output, error_report_output] if x != None],
+        outputs = [x for x in [cc_output, rs_output, error_report_output] if x != None],
         inputs = depset(
             direct = ctx.files._rustfmt_cfg + extra_cpp_srcs + public_hdrs,
             transitive = [
@@ -273,4 +270,4 @@ def generate_bindings(
             variables = variables,
         ),
     )
-    return (cc_output, rs_output, namespaces_output, error_report_output)
+    return (cc_output, rs_output, error_report_output)

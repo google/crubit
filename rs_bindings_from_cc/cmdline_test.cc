@@ -41,7 +41,6 @@ llvm::Expected<CmdlineArgs> TestCmdlineArgs(
       .cc_out = "cc_out",
       .rs_out = "rs_out",
       .ir_out = "ir_out",
-      .namespaces_out = "namespaces_out",
       .crubit_support_path_format = "<crubit/support/path/{header}>",
       .clang_format_exe_path = "clang_format_exe_path",
       .rustfmt_exe_path = "rustfmt_exe_path",
@@ -94,7 +93,6 @@ TEST(CmdlineTest, BasicCorrectInput) {
       "--reexported_namespaces=absl",
       "--srcs_to_scan_for_instantiations=scan_for_instantiations.rs",
       "--instantiations_out=instantiations_out",
-      "--namespaces_out=namespaces_out",
       "--error_report_out=error_report_out",
       "--is_golden_test",
       "--",
@@ -106,7 +104,6 @@ TEST(CmdlineTest, BasicCorrectInput) {
   EXPECT_EQ(args.cc_out, "cc_out");
   EXPECT_EQ(args.rs_out, "rs_out");
   EXPECT_EQ(args.ir_out, "ir_out");
-  EXPECT_EQ(args.namespaces_out, "namespaces_out");
   EXPECT_EQ(args.crubit_support_path_format, "<crubit/support/path/{header}>");
   EXPECT_EQ(args.crubit_support_versioned_path_format,
             "<crubit/support/internal/{header}>");
@@ -170,13 +167,12 @@ TEST(CmdlineTest, DefaultValues) {
 TEST(CmdlineTest, FlagSyntaxVariations) {
   ASSERT_OK_AND_ASSIGN(
       CmdlineArgs args,
-      ParseArgv({"--ir_out", "ir_out", "--namespaces_out=namespaces_out",
-                 "--is_golden_test", "--kythe_annotations=false",
+      ParseArgv({"--ir_out", "ir_out", "--is_golden_test",
+                 "--kythe_annotations=false",
                  "--check_importer_invariants=true",
                  "--lazy_import_alien_decls=True", "--carcinize=strict",
                  "--skip_dependency_function_bodies=false"}));
   EXPECT_EQ(args.ir_out, "ir_out");
-  EXPECT_EQ(args.namespaces_out, "namespaces_out");
   EXPECT_EQ(args.is_golden_test, true);
   EXPECT_EQ(args.kythe_annotations, false);
   EXPECT_EQ(args.check_importer_invariants, true);
