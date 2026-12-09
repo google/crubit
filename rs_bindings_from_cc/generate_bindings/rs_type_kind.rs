@@ -291,6 +291,17 @@ fn rs_type_kind_with_lifetime_elision_impl(
                 "Function pointer return type `{}` requires an FFI thunk (and function pointers don't have a thunk)",
                 db.cc_type_debug_name(return_cc_type),
             );
+            // Rust elides a reference lifetime in a function pointer's result only from a single
+            // lifetime among its own parameters (b/594492250). Otherwise the generated
+            // `extern "C" fn(..) -> &T` is rejected by rustc (E0106), breaking the whole crate.
+            // Counting lifetimes nested in parameters' own function pointers is conservative.
+            error_report::ensure!(
+                !return_type.has_elided_lifetime()
+                    || param_types.iter().flat_map(RsTypeKind::lifetimes).count() == 1,
+                "Function pointer return type `{}` has an elided lifetime, but the function \
+                 pointer's parameters don't have exactly one lifetime to elide it from",
+                db.cc_type_debug_name(return_cc_type),
+            );
             for (i, (param_type, param_cc_type)) in
                 param_types.iter().zip(param_cc_types).enumerate()
             {

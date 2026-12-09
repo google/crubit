@@ -612,6 +612,64 @@ fn test_func_ptr_thunk() -> Result<()> {
     Ok(())
 }
 
+/// A reference in a function pointer's result whose lifetime can't be elided from that pointer's
+/// own parameters makes the item unsupported, rather than emitting Rust that fails with E0106.
+/// (Without `assume_lifetimes`, such references are already lowered to raw pointers.)
+#[gtest]
+fn test_func_ptr_elided_result_lifetime_without_source_is_unsupported() -> Result<()> {
+    let cc = r#"
+        const int& (*no_param())();
+        const int& (*outer_ref_param(const int& x))();
+        void callback(const int& (*cb)());
+        const int& (*two_ref_params())(const int&, const int&);
+        const int& (*one_ref_param())(const int&, int);
+    "#;
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(cc)?.rs_api;
+    for name in ["no_param", "outer_ref_param", "callback", "two_ref_params"] {
+        let ident = make_rs_ident(name);
+        assert_rs_not_matches!(rs_api, quote! { pub fn #ident });
+    }
+    expect_that!(
+        rs_api.to_string(),
+        contains_substring(
+            "has an elided lifetime, but the function pointer's parameters don't have exactly \
+             one lifetime to elide it from"
+        )
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn one_ref_param() -> Option<extern "C" fn(&::ffi_11::c_int, ::ffi_11::c_int) -> &::ffi_11::c_int> { ... }
+        }
+    );
+    Ok(())
+}
+
+/// Control: a result lifetime written in C++ and bound by an outer parameter still binds.
+#[gtest]
+fn test_func_ptr_param_bound_result_lifetime_binds() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        LIFETIME_PARAMS("a") const int& $a (*get_fn_for(const int& $a x))();
+        const int& $static (*get_static_fn())();
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn get_fn_for<'a>(x: &'a ::ffi_11::c_int) -> Option<extern "C" fn() -> &'a ::ffi_11::c_int> { ... }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn get_static_fn() -> Option<extern "C" fn() -> &'static ::ffi_11::c_int> { ... }
+        }
+    );
+    Ok(())
+}
+
 #[gtest]
 fn test_doc_comment_func() -> Result<()> {
     assert_rs_matches!(
