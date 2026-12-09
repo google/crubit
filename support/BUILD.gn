@@ -68,9 +68,6 @@ source_set("bridge_cpp") {
   public = [
     "bridge.h",
   ]
-  deps = [
-    "$crubit_src_dir/support/internal:bindings_support",
-  ]
 }
 
 source_set("lifetime_annotations") {

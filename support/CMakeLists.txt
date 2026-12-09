@@ -48,10 +48,6 @@ target_include_directories(crubit_support_bridge_cpp INTERFACE
   "${CMAKE_CURRENT_SOURCE_DIR}/.."
 )
 
-target_link_libraries(crubit_support_bridge_cpp INTERFACE
-crubit_support_internal_bindings_support
-)
-
 add_library(crubit_support_lifetime_annotations INTERFACE
 "lifetime_annotations.h"
 )

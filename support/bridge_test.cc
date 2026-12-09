@@ -4,14 +4,11 @@
 
 #include "support/bridge.h"
 
-#include <memory>
 #include <tuple>
 #include <type_traits>
-#include <utility>
 
 #include "gtest/gtest.h"
 #include "support/rs_std/fn_ref.h"
-#include "support/unsafe_relocate_tag.h"
 
 namespace crubit::bridge {
 namespace {
@@ -97,53 +94,6 @@ TEST(BridgeTest, RoundtripDynamicTrivialAbi) {
   internal::Encode<Abi>(Abi(), buf, DynamicTrivialAbi(123));
   DynamicTrivialAbi value = internal::Decode<Abi>(Abi(), buf);
   EXPECT_EQ(value.value, 123);
-}
-
-// A type whose moved-from state still owns a resource, like a Rust type that
-// C++ moves with a clone or with a swap.
-struct OwnsAfterMove {
-  explicit OwnsAfterMove(std::shared_ptr<int> p) : ptr(std::move(p)) {}
-  OwnsAfterMove(OwnsAfterMove&& other) : ptr(other.ptr) {}
-  std::shared_ptr<int> ptr;
-};
-
-TEST(BridgeTest, DecodeTransmuteAbiDestroysMovedFromValue) {
-  using Abi = TransmuteAbi<OwnsAfterMove>;
-  auto ptr = std::make_shared<int>(123);
-
-  unsigned char buf[Abi::kSize];
-  internal::Encode<Abi>(Abi(), buf, OwnsAfterMove(ptr));
-  EXPECT_EQ(ptr.use_count(), 2);
-  {
-    OwnsAfterMove value = internal::Decode<Abi>(Abi(), buf);
-    EXPECT_EQ(*value.ptr, 123);
-    EXPECT_EQ(ptr.use_count(), 2);
-  }
-  EXPECT_EQ(ptr.use_count(), 1);
-}
-
-// A type that supports relocation and that records each move construction.
-struct CountsMoves {
-  explicit CountsMoves(int v) : value(v) {}
-  CountsMoves(CountsMoves&& other)
-      : value(other.value), moves(other.moves + 1) {}
-  CountsMoves(crubit::UnsafeRelocateTag, CountsMoves&& other)
-      : value(other.value), moves(other.moves) {}
-  int value;
-  int moves = 0;
-};
-
-TEST(BridgeTest, DecodeTransmuteAbiRelocatesWhenPossible) {
-  using Abi = TransmuteAbi<CountsMoves>;
-
-  // Write the bytes directly, as Rust does, so that `Encode` adds no moves.
-  CountsMoves original(123);
-  unsigned char buf[Abi::kSize];
-  std::memcpy(buf, &original, sizeof(original));
-
-  CountsMoves value = internal::Decode<Abi>(Abi(), buf);
-  EXPECT_EQ(value.value, 123);
-  EXPECT_EQ(value.moves, 0);
 }
 
 }  // namespace

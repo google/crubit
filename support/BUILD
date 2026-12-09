@@ -350,7 +350,6 @@ cc_library(
     visibility = [
         "//visibility:public",
     ],
-    deps = ["//support/internal:bindings_support"],
 )
 
 cc_library(
@@ -367,7 +366,6 @@ cc_test(
     srcs = ["bridge_test.cc"],
     deps = [
         ":bridge_cpp",
-        ":unsafe_relocate_tag",
         "//support/rs_std:fn_ref",
         "@googletest//:gtest_main",
     ],
