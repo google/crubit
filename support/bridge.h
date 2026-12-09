@@ -17,6 +17,8 @@
 #include <tuple>
 #include <utility>
 
+#include "support/internal/slot.h"
+
 namespace crubit {
 
 class Encoder;
@@ -251,11 +253,16 @@ struct TransmuteAbi {
                 static_cast<void*>(new (buf) Value(std::move(value))), kSize);
   }
   Value Decode(Decoder& decoder) && {
-    alignas(Value) char buf[kSize];
-    // Copy the value from the decoder buffer into the intermediate buffer.
-    std::memcpy(buf, decoder.Next(kSize), kSize);
-    // Move-construct the value from the buffer.
-    return std::move(*reinterpret_cast<Value*>(buf));
+    // `Slot` does not run a constructor or a destructor of `Value`.
+    Slot<Value> slot;
+    // Copy the value from the decoder buffer into the slot. The slot now owns
+    // the encoded value.
+    std::memcpy(static_cast<void*>(slot.Get()), decoder.Next(kSize), kSize);
+    // Take the value out of the slot. This relocates the value if `Value`
+    // supports relocation. Otherwise, it move-constructs the result and then
+    // destroys the moved-from value. `Encode` skips the destructor of the value
+    // that it copies into the buffer, so `Decode` must run it.
+    return std::move(slot).AssumeInitAndTakeValue();
   }
 };
 
