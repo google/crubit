@@ -136,7 +136,7 @@ pub mod crubit {
         /// # Safety
         ///
         /// The caller must ensure that the following unsafe arguments are not misused by the function:
-        /// * `v`: unsafe struct or union
+        /// * `v`: unsafe struct (see `# Safety` notes on `UnsafeView`)
         #[inline(always)]
         pub unsafe fn ReadUnsafeView(v: crate::crubit::test::UnsafeView) -> ::ffi_11::c_int {
             let mut v = ::core::mem::MaybeUninit::new(v);

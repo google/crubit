@@ -82,7 +82,7 @@ impl Default for PrivatePointer {
 ///
 /// To call a function that accepts this type, you must uphold these requirements:
 /// * Document why the following public unsafe fields of this type cannot be misused by callee:
-///   * `pub`: unsafe struct or union
+///   * `pub`: unsafe struct (see `# Safety` notes on `PublicPointer`)
 #[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
 #[cfi_encoding = "23TransitivePublicPointer"]
 #[repr(C)]
@@ -154,7 +154,7 @@ pub unsafe fn DerefPointer(p: *mut ::ffi_11::c_int) -> ::ffi_11::c_int {
 /// # Safety
 ///
 /// The caller must ensure that the following unsafe arguments are not misused by the function:
-/// * `p`: unsafe struct or union
+/// * `p`: unsafe struct (see `# Safety` notes on `PublicPointer`)
 #[inline(always)]
 pub unsafe fn DerefPublicPointer(p: crate::PublicPointer) -> ::ffi_11::c_int {
     let mut p = ::core::mem::MaybeUninit::new(p);
@@ -170,7 +170,7 @@ pub fn DerefPrivatePointer(p: crate::PrivatePointer) -> ::ffi_11::c_int {
 /// # Safety
 ///
 /// The caller must ensure that the following unsafe arguments are not misused by the function:
-/// * `p`: unsafe struct or union
+/// * `p`: unsafe struct (see `# Safety` notes on `TransitivePublicPointer`)
 #[inline(always)]
 pub unsafe fn DerefTransitivePublicPointer(p: crate::TransitivePublicPointer) -> ::ffi_11::c_int {
     let mut p = ::core::mem::MaybeUninit::new(p);
@@ -184,7 +184,7 @@ pub unsafe fn DerefTransitivePublicPointer(p: crate::TransitivePublicPointer) ->
 /// # Safety
 ///
 /// The caller must ensure that the following unsafe arguments are not misused by the function:
-/// * `u`: unsafe struct or union
+/// * `u`: unsafe union (see `# Safety` notes on `Union`)
 #[inline(always)]
 pub unsafe fn ReadUnion(u: crate::Union) -> ::ffi_11::c_int {
     let mut u = ::core::mem::MaybeUninit::new(u);

@@ -321,7 +321,7 @@ impl Default for Union {
 /// To call a function that accepts this type, you must uphold these requirements:
 /// * Document why the following public unsafe fields of this type cannot be misused by callee:
 ///   * `pointer`: raw pointer
-///   * `named_union`: unsafe struct or union
+///   * `named_union`: unsafe union (see `# Safety` notes on `Union`)
 #[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
 #[cfi_encoding = "10Exhaustive"]
 #[repr(C)]
