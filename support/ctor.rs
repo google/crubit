@@ -1919,8 +1919,9 @@ where
     }
 }
 
+// Separate from `Assign` to take `&mut self` directly and avoid overlapping
+// `Assign`'s blanket `Unpin + CtorNew` impls without trait specialization.
 /// Overloaded assignment operator, but for Unpin types
-///  TODO(b/219963671): use specialization instead of a distinct trait
 pub trait UnpinAssign<From> {
     fn unpin_assign(&mut self, src: From);
 }
