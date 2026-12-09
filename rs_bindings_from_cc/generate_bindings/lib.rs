@@ -1959,9 +1959,9 @@ fn generate_dyn_callable_invoker_and_manager_decls(
                 #out_param
             );
             extern "C" void #manager_ident(
-                ::absl::internal_any_invocable::FunctionToCall operation,
+                ::absl::internal_any_invocable::TypeErasedState* to,
                 ::absl::internal_any_invocable::TypeErasedState* from,
-                ::absl::internal_any_invocable::TypeErasedState* to
+                ::absl::internal_any_invocable::FunctionToCall operation
             ) noexcept;
             __NEWLINE__ __NEWLINE__
         })
@@ -2144,12 +2144,12 @@ fn generate_dyn_callable_invoker_and_manager_defs(
         }
         #[unsafe(no_mangle)]
         unsafe extern "C" fn #manager_ident(
-            operation: ::dyn_callable_rs::FunctionToCall,
+            to: *mut ::alloc::boxed::Box<#dyn_fn_spelling>,
             from: *mut ::alloc::boxed::Box<#dyn_fn_spelling>,
-            to: *mut ::alloc::boxed::Box<#dyn_fn_spelling>
+            operation: ::dyn_callable_rs::FunctionToCall
         ) {
             unsafe {
-                ::dyn_callable_rs::manager(operation, from, to);
+                ::dyn_callable_rs::manager_v2(to, from, operation);
             }
         }
     })

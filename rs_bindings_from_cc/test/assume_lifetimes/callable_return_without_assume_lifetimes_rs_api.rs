@@ -201,12 +201,12 @@ mod detail {
     }
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKF7IntViewvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn_5fwithout_5fassume_5flifetimes(
-        operation: ::dyn_callable_rs::FunctionToCall,
-        from: *mut::alloc::boxed::Box<dyn::core::ops::Fn()->::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_assume_lifetimes_x_callable_return::IntView<'static>+::core::marker::Send+::core::marker::Sync+'static>,
         to: *mut::alloc::boxed::Box<dyn::core::ops::Fn()->::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_assume_lifetimes_x_callable_return::IntView<'static>+::core::marker::Send+::core::marker::Sync+'static>,
+        from: *mut::alloc::boxed::Box<dyn::core::ops::Fn()->::_y__y_third_party_y_crubit_y_rs_bindings_from_cc_y_test_y_assume_lifetimes_x_callable_return::IntView<'static>+::core::marker::Send+::core::marker::Sync+'static>,
+        operation: ::dyn_callable_rs::FunctionToCall,
     ) {
         unsafe {
-            ::dyn_callable_rs::manager(operation, from, to);
+            ::dyn_callable_rs::manager_v2(to, from, operation);
         }
     }
     unsafe extern "C" {
@@ -231,22 +231,22 @@ mod detail {
     }
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKFNSt3__u17basic_string_viewIcNS1_11char_traitsIcEEEEvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn_5fwithout_5fassume_5flifetimes(
-        operation: ::dyn_callable_rs::FunctionToCall,
-        from: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn() -> ::cc_std::std::__u::raw_string_view
-                + ::core::marker::Send
-                + ::core::marker::Sync
-                + 'static,
-        >,
         to: *mut ::alloc::boxed::Box<
             dyn ::core::ops::Fn() -> ::cc_std::std::__u::raw_string_view
                 + ::core::marker::Send
                 + ::core::marker::Sync
                 + 'static,
         >,
+        from: *mut ::alloc::boxed::Box<
+            dyn ::core::ops::Fn() -> ::cc_std::std::__u::raw_string_view
+                + ::core::marker::Send
+                + ::core::marker::Sync
+                + 'static,
+        >,
+        operation: ::dyn_callable_rs::FunctionToCall,
     ) {
         unsafe {
-            ::dyn_callable_rs::manager(operation, from, to);
+            ::dyn_callable_rs::manager_v2(to, from, operation);
         }
     }
     unsafe extern "C" {
