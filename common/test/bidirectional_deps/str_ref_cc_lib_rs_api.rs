@@ -165,22 +165,22 @@ mod detail {
     }
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKFhN2rs6StrRefEEEE__2f_2fthird_5fparty_2fcrubit_2fcommon_2ftest_2fbidirectional_5fdeps_3astr_5fref_5fcc_5flib(
-        operation: ::dyn_callable_rs::FunctionToCall,
-        from: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn(&'_ str) -> ::ffi_11::c_uchar
-                + ::core::marker::Send
-                + ::core::marker::Sync
-                + 'static,
-        >,
         to: *mut ::alloc::boxed::Box<
             dyn ::core::ops::Fn(&'_ str) -> ::ffi_11::c_uchar
                 + ::core::marker::Send
                 + ::core::marker::Sync
                 + 'static,
         >,
+        from: *mut ::alloc::boxed::Box<
+            dyn ::core::ops::Fn(&'_ str) -> ::ffi_11::c_uchar
+                + ::core::marker::Send
+                + ::core::marker::Sync
+                + 'static,
+        >,
+        operation: ::dyn_callable_rs::FunctionToCall,
     ) {
         unsafe {
-            ::dyn_callable_rs::manager(operation, from, to);
+            ::dyn_callable_rs::manager_v2(to, from, operation);
         }
     }
     unsafe extern "C" {

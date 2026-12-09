@@ -72,14 +72,16 @@ pub enum FunctionToCall {
 ///
 /// # Safety
 ///
-/// `from` must be valid for reads. If `operation` is RelocateFromTo or RelocateFromToAndQueryRust,
-/// then `to` must be valid for writes, and be distinct from `from`. Additionally, if `operation` is
-/// RelocateFromToAndQueryRust, then `to` must also point to a `*mut bool` which can be written to.
-pub unsafe fn manager<F: ?Sized>(operation: FunctionToCall, from: *mut Box<F>, to: *mut Box<F>) {
+/// If `operation` is Dispose, `to` must be valid for reads and writes.
+/// Otherwise, `from` must be valid for reads, and `to` must be valid for writes
+/// and distinct from `from`. Additionally, if `operation` is
+/// RelocateFromToAndQueryRust, `to` must also point to a `*mut bool` which can
+/// be written to.
+pub unsafe fn manager_v2<F: ?Sized>(to: *mut Box<F>, from: *mut Box<F>, operation: FunctionToCall) {
     match operation {
         FunctionToCall::Dispose => {
-            // SAFETY: The caller guarantees that `from` is valid for reads.
-            unsafe { ptr::drop_in_place(from) }
+            // SAFETY: The caller guarantees that `to` is valid for reads and writes.
+            unsafe { ptr::drop_in_place(to) }
         }
         FunctionToCall::RelocateFromTo => {
             // SAFETY: The caller guarantees that `from` is valid for reads and `to` is
@@ -101,4 +103,18 @@ pub unsafe fn manager<F: ?Sized>(operation: FunctionToCall, from: *mut Box<F>, t
             unsafe { ptr::copy_nonoverlapping(from, to, 1) };
         }
     }
+}
+
+/// Legacy entrypoint for prebuilt Crubit binaries that emit the old parameter order.
+///
+/// # Safety
+///
+/// Same as `manager_v2`, except Dispose passes the target in `from`.
+pub unsafe fn manager<F: ?Sized>(operation: FunctionToCall, from: *mut Box<F>, to: *mut Box<F>) {
+    let to = match operation {
+        FunctionToCall::Dispose => from,
+        _ => to,
+    };
+    // SAFETY: Preconditions match `manager_v2` after remapping Dispose's target.
+    unsafe { manager_v2(to, from, operation) }
 }
