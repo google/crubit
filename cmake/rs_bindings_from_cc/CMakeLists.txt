@@ -33,7 +33,6 @@ cmake_minimum_required(VERSION 3.22...3.31)
 
 project(crubit_rs_bindings_from_cc LANGUAGES C CXX)
 
-include(ExternalProject)
 include(FetchContent)
 
 get_filename_component(CRUBIT_SOURCE_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
@@ -95,11 +94,10 @@ if(IS_DIRECTORY "${llvm_resource_dir}/include")
 endif()
 
 # ===== Step 2: Files for Cargo =====
-# Merge each dependency's static libraries into one library, and generate the
-# C++ Protobuf sources.
+# Merge LLVM's and Clang's static libraries into one library.
 
 _crubit_merge_archives(libclang_monolithic.a
-  MODE llvm INPUT_DIR "${llvm_lib_dir}" DEPENDS ${llvm_libraries})
+  INPUT_DIR "${llvm_lib_dir}" DEPENDS ${llvm_libraries})
 
 # ===== Step 3: Cargo's environment =====
 # Also write it to crubit-cargo-env.sh, for running Cargo by hand.

@@ -40,10 +40,8 @@ endfunction()
 # from the same LLVM version can read. So if the LLVM install has clang and
 # lld, Cargo uses them:
 #   * lld, through clang, to link rs_bindings_from_cc.
-#   * clang to compile C code, because the `google-protobuf` crate compiles
-#     it with `-flto=thin`, which the linker then has to read too.
-#   * llvm-ar to archive it, because other archivers, like Apple's `ar`, can't
-#     read that bitcode.
+#   * clang (CC) and llvm-ar (AR) for any C compilation and static archiving
+#     performed by Cargo build scripts, matching the linker's LLVM toolchain.
 # Otherwise, Cargo uses this project's C compiler and its default tools.
 #
 # Reads: llvm_clang, llvm_lld, llvm_ar.
@@ -119,9 +117,9 @@ endfunction()
 # rs_bindings_from_cc with, as a list of NAME=value entries. The values may
 # contain $<...> generator expressions.
 #
-# The *_INCLUDE_PATH and *_LIB_STATIC_PATH variables tell cargo/build where the
-# headers and static libraries are (see cargo/build/paths.rs). Include paths
-# are comma-separated lists.
+# CLANG_INCLUDE_PATH and CLANG_LIB_STATIC_PATH tell cargo/build where the
+# LLVM/Clang headers and static libraries are (see cargo/build/paths.rs).
+# Include paths are comma-separated lists.
 #
 # Reads: the variables set by _crubit_describe_llvm(),
 #   and cargo_lib_dir and cargo_target_dir.

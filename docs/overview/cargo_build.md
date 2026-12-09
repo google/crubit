@@ -151,9 +151,9 @@ error[E0554]: `#![feature]` may not be used on the stable release channel
 
 ## rs_bindings_from_cc
 
-`rs_bindings_from_cc` is a Rust binary that depends on C++ libraries (Abseil and
-LLVM/Clang LibTooling). To build it with Cargo in an open-source checkout, you
-first need to build and export these C++ dependencies.
+`rs_bindings_from_cc` is a Rust binary that depends on LLVM/Clang LibTooling
+C++ libraries. To build it with Cargo in an open-source checkout, you first need
+to build and export these C++ dependencies.
 
 ### Building with C++ dependencies from Bazel
 
@@ -193,9 +193,7 @@ static archives, and exports the necessary environment variables.
 ### Building with CMake
 
 The CMake project in `cmake/rs_bindings_from_cc` builds `rs_bindings_from_cc`.
-It finds or builds the C++ dependencies and then runs Cargo. For each
-dependency, it uses one that's already installed if it's suitable, and otherwise
-gets one itself:
+It finds or downloads LLVM/Clang and then runs Cargo:
 
 *   **LLVM/Clang**: uses the install you pass with `-DCRUBIT_LLVM_ROOT=<path>`,
     or else an LLVM 23.1.3 that `find_package(LLVM)` finds (for example through

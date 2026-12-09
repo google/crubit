@@ -26,7 +26,7 @@ set(_crubit_llvm_branch_date_23 20260714)
 # _crubit_url_hash(<out_var> <file_name>)
 #
 # Sets <out_var> to the `URL_HASH SHA256=...` arguments that make
-# FetchContent_Declare or ExternalProject_Add check the download <file_name>.
+# FetchContent_Declare check the download <file_name>.
 # If its hash isn't known, it warns and sets <out_var> to nothing, so the
 # download isn't checked.
 function(_crubit_url_hash out_var file_name)

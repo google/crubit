@@ -34,12 +34,12 @@ If you're integrating Crubit into another build system, you can build the
 rules](https://github.com/google/crubit/tree/main/rs_bindings_from_cc/bazel_support)
 do.
 
-`rs_bindings_from_cc` is a Rust program that links against Clang's C++ libraries
-and Abseil. It is built against a specific `llvm-project` commit, pinned in
+`rs_bindings_from_cc` is a Rust program that links against Clang's C++
+libraries. It is built against a specific `llvm-project` commit, pinned in
 `MODULE.bazel` and updated regularly by CI. Open-source CI covers Linux x86_64.
 
 There are two ways to build it: with Bazel (which builds LLVM from source for
-you) or with Cargo against your own LLVM and Abseil installation.
+you) or with Cargo against your own LLVM installation.
 
 ### Bazel
 
@@ -61,7 +61,7 @@ bazelisk build //rs_bindings_from_cc:rs_bindings_from_cc_main
 To build against a different `llvm-project` commit, set the `CRUBIT_LLVM_COMMIT`
 environment variable to the full commit SHA.
 
-### Cargo, with your own LLVM and Abseil
+### Cargo, with your own LLVM
 
 This option is for packagers and for projects that already build LLVM, such as
 Chromium. CI doesn't test it.

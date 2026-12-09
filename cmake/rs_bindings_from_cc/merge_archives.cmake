@@ -2,18 +2,14 @@
 # Exceptions. See /LICENSE for license information.
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-# Merges static libraries into the single static library OUTPUT.
+# Merges Clang and LLVM static libraries into the single static library OUTPUT.
 #
 # This is a script that _crubit_merge_archives() (in cargo_inputs.cmake) runs
 # during the build, with `cmake -P`. Its arguments are -D variable settings:
 #
-#   cmake -DLLVM_AR=<llvm-ar> -DOUTPUT=<library> -DINPUT_LIST=<file> \
+#   cmake -DLLVM_AR=<llvm-ar> -DINPUT_DIR=<dir> -DOUTPUT=<library> \
 #     -P merge_archives.cmake
-#       merges the libraries listed in <file>, one per line.
-#
-#   cmake -DLLVM_AR=<llvm-ar> -DOUTPUT=<library> -DMODE=<mode> -DINPUT_DIR=<dir> \
-#     -P merge_archives.cmake
-#       merges the libraries in <dir> that <mode> selects (see
+#       merges the Clang and LLVM static libraries in <dir> (see
 #       _crubit_wanted_library() below).
 #
 # The merge uses llvm-ar, because LLVM's libraries may be LTO bitcode that
@@ -31,41 +27,35 @@ function(_crubit_require)
   endforeach()
 endfunction()
 
-# _crubit_wanted_library(<out_wanted> <mode> <library>)
+# _crubit_wanted_library(<out_wanted> <library>)
 #
-# Sets <out_wanted> to TRUE if <mode> selects <library>, and to FALSE if not.
-# The modes mirror what cargo/build links:
-#   llvm:     the Clang and LLVM libraries, as in cargo/build/clang.rs. It
-#             skips libraries with a main() function, the code generators for
-#             specific processors (Crubit doesn't generate code), and the
-#             clangd and clang-tidy tools.
-function(_crubit_wanted_library out_wanted mode library)
+# Sets <out_wanted> to TRUE if <library> is a Clang/LLVM static library that
+# cargo/build/clang.rs links, and to FALSE if not. It skips libraries with a
+# main() function, the code generators for specific processors (Crubit doesn't
+# generate code), and the clangd and clang-tidy tools.
+function(_crubit_wanted_library out_wanted library)
   # The library's name, without directory, "lib" prefix and ".a" suffix.
   get_filename_component(name "${library}" NAME_WE)
   string(REGEX REPLACE "^lib" "" name "${name}")
 
   set(wanted TRUE)
-  if(mode STREQUAL "llvm")
-    if(NOT name MATCHES "^(clang|LLVM)"
-       OR name MATCHES "Main$"
-       OR name MATCHES "^LLVM(X86|WebAssem|RISCV|Mips|LoongArch|ARM|AArch)"
-       OR name MATCHES "clangd|clangTidy")
-      set(wanted FALSE)
-    endif()
-  else()
-    message(FATAL_ERROR "merge_archives.cmake: unknown MODE '${mode}'")
+  if(NOT name MATCHES "^(clang|LLVM)"
+     OR name MATCHES "Main$"
+     OR name MATCHES "^LLVM(X86|WebAssem|RISCV|Mips|LoongArch|ARM|AArch)"
+     OR name MATCHES "clangd|clangTidy")
+    set(wanted FALSE)
   endif()
   set(${out_wanted} ${wanted} PARENT_SCOPE)
 endfunction()
 
-# _crubit_libraries_in_dir(<out_list> <mode> <dir>)
+# _crubit_libraries_in_dir(<out_list> <dir>)
 #
-# Sets <out_list> to the static libraries in <dir> that <mode> selects.
-function(_crubit_libraries_in_dir out_list mode dir)
+# Sets <out_list> to the Clang and LLVM static libraries in <dir>.
+function(_crubit_libraries_in_dir out_list dir)
   file(GLOB candidates "${dir}/*.a")
   set(libraries "")
   foreach(library IN LISTS candidates)
-    _crubit_wanted_library(wanted "${mode}" "${library}")
+    _crubit_wanted_library(wanted "${library}")
     if(wanted)
       list(APPEND libraries "${library}")
     endif()
@@ -115,19 +105,11 @@ endfunction()
 
 # ===== Main =====
 
-_crubit_require(LLVM_AR OUTPUT)
-
-if(DEFINED INPUT_LIST)
-  file(STRINGS "${INPUT_LIST}" libraries)
-  set(source "libraries in ${INPUT_LIST}")
-else()
-  _crubit_require(MODE INPUT_DIR)
-  _crubit_libraries_in_dir(libraries "${MODE}" "${INPUT_DIR}")
-  set(source "${MODE} libraries in ${INPUT_DIR}")
-endif()
+_crubit_require(LLVM_AR INPUT_DIR OUTPUT)
+_crubit_libraries_in_dir(libraries "${INPUT_DIR}")
 
 if(NOT libraries)
-  message(FATAL_ERROR "merge_archives.cmake: found no ${source} to merge")
+  message(FATAL_ERROR "merge_archives.cmake: found no Clang/LLVM libraries in ${INPUT_DIR} to merge")
 endif()
 
 # Sorting makes OUTPUT the same from one build to the next.
