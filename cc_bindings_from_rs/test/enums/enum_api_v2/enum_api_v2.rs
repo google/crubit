@@ -2,8 +2,8 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-//! This crate is used as a test input for `cc_bindings_from_rs` with the `enum_api_v2` feature,
-//! and the generated C++ bindings are then tested via `enum_api_v2_test.cc`.
+//! This crate is used as a test input for the `enum_api_v2` bindings `cc_bindings_from_rs`
+//! generates, and the generated C++ bindings are then tested via `enum_api_v2_test.cc`.
 
 /// Unit, tuple, and struct-like variants, with a direct tag.
 #[derive(Clone, Copy)]

@@ -2073,7 +2073,7 @@ fn test_format_item_repr_c_union_non_final_private_field() {
 }
 
 fn enum_api_v2_features() -> flagset::FlagSet<crubit_feature::CrubitFeature> {
-    crubit_feature::CrubitFeature::Supported | crubit_feature::CrubitFeature::EnumApiV2
+    crubit_feature::CrubitFeature::Supported.into()
 }
 
 /// With `enum_api_v2`, a directly-tagged enum gets a struct per variant, each storing its own tag.
