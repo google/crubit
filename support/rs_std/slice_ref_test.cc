@@ -280,6 +280,22 @@ TEST(ImplicitConversionTest, CallWithLiteral) {
   TakingSliceRefChar("hello");
 }
 
+// Strings convert to byte slices, not to 1-byte types with invalid bit
+// patterns.
+enum class OneByteEnum : uint8_t { kZero };
+static_assert(
+    std::convertible_to<std::string_view, rs_std::SliceRef<const signed char>>);
+static_assert(
+    std::convertible_to<std::string_view, rs_std::SliceRef<const std::byte>>);
+static_assert(
+    !std::convertible_to<std::string_view, rs_std::SliceRef<const bool>>);
+static_assert(
+    !std::convertible_to<const std::string&, rs_std::SliceRef<const bool>>);
+static_assert(!std::convertible_to<std::string_view,
+                                   rs_std::SliceRef<const OneByteEnum>>);
+static_assert(!std::convertible_to<const std::string&,
+                                   rs_std::SliceRef<const OneByteEnum>>);
+
 // `SliceRef<T>` can be a member of a class before `T` is complete, as in
 // generated bindings for
 // `struct Dict { values: &'static [(&'static str, Value)] }` when `Value`

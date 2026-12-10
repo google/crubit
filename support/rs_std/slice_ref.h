@@ -28,9 +28,15 @@ struct SliceRefDanglingTag {};
 namespace rs {
 
 namespace internal {
+// Const byte types for which every bit pattern is a valid value.
 template <typename T>
-concept ByteSliceTarget = ::std::is_const_v<T> && sizeof(T) == 1 &&
-                          !::std::is_same_v<::std::remove_cv_t<T>, char>;
+concept ByteSliceTarget =
+    ::std::is_same_v<T, const unsigned char> ||
+    // TODO(jeanpierreda): `signed char` is not in C++'s strict-aliasing list
+    // ([basic.lval]), though it is allowed in C and LLVM; reconsider keeping it
+    // here.
+    ::std::is_same_v<T, const signed char> ||
+    ::std::is_same_v<T, const ::std::byte>;
 }  // namespace internal
 
 // `::rs::SliceRef` is a C++ representation of a pointer or reference to a
@@ -97,8 +103,8 @@ class CRUBIT_INTERNAL_RUST_TYPE("&[]", T) CRUBIT_TRIVIAL_ABI CRUBIT_VIEW
   // Each converting constructor template below rejects `SliceRef` itself
   // first. Constraints are checked in order, so copying or moving a `SliceRef`
   // never checks the other constraints, which need `T` to be complete (e.g. via
-  // `sizeof(T)`, or ADL on `SliceRef<T>` in `std::ranges::begin`). Generated
-  // bindings copy `SliceRef<T>` struct fields before `T` is defined.
+  // ADL on `SliceRef<T>` in `std::ranges::begin`). Generated bindings copy
+  // `SliceRef<T>` struct fields before `T` is defined.
   //
   // Style waiver for implicit conversions granted in cl/662479273.
   template <typename S>
