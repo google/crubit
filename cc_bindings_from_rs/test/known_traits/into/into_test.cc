@@ -4,6 +4,11 @@
 
 #include "cc_bindings_from_rs/test/known_traits/into/into.h"
 
+#include <cstdint>
+#include <string>
+#include <type_traits>
+#include <vector>
+
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
@@ -94,6 +99,24 @@ TEST(IntoTest, IntoLoop) {
 
   into::LoopB b3(4);
   EXPECT_EQ(static_cast<into::LoopA>(std::move(b3)).__field0, 4);
+}
+
+TEST(IntoTest, StrAndBytesInto) {
+  into::StrAndBytesInto s("hello");
+  EXPECT_TRUE(s.is_str());
+  EXPECT_EQ(s.byte_len(), 5u);
+
+  std::vector<uint8_t> bytes = {1, 2, 3, 4};
+  into::StrAndBytesInto from_bytes(bytes);
+  EXPECT_FALSE(from_bytes.is_str());
+  EXPECT_EQ(from_bytes.byte_len(), 4u);
+
+  rs::SliceRef<const uint8_t> slice_ref(bytes.data(), bytes.size());
+  into::StrAndBytesInto from_slice_ref(slice_ref);
+  EXPECT_FALSE(from_slice_ref.is_str());
+  EXPECT_EQ(from_slice_ref.byte_len(), 4u);
+
+  static_assert(!std::is_constructible_v<into::StrAndBytesInto, std::string>);
 }
 
 }  // namespace

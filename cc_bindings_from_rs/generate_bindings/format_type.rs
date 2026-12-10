@@ -719,36 +719,74 @@ pub fn get_callable_info<'tcx>(
     Ok(Some(CallableInfo { kind, param_tys: param_tys.to_vec(), return_ty }))
 }
 
-fn format_ref_for_cc<'tcx>(
+/// How a Rust reference (`&T`, `&mut T`, or `Pin<&T>` / `Pin<&mut T>`) maps to a C++ type
+/// at a given [`TypeLocation`].
+pub enum CcRefKind<'tcx> {
+    /// `&[T]` / `&mut [T]` / `Pin<&[T]>` -> `::rs::SliceRef<...>` (non-pointer value type).
+    SliceRef { element_ty: Ty<'tcx>, mutability: Mutability },
+    /// `&str` / `Pin<&str>` -> `::rs::StrRef` (non-pointer value type).
+    StrRef { mutability: Mutability },
+    /// Thin reference formatted as a C++ reference (`const&` or `&`), whose referent is formatted
+    /// in `TypeLocation::Other`.
+    CcRef { region: ty::Region<'tcx>, referent: Ty<'tcx>, mutability: Mutability },
+    /// Thin reference formatted as a C++ non-null pointer (`* crubit_nonnull`), whose pointee is
+    /// formatted in `TypeLocation::Other`.
+    CcPtr { region: ty::Region<'tcx>, referent: Ty<'tcx>, mutability: Mutability },
+}
+
+/// Classifies how a Rust reference (`&T` / `Pin<&T>`) is represented in C++ at `location`,
+/// returning `Ok(None)` if `ty` is not a reference or pinned reference.
+pub fn classify_ref_for_cc<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
-    region: ty::Region<'tcx>,
-    referent: Ty<'tcx>,
-    mutability: Mutability,
     location: TypeLocation,
-) -> Result<FormattedCcType<'tcx>> {
+) -> Result<Option<CcRefKind<'tcx>>> {
+    let Some((region, referent, mutability)) = as_ref_or_pinned_ref(db, ty) else {
+        return Ok(None);
+    };
     if let ty::TyKind::Slice(element_ty) = *referent.kind() {
-        check_slice_layout(db.tcx(), ty);
-        return format_slice_ref_for_cc(db, element_ty, mutability)
-            .map(FormattedCcType::non_pointer);
+        return Ok(Some(CcRefKind::SliceRef { element_ty, mutability }));
     }
-
     if matches!(referent.kind(), ty::TyKind::Str) {
-        check_slice_layout(db.tcx(), ty);
-        if mutability.is_mut() {
-            bail!("Mutable references to `str` are not yet supported.")
-        }
-        return Ok(FormattedCcType::non_pointer(format_str_ref_for_cc(db)));
+        return Ok(Some(CcRefKind::StrRef { mutability }));
     }
-
     let mutability = if mutability.is_mut() || is_cpp_thread_safe(db, referent)? {
         Mutability::Mut
     } else {
         mutability
     };
+    Ok(Some(match treat_ref_as_ptr(db, ty, location) {
+        RefConvert::ToRef => CcRefKind::CcRef { region, referent, mutability },
+        RefConvert::ToPtr { .. } => CcRefKind::CcPtr { region, referent, mutability },
+    }))
+}
 
-    let treat_ref_as_ptr = treat_ref_as_ptr(db, ty, location);
-    let is_pointer = matches!(treat_ref_as_ptr, RefConvert::ToPtr { .. });
+fn format_ref_for_cc<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    location: TypeLocation,
+) -> Result<FormattedCcType<'tcx>> {
+    let (region, referent, mutability, is_pointer) = match classify_ref_for_cc(db, ty, location)? {
+        Some(CcRefKind::SliceRef { element_ty, mutability }) => {
+            check_slice_layout(db.tcx(), ty);
+            return format_slice_ref_for_cc(db, element_ty, mutability)
+                .map(FormattedCcType::non_pointer);
+        }
+        Some(CcRefKind::StrRef { mutability }) => {
+            check_slice_layout(db.tcx(), ty);
+            if mutability.is_mut() {
+                bail!("Mutable references to `str` are not yet supported.")
+            }
+            return Ok(FormattedCcType::non_pointer(format_str_ref_for_cc(db)));
+        }
+        Some(CcRefKind::CcRef { region, referent, mutability }) => {
+            (region, referent, mutability, false)
+        }
+        Some(CcRefKind::CcPtr { region, referent, mutability }) => {
+            (region, referent, mutability, true)
+        }
+        None => unreachable!("format_ref_for_cc called on non-reference type `{ty}`"),
+    };
 
     let mut prereqs = CcPrerequisites::default();
     let ptr_or_ref_prefix = if is_pointer {
@@ -1167,8 +1205,8 @@ fn format_ty_for_cc_impl<'tcx>(
                     snippet.prereqs.includes.insert(db.support_header("annotations_internal.h"));
                     FormattedCcType::pointer(snippet)
                 }
-                AdtCategory::PinRef { region, referent, mutability, .. } => {
-                    return format_ref_for_cc(db, ty, *region, *referent, *mutability, location);
+                AdtCategory::PinRef { .. } => {
+                    return format_ref_for_cc(db, ty, location);
                 }
                 AdtCategory::Box(box_kind) => {
                     return format_box_for_cc(db, ty, *box_kind, location);
@@ -1398,9 +1436,7 @@ fn format_ty_for_cc_impl<'tcx>(
                 FormattedCcType::pointer(snippet)
             }
 
-            ty::TyKind::Ref(region, referent, mutability) => {
-                format_ref_for_cc(db, ty, region, referent, mutability, location)?
-            }
+            ty::TyKind::Ref(..) => format_ref_for_cc(db, ty, location)?,
             ty::TyKind::FnPtr(sig_tys, fn_header) => {
                 let sig = {
                     let sig_tys = match sig_tys.no_bound_vars() {

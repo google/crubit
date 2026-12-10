@@ -18,12 +18,15 @@
 #include "support/annotations_internal.h"
 #include "support/internal/slot.h"
 #include "support/lifetime_annotations.h"
+#include "support/rs/slice_ref.h"
 #include "support/rs/str_ref.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <span>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -79,6 +82,36 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: from_golden :: BoolAndStr") alignas(4)
   ::std::array<unsigned char, 4> int_val_;
   // Field type has been replaced with a blob of bytes: Field is private
   ::std::array<unsigned char, 4> is_bool_;
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+// CRUBIT_ANNOTATE: must_bind=
+struct CRUBIT_INTERNAL_RUST_TYPE(":: from_golden :: BytesOnly") alignas(4)
+    [[clang::trivial_abi]] BytesOnly final {
+ public:
+  // `from_golden::BytesOnly` doesn't implement the `Default` trait
+  BytesOnly() = delete;
+
+  // No custom `Drop` impl and no custom "drop glue" required
+  ~BytesOnly() = default;
+  BytesOnly(BytesOnly&&) = default;
+  BytesOnly& operator=(BytesOnly&&) = default;
+
+  // `from_golden::BytesOnly` doesn't implement the `Clone` trait
+  BytesOnly(const BytesOnly&) = delete;
+  BytesOnly& operator=(const BytesOnly&) = delete;
+  BytesOnly(::crubit::UnsafeRelocateTag, BytesOnly&& value);
+
+  // CRUBIT_ANNOTATE: must_bind=
+  ::std::uintptr_t byte_len() const;
+
+  explicit BytesOnly(::rs::SliceRef<const ::std::uint8_t> value);
+
+ private:
+  // Field type has been replaced with a blob of bytes: Field is private
+  ::std::array<unsigned char, 4> byte_len_;
 
  private:
   static void __crubit_field_offset_assertions();
@@ -348,6 +381,52 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: from_golden :: OpaqueRef < { 'a } >")
   static void __crubit_field_offset_assertions();
 };
 
+// CRUBIT_ANNOTATE: must_bind=
+struct CRUBIT_INTERNAL_RUST_TYPE(":: from_golden :: StrAndBytes") alignas(4)
+    [[clang::trivial_abi]] StrAndBytes final {
+ public:
+  // `from_golden::StrAndBytes` doesn't implement the `Default` trait
+  StrAndBytes() = delete;
+
+  // No custom `Drop` impl and no custom "drop glue" required
+  ~StrAndBytes() = default;
+  StrAndBytes(StrAndBytes&&) = default;
+  StrAndBytes& operator=(StrAndBytes&&) = default;
+
+  // `from_golden::StrAndBytes` doesn't implement the `Clone` trait
+  StrAndBytes(const StrAndBytes&) = delete;
+  StrAndBytes& operator=(const StrAndBytes&) = delete;
+  StrAndBytes(::crubit::UnsafeRelocateTag, StrAndBytes&& value);
+
+  // CRUBIT_ANNOTATE: must_bind=
+  bool is_str() const;
+
+  // CRUBIT_ANNOTATE: must_bind=
+  ::std::uintptr_t byte_len() const;
+
+  explicit StrAndBytes(::rs::StrRef value);
+
+  template <typename __CrubitParamT>
+    requires(::std::is_convertible_v<__CrubitParamT&&,
+                                     ::rs::SliceRef<const ::std::uint8_t>> &&
+             (!::std::is_convertible_v<
+                  const ::std::remove_reference_t<__CrubitParamT>&,
+                  ::std::string_view> ||
+              ::std::is_convertible_v<
+                  const ::std::remove_reference_t<__CrubitParamT>&,
+                  ::std::span<const ::std::uint8_t>>))
+  explicit StrAndBytes(__CrubitParamT&& __crubit_arg);
+
+ private:
+  // Field type has been replaced with a blob of bytes: Field is private
+  ::std::array<unsigned char, 4> byte_len_;
+  // Field type has been replaced with a blob of bytes: Field is private
+  ::std::array<unsigned char, 4> is_str_;
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
 static_assert(
     sizeof(::from::BoolAndStr) == 12,
     "Verify that ADT layout didn't change since this header got generated");
@@ -422,6 +501,42 @@ inline void ::from::BoolAndStr::__crubit_field_offset_assertions() {
   static_assert(0 == offsetof(__crubit_assert_type, str_len_));
   static_assert(4 == offsetof(__crubit_assert_type, int_val_));
   static_assert(8 == offsetof(__crubit_assert_type, is_bool_));
+}
+static_assert(
+    sizeof(::from::BytesOnly) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::from::BytesOnly) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(::std::is_trivially_destructible_v<::from::BytesOnly>);
+static_assert(::std::is_trivially_move_constructible_v<::from::BytesOnly>);
+static_assert(::std::is_trivially_move_assignable_v<::from::BytesOnly>);
+inline ::from::BytesOnly::BytesOnly(::crubit::UnsafeRelocateTag,
+                                    BytesOnly&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+
+namespace __crubit_internal {
+extern "C" ::std::uintptr_t __crubit_thunk_byte_ulen(::from::BytesOnly const&);
+}
+inline ::std::uintptr_t(BytesOnly::byte_len)() const {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_byte_ulen(self);
+}
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aBytesOnly_u_x00000026_x0000005bu8_x0000005d(
+    ::rs::SliceRef<const ::std::uint8_t>*, ::from::BytesOnly* __ret_ptr);
+}
+inline ::from::BytesOnly::BytesOnly(
+    ::rs::SliceRef<const ::std::uint8_t> value) {
+  __crubit_internal::
+      __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aBytesOnly_u_x00000026_x0000005bu8_x0000005d(
+          &value, this);
+}
+inline void ::from::BytesOnly::__crubit_field_offset_assertions() {
+  using __crubit_assert_type = ::from::BytesOnly;
+  static_assert(0 == offsetof(__crubit_assert_type, byte_len_));
 }
 static_assert(
     sizeof(::from::CloneAllocSource) == 12,
@@ -891,6 +1006,72 @@ inline ::from::OpaqueRef::OpaqueRef(::from::Opaque value) {
 inline void ::from::OpaqueRef::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::from::OpaqueRef;
   static_assert(0 == offsetof(__crubit_assert_type, __field0));
+}
+static_assert(
+    sizeof(::from::StrAndBytes) == 8,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::from::StrAndBytes) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(::std::is_trivially_destructible_v<::from::StrAndBytes>);
+static_assert(::std::is_trivially_move_constructible_v<::from::StrAndBytes>);
+static_assert(::std::is_trivially_move_assignable_v<::from::StrAndBytes>);
+inline ::from::StrAndBytes::StrAndBytes(::crubit::UnsafeRelocateTag,
+                                        StrAndBytes&& value) {
+  ::std::memcpy(this, &value, sizeof(value));
+}
+
+namespace __crubit_internal {
+extern "C" bool __crubit_thunk_is_ustr(::from::StrAndBytes const&);
+}
+inline bool(StrAndBytes::is_str)() const {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_is_ustr(self);
+}
+
+namespace __crubit_internal {
+extern "C" ::std::uintptr_t __crubit_thunk_byte_ulen(
+    ::from::StrAndBytes const&);
+}
+inline ::std::uintptr_t(StrAndBytes::byte_len)() const {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_byte_ulen(self);
+}
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aStrAndBytes_u_x00000026str(
+    ::rs::StrRef*, ::from::StrAndBytes* __ret_ptr);
+}
+inline ::from::StrAndBytes::StrAndBytes(::rs::StrRef value) {
+  __crubit_internal::
+      __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aStrAndBytes_u_x00000026str(
+          &value, this);
+}
+namespace __crubit_internal {
+extern "C" void
+__crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aStrAndBytes_u_x00000026_x0000005bu8_x0000005d(
+    ::rs::SliceRef<const ::std::uint8_t>*, ::from::StrAndBytes* __ret_ptr);
+}
+template <typename __CrubitParamT>
+  requires(
+      ::std::is_convertible_v<__CrubitParamT&&,
+                              ::rs::SliceRef<const ::std::uint8_t>> &&
+      (!::std::is_convertible_v<
+           const ::std::remove_reference_t<__CrubitParamT>&,
+           ::std::string_view> ||
+       ::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&,
+                               ::std::span<const ::std::uint8_t>>))
+inline ::from::StrAndBytes::StrAndBytes(__CrubitParamT&& __crubit_arg) {
+  ::rs::SliceRef<const ::std::uint8_t> value(
+      ::std::forward<__CrubitParamT>(__crubit_arg));
+  __crubit_internal::
+      __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aStrAndBytes_u_x00000026_x0000005bu8_x0000005d(
+          &value, this);
+}
+inline void ::from::StrAndBytes::__crubit_field_offset_assertions() {
+  using __crubit_assert_type = ::from::StrAndBytes;
+  static_assert(0 == offsetof(__crubit_assert_type, byte_len_));
+  static_assert(4 == offsetof(__crubit_assert_type, is_str_));
 }
 }
 

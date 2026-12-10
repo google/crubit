@@ -223,3 +223,32 @@ impl Into<usize> for CollidingOperators {
         self.0 as usize
     }
 }
+
+#[must_bind]
+pub struct StrAndBytesInto {
+    is_str: bool,
+    byte_len: usize,
+}
+
+impl StrAndBytesInto {
+    #[must_bind]
+    pub fn is_str(&self) -> bool {
+        self.is_str
+    }
+    #[must_bind]
+    pub fn byte_len(&self) -> usize {
+        self.byte_len
+    }
+}
+
+impl Into<StrAndBytesInto> for &str {
+    fn into(self) -> StrAndBytesInto {
+        StrAndBytesInto { is_str: true, byte_len: self.len() }
+    }
+}
+
+impl Into<StrAndBytesInto> for &[u8] {
+    fn into(self) -> StrAndBytesInto {
+        StrAndBytesInto { is_str: false, byte_len: self.len() }
+    }
+}

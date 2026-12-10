@@ -263,3 +263,41 @@ unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003a
 const _: () = assert!(::core::mem::offset_of!(::into_golden::NoCloneDefaultType, 0) == 0);
 const _: () = assert!(::core::mem::size_of::<::into_golden::NotFfiSafe>() == 8);
 const _: () = assert!(::core::mem::align_of::<::into_golden::NotFfiSafe>() == 8);
+const _: () = assert!(::core::mem::size_of::<::into_golden::StrAndBytesInto>() == 16);
+const _: () = assert!(::core::mem::align_of::<::into_golden::StrAndBytesInto>() == 8);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_is_ustr(
+    __self: &'static ::into_golden::StrAndBytesInto,
+) -> bool {
+    unsafe { ::into_golden::StrAndBytesInto::is_str(__self) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_byte_ulen(
+    __self: &'static ::into_golden::StrAndBytesInto,
+) -> usize {
+    unsafe { ::into_golden::StrAndBytesInto::byte_len(__self) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_Into_uinto_u_x00000026str_uinto_ugolden_x0000003a_x0000003aStrAndBytesInto(
+    __self: *mut &'static str,
+    __ret_ptr: *mut ::into_golden::StrAndBytesInto,
+) -> () {
+    unsafe {
+        let __self = __self.read();
+        __ret_ptr.write(
+            <&'static str as ::core::convert::Into<::into_golden::StrAndBytesInto>>::into(__self),
+        );
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_Into_uinto_u_x00000026_x0000005bu8_x0000005d_uinto_ugolden_x0000003a_x0000003aStrAndBytesInto(
+    __self: *mut &'static [u8],
+    __ret_ptr: *mut ::into_golden::StrAndBytesInto,
+) -> () {
+    unsafe {
+        let __self = __self.read();
+        __ret_ptr.write(
+            <&'static [u8] as ::core::convert::Into<::into_golden::StrAndBytesInto>>::into(__self),
+        );
+    }
+}

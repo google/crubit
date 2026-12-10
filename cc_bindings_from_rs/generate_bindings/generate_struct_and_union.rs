@@ -15,7 +15,8 @@ extern crate rustc_trait_selection;
 
 use avoid_colliding_types::{AvoidCollidingTypes, TypeCollisionRisk};
 use format_type::{
-    format_cc_ident, get_cc_template_args, replace_all_regions_with_static, CcParamTy,
+    classify_ref_for_cc, format_cc_ident, get_cc_template_args, replace_all_regions_with_static,
+    CcParamTy, CcRefKind,
 };
 use generate_comment::{
     capture_for_kythe, generate_deprecated_tag, generate_doc_comment, generate_must_use_tag,
@@ -49,6 +50,7 @@ use database::{
     MoveCodegenStyle, SpecializableKind, StaticMethodMode, TyCategory, TypeLocation,
 };
 use error_report::{anyhow, bail, ensure};
+use flagset::FlagSet;
 use itertools::{Either, Itertools};
 use proc_macro2::{Ident, Literal, TokenStream};
 use query_compiler::{
@@ -58,7 +60,7 @@ use query_compiler::{
 use quote::{format_ident, quote};
 use rustc_abi::{Endian, FieldIdx, FieldsShape, LayoutData, VariantIdx, Variants};
 
-use rustc_middle::mir::ConstValue;
+use rustc_middle::mir::{ConstValue, Mutability};
 use rustc_middle::ty::fast_reject::DeepRejectCtxt;
 use rustc_middle::ty::layout::PrimitiveExt;
 use rustc_middle::ty::{self, AssocKind, Flags, Ty, TyCtxt, TyKind, TypeFlags};
@@ -921,6 +923,212 @@ fn generate_into_trait_thunk<'tcx>(
     Ok((thunk_name, cc_thunk_decls, rs_thunk_impls))
 }
 
+/// C++ template `requires` constraint to apply to an overloaded constructor parameter
+/// so C++ implicit conversions between string-like and byte-slice types do not cause ambiguity
+/// or pick a lower-priority overload.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum ParamConstraint {
+    /// Used on `StringView` (`std::string_view`) when `StrRef` (`&str`) and/or
+    /// `StdString` (`std::string`) are in the same overload set.
+    StringViewPriority { exclude_c_str: bool, exclude_owned_str: bool, exclude_byte_slice: bool },
+    /// Used on `StdString` (`std::string`) when `StrRef` (`&str`) or `StringView`
+    /// (`std::string_view`) is in the same overload set.
+    /// Excludes trivially-copyable borrowed string types (such as string literals and
+    /// `const char*`).
+    ExcludeBorrowedStrings,
+    /// Used on `ByteSlice` (`&[u8]`) when any of `StrRef`, `StringView`, or `StdString`
+    /// is in the same overload set.
+    /// Excludes string-like types (`std::string_view`-convertible) while still allowing
+    /// byte-slice types (`std::span<const uint8_t>`-convertible, such as `rs::SliceRef`,
+    /// `rs::Vec`, and `rs::SliceBox`, which also define `operator std::string_view()`).
+    ExcludeAllStrings,
+}
+
+struct ConstrainedParamTokens<'tcx> {
+    template_prefix: CcSnippet<'tcx>,
+    decl_param: TokenStream,
+    body_prologue: CcSnippet<'tcx>,
+}
+
+impl ParamConstraint {
+    /// Formats the template `requires` prefix, parameter declaration, and body prologue for a
+    /// constructor parameter subject to `self`.
+    fn format<'tcx>(
+        self,
+        cc_ty: &TokenStream,
+        param_ident: &Ident,
+    ) -> ConstrainedParamTokens<'tcx> {
+        let mut template_prereqs = CcPrerequisites::default();
+        let reqs = match self {
+            ParamConstraint::StringViewPriority {
+                exclude_c_str,
+                exclude_owned_str,
+                exclude_byte_slice,
+            } => {
+                let mut reqs = quote! {};
+                if exclude_c_str {
+                    reqs = quote! {
+                        && !::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, const char*>
+                    };
+                }
+                if exclude_owned_str {
+                    reqs = quote! {
+                        #reqs
+                        && ::std::is_trivially_copyable_v<::std::remove_cvref_t<__CrubitParamT>>
+                    };
+                }
+                if exclude_byte_slice {
+                    template_prereqs.includes.insert(CcInclude::cstdint());
+                    template_prereqs.includes.insert(CcInclude::SystemHeader("span".into()));
+                    reqs = quote! {
+                        #reqs
+                        && !::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, ::std::span<const ::std::uint8_t>>
+                    };
+                }
+                reqs
+            }
+            ParamConstraint::ExcludeBorrowedStrings => quote! {
+                && !::std::is_trivially_copyable_v<::std::remove_cvref_t<__CrubitParamT>>
+            },
+            ParamConstraint::ExcludeAllStrings => {
+                template_prereqs.includes.insert(CcInclude::cstdint());
+                template_prereqs.includes.insert(CcInclude::SystemHeader("span".into()));
+                template_prereqs.includes.insert(CcInclude::SystemHeader("string_view".into()));
+                quote! {
+                    && (!::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, ::std::string_view>
+                        || ::std::is_convertible_v<const ::std::remove_reference_t<__CrubitParamT>&, ::std::span<const ::std::uint8_t>>)
+                }
+            }
+        };
+        template_prereqs.includes.insert(CcInclude::type_traits());
+        ConstrainedParamTokens {
+            template_prefix: CcSnippet {
+                tokens: quote! {
+                    template <typename __CrubitParamT>
+                      requires(::std::is_convertible_v<__CrubitParamT&&, #cc_ty> #reqs)
+                },
+                prereqs: template_prereqs,
+            },
+            decl_param: quote! { __CrubitParamT&& __crubit_arg },
+            body_prologue: CcSnippet::with_include(
+                quote! {
+                    #cc_ty #param_ident(::std::forward<__CrubitParamT>(__crubit_arg));
+                },
+                CcInclude::utility(),
+            ),
+        }
+    }
+}
+
+flagset::flags! {
+    /// Priority ordering among string-like and byte-slice parameter types in C++ overload sets:
+    /// `&str` > `std::string_view` > `std::string` > `&[u8]`.
+    enum StringLikePriority: u8 {
+        StrRef,
+        StringView,
+        StdString,
+        ByteSlice,
+    }
+}
+
+fn classify_string_like_ty<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    location: TypeLocation,
+) -> Option<StringLikePriority> {
+    match classify_ref_for_cc(db, ty, location).ok()? {
+        Some(CcRefKind::StrRef { mutability: Mutability::Not }) => Some(StringLikePriority::StrRef),
+        Some(CcRefKind::SliceRef { element_ty, mutability: Mutability::Not })
+            if matches!(
+                element_ty.kind(),
+                ty::TyKind::Uint(ty::UintTy::U8) | ty::TyKind::Int(ty::IntTy::I8)
+            ) =>
+        {
+            Some(StringLikePriority::ByteSlice)
+        }
+        // A thin shared reference formatted as a C++ `const&` formats its referent in
+        // `TypeLocation::Other` (matching `format_pointer_or_reference_ty_for_cc`), where nested
+        // thin references become pointers while `&str` and `&[u8]` remain value types.
+        Some(CcRefKind::CcRef { referent, mutability: Mutability::Not, .. }) => {
+            classify_string_like_ty(db, referent, TypeLocation::Other)
+        }
+        Some(
+            CcRefKind::StrRef { .. }
+            | CcRefKind::SliceRef { .. }
+            | CcRefKind::CcRef { .. }
+            | CcRefKind::CcPtr { .. },
+        ) => None,
+        None => match ty.kind() {
+            ty::TyKind::Adt(adt_def, _) => {
+                let cpp_type_sym = crubit_attr::get_attrs(db.tcx(), adt_def.did()).ok()?.cpp_type?;
+                match cpp_type_sym.as_str().trim().trim_start_matches("::") {
+                    "std::string_view" | "absl::string_view" => {
+                        Some(StringLikePriority::StringView)
+                    }
+                    "std::string" => Some(StringLikePriority::StdString),
+                    _ => None,
+                }
+            }
+            _ => None,
+        },
+    }
+}
+
+/// Tracks which string-like/byte-slice tiers are present among the surviving overloads
+/// of a C++ constructor overload set so each surviving overload can query its [`ParamConstraint`].
+#[derive(Clone, Copy, Debug, Default)]
+struct OverloadSetConstraints {
+    present_string_like: FlagSet<StringLikePriority>,
+}
+
+impl OverloadSetConstraints {
+    /// Computes overload-set constraints from the surviving (`Ok`) entries returned by
+    /// [`AvoidCollidingTypes::avoid_colliding_types`].
+    fn from_non_colliding<'tcx, T>(
+        db: &BindingsGenerator<'tcx>,
+        location: TypeLocation,
+        results: &[std::result::Result<T, TypeCollisionRisk<'tcx, T>>],
+        key_getter: impl Fn(&T) -> Ty<'tcx>,
+    ) -> Self {
+        let present_string_like = results
+            .iter()
+            .filter_map(|res| res.as_ref().ok())
+            .filter_map(|item| classify_string_like_ty(db, key_getter(item), location))
+            .fold(FlagSet::default(), |acc, p| acc | p);
+        Self { present_string_like }
+    }
+
+    /// Returns the C++ `requires` constraint needed for an overload whose key type is `ty`,
+    /// or `None` if the overload can be emitted unconstrained.
+    fn constraint_for<'tcx>(
+        &self,
+        db: &BindingsGenerator<'tcx>,
+        location: TypeLocation,
+        ty: Ty<'tcx>,
+    ) -> Option<ParamConstraint> {
+        if self.present_string_like.bits().count_ones() <= 1 {
+            return None;
+        }
+        use StringLikePriority::*;
+        match classify_string_like_ty(db, ty, location)? {
+            StringView if !self.present_string_like.is_disjoint(StrRef | StdString) => {
+                Some(ParamConstraint::StringViewPriority {
+                    exclude_c_str: self.present_string_like.contains(StrRef),
+                    exclude_owned_str: self.present_string_like.contains(StdString),
+                    exclude_byte_slice: self.present_string_like.contains(ByteSlice),
+                })
+            }
+            StdString if !self.present_string_like.is_disjoint(StrRef | StringView) => {
+                Some(ParamConstraint::ExcludeBorrowedStrings)
+            }
+            ByteSlice if !self.present_string_like.is_disjoint(StrRef | StringView | StdString) => {
+                Some(ParamConstraint::ExcludeAllStrings)
+            }
+            _ => None,
+        }
+    }
+}
+
 fn generate_constructor_impls<'tcx>(
     db: &BindingsGenerator<'tcx>,
     core: &AdtCoreBindings<'tcx>,
@@ -975,9 +1183,16 @@ fn generate_constructor_impls<'tcx>(
     .map(|item| (item, /* is_from= */ false));
 
     // Avoid collisions in cases where types may map to the same underlying C++ type.
-    from_impls
-        .chain(into_impls)
-        .avoid_colliding_types(tcx, |(item, _)| item.ty)
+    let conversion_impls =
+        from_impls.chain(into_impls).avoid_colliding_types(tcx, |(item, _)| item.ty);
+    let constraints = OverloadSetConstraints::from_non_colliding(
+        db,
+        fn_param_location,
+        &conversion_impls,
+        |(item, _)| item.ty,
+    );
+
+    conversion_impls
         .into_iter()
         .filter_map(|res| {
             let (ConversionImpl { ty: src_ty, cc_ty, impl_id, .. }, is_from) = match res {
@@ -1068,31 +1283,46 @@ fn generate_constructor_impls<'tcx>(
                 #ctor_call
             };
             prereqs.move_defs_to_fwd_decls();
-            let (template_prefix, cc_ty) = if src_ty.is_bool() {
-                prereqs.includes.insert(CcInclude::type_traits());
-                (bool_constraint_template_prefix(), &db.tokens().crubit_bool_t)
+            let (template_prefix, decl_param, body_prologue) = if src_ty.is_bool() {
+                let bool_ty = &db.tokens().crubit_bool_t;
+                (
+                    CcSnippet::with_include(
+                        bool_constraint_template_prefix(),
+                        CcInclude::type_traits(),
+                    ),
+                    quote! { #bool_ty value },
+                    CcSnippet::default(),
+                )
+            } else if let Some(constraint) = constraints.constraint_for(db, fn_param_location, src_ty) {
+                let ConstrainedParamTokens { template_prefix, decl_param, body_prologue } =
+                    constraint.format(cc_ty, &format_ident!("value"));
+                (template_prefix, decl_param, body_prologue)
             } else {
-                (quote! {}, cc_ty)
+                (CcSnippet::default(), quote! { #cc_ty value }, CcSnippet::default())
             };
-            Some(ApiSnippets {
-                main_api: CcSnippet {
-                    tokens: quote! {
-                        __NEWLINE__ #doc_comment
-                        #template_prefix
-                        explicit #cc_struct_name ( #cc_ty value ) ; __NEWLINE__
-                        __NEWLINE__
-                    },
-                    prereqs,
+            let main_api_template_prefix = (&template_prefix).into_tokens(&mut prereqs);
+            let main_api = CcSnippet {
+                tokens: quote! {
+                    __NEWLINE__ #doc_comment
+                    #main_api_template_prefix
+                    explicit #cc_struct_name ( #decl_param ) ; __NEWLINE__
+                    __NEWLINE__
                 },
-                cc_details: CcSnippet::new(quote! {
-                    #cc_thunk_decls
-                    #template_prefix
-                    inline #cc_fully_qualified_name :: #cc_struct_name ( #cc_ty value ) {
-                        #impl_body_tokens
+                prereqs,
+            };
+            let cc_details = [template_prefix, body_prologue].map_snippets(
+                |[template_prefix, body_prologue]| {
+                    quote! {
+                        #cc_thunk_decls
+                        #template_prefix
+                        inline #cc_fully_qualified_name :: #cc_struct_name ( #decl_param ) {
+                            #body_prologue
+                            #impl_body_tokens
+                        }
                     }
-                }),
-                rs_details,
-            })
+                },
+            );
+            Some(ApiSnippets { main_api, cc_details, rs_details })
         })
         .collect()
 }

@@ -54,6 +54,23 @@ unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003a
         __ret_ptr.write(<::from_golden::BoolAndStr as ::core::convert::From<isize>>::from(value));
     }
 }
+const _: () = assert!(::core::mem::size_of::<::from_golden::BytesOnly>() == 4);
+const _: () = assert!(::core::mem::align_of::<::from_golden::BytesOnly>() == 4);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_byte_ulen(__self: &'static ::from_golden::BytesOnly) -> usize {
+    unsafe { ::from_golden::BytesOnly::byte_len(__self) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aBytesOnly_u_x00000026_x0000005bu8_x0000005d(
+    value: *mut &'static [u8],
+    __ret_ptr: *mut ::from_golden::BytesOnly,
+) -> () {
+    unsafe {
+        let value = value.read();
+        __ret_ptr
+            .write(<::from_golden::BytesOnly as ::core::convert::From<&'static [u8]>>::from(value));
+    }
+}
 const _: () = assert!(::core::mem::size_of::<::from_golden::CloneAllocSource>() == 12);
 const _: () = assert!(::core::mem::align_of::<::from_golden::CloneAllocSource>() == 4);
 #[unsafe(no_mangle)]
@@ -309,5 +326,41 @@ unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003a
         __ret_ptr.write(<::from_golden::OpaqueRef as ::core::convert::From<
             ::from_golden::Opaque,
         >>::from(value));
+    }
+}
+const _: () = assert!(::core::mem::size_of::<::from_golden::StrAndBytes>() == 8);
+const _: () = assert!(::core::mem::align_of::<::from_golden::StrAndBytes>() == 4);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_is_ustr(__self: &'static ::from_golden::StrAndBytes) -> bool {
+    unsafe { ::from_golden::StrAndBytes::is_str(__self) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_byte_ulen(
+    __self: &'static ::from_golden::StrAndBytes,
+) -> usize {
+    unsafe { ::from_golden::StrAndBytes::byte_len(__self) }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aStrAndBytes_u_x00000026str(
+    value: *mut &'static str,
+    __ret_ptr: *mut ::from_golden::StrAndBytes,
+) -> () {
+    unsafe {
+        let value = value.read();
+        __ret_ptr.write(<::from_golden::StrAndBytes as ::core::convert::From<&'static str>>::from(
+            value,
+        ));
+    }
+}
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aStrAndBytes_u_x00000026_x0000005bu8_x0000005d(
+    value: *mut &'static [u8],
+    __ret_ptr: *mut ::from_golden::StrAndBytes,
+) -> () {
+    unsafe {
+        let value = value.read();
+        __ret_ptr.write(
+            <::from_golden::StrAndBytes as ::core::convert::From<&'static [u8]>>::from(value),
+        );
     }
 }

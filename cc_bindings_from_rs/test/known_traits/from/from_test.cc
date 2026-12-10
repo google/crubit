@@ -4,6 +4,13 @@
 
 #include "cc_bindings_from_rs/test/known_traits/from/from.h"
 
+#include <array>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <vector>
+
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
@@ -98,6 +105,51 @@ TEST(FromTest, BoolAndStr) {
   EXPECT_FALSE(i.is_bool());
   EXPECT_EQ(i.str_len(), 0u);
   EXPECT_EQ(i.int_val(), 42);
+}
+
+TEST(FromTest, StrAndBytes) {
+  from::StrAndBytes s("hello");
+  EXPECT_TRUE(s.is_str());
+  EXPECT_EQ(s.byte_len(), 5u);
+
+  constexpr std::string_view sv = "world!";
+  from::StrAndBytes from_sv(sv);
+  EXPECT_TRUE(from_sv.is_str());
+  EXPECT_EQ(from_sv.byte_len(), 6u);
+
+  std::vector<uint8_t> bytes = {1, 2, 3, 4};
+  from::StrAndBytes from_bytes(bytes);
+  EXPECT_FALSE(from_bytes.is_str());
+  EXPECT_EQ(from_bytes.byte_len(), 4u);
+
+  std::array<uint8_t, 3> arr = {10, 20, 30};
+  from::StrAndBytes from_arr(arr);
+  EXPECT_FALSE(from_arr.is_str());
+  EXPECT_EQ(from_arr.byte_len(), 3u);
+
+  rs::SliceRef<const uint8_t> slice_ref(bytes.data(), bytes.size());
+  from::StrAndBytes from_slice_ref(slice_ref);
+  EXPECT_FALSE(from_slice_ref.is_str());
+  EXPECT_EQ(from_slice_ref.byte_len(), 4u);
+
+  rs::SliceRef<uint8_t> mut_slice_ref(bytes.data(), bytes.size());
+  from::StrAndBytes from_mut_slice_ref(mut_slice_ref);
+  EXPECT_FALSE(from_mut_slice_ref.is_str());
+  EXPECT_EQ(from_mut_slice_ref.byte_len(), 4u);
+
+  // `std::string` should not fall through to `From<&[u8]>` when `From<&str>`
+  // is present.
+  static_assert(!std::is_constructible_v<from::StrAndBytes, std::string>);
+  static_assert(
+      !std::is_constructible_v<from::StrAndBytes, const std::string&>);
+
+  // When `From<&[u8]>` is the only overload, `ByteSliceTarget` still allows
+  // `std::string` and `std::string_view`.
+  std::string owned_str = "abc";
+  from::BytesOnly bytes_only_from_str(owned_str);
+  EXPECT_EQ(bytes_only_from_str.byte_len(), 3u);
+  from::BytesOnly bytes_only_from_sv(sv);
+  EXPECT_EQ(bytes_only_from_sv.byte_len(), 6u);
 }
 
 }  // namespace
