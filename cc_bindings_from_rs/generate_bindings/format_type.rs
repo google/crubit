@@ -2192,7 +2192,7 @@ pub fn crubit_abi_type_from_ty<'tcx>(
         TyCategory::Adt { adt, substs, category } => {
             let (adt, substs) = (*adt, *substs);
             match category {
-                AdtCategory::CppType { cpp_type, attrs } => {
+                AdtCategory::CppType { attrs, .. } => {
                     if let Some(convertible_attrs) =
                         attrs.get_cpp_convertible_attrs(db.crubit_support_path_format())?
                     {
@@ -2200,19 +2200,13 @@ pub fn crubit_abi_type_from_ty<'tcx>(
                             "Failed to construct the CrubitAbiType for {ty} because it has bridging attrs for a different kind of bridging: {convertible_attrs:?}"
                         );
                     }
-                    let fully_qualified_name = db.symbol_canonical_name(adt.did())?;
-                    let mut prereqs = CcPrerequisites::default();
-                    for path in &attrs.include_paths {
-                        prereqs.includes.insert(include_from_path(db, path.as_str()));
-                    }
+                    // Format the instantiated type, so that the generic arguments of a generic
+                    // type appear in both spellings.
+                    let rust_type = db.format_ty_for_rs(ty)?.clone();
+                    let CcSnippet { tokens: cpp_type, prereqs } =
+                        db.format_ty_for_cc(ty, TypeLocation::Other)?.clone();
                     return Ok(CrubitAbiTypeWithCcPrereqs {
-                        crubit_abi_type: CrubitAbiType::Transmute {
-                            rust_type: fully_qualified_name.format_for_rs(),
-                            cpp_type: cpp_type
-                                .as_str()
-                                .parse()
-                                .expect("Malformed cpp_type annotation"),
-                        },
+                        crubit_abi_type: CrubitAbiType::Transmute { rust_type, cpp_type },
                         prereqs,
                     });
                 }
