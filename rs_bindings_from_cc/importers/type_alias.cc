@@ -78,6 +78,12 @@ std::unique_ptr<crubit::ffi::Item> crubit::TypeAliasImporter::Import(
   if (auto* alias_decl = clang::dyn_cast<clang::TypedefNameDecl>(decl)) {
     if (ictx_.IsFromProtoTarget(*alias_decl) &&
         alias_decl->getUnderlyingType()->isEnumeralType()) {
+      auto enclosing_item_id = ictx_.GetEnclosingItemId(decl);
+      if (!enclosing_item_id) {
+        return ictx_.ImportUnsupportedItem(
+            *decl, std::nullopt,
+            {FormattedError::FromStatus(enclosing_item_id.takeError())});
+      }
       ictx_.MarkAsSuccessfullyImported(*decl);
       auto item = std::make_unique<crubit::ffi::Item>();
       auto* existing = item->mutable_existing_rust_type();

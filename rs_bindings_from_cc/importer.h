@@ -247,12 +247,13 @@ class Importer final : public ImportContext {
   llvm::DenseSet<const clang::ClassTemplateSpecializationDecl*>
       always_instantiate_specs_;
 
-  // Returns true if `decl` is nested inside an enclosing `CXXRecordDecl`
-  // whose members never get bindings (`HasMembersWithoutBindings`). When
-  // `import_parent` is true, imports uncached enclosing records first; when
-  // false, inspects only already-cached enclosing records.
-  bool EnclosingRecordHasMembersWithoutBindings(clang::Decl& decl,
-                                                bool import_parent);
+  // Returns true if `decl` is nested inside an enclosing `RecordDecl` whose
+  // imported item satisfies `predicate` (e.g. `HasMembersWithoutBindings` or
+  // `has_existing_rust_type`). When `import_parent` is true, imports uncached
+  // enclosing records first; when false, inspects only already-cached enclosing
+  // records.
+  bool EnclosingRecordMatches(clang::Decl& decl, bool import_parent,
+                              bool (*predicate)(const crubit::ffi::Item&));
 
   // Returns true if `decl` (a canonical child of a record if `is_record`)
   // should be eagerly imported during AST traversal.

@@ -3760,3 +3760,220 @@ fn test_every_record_lifetime_gets_invariant_marker() -> Result<()> {
     );
     Ok(())
 }
+
+/// b/594985758: nested C++ types inside a `CRUBIT_INTERNAL_RUST_TYPE` record cannot be attached
+/// as IR children of `ExistingRustType` and must degrade to unsupported types (or desugar for
+/// typedefs) instead of panicking with a dangling `ItemId`.
+#[gtest]
+fn test_nested_types_in_existing_rust_type_do_not_panic() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc(
+        r#"
+        namespace crubit::rust_type {
+        template <typename...>
+        struct Args {};
+        }  // namespace crubit::rust_type
+
+        struct Base {
+          struct BaseNested {
+            int x;
+          };
+        };
+
+        struct [[clang::annotate("crubit_internal_rust_type", "MyOuter")]] Outer : Base {
+          struct Nested {
+            int x;
+          };
+          struct Middle {
+            struct Inner {
+              int y;
+            };
+          };
+          struct FwdNested;
+          struct OutOfLine;
+          enum NestedEnum { kA = 0 };
+          enum OutOfLineEnum : int;
+          using NestedAlias = int;
+          using AliasToNested = Nested;
+          using Base::BaseNested;
+          struct [[clang::annotate("crubit_internal_rust_type", "MyInner")]] NestedRustType {};
+        };
+
+        struct Outer::OutOfLine {
+          int z;
+        };
+        enum Outer::OutOfLineEnum : int { kOutOfLine = 1 };
+
+        template <typename T>
+        struct [[clang::annotate("crubit_internal_rust_type", "MyBox<{}>",
+                                 crubit::rust_type::Args<T>())]] Box {
+          using value_type = T;
+          struct Iter {
+            T* ptr;
+          };
+        };
+
+        struct [[clang::annotate("crubit_do_not_bind")]] DoNotBindOuter {
+          struct [[clang::annotate("crubit_internal_rust_type", "MyHidden")]] HiddenRustType {};
+        };
+
+        namespace ns {
+        struct [[clang::annotate("crubit_internal_rust_type", "NsOuter")]] Outer {
+          struct Nested {
+            int x;
+          };
+        };
+        void UseNsNested(Outer::Nested* p);
+        }  // namespace ns
+
+        struct NormalOuter {
+          struct [[clang::annotate("crubit_internal_rust_type", "i8")]] Inner {
+            signed char x;
+          };
+        };
+
+        struct Holder {
+          Outer::Nested* p;
+        };
+        using TopAlias = Outer::Nested;
+
+        void UseNested(Outer::Nested* p);
+        void UseDeepNested(Outer::Middle::Inner* p);
+        void UseFwdNested(Outer::FwdNested* p);
+        void UseOutOfLine(Outer::OutOfLine* p);
+        void UseNestedEnum(Outer::NestedEnum e);
+        void UseOutOfLineEnum(Outer::OutOfLineEnum e);
+        int UseNestedAlias(Outer::NestedAlias a);
+        void UseAliasToNested(Outer::AliasToNested* p);
+        void UseUsingNested(Outer::BaseNested* p);
+        void UseNestedRustType(Outer::NestedRustType* p);
+        void UseBoxIter(Box<int>::Iter* it);
+        int UseBoxValueType(Box<int>::value_type v);
+        void UseHiddenRustType(DoNotBindOuter::HiddenRustType* p);
+        NormalOuter::Inner UseNormalInner(NormalOuter::Inner x);
+        "#,
+    )?;
+    // Type aliases nested in `CRUBIT_INTERNAL_RUST_TYPE` records transparently desugar to their
+    // underlying types when those types are supported.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn UseNestedAlias(a: ::ffi_11::c_int) -> ::ffi_11::c_int
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn UseBoxValueType(v: ::ffi_11::c_int) -> ::ffi_11::c_int
+        }
+    );
+    // A `CRUBIT_INTERNAL_RUST_TYPE` nested inside a normal `Record` still gets bindings.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn UseNormalInner(x: i8) -> i8
+        }
+    );
+    // A struct with a field pointing to an unsupported nested type still binds as an opaque field.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub struct Holder {
+                ...
+                p: [::core::mem::MaybeUninit<u8>; ...],
+            }
+        }
+    );
+    // Functions and aliases referencing unsupported nested types should not get bindings
+    // (and must not panic).
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseNested });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseDeepNested });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseFwdNested });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseOutOfLine });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseNestedEnum });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseOutOfLineEnum });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseAliasToNested });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseUsingNested });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseNestedRustType });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseBoxIter });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseHiddenRustType });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseNsNested });
+    assert_rs_not_matches!(rs_api, quote! { pub type TopAlias });
+    Ok(())
+}
+
+/// b/594985758: nested types inside a `CRUBIT_INTERNAL_RUST_TYPE` record from an alien dependency
+/// with lazy import enabled must not panic or violate lazy-import invariants.
+#[gtest]
+fn test_nested_types_in_existing_rust_type_from_dependency_with_lazy_import() -> Result<()> {
+    let proto = multiplatform_ir_testing::ir_proto_from_cc_dependency_with_lazy_import(
+        r#"
+        void UseDepNested(dep_ns::Outer::Nested* p);
+        void UseDepInner(dep_ns::Outer::Middle::Inner* p);
+        int UseDepAlias(dep_ns::Outer::NestedAlias a);
+        "#,
+        r#"
+        namespace dep_ns {
+        struct [[clang::annotate("crubit_internal_rust_type", "DepOuter")]] Outer {
+          struct Nested {
+            int x;
+          };
+          struct Middle {
+            struct Inner {
+              int y;
+            };
+          };
+          using NestedAlias = int;
+        };
+        }  // namespace dep_ns
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn UseDepAlias(a: ::ffi_11::c_int) -> ::ffi_11::c_int
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseDepNested });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseDepInner });
+    Ok(())
+}
+
+/// b/594985758: nested types inside a `CRUBIT_INTERNAL_RUST_TYPE` record are omitted cleanly
+/// without generating `UnsupportedItem` errors (including out-of-line enum/record definitions).
+#[gtest]
+fn test_nested_types_in_existing_rust_type_omitted_without_unsupported_items() -> Result<()> {
+    let proto = multiplatform_ir_testing::ir_proto_from_cc(
+        r#"
+        struct [[clang::annotate("crubit_internal_rust_type", "MyOuter")]] Outer {
+          struct Nested {
+            int x;
+          };
+          struct OutOfLine;
+          enum OutOfLineEnum : int;
+          using NestedAlias = int;
+          struct [[clang::annotate("crubit_internal_rust_type", "MyInner")]] NestedRustType {};
+        };
+        struct Outer::OutOfLine {
+          int z;
+        };
+        enum Outer::OutOfLineEnum : int { kOutOfLine = 1 };
+        void UseNested(Outer::Nested* p);
+        void UseOutOfLineEnum(Outer::OutOfLineEnum e);
+        int UseNestedAlias(Outer::NestedAlias a);
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    assert_eq!(ir.unsupported_items().count(), 0);
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn UseNestedAlias(a: ::ffi_11::c_int) -> ::ffi_11::c_int
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseNested });
+    assert_rs_not_matches!(rs_api, quote! { pub fn UseOutOfLineEnum });
+    Ok(())
+}

@@ -323,6 +323,14 @@ std::unique_ptr<crubit::ffi::Item> ExistingRustTypeImporter::Import(
   policy.FullyQualifiedName = true;
   std::string cc_name = cc_qualtype.getAsString(policy);
 
+  llvm::Expected<std::optional<ItemId>> enclosing_item_id =
+      ictx_.GetEnclosingItemId(type_decl);
+  if (!enclosing_item_id) {
+    return ictx_.ImportUnsupportedItem(
+        *type_decl, std::nullopt,
+        {FormattedError::FromStatus(enclosing_item_id.takeError())});
+  }
+
   ictx_.MarkAsSuccessfullyImported(*type_decl);
 
   auto item = std::make_unique<crubit::ffi::Item>();

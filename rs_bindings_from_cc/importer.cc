@@ -1190,6 +1190,14 @@ llvm::Expected<std::optional<ItemId>> Importer::GetEnclosingItemId(
       if (!EnsureSuccessfullyImported(record_decl)) {
         return crubit::InvalidArgumentError("Couldn't import the parent");
       }
+      if (clang::Decl* canonical_parent = CanonicalizeDecl(record_decl)) {
+        if (auto parent_it = import_cache_.find(canonical_parent);
+            parent_it != import_cache_.end() &&
+            parent_it->second.proto_item != nullptr &&
+            !parent_it->second.proto_item->has_record()) {
+          return crubit::InvalidArgumentError("Couldn't import the parent");
+        }
+      }
       return GenerateItemId(*record_decl);
     }
     if (auto* namespace_decl =
@@ -2018,21 +2026,30 @@ void Importer::CheckLazyImportInvariants() const {
   }
 }
 
-bool Importer::EnclosingRecordHasMembersWithoutBindings(clang::Decl& decl,
-                                                        bool import_parent) {
+static bool IsExistingRustTypeItem(const crubit::ffi::Item& item) {
+  return item.has_existing_rust_type();
+}
+
+static bool ItemHasMembersWithoutBindings(const crubit::ffi::Item& item) {
+  return HasMembersWithoutBindings(item);
+}
+
+bool Importer::EnclosingRecordMatches(
+    clang::Decl& decl, bool import_parent,
+    bool (*predicate)(const crubit::ffi::Item&)) {
   for (clang::DeclContext* dc = GetEnclosingDeclContext(&decl, *this);
        dc != nullptr && !dc->isTranslationUnit() && !dc->isFunctionOrMethod();
        dc = dc->getParent()) {
-    if (auto* parent_record = clang::dyn_cast<clang::CXXRecordDecl>(dc)) {
+    if (auto* parent_record = clang::dyn_cast<clang::RecordDecl>(dc)) {
       if (clang::Decl* canonical_parent = CanonicalizeDecl(parent_record)) {
         const crubit::ffi::Item* parent_item = nullptr;
-        if (import_parent) {
-          parent_item = GetDeclItem(canonical_parent);
-        } else if (auto it = import_cache_.find(canonical_parent);
-                   it != import_cache_.end()) {
+        if (auto it = import_cache_.find(canonical_parent);
+            it != import_cache_.end()) {
           parent_item = it->second.proto_item.get();
+        } else if (import_parent) {
+          parent_item = GetDeclItem(canonical_parent);
         }
-        if (parent_item != nullptr && HasMembersWithoutBindings(*parent_item)) {
+        if (parent_item != nullptr && predicate(*parent_item)) {
           return true;
         }
       }
@@ -2043,9 +2060,8 @@ bool Importer::EnclosingRecordHasMembersWithoutBindings(clang::Decl& decl,
 
 bool Importer::ShouldImportEagerlyDecl(clang::Decl& decl, bool is_record) {
   return ShouldImportEagerly(decl, is_record, *this) &&
-         (is_record ||
-          !EnclosingRecordHasMembersWithoutBindings(decl,
-                                                    /*import_parent=*/true));
+         (is_record || !EnclosingRecordMatches(decl, /*import_parent=*/true,
+                                               ItemHasMembersWithoutBindings));
 }
 
 void Importer::ImportMacroConstants() {
@@ -2511,17 +2527,27 @@ const crubit::ffi::Item* _Nullable Importer::GetDeclItem(
     }
   }
 
-  // Non-type members (e.g. out-of-line method definitions or static data
-  // members) of records that never emit member bindings are skipped even when
-  // encountered outside the class body (such as at namespace or translation
-  // unit scope). Nested types (`TypeDecl`, `UsingShadowDecl`,
-  // `ClassTemplateDecl`) remain importable on demand if referenced directly by
-  // external signatures (such as proto nested enums).
-  if (!clang::isa<clang::TypeDecl>(decl) &&
-      !clang::isa<clang::UsingShadowDecl>(decl) &&
-      !clang::isa<clang::ClassTemplateDecl>(decl) &&
-      EnclosingRecordHasMembersWithoutBindings(*decl, /*import_parent=*/true)) {
+  // Members of `ExistingRustType` (`CRUBIT_INTERNAL_RUST_TYPE`) records are
+  // omitted completely (returning `nullptr` rather than an `UnsupportedItem`),
+  // since `ExistingRustType` has no IR child items and replaces the C++ record.
+  // For other records whose members never get bindings (e.g. bridged records),
+  // non-type members are omitted, while nested types (`TypeDecl`,
+  // `UsingShadowDecl`, `ClassTemplateDecl`) remain importable on demand if
+  // referenced directly by external signatures (such as proto nested enums).
+  const bool is_nested_type_decl = clang::isa<clang::TypeDecl>(decl) ||
+                                   clang::isa<clang::UsingShadowDecl>(decl) ||
+                                   clang::isa<clang::ClassTemplateDecl>(decl);
+  if (EnclosingRecordMatches(*decl, /*import_parent=*/true,
+                             is_nested_type_decl
+                                 ? IsExistingRustTypeItem
+                                 : ItemHasMembersWithoutBindings)) {
     return nullptr;
+  }
+  // Importing an uncached enclosing record above may have already imported
+  // `decl` as part of its members. Return the cached entry instead of
+  // re-importing `decl`.
+  if (auto it = import_cache_.find(decl); it != import_cache_.end()) {
+    return it->second.proto_item.get();
   }
 
   // Here, we need to be careful. Recursive imports break cycles as follows:
@@ -2587,8 +2613,8 @@ const crubit::ffi::Item* _Nullable Importer::GetDeclItem(
     // `HasMembersWithoutBindings`.
     const bool has_members_without_bindings =
         (item_ptr != nullptr && HasMembersWithoutBindings(*item_ptr)) ||
-        EnclosingRecordHasMembersWithoutBindings(*record_decl,
-                                                 /*import_parent=*/false);
+        EnclosingRecordMatches(*record_decl, /*import_parent=*/false,
+                               ItemHasMembersWithoutBindings);
     if (!has_members_without_bindings) {
       ImportDeclsFromDeclContext(*record_decl);
     }
