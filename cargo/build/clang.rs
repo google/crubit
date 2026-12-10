@@ -43,7 +43,20 @@ pub fn collect_clang_includes() -> Vec<PathBuf> {
 
 /// Returns a list of all clang and llvm libraries to be linked, and the paths
 /// where they can be found.
+///
+/// When `CLANG_LIB_DYLIB_PATH` is set, links dynamically against `clang-cpp`
+/// instead of globbing static archives. This links `clang-cpp` alone so builds
+/// whose `libclang-cpp` statically embeds LLVM (while also shipping a separate
+/// `libLLVM`) do not pull in duplicate LLVM static state; split
+/// `LLVM_LINK_LLVM_DYLIB=ON` installs must also pass `-l dylib=LLVM` via
+/// `RUSTFLAGS` (or `CRUBIT_RUSTFLAGS`).
 pub fn collect_clang_libs() -> (Vec<PathBuf>, Vec<OsString>) {
+    println!("cargo::rerun-if-env-changed=CLANG_LIB_DYLIB_PATH");
+    if std::env::var_os("CLANG_LIB_DYLIB_PATH").is_some_and(|v| !v.is_empty()) {
+        let clang_lib_dirs = paths::get_env_paths("CLANG_LIB_DYLIB_PATH");
+        return (clang_lib_dirs, vec![OsString::from("dylib=clang-cpp")]);
+    }
+
     let (clang_lib_dirs, mut libs) =
         paths::collect_static_libs("CLANG_LIB_STATIC_PATH", include_lib);
 

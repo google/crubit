@@ -38,7 +38,7 @@ include(FetchContent)
 get_filename_component(CRUBIT_SOURCE_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 
 set(CRUBIT_LLVM_ROOT "" CACHE PATH
-  "Root of an LLVM/Clang install with static libraries, headers and llvm-config. If empty, find_package(LLVM) is tried, then an official LLVM release is downloaded.")
+  "Root of an LLVM/Clang install with headers, llvm-config, and static libraries (or libclang-cpp when CRUBIT_LINK_CLANG_CPP_DYLIB is ON). If empty, find_package(LLVM) is tried, then an official LLVM release is downloaded unless CRUBIT_ALLOW_DOWNLOAD is OFF.")
 set(CRUBIT_LLVM_VERSION "23.1.3" CACHE STRING
   "LLVM version to look for with find_package, or to download.")
 set(CRUBIT_LLVM_URL "" CACHE STRING
@@ -47,8 +47,24 @@ set(CRUBIT_LLVM_URL_HASH "" CACHE STRING
   "Hash of the LLVM archive, as ALGO=value (e.g. SHA256=...). Known for the default LLVM releases.")
 set(CRUBIT_LLVM_DEV_DATE "" CACHE STRING
   "Date (YYYYMMDD) of the LLVM commit, used for Crubit's LLVM compatibility checks. Detected for known LLVM releases.")
+option(CRUBIT_ALLOW_DOWNLOAD
+  "Allow downloading an official LLVM release when no local LLVM install is found." ON)
+option(CRUBIT_LINK_CLANG_CPP_DYLIB
+  "Link rs_bindings_from_cc dynamically against libclang-cpp instead of static Clang/LLVM archives. Callers using a non-system prefix must pass an rpath in CRUBIT_RUSTFLAGS (e.g. -C;link-arg=-Wl,-rpath,$ORIGIN/../lib64) or set LD_LIBRARY_PATH at runtime; split LLVM_LINK_LLVM_DYLIB=ON installs must also add -l;dylib=LLVM to CRUBIT_RUSTFLAGS." OFF)
+option(CRUBIT_USE_LLVM_TOOLCHAIN
+  "Use clang/lld/llvm-ar from the LLVM install when available (required for LTO bitcode releases)." ON)
 set(CRUBIT_CARGO "cargo" CACHE STRING "Cargo executable.")
+set(CRUBIT_RUSTC "" CACHE FILEPATH
+  "Rustc executable passed to Cargo via RUSTC (empty uses Cargo's default).")
 set(CRUBIT_CARGO_PROFILE "release" CACHE STRING "Cargo profile used to build rs_bindings_from_cc.")
+set(CRUBIT_CARGO_FLAGS "" CACHE STRING
+  "Extra semicolon-separated flags passed to `cargo build` (e.g. --offline;--config;/path/to/config.toml).")
+set(CRUBIT_RUST_LINKER "" CACHE FILEPATH
+  "Explicit linker passed to rustc via `-C linker=...` (overrides toolchain auto-detection).")
+set(CRUBIT_RUSTFLAGS "" CACHE STRING
+  "Extra semicolon-separated rustc flags appended to CARGO_ENCODED_RUSTFLAGS.")
+set(CRUBIT_CXXSTDLIB "" CACHE STRING
+  "Explicit C++ standard library passed to the cc crate via CXXSTDLIB (empty uses the cc crate's default).")
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
@@ -65,13 +81,18 @@ include("${CMAKE_CURRENT_LIST_DIR}/cargo_env.cmake")
 #   cargo_target_dir: Cargo's own output.
 set(cargo_lib_dir "${CMAKE_CURRENT_BINARY_DIR}/cargo_deps/lib")
 set(cargo_target_dir "${CMAKE_CURRENT_BINARY_DIR}/cargo_target")
-file(MAKE_DIRECTORY "${cargo_lib_dir}")
 
 # ===== Step 1: LLVM and Clang =====
-# Use CRUBIT_LLVM_ROOT or an installed LLVM, or else download a release.
+# Use CRUBIT_LLVM_ROOT or an installed LLVM, or else download a release (when
+# downloading is allowed).
 
 _crubit_find_llvm(llvm_root)
 if(NOT llvm_root)
+  if(NOT CRUBIT_ALLOW_DOWNLOAD OR FETCHCONTENT_FULLY_DISCONNECTED)
+    message(FATAL_ERROR
+      "No usable LLVM install found and downloading is disabled "
+      "(CRUBIT_ALLOW_DOWNLOAD=${CRUBIT_ALLOW_DOWNLOAD}). Set CRUBIT_LLVM_ROOT.")
+  endif()
   _crubit_download_llvm(llvm_root)
 endif()
 _crubit_describe_llvm("${llvm_root}")
@@ -94,10 +115,37 @@ if(IS_DIRECTORY "${llvm_resource_dir}/include")
 endif()
 
 # ===== Step 2: Files for Cargo =====
-# Merge LLVM's and Clang's static libraries into one library.
+# Either link against libclang-cpp dynamically or merge LLVM's and Clang's
+# static libraries into one archive. Dynamic mode intentionally does not embed
+# an absolute RPATH (so packaged binaries remain relocatable) and links only
+# libclang-cpp (so builds that embed LLVM inside libclang-cpp do not pull in a
+# second libLLVM); callers supply rpath flags and, for split
+# LLVM_LINK_LLVM_DYLIB=ON installs, -l;dylib=LLVM via CRUBIT_RUSTFLAGS.
 
-_crubit_merge_archives(libclang_monolithic.a
-  INPUT_DIR "${llvm_lib_dir}" DEPENDS ${llvm_libraries})
+if(CRUBIT_LINK_CLANG_CPP_DYLIB)
+  set(clang_cpp_dylib "")
+  foreach(candidate IN ITEMS
+    "${llvm_lib_dir}/libclang-cpp.so"
+    "${llvm_lib_dir}/libclang-cpp.dylib")
+    if(EXISTS "${candidate}")
+      set(clang_cpp_dylib "${candidate}")
+      break()
+    endif()
+  endforeach()
+  if(NOT clang_cpp_dylib)
+    message(FATAL_ERROR
+      "CRUBIT_LINK_CLANG_CPP_DYLIB=ON requires libclang-cpp.so or "
+      "libclang-cpp.dylib in ${llvm_lib_dir}.")
+  endif()
+  set(clang_lib_dylib_path "${llvm_lib_dir}")
+  set(cargo_depends "${clang_cpp_dylib}")
+else()
+  file(MAKE_DIRECTORY "${cargo_lib_dir}")
+  _crubit_merge_archives(libclang_monolithic.a
+    INPUT_DIR "${llvm_lib_dir}" DEPENDS ${llvm_libraries})
+  set(clang_lib_dylib_path "")
+  set(cargo_depends "${cargo_lib_dir}/libclang_monolithic.a")
+endif()
 
 # ===== Step 3: Cargo's environment =====
 # Also write it to crubit-cargo-env.sh, for running Cargo by hand.
@@ -112,17 +160,20 @@ if(CRUBIT_CARGO_PROFILE STREQUAL "dev")
 else()
   set(cargo_profile_dir "${CRUBIT_CARGO_PROFILE}")
 endif()
+set(cargo_cmd "${CRUBIT_CARGO}" build --profile "${CRUBIT_CARGO_PROFILE}" -p rs_bindings_from_cc)
+if(CRUBIT_CARGO_FLAGS)
+  list(APPEND cargo_cmd ${CRUBIT_CARGO_FLAGS})
+endif()
 set(cargo_binary
   "${cargo_target_dir}/${cargo_profile_dir}/rs_bindings_from_cc${CMAKE_EXECUTABLE_SUFFIX}")
 set(binary "${CMAKE_CURRENT_BINARY_DIR}/bin/rs_bindings_from_cc${CMAKE_EXECUTABLE_SUFFIX}")
 
 add_custom_target(rs_bindings_from_cc ALL
-  COMMAND "${CMAKE_COMMAND}" -E env ${cargo_env}
-    "${CRUBIT_CARGO}" build --profile "${CRUBIT_CARGO_PROFILE}" -p rs_bindings_from_cc
+  COMMAND "${CMAKE_COMMAND}" -E env ${cargo_env} ${cargo_cmd}
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${cargo_binary}" "${binary}"
   WORKING_DIRECTORY "${CRUBIT_SOURCE_ROOT}"
   DEPENDS
-    "${cargo_lib_dir}/libclang_monolithic.a"
+    ${cargo_depends}
   BYPRODUCTS "${binary}"
   COMMENT "Building rs_bindings_from_cc with Cargo"
   USES_TERMINAL

@@ -37,18 +37,29 @@ endfunction()
 # rustc flags that choose the linker.
 #
 # LLVM releases ship their static libraries as LTO bitcode, which only tools
-# from the same LLVM version can read. So if the LLVM install has clang and
-# lld, Cargo uses them:
+# from the same LLVM version can read. So when CRUBIT_USE_LLVM_TOOLCHAIN is ON
+# (and CRUBIT_RUST_LINKER is unset) and the LLVM install has clang and lld,
+# Cargo uses them:
 #   * lld, through clang, to link rs_bindings_from_cc.
 #   * clang (CC) and llvm-ar (AR) for any C compilation and static archiving
 #     performed by Cargo build scripts, matching the linker's LLVM toolchain.
-# Otherwise, Cargo uses this project's C compiler and its default tools.
+# Otherwise, Cargo uses this project's C compiler, archiver, and optional
+# CRUBIT_RUST_LINKER.
 #
-# Reads: llvm_clang, llvm_lld, llvm_ar.
+# Reads: llvm_clang, llvm_lld, llvm_ar, CRUBIT_USE_LLVM_TOOLCHAIN,
+#   CRUBIT_RUST_LINKER, CMAKE_C_COMPILER, CMAKE_AR.
 function(_crubit_cargo_toolchain out_env out_flags)
-  if(NOT (llvm_clang AND llvm_lld))
-    set(${out_env} "CC=${CMAKE_C_COMPILER}" PARENT_SCOPE)
-    set(${out_flags} "" PARENT_SCOPE)
+  if(NOT (CRUBIT_USE_LLVM_TOOLCHAIN AND llvm_clang AND llvm_lld) OR CRUBIT_RUST_LINKER)
+    set(env "CC=${CMAKE_C_COMPILER}")
+    if(CMAKE_AR)
+      list(APPEND env "AR=${CMAKE_AR}")
+    endif()
+    set(flags "")
+    if(CRUBIT_RUST_LINKER)
+      set(flags "-C" "linker=${CRUBIT_RUST_LINKER}")
+    endif()
+    set(${out_env} "${env}" PARENT_SCOPE)
+    set(${out_flags} "${flags}" PARENT_SCOPE)
     return()
   endif()
 
@@ -117,22 +128,44 @@ endfunction()
 # rs_bindings_from_cc with, as a list of NAME=value entries. The values may
 # contain $<...> generator expressions.
 #
-# CLANG_INCLUDE_PATH and CLANG_LIB_STATIC_PATH tell cargo/build where the
-# LLVM/Clang headers and static libraries are (see cargo/build/paths.rs).
-# Include paths are comma-separated lists.
+# CLANG_INCLUDE_PATH and either CLANG_LIB_STATIC_PATH or CLANG_LIB_DYLIB_PATH
+# tell cargo/build where the LLVM/Clang headers and libraries are (see
+# cargo/build/paths.rs). Include paths are comma-separated lists.
 #
 # Reads: the variables set by _crubit_describe_llvm(),
-#   and cargo_lib_dir and cargo_target_dir.
+#   clang_lib_dylib_path, cargo_lib_dir, cargo_target_dir, and CRUBIT_* /
+#   CMAKE_* toolchain settings.
 function(_crubit_cargo_env out_env)
   _crubit_system_library_flags(system_library_flags)
   _crubit_cargo_toolchain(toolchain_env toolchain_flags)
-  _crubit_encode_rustflags(rustflags ${system_library_flags} ${toolchain_flags})
+  set(all_rustflags ${toolchain_flags} ${CRUBIT_RUSTFLAGS} ${system_library_flags})
+  _crubit_encode_rustflags(rustflags ${all_rustflags})
   _crubit_cargo_lockfile(lockfile)
 
-  set(cxxflags "-DCRUBIT_LLVM_DEV_DATE=${llvm_dev_date}")
-  if(llvm_stdlib_flag)
-    set(cxxflags "${llvm_stdlib_flag} ${cxxflags}")
+  if(CMAKE_SYSROOT_COMPILE)
+    set(sysroot "${CMAKE_SYSROOT_COMPILE}")
+  else()
+    set(sysroot "${CMAKE_SYSROOT}")
   endif()
+
+  # Prepend CMAKE_SYSROOT and llvm_stdlib_flag before CMAKE_*_FLAGS so explicit
+  # flags in CMAKE_C_FLAGS / CMAKE_CXX_FLAGS override them last-flag-wins.
+  set(cflags "")
+  if(sysroot)
+    string(APPEND cflags "--sysroot=${sysroot} ")
+  endif()
+  string(APPEND cflags "${CMAKE_C_FLAGS}")
+  string(STRIP "${cflags}" cflags)
+
+  set(cxxflags "")
+  if(sysroot)
+    string(APPEND cxxflags "--sysroot=${sysroot} ")
+  endif()
+  if(llvm_stdlib_flag)
+    string(APPEND cxxflags "${llvm_stdlib_flag} ")
+  endif()
+  string(APPEND cxxflags "${CMAKE_CXX_FLAGS} -DCRUBIT_LLVM_DEV_DATE=${llvm_dev_date}")
+  string(STRIP "${cxxflags}" cxxflags)
 
   set(env
     ${toolchain_env}
@@ -140,10 +173,23 @@ function(_crubit_cargo_env out_env)
     "CXXFLAGS=${cxxflags}"
     "CARGO_ENCODED_RUSTFLAGS=${rustflags}"
     "CLANG_INCLUDE_PATH=${llvm_include_dir}"
-    "CLANG_LIB_STATIC_PATH=${cargo_lib_dir}"
     "CARGO_TARGET_DIR=${cargo_target_dir}"
     "CARGO_RESOLVER_LOCKFILE_PATH=${lockfile}"
   )
+  if(clang_lib_dylib_path)
+    list(APPEND env "CLANG_LIB_DYLIB_PATH=${clang_lib_dylib_path}")
+  else()
+    list(APPEND env "CLANG_LIB_STATIC_PATH=${cargo_lib_dir}")
+  endif()
+  if(cflags)
+    list(APPEND env "CFLAGS=${cflags}")
+  endif()
+  if(NOT CRUBIT_CXXSTDLIB STREQUAL "")
+    list(APPEND env "CXXSTDLIB=${CRUBIT_CXXSTDLIB}")
+  endif()
+  if(CRUBIT_RUSTC)
+    list(APPEND env "RUSTC=${CRUBIT_RUSTC}")
+  endif()
   set(${out_env} "${env}" PARENT_SCOPE)
 endfunction()
 
