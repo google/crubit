@@ -2970,6 +2970,40 @@ fn test_bridged_type_with_cpp_move_constructible_allows_unmovable_type_arg() {
 }
 
 #[test]
+fn test_generic_cpp_layout_equivalent_type_in_option() {
+    let test_src = r#"
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=MyWrapper<{T}>")]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=my_wrapper.h")]
+        pub struct MyWrapper<T>(std::marker::PhantomData<T>);
+        pub fn returns_option_wrapper() -> Option<MyWrapper<i32>> {
+            todo!()
+        }
+    "#;
+    test_format_item(test_src, "returns_option_wrapper", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                ::std::optional<MyWrapper<::std::int32_t>> returns_option_wrapper();
+            }
+        );
+        // The ABI type names the instantiation, not the generic type.
+        assert_cc_matches!(
+            result.cc_details.tokens,
+            quote! {
+                ::crubit::OptionAbi<::crubit::TransmuteAbi<MyWrapper<::std::int32_t>>>
+            }
+        );
+        assert_rs_matches!(
+            result.rs_details.tokens,
+            quote! {
+                ::crubit_support::bridge::transmute_abi::<::rust_out::MyWrapper<i32>>()
+            }
+        );
+    });
+}
+
+#[test]
 fn test_callable_param_borrowed_in_return_error() {
     let test_src = r#"
             pub fn return_borrowed_callable<'a>(_f: &'a dyn Fn(i32) -> i32, x: &'a i32) -> &'a i32 {
