@@ -5,18 +5,9 @@
 #![feature(rustc_private)]
 #![feature(stmt_expr_attributes)]
 
-extern crate rustc_abi;
-extern crate rustc_ast;
-#[rustversion::since(2026-09-27)]
-extern crate rustc_attr_ir;
-extern crate rustc_attr_parsing;
 extern crate rustc_hir;
-extern crate rustc_infer;
 extern crate rustc_middle;
 extern crate rustc_span;
-extern crate rustc_target;
-extern crate rustc_trait_selection;
-extern crate rustc_type_ir;
 
 use arc_anyhow::{Context, Result};
 use code_gen_utils::{

@@ -175,25 +175,8 @@ dependencies = [
 name = "cc_bindings_from_rs_avoid_colliding_types"
 version = "0.0.0"
 dependencies = [
- "arc_anyhow",
  "cc_bindings_from_rs_avoid_colliding_types",
- "cc_bindings_from_rs_crubit_attr",
- "cc_bindings_from_rs_database",
- "cc_bindings_from_rs_generate_bindings",
- "cc_bindings_from_rs_query_compiler",
  "cc_bindings_from_rs_run_compiler_test_support",
- "cc_bindings_from_rs_rustversion",
- "cc_bindings_from_rs_toposort",
- "code_gen_utils",
- "crubit_abi_type",
- "crubit_feature",
- "dyn_format",
- "error_report",
- "flagset",
- "itertools",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -201,7 +184,6 @@ name = "cc_bindings_from_rs_cmdline"
 version = "0.0.0"
 dependencies = [
  "anyhow",
- "cc_bindings_from_rs_run_compiler_test_support",
  "cc_bindings_from_rs_rustversion",
  "clap",
  "crubit_feature",
@@ -221,7 +203,6 @@ dependencies = [
  "cc_bindings_from_rs_generate_bindings",
  "cc_bindings_from_rs_run_compiler",
  "cc_bindings_from_rs_run_compiler_test_support",
- "cc_bindings_from_rs_rustversion",
  "code_gen_utils",
  "crubit_feature",
  "error_report",
@@ -277,13 +258,10 @@ dependencies = [
  "cc_bindings_from_rs_run_compiler_test_support",
  "cc_bindings_from_rs_rustversion",
  "cc_bindings_from_rs_test_helpers",
- "cc_bindings_from_rs_toposort",
  "code_gen_utils",
  "crubit_abi_type",
  "crubit_feature",
- "dyn_format",
  "error_report",
- "flagset",
  "itertools",
  "proc-macro2",
  "quote",
@@ -296,27 +274,22 @@ name = "cc_bindings_from_rs_generate_bindings"
 version = "0.0.0"
 dependencies = [
  "arc_anyhow",
- "cc_bindings_from_rs_avoid_colliding_types",
  "cc_bindings_from_rs_crubit_attr",
  "cc_bindings_from_rs_database",
  "cc_bindings_from_rs_format_type",
  "cc_bindings_from_rs_generate_bindings",
  "cc_bindings_from_rs_generate_comment",
  "cc_bindings_from_rs_generate_ctor",
- "cc_bindings_from_rs_generate_enum",
  "cc_bindings_from_rs_generate_function",
- "cc_bindings_from_rs_generate_function_thunk",
  "cc_bindings_from_rs_generate_struct_and_union",
  "cc_bindings_from_rs_generate_template_specialization",
  "cc_bindings_from_rs_generate_unsupported",
  "cc_bindings_from_rs_get_generic_args",
  "cc_bindings_from_rs_query_compiler",
  "cc_bindings_from_rs_run_compiler_test_support",
- "cc_bindings_from_rs_rustversion",
  "cc_bindings_from_rs_test_helpers",
  "cc_bindings_from_rs_toposort",
  "code_gen_utils",
- "crubit_abi_type",
  "crubit_feature",
  "dyn_format",
  "error_report",
@@ -325,7 +298,6 @@ dependencies = [
  "itertools",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
  "token_stream_matchers",
  "token_stream_printer",
 ]
@@ -334,22 +306,12 @@ dependencies = [
 name = "cc_bindings_from_rs_generate_comment"
 version = "0.0.0"
 dependencies = [
- "arc_anyhow",
  "cc_bindings_from_rs_crubit_attr",
  "cc_bindings_from_rs_database",
- "cc_bindings_from_rs_query_compiler",
  "cc_bindings_from_rs_rustversion",
- "cc_bindings_from_rs_toposort",
- "code_gen_utils",
- "crubit_abi_type",
- "crubit_feature",
- "dyn_format",
- "error_report",
- "flagset",
  "itertools",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -361,18 +323,11 @@ dependencies = [
  "cc_bindings_from_rs_database",
  "cc_bindings_from_rs_generate_function_thunk",
  "cc_bindings_from_rs_query_compiler",
- "cc_bindings_from_rs_rustversion",
- "cc_bindings_from_rs_toposort",
  "code_gen_utils",
- "crubit_abi_type",
- "crubit_feature",
- "dyn_format",
  "error_report",
- "flagset",
  "itertools",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -380,21 +335,14 @@ name = "cc_bindings_from_rs_generate_enum"
 version = "0.0.0"
 dependencies = [
  "arc_anyhow",
- "cc_bindings_from_rs_crubit_attr",
  "cc_bindings_from_rs_database",
  "cc_bindings_from_rs_format_type",
  "cc_bindings_from_rs_generate_comment",
  "cc_bindings_from_rs_query_compiler",
- "cc_bindings_from_rs_rustversion",
- "cc_bindings_from_rs_toposort",
  "code_gen_utils",
- "crubit_abi_type",
- "dyn_format",
  "error_report",
- "itertools",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -402,7 +350,6 @@ name = "cc_bindings_from_rs_generate_function"
 version = "0.0.0"
 dependencies = [
  "arc_anyhow",
- "cc_bindings_from_rs_crubit_attr",
  "cc_bindings_from_rs_database",
  "cc_bindings_from_rs_format_type",
  "cc_bindings_from_rs_generate_comment",
@@ -411,17 +358,14 @@ dependencies = [
  "cc_bindings_from_rs_query_compiler",
  "cc_bindings_from_rs_rustversion",
  "cc_bindings_from_rs_test_helpers",
- "cc_bindings_from_rs_toposort",
  "code_gen_utils",
  "crubit_abi_type",
  "crubit_feature",
- "dyn_format",
  "error_report",
  "flagset",
  "itertools",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
  "token_stream_matchers",
 ]
 
@@ -430,22 +374,16 @@ name = "cc_bindings_from_rs_generate_function_thunk"
 version = "0.0.0"
 dependencies = [
  "arc_anyhow",
- "cc_bindings_from_rs_crubit_attr",
  "cc_bindings_from_rs_database",
  "cc_bindings_from_rs_format_type",
  "cc_bindings_from_rs_query_compiler",
- "cc_bindings_from_rs_rustversion",
- "cc_bindings_from_rs_toposort",
  "code_gen_utils",
  "crubit_abi_type",
  "crubit_feature",
- "dyn_format",
  "error_report",
- "flagset",
  "itertools",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -465,19 +403,14 @@ dependencies = [
  "cc_bindings_from_rs_generate_unsupported",
  "cc_bindings_from_rs_get_generic_args",
  "cc_bindings_from_rs_query_compiler",
- "cc_bindings_from_rs_rustversion",
  "cc_bindings_from_rs_test_helpers",
- "cc_bindings_from_rs_toposort",
  "code_gen_utils",
- "crubit_abi_type",
  "crubit_feature",
- "dyn_format",
  "error_report",
  "flagset",
  "itertools",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
  "token_stream_matchers",
 ]
 
@@ -495,17 +428,11 @@ dependencies = [
  "cc_bindings_from_rs_generate_unsupported",
  "cc_bindings_from_rs_query_compiler",
  "cc_bindings_from_rs_rustversion",
- "cc_bindings_from_rs_toposort",
  "code_gen_utils",
- "crubit_abi_type",
- "crubit_feature",
- "dyn_format",
  "error_report",
- "flagset",
  "itertools",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -513,22 +440,10 @@ name = "cc_bindings_from_rs_generate_unsupported"
 version = "0.0.0"
 dependencies = [
  "arc_anyhow",
- "cc_bindings_from_rs_crubit_attr",
  "cc_bindings_from_rs_database",
  "cc_bindings_from_rs_generate_comment",
- "cc_bindings_from_rs_query_compiler",
- "cc_bindings_from_rs_rustversion",
- "cc_bindings_from_rs_toposort",
- "code_gen_utils",
- "crubit_abi_type",
- "crubit_feature",
- "dyn_format",
  "error_report",
- "flagset",
- "itertools",
- "proc-macro2",
  "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -536,21 +451,8 @@ name = "cc_bindings_from_rs_get_generic_args"
 version = "0.0.0"
 dependencies = [
  "arc_anyhow",
- "cc_bindings_from_rs_crubit_attr",
  "cc_bindings_from_rs_database",
  "cc_bindings_from_rs_query_compiler",
- "cc_bindings_from_rs_rustversion",
- "cc_bindings_from_rs_toposort",
- "code_gen_utils",
- "crubit_abi_type",
- "crubit_feature",
- "dyn_format",
- "error_report",
- "flagset",
- "itertools",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
 ]
 
 [[package]]

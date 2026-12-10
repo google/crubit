@@ -14,7 +14,6 @@ extern crate rustc_attr_ir;
 extern crate rustc_hir;
 extern crate rustc_middle;
 extern crate rustc_span;
-extern crate rustc_type_ir;
 
 use arc_anyhow::{Context, Result};
 use code_gen_utils::{CcInclude, NamespaceQualifier};
