@@ -494,7 +494,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uleaf_urs_ulib_ugolden_x0000003a_x0000003aLeafRsType(
-    ::leaf_rs_lib::LeafRsType* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::leaf_rs_lib::LeafRsType* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsType::LeafRsType() {
   __crubit_internal::
@@ -525,7 +525,7 @@ inline ::std::uint8_t first_byte(::leaf_rs_lib::LeafRsStr x) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_static_ulifetime(
-    ::leaf_rs_lib::LeafRsLifetime* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::leaf_rs_lib::LeafRsLifetime* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsLifetime static_lifetime() {
   crubit::Slot<::leaf_rs_lib::LeafRsLifetime> __return_value_ret_val_holder;
@@ -582,8 +582,9 @@ inline ::std::uint8_t unwrap_static_bound(::leaf_rs_lib::LeafRsStaticBound x) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_wrap(::std::uint8_t,
-                                    ::leaf_rs_lib::LeafRsType* __ret_ptr);
+extern "C" void __crubit_thunk_wrap(
+    ::std::uint8_t,
+    CRUBIT_INTERNAL_NOESCAPE::leaf_rs_lib::LeafRsType* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsType wrap(::std::uint8_t x) {
   crubit::Slot<::leaf_rs_lib::LeafRsType> __return_value_ret_val_holder;
@@ -596,7 +597,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_wrap_ubounded(
     ::std::uint8_t const* $a crubit_nonnull,
     ::std::uint8_t const* $c crubit_nonnull,
-    ::leaf_rs_lib::LeafRsBounded* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::leaf_rs_lib::LeafRsBounded* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsBounded wrap_bounded(
     ::std::uint8_t const* $a crubit_nonnull x,
@@ -609,8 +610,9 @@ inline ::leaf_rs_lib::LeafRsBounded wrap_bounded(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_wrap_uenum(::std::uint8_t,
-                                          ::leaf_rs_lib::LeafRsEnum* __ret_ptr);
+extern "C" void __crubit_thunk_wrap_uenum(
+    ::std::uint8_t,
+    CRUBIT_INTERNAL_NOESCAPE::leaf_rs_lib::LeafRsEnum* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsEnum wrap_enum(::std::uint8_t x) {
   crubit::Slot<::leaf_rs_lib::LeafRsEnum> __return_value_ret_val_holder;
@@ -622,7 +624,7 @@ inline ::leaf_rs_lib::LeafRsEnum wrap_enum(::std::uint8_t x) {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_wrap_ulifetime(
     ::std::uint8_t const* $a crubit_nonnull,
-    ::leaf_rs_lib::LeafRsLifetime* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::leaf_rs_lib::LeafRsLifetime* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsLifetime wrap_lifetime(
     ::std::uint8_t const* $a crubit_nonnull x) {
@@ -633,9 +635,9 @@ inline ::leaf_rs_lib::LeafRsLifetime wrap_lifetime(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_wrap_usolo(::std::uint8_t const* $(solo)
-                                              crubit_nonnull,
-                                          ::leaf_rs_lib::LeafRsSolo* __ret_ptr);
+extern "C" void __crubit_thunk_wrap_usolo(
+    ::std::uint8_t const* $(solo) crubit_nonnull,
+    CRUBIT_INTERNAL_NOESCAPE::leaf_rs_lib::LeafRsSolo* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsSolo wrap_solo(::std::uint8_t const* $(solo)
                                                crubit_nonnull x) {
@@ -648,7 +650,7 @@ inline ::leaf_rs_lib::LeafRsSolo wrap_solo(::std::uint8_t const* $(solo)
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_wrap_ustatic_ubound(
     ::std::uint8_t const* $static crubit_nonnull,
-    ::leaf_rs_lib::LeafRsStaticBound* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::leaf_rs_lib::LeafRsStaticBound* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsStaticBound wrap_static_bound(
     ::std::uint8_t const* $static crubit_nonnull x) {
@@ -660,8 +662,8 @@ inline ::leaf_rs_lib::LeafRsStaticBound wrap_static_bound(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_wrap_ustr(::rs::StrRef*,
-                                         ::leaf_rs_lib::LeafRsStr* __ret_ptr);
+extern "C" void __crubit_thunk_wrap_ustr(
+    ::rs::StrRef*, CRUBIT_INTERNAL_NOESCAPE::leaf_rs_lib::LeafRsStr* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsStr wrap_str(::rs::StrRef s) {
   crubit::Slot<::leaf_rs_lib::LeafRsStr> __return_value_ret_val_holder;

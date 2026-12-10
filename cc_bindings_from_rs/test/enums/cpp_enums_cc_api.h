@@ -78,7 +78,7 @@ namespace cpp_enums::forward_declared_enum {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_AFunction(
-    ::cpp_enums::forward_declared_enum::B* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::cpp_enums::forward_declared_enum::B* __ret_ptr);
 }
 inline ::cpp_enums::forward_declared_enum::B AFunction() {
   crubit::Slot<::cpp_enums::forward_declared_enum::B>

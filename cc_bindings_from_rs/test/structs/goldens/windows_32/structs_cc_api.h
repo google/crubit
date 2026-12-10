@@ -865,7 +865,8 @@ inline ::structs::abi_classification::StructFloat::StructFloat(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    float, ::structs::abi_classification::StructFloat* __ret_ptr);
+    float, CRUBIT_INTERNAL_NOESCAPE::structs::abi_classification::StructFloat*
+               __ret_ptr);
 }
 inline ::structs::abi_classification::StructFloat(StructFloat::create)(
     float f) {
@@ -880,7 +881,8 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_multiply(
     ::structs::abi_classification::StructFloat*,
     ::structs::abi_classification::StructFloat*,
-    ::structs::abi_classification::StructFloat* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::abi_classification::StructFloat*
+        __ret_ptr);
 }
 inline ::structs::abi_classification::StructFloat(StructFloat::multiply)(
     ::structs::abi_classification::StructFloat x,
@@ -925,7 +927,9 @@ inline ::structs::abi_classification::StructInteger::StructInteger(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::std::int32_t, ::structs::abi_classification::StructInteger* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::structs::abi_classification::StructInteger*
+        __ret_ptr);
 }
 inline ::structs::abi_classification::StructInteger(StructInteger::create)(
     ::std::int32_t i) {
@@ -940,7 +944,8 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_multiply(
     ::structs::abi_classification::StructInteger*,
     ::structs::abi_classification::StructInteger*,
-    ::structs::abi_classification::StructInteger* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::abi_classification::StructInteger*
+        __ret_ptr);
 }
 inline ::structs::abi_classification::StructInteger(StructInteger::multiply)(
     ::structs::abi_classification::StructInteger x,
@@ -984,7 +989,9 @@ inline ::structs::abi_classification::StructMemory::StructMemory(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::std::int32_t, ::structs::abi_classification::StructMemory* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::structs::abi_classification::StructMemory*
+        __ret_ptr);
 }
 inline ::structs::abi_classification::StructMemory(StructMemory::create)(
     ::std::int32_t i) {
@@ -999,7 +1006,8 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_multiply(
     ::structs::abi_classification::StructMemory*,
     ::structs::abi_classification::StructMemory*,
-    ::structs::abi_classification::StructMemory* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::abi_classification::StructMemory*
+        __ret_ptr);
 }
 inline ::structs::abi_classification::StructMemory(StructMemory::multiply)(
     ::structs::abi_classification::StructMemory x,
@@ -1085,8 +1093,8 @@ inline ::structs::aggregate_initialization::CustomDropStruct::CustomDropStruct(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::std::int32_t,
-    ::structs::aggregate_initialization::CustomDropStruct* __ret_ptr);
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::structs::
+                        aggregate_initialization::CustomDropStruct* __ret_ptr);
 }
 inline ::rs::Movable<::structs::aggregate_initialization::CustomDropStruct>(
     CustomDropStruct::create)(::std::int32_t x) {
@@ -1124,7 +1132,8 @@ inline ::structs::aggregate_initialization::NonExhaustiveStruct::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
     ::std::int32_t, ::std::int32_t,
-    ::structs::aggregate_initialization::NonExhaustiveStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::aggregate_initialization::
+        NonExhaustiveStruct* __ret_ptr);
 }
 inline ::structs::aggregate_initialization::NonExhaustiveStruct(
     NonExhaustiveStruct::create)(::std::int32_t x, ::std::int32_t y) {
@@ -1174,7 +1183,8 @@ inline ::structs::aggregate_initialization::StructWithPrivateField::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
     ::std::int32_t, ::std::int32_t,
-    ::structs::aggregate_initialization::StructWithPrivateField* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::aggregate_initialization::
+        StructWithPrivateField* __ret_ptr);
 }
 inline ::structs::aggregate_initialization::StructWithPrivateField(
     StructWithPrivateField::create)(::std::int32_t x, ::std::int32_t y) {
@@ -1262,7 +1272,8 @@ inline void ::structs::default_repr::Point::__crubit_field_offset_assertions() {
 }
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::std::int32_t, ::std::int32_t, ::structs::default_repr::Point* __ret_ptr);
+    ::std::int32_t, ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::structs::default_repr::Point* __ret_ptr);
 }
 inline ::structs::default_repr::Point create(::std::int32_t x,
                                              ::std::int32_t y) {
@@ -1299,7 +1310,7 @@ static_assert(
 extern "C" void
 __crubit_thunk_ToString_uto_ustring_ustructs_ugolden_x0000003a_x0000003adisplay_x0000003a_x0000003aDisplayStruct(
     ::structs::display::DisplayStruct const&,
-    ::rs::alloc::string::String* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::alloc::string::String* __ret_ptr);
 inline void ::structs::display::DisplayStruct::
     __crubit_field_offset_assertions() {
   using __crubit_assert_type = ::structs::display::DisplayStruct;
@@ -1307,7 +1318,8 @@ inline void ::structs::display::DisplayStruct::
 }
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::std::int32_t, ::structs::display::DisplayStruct* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::structs::display::DisplayStruct* __ret_ptr);
 }
 inline ::structs::display::DisplayStruct create(::std::int32_t value) {
   crubit::Slot<::structs::display::DisplayStruct> __return_value_ret_val_holder;
@@ -1329,7 +1341,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_ustructs_ugolden_x0000003a_x0000003ainterior_umutability_x0000003a_x0000003aSomeStruct(
-    ::structs::interior_mutability::SomeStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::interior_mutability::SomeStruct*
+        __ret_ptr);
 }
 inline ::structs::interior_mutability::SomeStruct::SomeStruct() {
   __crubit_internal::
@@ -1399,7 +1412,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_ustructs_ugolden_x0000003a_x0000003anested_uptr_utype_umutability_uqualifiers_x0000003a_x0000003aSomeStruct(
-    ::structs::nested_ptr_type_mutability_qualifiers::SomeStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::nested_ptr_type_mutability_qualifiers::
+        SomeStruct* __ret_ptr);
 }
 inline ::structs::nested_ptr_type_mutability_qualifiers::SomeStruct::
     SomeStruct() {
@@ -1457,7 +1471,7 @@ inline void ::structs::non_cpp_movable::Point::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
     ::std::int32_t, ::std::int32_t,
-    ::structs::non_cpp_movable::Point* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::non_cpp_movable::Point* __ret_ptr);
 }
 inline ::rs::Movable<::structs::non_cpp_movable::Point> create(
     ::std::int32_t x, ::std::int32_t y) {
@@ -1496,8 +1510,9 @@ inline void ::structs::repr_c::Point::__crubit_field_offset_assertions() {
   static_assert(4 == offsetof(__crubit_assert_type, y));
 }
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::std::int32_t, ::std::int32_t,
-                                      ::structs::repr_c::Point* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    ::std::int32_t, ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::structs::repr_c::Point* __ret_ptr);
 }
 inline ::structs::repr_c::Point create(::std::int32_t x, ::std::int32_t y) {
   crubit::Slot<::structs::repr_c::Point> __return_value_ret_val_holder;
@@ -1561,7 +1576,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_ualigned16_ucreate(
     double,
-    ::structs::requested_alignment_passing_with_no_thunk::Aligned16* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::
+        requested_alignment_passing_with_no_thunk::Aligned16* __ret_ptr);
 }
 inline ::structs::requested_alignment_passing_with_no_thunk::Aligned16
 aligned16_create(double f) {
@@ -1591,7 +1607,8 @@ extern "C" void
 __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_ualigned16_umultiply(
     ::structs::requested_alignment_passing_with_no_thunk::Aligned16*,
     ::structs::requested_alignment_passing_with_no_thunk::Aligned16*,
-    ::structs::requested_alignment_passing_with_no_thunk::Aligned16* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::
+        requested_alignment_passing_with_no_thunk::Aligned16* __ret_ptr);
 }
 inline ::structs::requested_alignment_passing_with_no_thunk::Aligned16
 aligned16_multiply(
@@ -1611,7 +1628,8 @@ extern "C" void
 __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_upacked_uadd(
     ::structs::requested_alignment_passing_with_no_thunk::Packed*,
     ::structs::requested_alignment_passing_with_no_thunk::Packed*,
-    ::structs::requested_alignment_passing_with_no_thunk::Packed* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::
+        requested_alignment_passing_with_no_thunk::Packed* __ret_ptr);
 }
 inline ::structs::requested_alignment_passing_with_no_thunk::Packed packed_add(
     ::structs::requested_alignment_passing_with_no_thunk::Packed x,
@@ -1629,7 +1647,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_upacked_ucreate(
     ::std::uint8_t,
-    ::structs::requested_alignment_passing_with_no_thunk::Packed* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::
+        requested_alignment_passing_with_no_thunk::Packed* __ret_ptr);
 }
 inline ::structs::requested_alignment_passing_with_no_thunk::Packed
 packed_create(::std::uint8_t v) {
@@ -1689,8 +1708,8 @@ inline void ::structs::struct_by_float_passing_with_no_cc_definition::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_no_umangle_ucreate(
     float,
-    ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::
+        struct_by_float_passing_with_no_cc_definition::StructFloat* __ret_ptr);
 }
 inline ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat
 no_mangle_create(float f) {
@@ -1716,8 +1735,8 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_no_umangle_umultiply(
     ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat*,
     ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat*,
-    ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::
+        struct_by_float_passing_with_no_cc_definition::StructFloat* __ret_ptr);
 }
 inline ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat
 no_mangle_multiply(
@@ -1758,8 +1777,8 @@ inline void ::structs::struct_by_float_passing_with_no_thunk::StructFloat::
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_struct_uby_ufloat_upassing_uwith_uno_uthunk_u_uthunkless_ucreate(
-    float,
-    ::structs::struct_by_float_passing_with_no_thunk::StructFloat* __ret_ptr);
+    float, CRUBIT_INTERNAL_NOESCAPE::structs::
+               struct_by_float_passing_with_no_thunk::StructFloat* __ret_ptr);
 }
 inline ::structs::struct_by_float_passing_with_no_thunk::StructFloat
 thunkless_create(float f) {
@@ -1789,7 +1808,8 @@ extern "C" void
 __crubit_thunk_struct_uby_ufloat_upassing_uwith_uno_uthunk_u_uthunkless_umultiply(
     ::structs::struct_by_float_passing_with_no_thunk::StructFloat*,
     ::structs::struct_by_float_passing_with_no_thunk::StructFloat*,
-    ::structs::struct_by_float_passing_with_no_thunk::StructFloat* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::structs::struct_by_float_passing_with_no_thunk::
+        StructFloat* __ret_ptr);
 }
 inline ::structs::struct_by_float_passing_with_no_thunk::StructFloat
 thunkless_multiply(
@@ -1822,7 +1842,9 @@ static_assert(::std::is_trivially_move_assignable_v<
               ::structs::unsupported_types::SomeStruct>);
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::rs::char_*, ::structs::unsupported_types::SomeStruct* __ret_ptr);
+    ::rs::char_*,
+    CRUBIT_INTERNAL_NOESCAPE::structs::unsupported_types::SomeStruct*
+        __ret_ptr);
 }
 inline ::structs::unsupported_types::SomeStruct(SomeStruct::create)(
     ::rs::char_ x) {
@@ -1864,7 +1886,8 @@ inline void ::structs::zst_fields::ZstFields::
 }
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::std::int32_t, ::structs::zst_fields::ZstFields* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::structs::zst_fields::ZstFields* __ret_ptr);
 }
 inline ::structs::zst_fields::ZstFields create(::std::int32_t value) {
   crubit::Slot<::structs::zst_fields::ZstFields> __return_value_ret_val_holder;

@@ -290,7 +290,8 @@ namespace type_aliases::test_generics_matching {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_returns_uflipped_ualias(
-    ::rs::Result<::std::uint32_t, ::std::int8_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<::std::uint32_t, ::std::int8_t>*
+        __ret_ptr);
 }
 inline ::rs::Result<::std::uint32_t, ::std::int8_t> returns_flipped_alias() {
   crubit::Slot<::rs::Result<::std::uint32_t, ::std::int8_t>>
@@ -303,7 +304,8 @@ inline ::rs::Result<::std::uint32_t, ::std::int8_t> returns_flipped_alias() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_returns_umatching_ualias(
-    ::rs::Result<::std::int32_t, ::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<::std::int32_t, ::std::int32_t>*
+        __ret_ptr);
 }
 inline ::rs::Result<::std::int32_t, ::std::int32_t> returns_matching_alias() {
   crubit::Slot<::rs::Result<::std::int32_t, ::std::int32_t>>
@@ -316,7 +318,8 @@ inline ::rs::Result<::std::int32_t, ::std::int32_t> returns_matching_alias() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_returns_uspecialized(
-    ::rs::Result<::std::int32_t, ::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<::std::int32_t, ::std::int32_t>*
+        __ret_ptr);
 }
 inline ::rs::Result<::std::int32_t, ::std::int32_t> returns_specialized() {
   crubit::Slot<::rs::Result<::std::int32_t, ::std::int32_t>>
@@ -341,7 +344,8 @@ inline ::std::int32_t Reexported(::std::int32_t x) {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_SameAdt(
     ::std::int32_t,
-    ::type_aliases::test_same_name_type_alias_and_function::Wrapped* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::type_aliases::
+        test_same_name_type_alias_and_function::Wrapped* __ret_ptr);
 }
 inline ::type_aliases::test_same_name_type_alias_and_function::Wrapped SameAdt(
     ::std::int32_t value) {

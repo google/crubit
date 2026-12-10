@@ -50,7 +50,8 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::no_core::Test* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    CRUBIT_INTERNAL_NOESCAPE::no_core::Test* __ret_ptr);
 }
 inline ::no_core::Test(Test::new_)() {
   crubit::Slot<::no_core::Test> __return_value_ret_val_holder;
@@ -60,8 +61,8 @@ inline ::no_core::Test(Test::new_)() {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_s(::no_core::Test const&,
-                                 ::rs::StrRef* __ret_ptr);
+extern "C" void __crubit_thunk_s(
+    ::no_core::Test const&, CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(Test::s)() const& $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;

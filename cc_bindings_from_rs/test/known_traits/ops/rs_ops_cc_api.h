@@ -156,8 +156,8 @@ static_assert(
     ::std::is_trivially_move_constructible_v<::rs_ops::MyBorrowedInt>);
 static_assert(::std::is_trivially_move_assignable_v<::rs_ops::MyBorrowedInt>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t,
-                                   ::rs_ops::MyBorrowedInt* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyBorrowedInt* __ret_ptr);
 }
 inline ::rs_ops::MyBorrowedInt(MyBorrowedInt::new_)(::std::int32_t value) {
   crubit::Slot<::rs_ops::MyBorrowedInt> __return_value_ret_val_holder;
@@ -183,7 +183,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Add_uadd_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000027_u_u_x00000027_u(
     ::rs_ops::MyBorrowedInt const&, ::rs_ops::MyBorrowedInt const&,
-    ::rs_ops::MyBorrowedInt* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyBorrowedInt* __ret_ptr);
 }
 inline ::rs_ops::MyBorrowedInt(MyBorrowedInt::operator+)(
     ::rs_ops::MyBorrowedInt const& rhs) const {
@@ -199,7 +199,8 @@ inline ::rs_ops::MyBorrowedInt(MyBorrowedInt::operator+)(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Neg_uneg_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000027_u(
-    ::rs_ops::MyBorrowedInt const&, ::rs_ops::MyBorrowedInt* __ret_ptr);
+    ::rs_ops::MyBorrowedInt const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyBorrowedInt* __ret_ptr);
 }
 inline ::rs_ops::MyBorrowedInt(MyBorrowedInt::operator-)() const {
   auto&& self = *this;
@@ -215,7 +216,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Shl_ushl_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_ui32_u_x00000027_u(
     ::rs_ops::MyBorrowedInt const&, ::std::int32_t,
-    ::rs_ops::MyBorrowedInt* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyBorrowedInt* __ret_ptr);
 }
 inline ::rs_ops::MyBorrowedInt(MyBorrowedInt::operator<<)(
     ::std::int32_t rhs) const {
@@ -243,7 +244,8 @@ static_assert(::std::is_trivially_move_assignable_v<::rs_ops::MyInt>);
 static_assert(::std::is_trivially_copy_constructible_v<::rs_ops::MyInt>);
 static_assert(::std::is_trivially_copy_assignable_v<::rs_ops::MyInt>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t, ::rs_ops::MyInt* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::new_)(::std::int32_t value) {
   crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
@@ -267,7 +269,8 @@ inline bool(MyInt::operator==)(::rs_ops::MyInt const& other) const {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Add_uadd_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    ::rs_ops::MyInt*, ::rs_ops::MyInt*, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, ::rs_ops::MyInt*,
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator+)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -294,7 +297,8 @@ inline void(MyInt::operator+=)(::rs_ops::MyInt rhs) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_BitAnd_ubitand_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    ::rs_ops::MyInt*, ::rs_ops::MyInt*, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, ::rs_ops::MyInt*,
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator&)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -321,7 +325,8 @@ inline void(MyInt::operator&=)(::rs_ops::MyInt rhs) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_BitOr_ubitor_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    ::rs_ops::MyInt*, ::rs_ops::MyInt*, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, ::rs_ops::MyInt*,
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator|)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -348,7 +353,8 @@ inline void(MyInt::operator|=)(::rs_ops::MyInt rhs) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_BitXor_ubitxor_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    ::rs_ops::MyInt*, ::rs_ops::MyInt*, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, ::rs_ops::MyInt*,
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator^)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -375,7 +381,8 @@ inline void(MyInt::operator^=)(::rs_ops::MyInt rhs) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Div_udiv_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    ::rs_ops::MyInt*, ::rs_ops::MyInt*, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, ::rs_ops::MyInt*,
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator/)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -402,7 +409,8 @@ inline void(MyInt::operator/=)(::rs_ops::MyInt rhs) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Mul_umul_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    ::rs_ops::MyInt*, ::rs_ops::MyInt*, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, ::rs_ops::MyInt*,
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator*)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -429,7 +437,7 @@ inline void(MyInt::operator*=)(::rs_ops::MyInt rhs) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Neg_uneg_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    ::rs_ops::MyInt*, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator-)() const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -444,7 +452,7 @@ inline ::rs_ops::MyInt(MyInt::operator-)() const {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Not_unot_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    ::rs_ops::MyInt*, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator!)() const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -459,7 +467,8 @@ inline ::rs_ops::MyInt(MyInt::operator!)() const {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Rem_urem_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    ::rs_ops::MyInt*, ::rs_ops::MyInt*, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, ::rs_ops::MyInt*,
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator%)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -486,7 +495,8 @@ inline void(MyInt::operator%=)(::rs_ops::MyInt rhs) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Shl_ushl_urs_uops_ugolden_x0000003a_x0000003aMyInt_ui32(
-    ::rs_ops::MyInt*, ::std::int32_t, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator<<)(::std::int32_t rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -513,7 +523,8 @@ inline void(MyInt::operator<<=)(::std::int32_t rhs) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Shr_ushr_urs_uops_ugolden_x0000003a_x0000003aMyInt_ui32(
-    ::rs_ops::MyInt*, ::std::int32_t, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator>>)(::std::int32_t rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -540,7 +551,8 @@ inline void(MyInt::operator>>=)(::std::int32_t rhs) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Sub_usub_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-    ::rs_ops::MyInt*, ::rs_ops::MyInt*, ::rs_ops::MyInt* __ret_ptr);
+    ::rs_ops::MyInt*, ::rs_ops::MyInt*,
+    CRUBIT_INTERNAL_NOESCAPE::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::operator-)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);

@@ -221,6 +221,16 @@ pub fn generate_thunk_decl<'tcx>(
     };
 
     // Types which are not C-ABI compatible by-value are returned via out-pointer parameters.
+    //
+    // Soundness of `CRUBIT_INTERNAL_NOESCAPE` (`[[clang::noescape]]`) on `__ret_ptr`:
+    // The Rust thunk only writes the return value (or runs a converter/encoder) into `*__ret_ptr`
+    // and never retains `__ret_ptr` past the thunk call. Even when the returned value contains
+    // references or pointers, `noescape` is shallow on the `__ret_ptr` parameter and applies only
+    // to the C++ return storage address, not to pointers written inside `*__ret_ptr`. For
+    // constructors (`generate_ctor_thunk_call`), `__ret_ptr` is `this`, which the Rust
+    // constructor has no access to while constructing the returned `Self`. Without this
+    // attribute, LLVM treats the stack temporary passed to `__ret_ptr` as escaped, preventing
+    // dead-store/destructor elimination after a subsequent C++ move into a call slot.
     let thunk_ret_type = if is_async {
         let actual_output_ty =
             dyn_erased_future_output_ty(tcx, sig_mid.output()).ok_or_else(|| {
@@ -231,7 +241,8 @@ pub fn generate_thunk_decl<'tcx>(
                 )
             })?;
         let future_ty = format_dyn_erased_future_ty(db, actual_output_ty, &mut prereqs)?;
-        thunk_params.push(quote! { #future_ty* __ret_ptr });
+        prereqs.includes.insert(db.support_header("annotations_internal.h"));
+        thunk_params.push(quote! { CRUBIT_INTERNAL_NOESCAPE #future_ty* __ret_ptr });
         db.tokens().void.clone()
     } else {
         let ret_ty = sig_mid.output();
@@ -250,11 +261,13 @@ pub fn generate_thunk_decl<'tcx>(
                 let formatted = format_ret_ty(location)?;
                 let pointee = formatted.into_tokens(&mut prereqs);
                 let ret_ptr_ty = format_thunk_ptr(db, &mut prereqs, pointee, formatted.is_pointer);
-                thunk_params.push(quote! { #ret_ptr_ty __ret_ptr });
+                prereqs.includes.insert(db.support_header("annotations_internal.h"));
+                thunk_params.push(quote! { CRUBIT_INTERNAL_NOESCAPE #ret_ptr_ty __ret_ptr });
                 db.tokens().void.clone()
             }
             ValueAbi::Bridged(BridgedType::Option(_)) => {
-                thunk_params.push(quote! { unsigned char * __ret_ptr });
+                prereqs.includes.insert(db.support_header("annotations_internal.h"));
+                thunk_params.push(quote! { CRUBIT_INTERNAL_NOESCAPE unsigned char * __ret_ptr });
                 db.tokens().void.clone()
             }
             ValueAbi::ByValue => {
@@ -267,11 +280,14 @@ pub fn generate_thunk_decl<'tcx>(
             }
             ValueAbi::LegacyTuple(_) => {
                 prereqs.includes.insert(db.support_header("annotations_internal.h"));
-                thunk_params.push(quote! { void* crubit_nonnull* crubit_nonnull __ret_ptr });
+                thunk_params.push(
+                    quote! { CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr },
+                );
                 db.tokens().void.clone()
             }
             ValueAbi::Array => {
-                thunk_params.push(quote! { void* __ret_ptr });
+                prereqs.includes.insert(db.support_header("annotations_internal.h"));
+                thunk_params.push(quote! { CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr });
                 db.tokens().void.clone()
             }
         }

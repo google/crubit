@@ -68,7 +68,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_unever_ugolden_x0000003a_x0000003aNeverStruct(
-    ::never::NeverStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::never::NeverStruct* __ret_ptr);
 }
 inline ::never::NeverStruct::NeverStruct() {
   __crubit_internal::

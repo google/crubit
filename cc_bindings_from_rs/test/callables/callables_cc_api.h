@@ -498,7 +498,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_ucallables_ugolden_x0000003a_x0000003aCallbackHolder(
-    ::callables::CallbackHolder* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::callables::CallbackHolder* __ret_ptr);
 }
 inline ::callables::CallbackHolder::CallbackHolder() {
   __crubit_internal::
@@ -531,7 +531,8 @@ inline ::callables::CallbackHolder::CallbackHolder(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::callables::CallbackHolder* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    CRUBIT_INTERNAL_NOESCAPE::callables::CallbackHolder* __ret_ptr);
 }
 inline ::callables::CallbackHolder(CallbackHolder::new_)() {
   crubit::Slot<::callables::CallbackHolder> __return_value_ret_val_holder;
@@ -578,7 +579,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_ucallables_ugolden_x0000003a_x0000003aCppMovableDrop(
-    ::callables::CppMovableDrop* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::callables::CppMovableDrop* __ret_ptr);
 }
 inline ::callables::CppMovableDrop::CppMovableDrop() {
   __crubit_internal::
@@ -667,7 +668,8 @@ inline void ::callables::Point::__crubit_field_offset_assertions() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_call_uand_ureturn_unon_umovable_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aNonCppMovable(
-    ::rs::internal::FnRefPayload, ::callables::NonCppMovable* __ret_ptr);
+    ::rs::internal::FnRefPayload,
+    CRUBIT_INTERNAL_NOESCAPE::callables::NonCppMovable* __ret_ptr);
 }
 inline ::rs::Movable<::callables::NonCppMovable> call_and_return_non_movable(
     ::rs::FnRef<::callables::NonCppMovable() const> f) {
@@ -691,7 +693,8 @@ inline ::rs::Movable<::callables::NonCppMovable> call_and_return_non_movable(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_call_uand_ureturn_unon_umovable_ubox_ufn(
-    ::rs::internal::FnPayload, ::callables::NonCppMovable* __ret_ptr);
+    ::rs::internal::FnPayload,
+    CRUBIT_INTERNAL_NOESCAPE::callables::NonCppMovable* __ret_ptr);
 }
 inline ::rs::Movable<::callables::NonCppMovable>
 call_and_return_non_movable_box_fn(
@@ -722,7 +725,8 @@ call_and_return_non_movable_box_fn(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_call_uand_ureturn_unon_umovable_uboxed(
-    ::rs::internal::FnPayload, ::callables::NonCppMovable* __ret_ptr);
+    ::rs::internal::FnPayload,
+    CRUBIT_INTERNAL_NOESCAPE::callables::NonCppMovable* __ret_ptr);
 }
 inline ::rs::Movable<::callables::NonCppMovable>
 call_and_return_non_movable_boxed(::rs::Fn<::callables::NonCppMovable() &&> f) {
@@ -889,7 +893,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_call_uint_uto_upoint_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028i32_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
     ::rs::internal::FnRefPayload, ::std::int32_t,
-    ::callables::Point* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::callables::Point* __ret_ptr);
 }
 inline ::callables::Point call_int_to_point(
     ::rs::FnRef<::callables::Point(::std::int32_t) const> f, ::std::int32_t x) {
@@ -916,7 +920,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_call_upoint_umut_u_x00000026mut_x00000020dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFnMut_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
     ::rs::internal::FnRefPayload, ::callables::Point*,
-    ::callables::Point* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::callables::Point* __ret_ptr);
 }
 inline ::callables::Point call_point_mut(
     ::rs::FnRef<::callables::Point(::callables::Point)> f,
@@ -943,7 +947,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_call_upoint_uonce_ustatic_ustd_x0000003a_x0000003aboxed_x0000003a_x0000003aBox_x0000003c_x00000028dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFnOnce_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint_x00000020_x0000002b_x00000020_x00000027static_x00000029_x0000003e(
     ::rs::internal::FnPayload, ::callables::Point*,
-    ::callables::Point* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::callables::Point* __ret_ptr);
 }
 inline ::callables::Point call_point_once_static(
     ::rs::Fn<::callables::Point(::callables::Point) &&> f,
@@ -1033,7 +1037,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_call_utwo_upoints_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aPoint_x0000002c_x00000020callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
     ::rs::internal::FnRefPayload, ::callables::Point*, ::callables::Point*,
-    ::callables::Point* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::callables::Point* __ret_ptr);
 }
 inline ::callables::Point call_two_points(
     ::rs::FnRef<::callables::Point(::callables::Point, ::callables::Point)
@@ -1194,7 +1198,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_call_uwith_upoint_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
     ::rs::internal::FnRefPayload, ::callables::Point*,
-    ::callables::Point* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::callables::Point* __ret_ptr);
 }
 inline ::callables::Point call_with_point(
     ::rs::FnRef<::callables::Point(::callables::Point) const> f,
@@ -1257,7 +1261,8 @@ inline ::std::int32_t call_with_str(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_call_uwith_ustr_uto_ustr_u_x00000027a_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000026_x00000027a_x00000020str_x00000029_x00000020_x0000002d_x0000003e_x00000020_x00000026_x00000027a_x00000020str(
-    ::rs::internal::FnRefPayload, ::rs::StrRef*, ::rs::StrRef* __ret_ptr);
+    ::rs::internal::FnRefPayload, ::rs::StrRef*,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef call_with_str_to_str(
     ::rs::FnRef<::rs::StrRef(::rs::StrRef) const> f, ::rs::StrRef s) {
@@ -1324,7 +1329,8 @@ inline ::std::int32_t call_with_tuple_option(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028i32_x0000002c_x00000020std_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003ci32_x0000003e_x00000029(
-    ::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<
+        ::std::int32_t, ::rs::Option<::std::int32_t>>* __ret_ptr);
 }
 inline ::rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>>::Tuple() {
   ::__crubit_internal::

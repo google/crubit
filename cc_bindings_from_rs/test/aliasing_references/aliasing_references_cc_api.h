@@ -108,7 +108,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_ualiasing_ureferences_ugolden_x0000003a_x0000003aNonFreezeType(
-    ::aliasing_references::NonFreezeType* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::aliasing_references::NonFreezeType* __ret_ptr);
 }
 inline ::aliasing_references::NonFreezeType::NonFreezeType() {
   __crubit_internal::

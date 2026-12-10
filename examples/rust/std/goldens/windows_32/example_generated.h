@@ -15,6 +15,7 @@
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 #pragma clang diagnostic ignored "-Wignored-attributes"
 #pragma clang diagnostic ignored "-Wshadow"
+#include "support/annotations_internal.h"
 #include "support/internal/slot.h"
 #include "support/rs/option.h"
 #include "support/rs/result.h"
@@ -169,8 +170,9 @@ namespace example_crate {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_returns_uresult(
-    bool, ::rs::Result<::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>*
-              __ret_ptr);
+    bool,
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<
+        ::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>* __ret_ptr);
 }
 inline ::rs::Result<::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>
 returns_result(bool is_ok) {
@@ -263,8 +265,8 @@ extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aresult_x0000003a_x0000003aResult_x0000003cstd_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003c_x00000026_x00000027static_x00000020str_x0000003e_x0000002c_x00000020std_x0000003a_x0000003astring_x0000003a_x0000003aString_x0000003e(
     ::rs::Result<::rs::Option<::rs::StrRef>,
                  ::rs::alloc::string::String> const&,
-    ::rs::Result<::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<
+        ::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void

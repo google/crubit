@@ -899,7 +899,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_utuple_ustructs_ugolden_x0000003a_x0000003aCloneNoDefault(
     ::tuple_structs::CloneNoDefault const&,
-    ::tuple_structs::CloneNoDefault* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::CloneNoDefault* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -948,7 +948,8 @@ static_assert(
     ::std::is_trivially_copy_assignable_v<::tuple_structs::CopyNoDefault>);
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::std::int32_t, ::tuple_structs::CopyNoDefault* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::CopyNoDefault* __ret_ptr);
 }
 inline ::tuple_structs::CopyNoDefault(CopyNoDefault::create)(
     ::std::int32_t value) {
@@ -970,7 +971,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aDefaultAndCloneNoUnpin(
-    ::tuple_structs::DefaultAndCloneNoUnpin* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::DefaultAndCloneNoUnpin* __ret_ptr);
 }
 inline ::tuple_structs::DefaultAndCloneNoUnpin::DefaultAndCloneNoUnpin() {
   __crubit_internal::
@@ -987,7 +988,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_utuple_ustructs_ugolden_x0000003a_x0000003aDefaultAndCloneNoUnpin(
     ::tuple_structs::DefaultAndCloneNoUnpin const&,
-    ::tuple_structs::DefaultAndCloneNoUnpin* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::DefaultAndCloneNoUnpin* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -1070,7 +1071,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aInnerNestedTupleStructWithManualDefault(
-    ::tuple_structs::InnerNestedTupleStructWithManualDefault* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::
+        InnerNestedTupleStructWithManualDefault* __ret_ptr);
 }
 inline ::tuple_structs::InnerNestedTupleStructWithManualDefault::
     InnerNestedTupleStructWithManualDefault() {
@@ -1105,7 +1107,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aNestedTupleStructWithManualDefault(
-    ::tuple_structs::NestedTupleStructWithManualDefault* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::NestedTupleStructWithManualDefault*
+        __ret_ptr);
 }
 inline ::tuple_structs::NestedTupleStructWithManualDefault::
     NestedTupleStructWithManualDefault() {
@@ -1141,7 +1144,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aPaddedTupleStructWithManualDefault(
-    ::tuple_structs::PaddedTupleStructWithManualDefault* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::PaddedTupleStructWithManualDefault*
+        __ret_ptr);
 }
 inline ::tuple_structs::PaddedTupleStructWithManualDefault::
     PaddedTupleStructWithManualDefault() {
@@ -1177,7 +1181,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aReprCPaddedTupleStructWithManualDefault(
-    ::tuple_structs::ReprCPaddedTupleStructWithManualDefault* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::
+        ReprCPaddedTupleStructWithManualDefault* __ret_ptr);
 }
 inline ::tuple_structs::ReprCPaddedTupleStructWithManualDefault::
     ReprCPaddedTupleStructWithManualDefault() {
@@ -1227,7 +1232,9 @@ inline ::tuple_structs::TupleStructOnePrivateArg::TupleStructOnePrivateArg(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::std::int32_t, ::tuple_structs::TupleStructOnePrivateArg* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::TupleStructOnePrivateArg*
+        __ret_ptr);
 }
 inline ::tuple_structs::TupleStructOnePrivateArg(
     TupleStructOnePrivateArg::create)(::std::int32_t arg) {
@@ -1269,7 +1276,9 @@ static_assert(::std::is_trivially_copy_assignable_v<
               ::tuple_structs::TupleStructOnePublicArg>);
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::std::int32_t, ::tuple_structs::TupleStructOnePublicArg* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::TupleStructOnePublicArg*
+        __ret_ptr);
 }
 inline ::tuple_structs::TupleStructOnePublicArg(
     TupleStructOnePublicArg::create)(::std::int32_t arg) {
@@ -1319,7 +1328,8 @@ inline ::tuple_structs::TupleStructOnePublicArgOnePrivateArg::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
     ::std::int32_t, ::std::int32_t,
-    ::tuple_structs::TupleStructOnePublicArgOnePrivateArg* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::
+        TupleStructOnePublicArgOnePrivateArg* __ret_ptr);
 }
 inline ::tuple_structs::TupleStructOnePublicArgOnePrivateArg(
     TupleStructOnePublicArgOnePrivateArg::create)(::std::int32_t first_arg,
@@ -1372,7 +1382,8 @@ inline ::tuple_structs::TupleStructTwoPrivateArgs::TupleStructTwoPrivateArgs(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
     ::std::int32_t, ::std::int32_t,
-    ::tuple_structs::TupleStructTwoPrivateArgs* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::TupleStructTwoPrivateArgs*
+        __ret_ptr);
 }
 inline ::tuple_structs::TupleStructTwoPrivateArgs(
     TupleStructTwoPrivateArgs::create)(::std::int32_t first_arg,
@@ -1427,7 +1438,8 @@ static_assert(::std::is_trivially_copy_assignable_v<
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
     ::std::int32_t, ::std::int32_t,
-    ::tuple_structs::TupleStructTwoPublicArgs* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::TupleStructTwoPublicArgs*
+        __ret_ptr);
 }
 inline ::tuple_structs::TupleStructTwoPublicArgs(
     TupleStructTwoPublicArgs::create)(::std::int32_t first_arg,
@@ -1488,7 +1500,9 @@ inline ::tuple_structs::TupleStructWithCloneNoDefault::
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::std::int32_t, ::tuple_structs::TupleStructWithCloneNoDefault* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::TupleStructWithCloneNoDefault*
+        __ret_ptr);
 }
 inline ::rs::Movable<::tuple_structs::TupleStructWithCloneNoDefault>(
     TupleStructWithCloneNoDefault::create)(::std::int32_t value) {
@@ -1541,7 +1555,8 @@ inline ::tuple_structs::TupleStructWithCppImmovableType::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
     ::std::int32_t, ::std::int32_t,
-    ::tuple_structs::TupleStructWithCppImmovableType* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::TupleStructWithCppImmovableType*
+        __ret_ptr);
 }
 inline ::rs::Movable<::tuple_structs::TupleStructWithCppImmovableType>(
     TupleStructWithCppImmovableType::create)(::std::int32_t first_arg,
@@ -1594,7 +1609,8 @@ static_assert(::std::is_trivially_move_assignable_v<
               ::tuple_structs::TupleStructWithDefaultAndCloneNoUnpin>);
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
-    ::tuple_structs::TupleStructWithDefaultAndCloneNoUnpin* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::
+        TupleStructWithDefaultAndCloneNoUnpin* __ret_ptr);
 }
 inline ::tuple_structs::TupleStructWithDefaultAndCloneNoUnpin(
     TupleStructWithDefaultAndCloneNoUnpin::create)() {
@@ -1671,7 +1687,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aTupleStructWithManualDefault(
-    ::tuple_structs::TupleStructWithManualDefault* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::TupleStructWithManualDefault*
+        __ret_ptr);
 }
 inline ::tuple_structs::TupleStructWithManualDefault::
     TupleStructWithManualDefault() {
@@ -1723,7 +1740,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aTupleStructWithNonExhaustiveCtor(
-    ::tuple_structs::TupleStructWithNonExhaustiveCtor* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::TupleStructWithNonExhaustiveCtor*
+        __ret_ptr);
 }
 inline ::tuple_structs::TupleStructWithNonExhaustiveCtor::
     TupleStructWithNonExhaustiveCtor() {
@@ -1750,7 +1768,8 @@ inline ::tuple_structs::TupleStructWithNonExhaustiveCtor::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
     ::std::int32_t, ::std::int32_t,
-    ::tuple_structs::TupleStructWithNonExhaustiveCtor* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::TupleStructWithNonExhaustiveCtor*
+        __ret_ptr);
 }
 inline ::tuple_structs::TupleStructWithNonExhaustiveCtor(
     TupleStructWithNonExhaustiveCtor::create)(::std::int32_t first_arg,
@@ -1788,7 +1807,8 @@ static_assert(::std::is_trivially_copy_assignable_v<
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(
     void* crubit_nonnull* crubit_nonnull,
-    ::tuple_structs::TupleStructWithTupleFieldType* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuple_structs::TupleStructWithTupleFieldType*
+        __ret_ptr);
 }
 inline ::tuple_structs::TupleStructWithTupleFieldType(
     TupleStructWithTupleFieldType::create)(
@@ -1809,7 +1829,7 @@ inline ::tuple_structs::TupleStructWithTupleFieldType(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_get_uarg(
     ::tuple_structs::TupleStructWithTupleFieldType*,
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::std::int32_t, ::std::int32_t>(
     TupleStructWithTupleFieldType::get_arg)() const {
@@ -1836,7 +1856,8 @@ inline void ::tuple_structs::TupleStructWithTupleFieldType::
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028i32_x0000002c_x00000020i32_x00000029(
-    ::rs::Tuple<::std::int32_t, ::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::std::int32_t, ::std::int32_t>*
+        __ret_ptr);
 }
 inline ::rs::Tuple<::std::int32_t, ::std::int32_t>::Tuple() {
   ::__crubit_internal::

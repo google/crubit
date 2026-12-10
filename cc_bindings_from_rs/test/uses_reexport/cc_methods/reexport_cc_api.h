@@ -46,8 +46,8 @@ inline ::std::int32_t get_value_via_free_fn(::cc_ns::CcType const& value) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_make_uvalue(::std::int32_t,
-                                           ::cc_ns::CcType* __ret_ptr);
+extern "C" void __crubit_thunk_make_uvalue(
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::cc_ns::CcType* __ret_ptr);
 }
 inline ::cc_ns::CcType make_value(::std::int32_t value) {
   crubit::Slot<::cc_ns::CcType> __return_value_ret_val_holder;

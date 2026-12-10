@@ -299,8 +299,9 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_get_uvalue(::into::CloneAllocTarget const&,
-                                          ::rs::StrRef* __ret_ptr);
+extern "C" void __crubit_thunk_get_uvalue(
+    ::into::CloneAllocTarget const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(CloneAllocTarget::get_value)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
@@ -322,8 +323,8 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::rs::StrRef*,
-                                      ::into::CloneAllocType* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    ::rs::StrRef*, CRUBIT_INTERNAL_NOESCAPE::into::CloneAllocType* __ret_ptr);
 }
 inline ::into::CloneAllocType(CloneAllocType::create)(::rs::StrRef s) {
   crubit::Slot<::into::CloneAllocType> __return_value_ret_val_holder;
@@ -333,8 +334,9 @@ inline ::into::CloneAllocType(CloneAllocType::create)(::rs::StrRef s) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_get_uvalue(::into::CloneAllocType const&,
-                                          ::rs::StrRef* __ret_ptr);
+extern "C" void __crubit_thunk_get_uvalue(
+    ::into::CloneAllocType const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(CloneAllocType::get_value)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
@@ -347,7 +349,8 @@ inline ::rs::StrRef(CloneAllocType::get_value)() const& $(__anon1)
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aCloneAllocType_uinto_ugolden_x0000003a_x0000003aCloneAllocTarget(
-    ::into::CloneAllocType*, ::into::CloneAllocTarget* __ret_ptr);
+    ::into::CloneAllocType*,
+    CRUBIT_INTERNAL_NOESCAPE::into::CloneAllocTarget* __ret_ptr);
 }
 inline ::into::CloneAllocType::operator ::into::CloneAllocTarget() {
   auto&& self = *this;
@@ -394,7 +397,8 @@ static_assert(::std::is_trivially_copy_assignable_v<::into::CloneCopyType>);
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aCloneCopyType_uinto_ugolden_x0000003a_x0000003aCloneCopyTarget(
-    ::into::CloneCopyType*, ::into::CloneCopyTarget* __ret_ptr);
+    ::into::CloneCopyType*,
+    CRUBIT_INTERNAL_NOESCAPE::into::CloneCopyTarget* __ret_ptr);
 }
 inline ::into::CloneCopyType::operator ::into::CloneCopyTarget() const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -469,7 +473,7 @@ inline ::into::Convert::operator ::std::int64_t() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvert_u_x00000026_x00000027static_x00000020str(
-    ::into::Convert*, ::rs::StrRef* __ret_ptr);
+    ::into::Convert*, CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::into::Convert::operator ::rs::StrRef() {
   auto&& self = *this;
@@ -546,7 +550,7 @@ inline ::into::ConvertRef::ConvertRef(::crubit::UnsafeRelocateTag,
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_u_x00000027a(
-    ::rs::StrRef*, ::into::ConvertRef* __ret_ptr);
+    ::rs::StrRef*, CRUBIT_INTERNAL_NOESCAPE::into::ConvertRef* __ret_ptr);
 }
 inline ::into::ConvertRef(ConvertRef::create)(::rs::StrRef s) {
   crubit::Slot<::into::ConvertRef> __return_value_ret_val_holder;
@@ -558,7 +562,7 @@ inline ::into::ConvertRef(ConvertRef::create)(::rs::StrRef s) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_transmigrate_u_x00000027a(
-    ::into::ConvertRef*, ::into::Convert* __ret_ptr);
+    ::into::ConvertRef*, CRUBIT_INTERNAL_NOESCAPE::into::Convert* __ret_ptr);
 }
 inline ::into::Convert(ConvertRef::transmigrate)() && {
   auto&& self = *this;
@@ -571,7 +575,7 @@ inline ::into::Convert(ConvertRef::transmigrate)() && {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvertRef_x0000003c_x00000027_u_x0000003e_u_x00000026_x00000027a_x00000020str(
-    ::into::ConvertRef*, ::rs::StrRef* __ret_ptr);
+    ::into::ConvertRef*, CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::into::ConvertRef::operator ::rs::StrRef() {
   auto&& self = *this;
@@ -585,7 +589,7 @@ inline ::into::ConvertRef::operator ::rs::StrRef() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvertRef_x0000003c_x00000027_u_x0000003e_uinto_ugolden_x0000003a_x0000003aConvert(
-    ::into::ConvertRef*, ::into::Convert* __ret_ptr);
+    ::into::ConvertRef*, CRUBIT_INTERNAL_NOESCAPE::into::Convert* __ret_ptr);
 }
 inline ::into::ConvertRef::operator ::into::Convert() {
   auto&& self = *this;
@@ -612,7 +616,7 @@ static_assert(::std::is_trivially_move_assignable_v<::into::LoopA>);
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aLoopA_uinto_ugolden_x0000003a_x0000003aLoopB(
-    ::into::LoopA*, ::into::LoopB* __ret_ptr);
+    ::into::LoopA*, CRUBIT_INTERNAL_NOESCAPE::into::LoopB* __ret_ptr);
 }
 inline ::into::LoopA::operator ::into::LoopB() {
   auto&& self = *this;
@@ -639,7 +643,7 @@ static_assert(::std::is_trivially_move_assignable_v<::into::LoopB>);
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aLoopB_uinto_ugolden_x0000003a_x0000003aLoopA(
-    ::into::LoopB*, ::into::LoopA* __ret_ptr);
+    ::into::LoopB*, CRUBIT_INTERNAL_NOESCAPE::into::LoopA* __ret_ptr);
 }
 inline ::into::LoopB::operator ::into::LoopA() {
   auto&& self = *this;
@@ -684,7 +688,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aNoCloneCopyDropType_uinto_ugolden_x0000003a_x0000003aNoCloneCopyDropTarget(
-    ::into::NoCloneCopyDropType*, ::into::NoCloneCopyDropTarget* __ret_ptr);
+    ::into::NoCloneCopyDropType*,
+    CRUBIT_INTERNAL_NOESCAPE::into::NoCloneCopyDropTarget* __ret_ptr);
 }
 inline ::into::NoCloneCopyDropType::operator ::into::NoCloneCopyDropTarget() {
   auto&& self = *this;
@@ -728,7 +733,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aNoCloneDefaultType_uinto_ugolden_x0000003a_x0000003aNoCloneDefaultTarget(
-    ::into::NoCloneDefaultType*, ::into::NoCloneDefaultTarget* __ret_ptr);
+    ::into::NoCloneDefaultType*,
+    CRUBIT_INTERNAL_NOESCAPE::into::NoCloneDefaultTarget* __ret_ptr);
 }
 inline ::into::NoCloneDefaultType::operator ::into::NoCloneDefaultTarget() {
   auto&& self = *this;

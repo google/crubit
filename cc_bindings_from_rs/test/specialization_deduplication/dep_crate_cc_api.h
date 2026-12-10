@@ -128,7 +128,8 @@ inline void ::dep_crate::ExpectedName::__crubit_field_offset_assertions() {
 }
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_use_us(
-    ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<::dep_crate::ExpectedName,
+                                         ::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t> use_s() {
   crubit::Slot<::rs::Result<::dep_crate::ExpectedName, ::std::int32_t>>

@@ -2532,8 +2532,9 @@ static_assert(
     ::std::is_trivially_move_constructible_v<::tuples::CloneNoDefault>);
 static_assert(::std::is_trivially_move_assignable_v<::tuples::CloneNoDefault>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint8_t,
-                                   ::tuples::CloneNoDefault* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint8_t,
+    CRUBIT_INTERNAL_NOESCAPE::tuples::CloneNoDefault* __ret_ptr);
 }
 inline ::tuples::CloneNoDefault(CloneNoDefault::new_)(::std::uint8_t val) {
   crubit::Slot<::tuples::CloneNoDefault> __return_value_ret_val_holder;
@@ -2563,8 +2564,9 @@ inline ::tuples::CloneNoDefaultTuple::CloneNoDefaultTuple(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint8_t,
-                                   ::tuples::CloneNoDefaultTuple* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint8_t,
+    CRUBIT_INTERNAL_NOESCAPE::tuples::CloneNoDefaultTuple* __ret_ptr);
 }
 inline ::tuples::CloneNoDefaultTuple(CloneNoDefaultTuple::new_)(
     ::std::uint8_t val) {
@@ -2592,8 +2594,8 @@ static_assert(
     ::std::is_trivially_copy_constructible_v<::tuples::CopyNoDefault>);
 static_assert(::std::is_trivially_copy_assignable_v<::tuples::CopyNoDefault>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint8_t,
-                                   ::tuples::CopyNoDefault* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint8_t, CRUBIT_INTERNAL_NOESCAPE::tuples::CopyNoDefault* __ret_ptr);
 }
 inline ::tuples::CopyNoDefault(CopyNoDefault::new_)(::std::uint8_t val) {
   crubit::Slot<::tuples::CopyNoDefault> __return_value_ret_val_holder;
@@ -2622,8 +2624,9 @@ inline ::tuples::CopyNoDefaultTuple::CopyNoDefaultTuple(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint8_t,
-                                   ::tuples::CopyNoDefaultTuple* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint8_t,
+    CRUBIT_INTERNAL_NOESCAPE::tuples::CopyNoDefaultTuple* __ret_ptr);
 }
 inline ::tuples::CopyNoDefaultTuple(CopyNoDefaultTuple::new_)(
     ::std::uint8_t val) {
@@ -2647,8 +2650,8 @@ static_assert(::std::is_trivially_destructible_v<::tuples::GetsTuple>);
 static_assert(::std::is_trivially_move_constructible_v<::tuples::GetsTuple>);
 static_assert(::std::is_trivially_move_assignable_v<::tuples::GetsTuple>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint32_t,
-                                   ::tuples::GetsTuple* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint32_t, CRUBIT_INTERNAL_NOESCAPE::tuples::GetsTuple* __ret_ptr);
 }
 inline ::tuples::GetsTuple(GetsTuple::new_)(::std::uint32_t val) {
   crubit::Slot<::tuples::GetsTuple> __return_value_ret_val_holder;
@@ -2668,8 +2671,8 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::rs::StrRef*,
-                                   ::tuples::HasDefault* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::rs::StrRef*, CRUBIT_INTERNAL_NOESCAPE::tuples::HasDefault* __ret_ptr);
 }
 inline ::tuples::HasDefault(HasDefault::new_)(::rs::StrRef val) {
   crubit::Slot<::tuples::HasDefault> __return_value_ret_val_holder;
@@ -2679,8 +2682,9 @@ inline ::tuples::HasDefault(HasDefault::new_)(::rs::StrRef val) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_val(::tuples::HasDefault const&,
-                                   ::rs::StrRef* __ret_ptr);
+extern "C" void __crubit_thunk_val(
+    ::tuples::HasDefault const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(HasDefault::val)() const& $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
@@ -2715,8 +2719,9 @@ inline ::tuples::HasDefaultTuple::HasDefaultTuple(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::rs::StrRef*,
-                                   ::tuples::HasDefaultTuple* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::rs::StrRef*,
+    CRUBIT_INTERNAL_NOESCAPE::tuples::HasDefaultTuple* __ret_ptr);
 }
 inline ::rs::Movable<::tuples::HasDefaultTuple>(HasDefaultTuple::new_)(
     ::rs::StrRef val) {
@@ -2739,8 +2744,9 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_val(::tuples::HasNoDefault const&,
-                                   ::rs::StrRef* __ret_ptr);
+extern "C" void __crubit_thunk_val(
+    ::tuples::HasNoDefault const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(HasNoDefault::val)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
@@ -2776,8 +2782,9 @@ inline ::tuples::HasNoDefaultTuple::HasNoDefaultTuple(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::rs::StrRef*,
-                                   ::tuples::HasNoDefaultTuple* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::rs::StrRef*,
+    CRUBIT_INTERNAL_NOESCAPE::tuples::HasNoDefaultTuple* __ret_ptr);
 }
 inline ::rs::Movable<::tuples::HasNoDefaultTuple>(HasNoDefaultTuple::new_)(
     ::rs::StrRef val) {
@@ -2840,8 +2847,9 @@ static_assert(
 static_assert(
     ::std::is_trivially_move_assignable_v<::tuples::NestedTupleStruct>);
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::uint32_t,
-                                   ::tuples::NestedTupleStruct* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::uint32_t,
+    CRUBIT_INTERNAL_NOESCAPE::tuples::NestedTupleStruct* __ret_ptr);
 }
 inline ::tuples::NestedTupleStruct(NestedTupleStruct::new_)(
     ::std::uint32_t val) {
@@ -2888,7 +2896,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utuples_ugolden_x0000003a_x0000003aNontrivialDrop(
-    ::tuples::NontrivialDrop* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::tuples::NontrivialDrop* __ret_ptr);
 }
 inline ::tuples::NontrivialDrop::NontrivialDrop() {
   __crubit_internal::
@@ -2944,8 +2952,9 @@ inline ::tuples::StructWithOptionTuple::StructWithOptionTuple(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t,
-                                   ::tuples::StructWithOptionTuple* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::tuples::StructWithOptionTuple* __ret_ptr);
 }
 inline ::rs::Movable<::tuples::StructWithOptionTuple>(
     StructWithOptionTuple::new_)(::std::int32_t val) {
@@ -3265,7 +3274,7 @@ inline void reset_non_cpp_movable_drop_count() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uadt_uin_utuple(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::tuples::AdtHoldingFiveAndSix> return_adt_in_tuple() {
   crubit::Slot<::tuples::AdtHoldingFiveAndSix> __return_value_0_ret_val_holder;
@@ -3279,7 +3288,7 @@ inline ::std::tuple<::tuples::AdtHoldingFiveAndSix> return_adt_in_tuple() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uc_uabi_ucompatible_ufive_uin_utuple(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::std::int32_t> return_c_abi_compatible_five_in_tuple() {
   ::std::int32_t __return_value_0_ret_val_holder;
@@ -3292,7 +3301,7 @@ inline ::std::tuple<::std::int32_t> return_c_abi_compatible_five_in_tuple() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uffi_ualias_uin_utuple(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::std::int8_t> return_ffi_alias_in_tuple() {
   ::std::int8_t __return_value_0_ret_val_holder;
@@ -3306,7 +3315,7 @@ inline ::std::tuple<::std::int8_t> return_ffi_alias_in_tuple() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_return_unested_utuple_uwith_unon_ucpp_umovable_uat_u2nd(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<
     ::std::int32_t,
@@ -3335,7 +3344,7 @@ return_nested_tuple_with_non_cpp_movable_at_2nd() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_unested_utuples(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::std::tuple<::std::int32_t, ::std::int32_t>,
                     ::std::int32_t>
@@ -3362,7 +3371,7 @@ return_nested_tuples() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_return_unew_unon_ucpp_umovable_uin_unested_utuple(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::std::tuple<::rs::Movable<::tuples::NonCppMovable>>>
 return_new_non_cpp_movable_in_nested_tuple() {
@@ -3380,7 +3389,7 @@ return_new_non_cpp_movable_in_nested_tuple() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_unew_unon_ucpp_umovable_uin_utuple(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::rs::Movable<::tuples::NonCppMovable>>
 return_new_non_cpp_movable_in_tuple() {
@@ -3395,7 +3404,7 @@ return_new_non_cpp_movable_in_tuple() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_unew_unontrivial_udrop_uin_utuple(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::tuples::NontrivialDrop>
 return_new_nontrivial_drop_in_tuple() {
@@ -3410,7 +3419,7 @@ return_new_nontrivial_drop_in_tuple() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_unon_ucpp_umovable_uat_u1st(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::rs::Movable<::tuples::NonCppMovable>, ::std::int32_t,
                     ::std::int32_t>
@@ -3434,7 +3443,7 @@ return_non_cpp_movable_at_1st() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_unon_ucpp_umovable_uat_u2nd(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::std::int32_t, ::rs::Movable<::tuples::NonCppMovable>,
                     ::std::int32_t>
@@ -3458,7 +3467,7 @@ return_non_cpp_movable_at_2nd() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_unon_ucpp_umovable_uat_u3rd(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::std::int32_t, ::std::int32_t,
                     ::rs::Movable<::tuples::NonCppMovable>>
@@ -3481,7 +3490,7 @@ return_non_cpp_movable_at_3rd() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_unon_ucpp_umovable_umulti(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::rs::Movable<::tuples::NonCppMovable>, ::std::int32_t,
                     ::rs::Movable<::tuples::NonCppMovable>>
@@ -3506,7 +3515,7 @@ return_non_cpp_movable_multi() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uoption_uin_utuple(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::rs::Option<::std::int32_t>> return_option_in_tuple() {
   crubit::Slot<::rs::Option<::std::int32_t>> __return_value_0_ret_val_holder;
@@ -3521,7 +3530,7 @@ inline ::std::tuple<::rs::Option<::std::int32_t>> return_option_in_tuple() {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uoption_uin_utuple_uref(
     ::rs::Tuple<::rs::Option<::std::int32_t>> const&,
-    ::rs::Option<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Option<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Option<::std::int32_t> return_option_in_tuple_ref(
     ::rs::Tuple<::rs::Option<::std::int32_t>> const& opt) {
@@ -3534,7 +3543,7 @@ inline ::rs::Option<::std::int32_t> return_option_in_tuple_ref(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_utriply_unested_utuple(
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 inline ::std::tuple<::std::tuple<::std::tuple<::std::int32_t>>>
 return_triply_nested_tuple() {
@@ -3580,7 +3589,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_take_utuple_uhas_udefault(
     ::rs::Tuple<::tuples::HasDefault, ::std::uint8_t> const* $(__anon1)
         crubit_nonnull,
-    ::rs::StrRef* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef take_tuple_has_default(
     ::rs::Tuple<::tuples::HasDefault, ::std::uint8_t> const* $(__anon1)
@@ -3599,9 +3608,10 @@ inline ::rs::StrRef take_tuple_has_default(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028_x00000028_x00000028u32_x0000002c_x00000020u32_x00000029_x0000002c_x00000020u32_x00000029_x0000002c_x00000020u32_x00000029(
-    ::rs::Tuple<::rs::Tuple<::rs::Tuple<::std::uint32_t, ::std::uint32_t>,
-                            ::std::uint32_t>,
-                ::std::uint32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<
+        ::rs::Tuple<::rs::Tuple<::std::uint32_t, ::std::uint32_t>,
+                    ::std::uint32_t>,
+        ::std::uint32_t>* __ret_ptr);
 }
 inline ::rs::Tuple<
     ::rs::Tuple<::rs::Tuple<::std::uint32_t, ::std::uint32_t>, ::std::uint32_t>,
@@ -3684,7 +3694,8 @@ inline void ::rs::Tuple<
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028_x00000028u32_x0000002c_x00000020u32_x00000029_x0000002c_x00000020u32_x00000029(
-    ::rs::Tuple<::rs::Tuple<::std::uint32_t, ::std::uint32_t>, ::std::uint32_t>*
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<
+        ::rs::Tuple<::std::uint32_t, ::std::uint32_t>, ::std::uint32_t>*
         __ret_ptr);
 }
 inline ::rs::Tuple<::rs::Tuple<::std::uint32_t, ::std::uint32_t>,
@@ -3748,7 +3759,7 @@ inline void ::rs::Tuple<::rs::Tuple<::std::uint32_t, ::std::uint32_t>,
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028i32_x0000002c_x00000029(
-    ::rs::Tuple<::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Tuple<::std::int32_t>::Tuple() {
   ::__crubit_internal::
@@ -3789,7 +3800,8 @@ inline void ::rs::Tuple<::std::int32_t>::__crubit_field_offset_assertions() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028i8_x0000002c_x00000020isize_x00000029(
-    ::rs::Tuple<::std::int8_t, ::std::int64_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::std::int8_t, ::std::int64_t>*
+        __ret_ptr);
 }
 inline ::rs::Tuple<::std::int8_t, ::std::int64_t>::Tuple() {
   ::__crubit_internal::
@@ -3837,7 +3849,8 @@ inline void ::rs::Tuple<::std::int8_t,
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028isize_x0000002c_x00000020i8_x00000029(
-    ::rs::Tuple<::std::int64_t, ::std::int8_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::std::int64_t, ::std::int8_t>*
+        __ret_ptr);
 }
 inline ::rs::Tuple<::std::int64_t, ::std::int8_t>::Tuple() {
   ::__crubit_internal::
@@ -3888,9 +3901,9 @@ __crubit_thunk_Clone_uclone_u_x00000028std_x0000003a_x0000003aoption_x0000003a_x
     ::rs::Tuple<
         ::rs::Option<::std::int32_t>,
         ::rs::Result<::std::int32_t, ::rs::alloc::string::String>> const&,
-    ::rs::Tuple<::rs::Option<::std::int32_t>,
-                ::rs::Result<::std::int32_t, ::rs::alloc::string::String>>*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<
+        ::rs::Option<::std::int32_t>,
+        ::rs::Result<::std::int32_t, ::rs::alloc::string::String>>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3975,7 +3988,8 @@ inline void ::rs::Tuple<
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028std_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003ci32_x0000003e_x0000002c_x00000029(
-    ::rs::Tuple<::rs::Option<::std::int32_t>>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::rs::Option<::std::int32_t>>*
+        __ret_ptr);
 }
 inline ::rs::Tuple<::rs::Option<::std::int32_t>>::Tuple() {
   ::__crubit_internal::
@@ -4021,7 +4035,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_u_x00000028tuples_ugolden_x0000003a_x0000003aCloneNoDefault_x0000002c_x00000020u8_x00000029(
     ::rs::Tuple<::tuples::CloneNoDefault, ::std::uint8_t> const&,
-    ::rs::Tuple<::tuples::CloneNoDefault, ::std::uint8_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::tuples::CloneNoDefault,
+                                        ::std::uint8_t>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -4122,7 +4137,8 @@ inline void ::rs::Tuple<::tuples::CopyNoDefault,
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028tuples_ugolden_x0000003a_x0000003aHasDefault_x0000002c_x00000020u8_x00000029(
-    ::rs::Tuple<::tuples::HasDefault, ::std::uint8_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::tuples::HasDefault, ::std::uint8_t>*
+        __ret_ptr);
 }
 inline ::rs::Tuple<::tuples::HasDefault, ::std::uint8_t>::Tuple() {
   ::__crubit_internal::
@@ -4194,10 +4210,10 @@ inline void ::rs::Tuple<::tuples::HasNoDefault,
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028u32_x0000002c_x00000020_x00000028u32_x0000002c_x00000020_x00000028u32_x0000002c_x00000020u32_x00000029_x00000029_x00000029(
-    ::rs::Tuple<::std::uint32_t,
-                ::rs::Tuple<::std::uint32_t,
-                            ::rs::Tuple<::std::uint32_t, ::std::uint32_t>>>*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<
+        ::std::uint32_t,
+        ::rs::Tuple<::std::uint32_t,
+                    ::rs::Tuple<::std::uint32_t, ::std::uint32_t>>>* __ret_ptr);
 }
 inline ::rs::Tuple<
     ::std::uint32_t,
@@ -4283,7 +4299,8 @@ inline void ::rs::Tuple<
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028u32_x0000002c_x00000020_x00000028u32_x0000002c_x00000020u32_x00000029_x00000029(
-    ::rs::Tuple<::std::uint32_t, ::rs::Tuple<::std::uint32_t, ::std::uint32_t>>*
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<
+        ::std::uint32_t, ::rs::Tuple<::std::uint32_t, ::std::uint32_t>>*
         __ret_ptr);
 }
 inline ::rs::Tuple<::std::uint32_t,
@@ -4349,7 +4366,8 @@ inline void ::rs::Tuple<::std::uint32_t,
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028u32_x0000002c_x00000020u32_x00000029(
-    ::rs::Tuple<::std::uint32_t, ::std::uint32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::std::uint32_t, ::std::uint32_t>*
+        __ret_ptr);
 }
 inline ::rs::Tuple<::std::uint32_t, ::std::uint32_t>::Tuple() {
   ::__crubit_internal::
@@ -4397,7 +4415,8 @@ inline void ::rs::Tuple<::std::uint32_t,
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028u64_x0000002c_x00000020u64_x00000029(
-    ::rs::Tuple<::std::uint64_t, ::std::uint64_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::std::uint64_t, ::std::uint64_t>*
+        __ret_ptr);
 }
 inline ::rs::Tuple<::std::uint64_t, ::std::uint64_t>::Tuple() {
   ::__crubit_internal::
@@ -4446,7 +4465,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_u_x00000028u8_x0000002c_x00000020tuples_ugolden_x0000003a_x0000003aCloneNoDefault_x00000029(
     ::rs::Tuple<::std::uint8_t, ::tuples::CloneNoDefault> const&,
-    ::rs::Tuple<::std::uint8_t, ::tuples::CloneNoDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::std::uint8_t,
+                                        ::tuples::CloneNoDefault>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -4547,7 +4567,8 @@ inline void ::rs::Tuple<::std::uint8_t, ::tuples::CopyNoDefault>::
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028u8_x0000002c_x00000020tuples_ugolden_x0000003a_x0000003aHasDefault_x00000029(
-    ::rs::Tuple<::std::uint8_t, ::tuples::HasDefault>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::std::uint8_t, ::tuples::HasDefault>*
+        __ret_ptr);
 }
 inline ::rs::Tuple<::std::uint8_t, ::tuples::HasDefault>::Tuple() {
   ::__crubit_internal::
@@ -4619,7 +4640,8 @@ inline void ::rs::Tuple<::std::uint8_t, ::tuples::HasNoDefault>::
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028u8_x0000002c_x00000020usize_x00000029(
-    ::rs::Tuple<::std::uint8_t, ::std::uint64_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::std::uint8_t, ::std::uint64_t>*
+        __ret_ptr);
 }
 inline ::rs::Tuple<::std::uint8_t, ::std::uint64_t>::Tuple() {
   ::__crubit_internal::
@@ -4667,7 +4689,8 @@ inline void ::rs::Tuple<::std::uint8_t,
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_u_x00000028usize_x0000002c_x00000020u8_x00000029(
-    ::rs::Tuple<::std::uint64_t, ::std::uint8_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Tuple<::std::uint64_t, ::std::uint8_t>*
+        __ret_ptr);
 }
 inline ::rs::Tuple<::std::uint64_t, ::std::uint8_t>::Tuple() {
   ::__crubit_internal::
@@ -4787,7 +4810,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aresult_x0000003a_x0000003aResult_x0000003ci32_x0000002c_x00000020std_x0000003a_x0000003astring_x0000003a_x0000003aString_x0000003e(
     ::rs::Result<::std::int32_t, ::rs::alloc::string::String> const&,
-    ::rs::Result<::std::int32_t, ::rs::alloc::string::String>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<
+        ::std::int32_t, ::rs::alloc::string::String>* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void

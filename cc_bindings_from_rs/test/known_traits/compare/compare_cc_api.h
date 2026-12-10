@@ -298,7 +298,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Ord_ucmp_ucompare_ugolden_x0000003a_x0000003aMyOrd(
     ::compare::MyOrd const&, ::compare::MyOrd const&,
-    ::rs::core::cmp::Ordering* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::core::cmp::Ordering* __ret_ptr);
 }
 }
 inline ::rs::core::cmp::Ordering(

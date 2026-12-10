@@ -1510,7 +1510,7 @@ fn test_format_item_fn_async() {
             result.cc_details.tokens,
             quote! {
                 namespace __crubit_internal {
-                    extern "C" void ...(::crubit::DynErasedFuture<void>* __ret_ptr);
+                    extern "C" void ...(CRUBIT_INTERNAL_NOESCAPE ::crubit::DynErasedFuture<void>* __ret_ptr);
                 }
                 ...
                 inline ::crubit::DynErasedFuture<void> async_function() {
@@ -1552,7 +1552,7 @@ fn test_format_item_fn_async_returning_type() {
             result.cc_details.tokens,
             quote! {
                 namespace __crubit_internal {
-                    extern "C" void ...(::crubit::DynErasedFuture<::std::int32_t>* __ret_ptr);
+                    extern "C" void ...(CRUBIT_INTERNAL_NOESCAPE ::crubit::DynErasedFuture<::std::int32_t>* __ret_ptr);
                 }
                 ...
                 inline ::crubit::DynErasedFuture<::std::int32_t> async_function() {
@@ -1703,7 +1703,7 @@ fn test_format_item_fn_async_unmovable_not_wrapped_under_movable_return_values()
                 result.cc_details.tokens,
                 quote! {
                     namespace __crubit_internal {
-                        extern "C" void ...(::crubit::DynErasedFuture<::rust_out::Unmovable>* __ret_ptr);
+                        extern "C" void ...(CRUBIT_INTERNAL_NOESCAPE ::crubit::DynErasedFuture<::rust_out::Unmovable>* __ret_ptr);
                     }
                     ...
                     inline ::crubit::DynErasedFuture<::rust_out::Unmovable> async_unmovable() {
@@ -1899,7 +1899,7 @@ fn test_format_item_fn_rust_abi_returning_struct_by_value() {
             result.cc_details.tokens,
             quote! {
                 namespace __crubit_internal {
-                    extern "C" void ...(::std::int32_t, ::rust_out::S* __ret_ptr);
+                    extern "C" void ...(::std::int32_t, CRUBIT_INTERNAL_NOESCAPE ::rust_out::S* __ret_ptr);
                 }
                 ...
                 inline ::rust_out::S create(::std::int32_t i) {
@@ -3178,7 +3178,7 @@ fn test_legacy_tuple_thunk_multi_level_pointer_nullability() {
                 namespace __crubit_internal {
                 extern "C" void ...(
                     void* crubit_nonnull* crubit_nonnull,
-                    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+                    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
                 }
                 ...
             }
@@ -3222,7 +3222,7 @@ fn test_bridged_pointer_return_thunk_multi_level_nullability() {
             result.cc_details.tokens,
             quote! {
                 namespace __crubit_internal {
-                extern "C" void ...(CppType* ..., CppType* ...* crubit_nonnull __ret_ptr);
+                extern "C" void ...(CppType* ..., CRUBIT_INTERNAL_NOESCAPE CppType* ...* crubit_nonnull __ret_ptr);
                 }
                 ...
             }
@@ -3230,13 +3230,19 @@ fn test_bridged_pointer_return_thunk_multi_level_nullability() {
     });
     test_format_item(test_src, "roundtrip_struct", |result| {
         let result = result.unwrap().unwrap();
-        let includes = format_cc_includes(&result.cc_details.prereqs.includes).to_string();
-        assert!(!includes.contains("annotations_internal"), "includes: {includes}");
+        assert_cc_matches!(
+            format_cc_includes(&result.cc_details.prereqs.includes),
+            quote! {
+                ...
+                __HASH_TOKEN__ include <crubit/support/for/tests/annotations_internal.h>
+                ...
+            }
+        );
         assert_cc_matches!(
             result.cc_details.tokens,
             quote! {
                 namespace __crubit_internal {
-                extern "C" void ...(CppStruct*, CppStruct* __ret_ptr);
+                extern "C" void ...(CppStruct*, CRUBIT_INTERNAL_NOESCAPE CppStruct* __ret_ptr);
                 }
                 ...
             }
@@ -3303,11 +3309,86 @@ fn test_by_pointer_cpp_layout_equivalent_pointer_thunk_multi_level_nullability()
                     namespace __crubit_internal {
                     extern "C" void ...(
                         CppType* ...* crubit_nonnull,
-                        CppType* ...* crubit_nonnull __ret_ptr);
+                        CRUBIT_INTERNAL_NOESCAPE CppType* ...* crubit_nonnull __ret_ptr);
                     }
                     ...
                 }
             );
         });
     }
+}
+
+#[test]
+fn test_ret_ptr_noescape_and_non_ret_ptr_params() {
+    let test_src = r#"
+        pub struct NonAbi(pub i32);
+
+        pub fn by_pointer(s: NonAbi, r: &i32, p: *const i32) -> NonAbi {
+            let _ = (r, p);
+            s
+        }
+
+        pub fn array_ret(a: [i32; 2]) -> [i32; 2] { a }
+
+        pub fn tuple_ret(t: (i32, i64)) -> (i64, i32) { (t.1, t.0) }
+
+        pub fn option_ret(x: Option<i32>) -> Option<i32> { x }
+
+        pub async fn async_ret() -> NonAbi { NonAbi(1) }
+    "#;
+    for fn_name in ["by_pointer", "array_ret", "tuple_ret", "option_ret", "async_ret"] {
+        test_format_item(test_src, fn_name, |result| {
+            let result = result.unwrap().unwrap();
+            assert_cc_matches!(
+                format_cc_includes(&result.cc_details.prereqs.includes),
+                quote! {
+                    ...
+                    __HASH_TOKEN__ include <crubit/support/for/tests/annotations_internal.h>
+                    ...
+                }
+            );
+        });
+    }
+    test_format_item(test_src, "by_pointer", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.cc_details.tokens,
+            quote! {
+                namespace __crubit_internal {
+                extern "C" void ...(
+                    ::rust_out::NonAbi*,
+                    ::std::int32_t const&,
+                    ::std::int32_t const* crubit_nullable,
+                    CRUBIT_INTERNAL_NOESCAPE ::rust_out::NonAbi* __ret_ptr);
+                }
+                ...
+            }
+        );
+    });
+    test_format_item(test_src, "array_ret", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.cc_details.tokens,
+            quote! {
+                namespace __crubit_internal {
+                extern "C" void ...(void*, CRUBIT_INTERNAL_NOESCAPE void* __ret_ptr);
+                }
+                ...
+            }
+        );
+    });
+    test_format_item(test_src, "option_ret", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.cc_details.tokens,
+            quote! {
+                namespace __crubit_internal {
+                extern "C" void ...(
+                    unsigned char*,
+                    CRUBIT_INTERNAL_NOESCAPE unsigned char* __ret_ptr);
+                }
+                ...
+            }
+        );
+    });
 }

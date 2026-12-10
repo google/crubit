@@ -188,7 +188,7 @@ inline bool accept_status_or_unit(crubit::test::MyStatus status) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_ubool_ubool_upair(
-    crubit::test::MyPair<bool, bool>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE crubit::test::MyPair<bool, bool>* __ret_ptr);
 }
 inline crubit::test::MyPair<bool, bool> create_bool_bool_pair() {
   static_assert(sizeof(crubit::test::MyPair<bool, bool>) == 2 &&
@@ -204,7 +204,7 @@ inline crubit::test::MyPair<bool, bool> create_bool_bool_pair() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_uint_ubool_upair(
-    crubit::test::MyIntBoolPair* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE crubit::test::MyIntBoolPair* __ret_ptr);
 }
 inline crubit::test::MyIntBoolPair create_int_bool_pair() {
   static_assert(sizeof(crubit::test::MyIntBoolPair) == 8 &&
@@ -220,7 +220,7 @@ inline crubit::test::MyIntBoolPair create_int_bool_pair() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_ustatus_uwith_uprivate_usecret(
-    crubit::test::MyStatusOr<int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE crubit::test::MyStatusOr<int32_t>* __ret_ptr);
 }
 inline crubit::test::MyStatusOr<int32_t> create_status_with_private_secret() {
   static_assert(sizeof(crubit::test::MyStatusOr<int32_t>) == 8 &&
@@ -236,7 +236,7 @@ inline crubit::test::MyStatusOr<int32_t> create_status_with_private_secret() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_ustatus_uwith_usecret(
-    crubit::test::MyStatusOr<int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE crubit::test::MyStatusOr<int32_t>* __ret_ptr);
 }
 inline crubit::test::MyStatusOr<int32_t> create_status_with_secret() {
   static_assert(sizeof(crubit::test::MyStatusOr<int32_t>) == 8 &&
@@ -252,7 +252,7 @@ inline crubit::test::MyStatusOr<int32_t> create_status_with_secret() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_ustatus_uwith_usecret_ualias(
-    crubit::test::MyStatusOr<int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE crubit::test::MyStatusOr<int32_t>* __ret_ptr);
 }
 inline crubit::test::MyStatusOr<int32_t> create_status_with_secret_alias() {
   static_assert(sizeof(crubit::test::MyStatusOr<int32_t>) == 8 &&
@@ -280,7 +280,8 @@ inline bool is_ok_secret(crubit::test::MyStatusOr<int32_t> status) {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uoptional_uby_uvalue(
-    ::std::int32_t, crubit::test::MyOptional<::std::int32_t>* __ret_ptr);
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE
+                        crubit::test::MyOptional<::std::int32_t>* __ret_ptr);
 }
 inline crubit::test::MyOptional<::std::int32_t> return_optional_by_value(
     ::std::int32_t x) {
@@ -298,7 +299,8 @@ inline crubit::test::MyOptional<::std::int32_t> return_optional_by_value(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uoptional_uisize(
-    ::std::intptr_t, crubit::test::MyOptional<::std::intptr_t>* __ret_ptr);
+    ::std::intptr_t, CRUBIT_INTERNAL_NOESCAPE
+                         crubit::test::MyOptional<::std::intptr_t>* __ret_ptr);
 }
 inline crubit::test::MyOptional<::std::intptr_t> return_optional_isize(
     ::std::intptr_t x) {
@@ -316,7 +318,9 @@ inline crubit::test::MyOptional<::std::intptr_t> return_optional_isize(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uoptional_uusize(
-    ::std::uintptr_t, crubit::test::MyOptional<::std::uintptr_t>* __ret_ptr);
+    ::std::uintptr_t,
+    CRUBIT_INTERNAL_NOESCAPE crubit::test::MyOptional<::std::uintptr_t>*
+        __ret_ptr);
 }
 inline crubit::test::MyOptional<::std::uintptr_t> return_optional_usize(
     ::std::uintptr_t x) {
@@ -334,7 +338,7 @@ inline crubit::test::MyOptional<::std::uintptr_t> return_optional_usize(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_ustatus(
-    crubit::test::MyStatus* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE crubit::test::MyStatus* __ret_ptr);
 }
 inline crubit::test::MyStatus return_status() {
   static_assert(sizeof(crubit::test::MyStatus) == 1 &&
@@ -349,7 +353,7 @@ inline crubit::test::MyStatus return_status() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_ustatus_ualias(
-    crubit::test::MyStatus* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE crubit::test::MyStatus* __ret_ptr);
 }
 inline crubit::test::MyStatus return_status_alias() {
   static_assert(sizeof(crubit::test::MyStatus) == 1 &&
@@ -366,7 +370,8 @@ inline crubit::test::MyStatus return_status_alias() {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_ustatus_unon_uunit(
     crubit::test::MyStatusOr<::std::uint32_t>*,
-    crubit::test::MyStatusOr<::std::uint64_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE crubit::test::MyStatusOr<::std::uint64_t>*
+        __ret_ptr);
 }
 inline crubit::test::MyStatusOr<::std::uint64_t> return_status_non_unit(
     crubit::test::MyStatusOr<::std::uint32_t> status) {
@@ -388,7 +393,7 @@ inline crubit::test::MyStatusOr<::std::uint64_t> return_status_non_unit(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_ustatus_uor_uunit(
-    crubit::test::MyStatus* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE crubit::test::MyStatus* __ret_ptr);
 }
 inline crubit::test::MyStatus return_status_or_unit() {
   static_assert(sizeof(crubit::test::MyStatus) == 1 &&
@@ -404,7 +409,7 @@ inline crubit::test::MyStatus return_status_or_unit() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_ustatus_uor_uunit_ualias(
-    crubit::test::MyStatus* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE crubit::test::MyStatus* __ret_ptr);
 }
 inline crubit::test::MyStatus return_status_or_unit_alias() {
   static_assert(sizeof(crubit::test::MyStatus) == 1 &&

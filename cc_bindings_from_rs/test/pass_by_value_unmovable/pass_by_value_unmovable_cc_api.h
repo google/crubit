@@ -112,7 +112,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_upass_uby_uvalue_uunmovable_ugolden_x0000003a_x0000003aCppMovable(
-    ::pass_by_value_unmovable::CppMovable* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::pass_by_value_unmovable::CppMovable* __ret_ptr);
 }
 inline ::pass_by_value_unmovable::CppMovable::CppMovable() {
   __crubit_internal::

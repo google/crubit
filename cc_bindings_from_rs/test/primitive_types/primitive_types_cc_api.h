@@ -352,7 +352,8 @@ inline void ::primitive_types::field_types::Types::
 namespace primitive_types::return_types {
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_c_uchar(decltype(char(0))* __ret_ptr);
+extern "C" void __crubit_thunk_c_uchar(
+    CRUBIT_INTERNAL_NOESCAPE decltype(char(0))* __ret_ptr);
 }
 inline decltype(char(0)) c_char() {
   crubit::Slot<decltype(char(0))> __return_value_ret_val_holder;
@@ -404,7 +405,8 @@ inline ::std::int64_t c_long() {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_c_ulonglong(long long* __ret_ptr);
+extern "C" void __crubit_thunk_c_ulonglong(
+    CRUBIT_INTERNAL_NOESCAPE long long* __ret_ptr);
 }
 inline long long c_longlong() {
   crubit::Slot<long long> __return_value_ret_val_holder;
@@ -449,7 +451,8 @@ inline ::std::uint64_t c_ulong() {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_c_uulonglong(unsigned long long* __ret_ptr);
+extern "C" void __crubit_thunk_c_uulonglong(
+    CRUBIT_INTERNAL_NOESCAPE unsigned long long* __ret_ptr);
 }
 inline unsigned long long c_ulonglong() {
   crubit::Slot<unsigned long long> __return_value_ret_val_holder;
@@ -605,8 +608,8 @@ identity_mut_c_void_ptr(void* crubit_nullable ptr) {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember(
     const void* crubit_nullable, void* crubit_nullable,
-    ::primitive_types::test_c_void_ptr::StructWithCVoidPointerMember*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::primitive_types::test_c_void_ptr::
+        StructWithCVoidPointerMember* __ret_ptr);
 }
 inline ::primitive_types::test_c_void_ptr::StructWithCVoidPointerMember
 new_struct_with_c_void_pointer_member(const void* crubit_nullable ptr_const,

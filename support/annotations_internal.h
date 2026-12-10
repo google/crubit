@@ -18,6 +18,13 @@
 #else
 #define CRUBIT_LIFETIME_BOUND
 #endif
+#if __has_cpp_attribute(clang::noescape)
+#define CRUBIT_INTERNAL_NOESCAPE [[clang::noescape]]
+#elif __has_attribute(noescape)
+#define CRUBIT_INTERNAL_NOESCAPE __attribute__((noescape))
+#else
+#define CRUBIT_INTERNAL_NOESCAPE
+#endif
 #define crubit_nonnull _Nonnull
 #define crubit_nullable _Nullable
 // clang-format off
@@ -32,6 +39,7 @@
 #define CRUBIT_VIEW
 #define CRUBIT_OWNER
 #define CRUBIT_LIFETIME_BOUND
+#define CRUBIT_INTERNAL_NOESCAPE
 #define crubit_nonnull
 #define crubit_nullable
 #define CRUBIT_POINTERS_DEFAULT_NONNULL

@@ -2587,7 +2587,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0000003arepr_uc_x0000003a_x0000003aMyEnum(
-    ::enums::repr_c::MyEnum* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c::MyEnum* __ret_ptr);
 }
 inline ::enums::repr_c::MyEnum::MyEnum() {
   __crubit_internal::
@@ -2595,8 +2595,9 @@ inline ::enums::repr_c::MyEnum::MyEnum() {
           this);
 }
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_E(::rs::alloc::string::String*, ::std::int32_t,
-                                 ::enums::repr_c::MyEnum* __ret_ptr);
+extern "C" void __crubit_thunk_E(
+    ::rs::alloc::string::String*, ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c::MyEnum* __ret_ptr);
 }
 inline ::enums::repr_c::MyEnum(MyEnum::MakeE)(
     ::rs::alloc::string::String __param_0, ::std::int32_t __param_1) {
@@ -2609,8 +2610,9 @@ inline ::enums::repr_c::MyEnum(MyEnum::MakeE)(
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_A(::std::int32_t, ::std::int64_t,
-                                 ::enums::repr_c::MyEnum* __ret_ptr);
+extern "C" void __crubit_thunk_A(
+    ::std::int32_t, ::std::int64_t,
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c::MyEnum* __ret_ptr);
 }
 inline ::enums::repr_c::MyEnum(MyEnum::MakeA)(::std::int32_t __param_0,
                                               ::std::int64_t __param_1) {
@@ -2848,7 +2850,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0000003arepr_uc_uclone_uactive_uvariant_x0000003a_x0000003aCloneActiveVariant(
-    ::enums::repr_c_clone_active_variant::CloneActiveVariant* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_clone_active_variant::
+        CloneActiveVariant* __ret_ptr);
 }
 inline ::enums::repr_c_clone_active_variant::CloneActiveVariant::
     CloneActiveVariant() {
@@ -2859,7 +2862,8 @@ inline ::enums::repr_c_clone_active_variant::CloneActiveVariant::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_A(
     ::std::int32_t,
-    ::enums::repr_c_clone_active_variant::CloneActiveVariant* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_clone_active_variant::
+        CloneActiveVariant* __ret_ptr);
 }
 inline ::enums::repr_c_clone_active_variant::CloneActiveVariant(
     CloneActiveVariant::MakeA)(::std::int32_t __param_0) {
@@ -2873,7 +2877,8 @@ inline ::enums::repr_c_clone_active_variant::CloneActiveVariant(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_B(
     ::std::int32_t,
-    ::enums::repr_c_clone_active_variant::CloneActiveVariant* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_clone_active_variant::
+        CloneActiveVariant* __ret_ptr);
 }
 inline ::enums::repr_c_clone_active_variant::CloneActiveVariant(
     CloneActiveVariant::MakeB)(::std::int32_t __param_0) {
@@ -2887,7 +2892,8 @@ inline ::enums::repr_c_clone_active_variant::CloneActiveVariant(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_C(
     ::std::int32_t,
-    ::enums::repr_c_clone_active_variant::CloneActiveVariant* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_clone_active_variant::
+        CloneActiveVariant* __ret_ptr);
 }
 inline ::enums::repr_c_clone_active_variant::CloneActiveVariant(
     CloneActiveVariant::MakeC)(::std::int32_t __param_0) {
@@ -2907,7 +2913,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_uenums_ugolden_x0000003a_x0000003arepr_uc_uclone_uactive_uvariant_x0000003a_x0000003aCloneActiveVariant(
     ::enums::repr_c_clone_active_variant::CloneActiveVariant const&,
-    ::enums::repr_c_clone_active_variant::CloneActiveVariant* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_clone_active_variant::
+        CloneActiveVariant* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3009,7 +3016,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0000003arepr_uc_uclone_ucounter_x0000003a_x0000003aCloneCount(
-    ::enums::repr_c_clone_counter::CloneCount* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_clone_counter::CloneCount*
+        __ret_ptr);
 }
 inline ::enums::repr_c_clone_counter::CloneCount::CloneCount() {
   __crubit_internal::
@@ -3026,7 +3034,8 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_uenums_ugolden_x0000003a_x0000003arepr_uc_uclone_ucounter_x0000003a_x0000003aCloneCount(
     ::enums::repr_c_clone_counter::CloneCount const&,
-    ::enums::repr_c_clone_counter::CloneCount* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_clone_counter::CloneCount*
+        __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3079,7 +3088,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0000003arepr_uc_udrop_x0000003a_x0000003aDropMe(
-    ::enums::repr_c_drop::DropMe* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_drop::DropMe* __ret_ptr);
 }
 inline ::enums::repr_c_drop::DropMe::DropMe() {
   __crubit_internal::
@@ -3087,8 +3096,9 @@ inline ::enums::repr_c_drop::DropMe::DropMe() {
           this);
 }
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_A(::std::int32_t,
-                                 ::enums::repr_c_drop::DropMe* __ret_ptr);
+extern "C" void __crubit_thunk_A(
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_drop::DropMe* __ret_ptr);
 }
 inline ::enums::repr_c_drop::DropMe(DropMe::MakeA)(::std::int32_t __param_0) {
   crubit::Slot<::enums::repr_c_drop::DropMe> __return_value_ret_val_holder;
@@ -3098,8 +3108,9 @@ inline ::enums::repr_c_drop::DropMe(DropMe::MakeA)(::std::int32_t __param_0) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_B(::std::int64_t,
-                                 ::enums::repr_c_drop::DropMe* __ret_ptr);
+extern "C" void __crubit_thunk_B(
+    ::std::int64_t,
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_drop::DropMe* __ret_ptr);
 }
 inline ::enums::repr_c_drop::DropMe(DropMe::MakeB)(::std::int64_t __param_0) {
   crubit::Slot<::enums::repr_c_drop::DropMe> __return_value_ret_val_holder;
@@ -3177,8 +3188,8 @@ static_assert(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_A(
-    ::std::int32_t,
-    ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload* __ret_ptr);
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_variant_alignment::
+                        OverAlignedNarrowPayload* __ret_ptr);
 }
 inline ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload(
     OverAlignedNarrowPayload::MakeA)(::std::int32_t __param_0) {
@@ -3191,8 +3202,8 @@ inline ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_B(
-    ::std::uint8_t,
-    ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload* __ret_ptr);
+    ::std::uint8_t, CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_variant_alignment::
+                        OverAlignedNarrowPayload* __ret_ptr);
 }
 inline ::enums::repr_c_variant_alignment::OverAlignedNarrowPayload(
     OverAlignedNarrowPayload::MakeB)(::std::uint8_t __param_0) {
@@ -3260,8 +3271,8 @@ static_assert(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_A(
-    ::std::uint64_t,
-    ::enums::repr_c_variant_alignment::OverAlignedWidePayload* __ret_ptr);
+    ::std::uint64_t, CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_variant_alignment::
+                         OverAlignedWidePayload* __ret_ptr);
 }
 inline ::enums::repr_c_variant_alignment::OverAlignedWidePayload(
     OverAlignedWidePayload::MakeA)(::std::uint64_t __param_0) {
@@ -3274,8 +3285,8 @@ inline ::enums::repr_c_variant_alignment::OverAlignedWidePayload(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_B(
-    ::std::uint8_t,
-    ::enums::repr_c_variant_alignment::OverAlignedWidePayload* __ret_ptr);
+    ::std::uint8_t, CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_variant_alignment::
+                        OverAlignedWidePayload* __ret_ptr);
 }
 inline ::enums::repr_c_variant_alignment::OverAlignedWidePayload(
     OverAlignedWidePayload::MakeB)(::std::uint8_t __param_0) {
@@ -3343,8 +3354,8 @@ static_assert(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_B(
-    ::std::uint8_t,
-    ::enums::repr_c_variant_alignment::UnbindableFieldPayload* __ret_ptr);
+    ::std::uint8_t, CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_variant_alignment::
+                        UnbindableFieldPayload* __ret_ptr);
 }
 inline ::enums::repr_c_variant_alignment::UnbindableFieldPayload(
     UnbindableFieldPayload::MakeB)(::std::uint8_t __param_0) {
@@ -3368,8 +3379,8 @@ inline ::enums::repr_c_variant_alignment::UnbindableFieldPayload::
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_ua(
-    ::std::uint64_t,
-    ::enums::repr_c_variant_alignment::UnbindableFieldPayload* __ret_ptr);
+    ::std::uint64_t, CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_variant_alignment::
+                         UnbindableFieldPayload* __ret_ptr);
 }
 inline ::enums::repr_c_variant_alignment::UnbindableFieldPayload(
     UnbindableFieldPayload::make_a)(::std::uint64_t value) {
@@ -3416,7 +3427,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_A(
     ::std::int32_t, ::std::int64_t,
-    ::enums::repr_c_variant_alignment::WideTagNarrowAlignment* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_variant_alignment::
+        WideTagNarrowAlignment* __ret_ptr);
 }
 inline ::enums::repr_c_variant_alignment::WideTagNarrowAlignment(
     WideTagNarrowAlignment::MakeA)(::std::int32_t __param_0,
@@ -3431,8 +3443,8 @@ inline ::enums::repr_c_variant_alignment::WideTagNarrowAlignment(
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_B(
-    ::std::uint8_t,
-    ::enums::repr_c_variant_alignment::WideTagNarrowAlignment* __ret_ptr);
+    ::std::uint8_t, CRUBIT_INTERNAL_NOESCAPE::enums::repr_c_variant_alignment::
+                        WideTagNarrowAlignment* __ret_ptr);
 }
 inline ::enums::repr_c_variant_alignment::WideTagNarrowAlignment(
     WideTagNarrowAlignment::MakeB)(::std::uint8_t __param_0) {
@@ -3691,8 +3703,8 @@ inline ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods::
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_MakeNoPayloadVariant(
-    ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_rust::
+        RustReprWithNamingConflictBetweenCtorsAndMethods* __ret_ptr);
 }
 inline ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods(
     RustReprWithNamingConflictBetweenCtorsAndMethods::MakeNoPayloadVariant)() {
@@ -3708,8 +3720,8 @@ inline ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_MakeTuplePayloadVariant(
     ::std::int32_t,
-    ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_rust::
+        RustReprWithNamingConflictBetweenCtorsAndMethods* __ret_ptr);
 }
 inline ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods(
     RustReprWithNamingConflictBetweenCtorsAndMethods::MakeTuplePayloadVariant)(
@@ -3726,8 +3738,8 @@ inline ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_MakeStructPayloadVariant(
     ::std::int32_t,
-    ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods*
-        __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::enums::repr_rust::
+        RustReprWithNamingConflictBetweenCtorsAndMethods* __ret_ptr);
 }
 inline ::enums::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods(
     RustReprWithNamingConflictBetweenCtorsAndMethods::MakeStructPayloadVariant)(

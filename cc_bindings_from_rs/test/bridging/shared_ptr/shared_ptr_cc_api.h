@@ -40,7 +40,8 @@ roundtrip_shared_ptr(::std::shared_ptr<::std::int32_t> crubit_nonnull val);
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_clone_ushared_uptr(
     ::std::shared_ptr<::std::int32_t> crubit_nonnull const&,
-    ::std::shared_ptr<::std::int32_t> crubit_nonnull* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::std::shared_ptr<::std::int32_t> crubit_nonnull*
+        __ret_ptr);
 }
 inline ::std::shared_ptr<::std::int32_t> crubit_nonnull
 clone_shared_ptr(::std::shared_ptr<::std::int32_t> crubit_nonnull const& val) {
@@ -76,7 +77,8 @@ inline void consume_shared_ptr(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_roundtrip_ushared_uptr(
     ::std::shared_ptr<::std::int32_t> crubit_nonnull*,
-    ::std::shared_ptr<::std::int32_t> crubit_nonnull* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::std::shared_ptr<::std::int32_t> crubit_nonnull*
+        __ret_ptr);
 }
 inline ::std::shared_ptr<::std::int32_t> crubit_nonnull
 roundtrip_shared_ptr(::std::shared_ptr<::std::int32_t> crubit_nonnull val) {

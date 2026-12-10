@@ -336,7 +336,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_urs_uhash_ugolden_x0000003a_x0000003aderived_uenum_x0000003a_x0000003aColor(
     ::rs_hash::derived_enum::Color const&,
-    ::rs_hash::derived_enum::Color* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs_hash::derived_enum::Color* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -390,7 +390,7 @@ inline H AbslHashValue(H h, const ::rs_hash::derived_enum::Color& self) {
 }
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_ublue(
-    ::rs_hash::derived_enum::Color* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_blue() {
   crubit::Slot<::rs_hash::derived_enum::Color> __return_value_ret_val_holder;
@@ -401,7 +401,7 @@ inline ::rs_hash::derived_enum::Color create_blue() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_ugreen(
-    ::rs_hash::derived_enum::Color* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_green() {
   crubit::Slot<::rs_hash::derived_enum::Color> __return_value_ret_val_holder;
@@ -412,7 +412,7 @@ inline ::rs_hash::derived_enum::Color create_green() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_ured(
-    ::rs_hash::derived_enum::Color* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_red() {
   crubit::Slot<::rs_hash::derived_enum::Color> __return_value_ret_val_holder;
@@ -472,7 +472,7 @@ inline void ::rs_hash::derived_struct::Point::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_upoint(
     ::std::int32_t, ::std::int32_t,
-    ::rs_hash::derived_struct::Point* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs_hash::derived_struct::Point* __ret_ptr);
 }
 inline ::rs_hash::derived_struct::Point create_point(::std::int32_t x,
                                                      ::std::int32_t y) {
@@ -534,7 +534,8 @@ inline void ::rs_hash::derived_tuple_struct::TupleStruct::
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_utuple(
     ::std::int32_t, ::std::int32_t,
-    ::rs_hash::derived_tuple_struct::TupleStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs_hash::derived_tuple_struct::TupleStruct*
+        __ret_ptr);
 }
 inline ::rs_hash::derived_tuple_struct::TupleStruct create_tuple(
     ::std::int32_t x, ::std::int32_t y) {
@@ -595,7 +596,9 @@ inline void ::rs_hash::explicit_struct::CustomHashStruct::
 }
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_ucustom(
-    ::std::int32_t, ::rs_hash::explicit_struct::CustomHashStruct* __ret_ptr);
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::rs_hash::explicit_struct::CustomHashStruct*
+        __ret_ptr);
 }
 inline ::rs_hash::explicit_struct::CustomHashStruct create_custom(
     ::std::int32_t value) {

@@ -388,7 +388,7 @@ inline ::std::intptr_t(BoolAndStr::int_val)() const {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aBoolAndStr_ubool(
-    bool, ::from::BoolAndStr* __ret_ptr);
+    bool, CRUBIT_INTERNAL_NOESCAPE::from::BoolAndStr* __ret_ptr);
 }
 template <typename __CrubitBoolT>
   requires(::std::is_same_v<__CrubitBoolT, bool>)
@@ -400,7 +400,7 @@ inline ::from::BoolAndStr::BoolAndStr(__CrubitBoolT value) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aBoolAndStr_u_x00000026str(
-    ::rs::StrRef*, ::from::BoolAndStr* __ret_ptr);
+    ::rs::StrRef*, CRUBIT_INTERNAL_NOESCAPE::from::BoolAndStr* __ret_ptr);
 }
 inline ::from::BoolAndStr::BoolAndStr(::rs::StrRef value) {
   __crubit_internal::
@@ -410,7 +410,7 @@ inline ::from::BoolAndStr::BoolAndStr(::rs::StrRef value) {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aBoolAndStr_uisize(
-    ::std::intptr_t, ::from::BoolAndStr* __ret_ptr);
+    ::std::intptr_t, CRUBIT_INTERNAL_NOESCAPE::from::BoolAndStr* __ret_ptr);
 }
 inline ::from::BoolAndStr::BoolAndStr(::std::intptr_t value) {
   __crubit_internal::
@@ -431,8 +431,8 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::rs::StrRef*,
-                                      ::from::CloneAllocSource* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    ::rs::StrRef*, CRUBIT_INTERNAL_NOESCAPE::from::CloneAllocSource* __ret_ptr);
 }
 inline ::from::CloneAllocSource(CloneAllocSource::create)(::rs::StrRef s) {
   crubit::Slot<::from::CloneAllocSource> __return_value_ret_val_holder;
@@ -442,8 +442,9 @@ inline ::from::CloneAllocSource(CloneAllocSource::create)(::rs::StrRef s) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_get_uvalue(::from::CloneAllocSource const&,
-                                          ::rs::StrRef* __ret_ptr);
+extern "C" void __crubit_thunk_get_uvalue(
+    ::from::CloneAllocSource const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(CloneAllocSource::get_value)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
@@ -456,7 +457,8 @@ inline ::rs::StrRef(CloneAllocSource::get_value)() const& $(__anon1)
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aCloneAllocSource_ufrom_ugolden_x0000003a_x0000003aCloneAllocType(
-    ::from::CloneAllocSource*, ::from::CloneAllocType* __ret_ptr);
+    ::from::CloneAllocSource*,
+    CRUBIT_INTERNAL_NOESCAPE::from::CloneAllocType* __ret_ptr);
 }
 inline ::from::CloneAllocSource::operator ::from::CloneAllocType() {
   auto&& self = *this;
@@ -480,8 +482,9 @@ static_assert(
     "Verify that ADT layout didn't change since this header got generated");
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_get_uvalue(::from::CloneAllocType const&,
-                                          ::rs::StrRef* __ret_ptr);
+extern "C" void __crubit_thunk_get_uvalue(
+    ::from::CloneAllocType const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(CloneAllocType::get_value)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
@@ -511,7 +514,8 @@ static_assert(::std::is_trivially_copy_assignable_v<::from::CloneCopySource>);
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aCloneCopySource_ufrom_ugolden_x0000003a_x0000003aCloneCopyType(
-    ::from::CloneCopySource*, ::from::CloneCopyType* __ret_ptr);
+    ::from::CloneCopySource*,
+    CRUBIT_INTERNAL_NOESCAPE::from::CloneCopyType* __ret_ptr);
 }
 inline ::from::CloneCopySource::operator ::from::CloneCopyType() const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
@@ -559,7 +563,8 @@ inline ::from::CollidingConstructor::CollidingConstructor(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aCollidingConstructor_uusize(
-    ::std::uintptr_t, ::from::CollidingConstructor* __ret_ptr);
+    ::std::uintptr_t,
+    CRUBIT_INTERNAL_NOESCAPE::from::CollidingConstructor* __ret_ptr);
 }
 inline ::from::CollidingConstructor::CollidingConstructor(
     ::std::uintptr_t value) {
@@ -583,7 +588,7 @@ static_assert(::std::is_trivially_move_assignable_v<::from::LoopA>);
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aLoopA_ufrom_ugolden_x0000003a_x0000003aLoopB(
-    ::from::LoopA*, ::from::LoopB* __ret_ptr);
+    ::from::LoopA*, CRUBIT_INTERNAL_NOESCAPE::from::LoopB* __ret_ptr);
 }
 inline ::from::LoopA::operator ::from::LoopB() {
   auto&& self = *this;
@@ -610,7 +615,7 @@ static_assert(::std::is_trivially_move_assignable_v<::from::LoopB>);
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aLoopB_ufrom_ugolden_x0000003a_x0000003aLoopA(
-    ::from::LoopB*, ::from::LoopA* __ret_ptr);
+    ::from::LoopB*, CRUBIT_INTERNAL_NOESCAPE::from::LoopA* __ret_ptr);
 }
 inline ::from::LoopB::operator ::from::LoopA() {
   auto&& self = *this;
@@ -640,7 +645,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aNoCloneCopyDropSource_ufrom_ugolden_x0000003a_x0000003aNoCloneCopyDropType(
-    ::from::NoCloneCopyDropSource*, ::from::NoCloneCopyDropType* __ret_ptr);
+    ::from::NoCloneCopyDropSource*,
+    CRUBIT_INTERNAL_NOESCAPE::from::NoCloneCopyDropType* __ret_ptr);
 }
 inline ::from::NoCloneCopyDropSource::operator ::from::NoCloneCopyDropType() {
   auto&& self = *this;
@@ -684,7 +690,8 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aNoCloneDefaultSource_ufrom_ugolden_x0000003a_x0000003aNoCloneDefaultType(
-    ::from::NoCloneDefaultSource*, ::from::NoCloneDefaultType* __ret_ptr);
+    ::from::NoCloneDefaultSource*,
+    CRUBIT_INTERNAL_NOESCAPE::from::NoCloneDefaultType* __ret_ptr);
 }
 inline ::from::NoCloneDefaultSource::operator ::from::NoCloneDefaultType() {
   auto&& self = *this;
@@ -729,7 +736,8 @@ inline ::from::NotFfiSafe::NotFfiSafe(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_create(::from::NotFfiSafe* __ret_ptr);
+extern "C" void __crubit_thunk_create(
+    CRUBIT_INTERNAL_NOESCAPE::from::NotFfiSafe* __ret_ptr);
 }
 inline ::from::NotFfiSafe(NotFfiSafe::create)() {
   crubit::Slot<::from::NotFfiSafe> __return_value_ret_val_holder;
@@ -786,7 +794,7 @@ inline ::from::Opaque::operator ::std::int64_t() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aOpaque_u_x00000026_x00000027static_x00000020str(
-    ::from::Opaque*, ::rs::StrRef* __ret_ptr);
+    ::from::Opaque*, CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::from::Opaque::operator ::rs::StrRef() {
   auto&& self = *this;
@@ -811,7 +819,7 @@ inline ::from::Opaque::operator ::std::int16_t() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aOpaque_ufrom_ugolden_x0000003a_x0000003aOpaqueRef_x0000003c_x00000027static_x0000003e(
-    ::from::Opaque*, ::from::OpaqueRef* __ret_ptr);
+    ::from::Opaque*, CRUBIT_INTERNAL_NOESCAPE::from::OpaqueRef* __ret_ptr);
 }
 inline ::from::Opaque::operator ::from::OpaqueRef() {
   auto&& self = *this;
@@ -842,7 +850,7 @@ inline ::from::OpaqueRef::OpaqueRef(::crubit::UnsafeRelocateTag,
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_create_u_x00000027a(
-    ::rs::StrRef*, ::from::OpaqueRef* __ret_ptr);
+    ::rs::StrRef*, CRUBIT_INTERNAL_NOESCAPE::from::OpaqueRef* __ret_ptr);
 }
 inline ::from::OpaqueRef(OpaqueRef::create)(::rs::StrRef s) {
   crubit::Slot<::from::OpaqueRef> __return_value_ret_val_holder;
@@ -853,8 +861,8 @@ inline ::from::OpaqueRef(OpaqueRef::create)(::rs::StrRef s) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_get_uarg_u_x00000027a(::from::OpaqueRef const&,
-                                                     ::rs::StrRef* __ret_ptr);
+extern "C" void __crubit_thunk_get_uarg_u_x00000027a(
+    ::from::OpaqueRef const&, CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef(OpaqueRef::get_arg)() const {
   auto&& self = *this;
@@ -867,7 +875,7 @@ inline ::rs::StrRef(OpaqueRef::get_arg)() const {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aOpaqueRef_x0000003c_x00000027_u_x0000003e_u_x00000026_x00000027a_x00000020str(
-    ::from::OpaqueRef*, ::rs::StrRef* __ret_ptr);
+    ::from::OpaqueRef*, CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 inline ::from::OpaqueRef::operator ::rs::StrRef() {
   auto&& self = *this;
@@ -881,7 +889,7 @@ inline ::from::OpaqueRef::operator ::rs::StrRef() {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aOpaqueRef_x0000003c_x00000027_u_x0000003e_ufrom_ugolden_x0000003a_x0000003aOpaque(
-    ::from::Opaque*, ::from::OpaqueRef* __ret_ptr);
+    ::from::Opaque*, CRUBIT_INTERNAL_NOESCAPE::from::OpaqueRef* __ret_ptr);
 }
 inline ::from::OpaqueRef::OpaqueRef(::from::Opaque value) {
   __crubit_internal::

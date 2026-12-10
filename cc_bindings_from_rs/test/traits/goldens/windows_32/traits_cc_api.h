@@ -307,7 +307,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utraits_ugolden_x0000003a_x0000003aAssociatedTypeStruct(
-    ::traits::AssociatedTypeStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::traits::AssociatedTypeStruct* __ret_ptr);
 }
 inline ::traits::AssociatedTypeStruct::AssociatedTypeStruct() {
   __crubit_internal::
@@ -338,7 +338,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Clone_uclone_utraits_ugolden_x0000003a_x0000003aAssociatedTypeStruct(
     ::traits::AssociatedTypeStruct const&,
-    ::traits::AssociatedTypeStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::traits::AssociatedTypeStruct* __ret_ptr);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -378,7 +378,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utraits_ugolden_x0000003a_x0000003aFoo(
-    ::traits::Foo* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::traits::Foo* __ret_ptr);
 }
 inline ::traits::Foo::Foo() {
   __crubit_internal::
@@ -395,8 +395,9 @@ inline ::traits::Foo::Foo(::crubit::UnsafeRelocateTag, Foo&& value) {
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t, ::std::int32_t,
-                                   ::traits::Foo* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t, ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::traits::Foo* __ret_ptr);
 }
 inline ::traits::Foo(Foo::new_)(::std::int32_t x, ::std::int32_t y) {
   crubit::Slot<::traits::Foo> __return_value_ret_val_holder;
@@ -435,7 +436,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utraits_ugolden_x0000003a_x0000003aMyStruct(
-    ::traits::MyStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::traits::MyStruct* __ret_ptr);
 }
 inline ::traits::MyStruct::MyStruct() {
   __crubit_internal::
@@ -453,8 +454,8 @@ inline ::traits::MyStruct::MyStruct(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t,
-                                   ::traits::MyStruct* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t, CRUBIT_INTERNAL_NOESCAPE::traits::MyStruct* __ret_ptr);
 }
 inline ::traits::MyStruct(MyStruct::new_)(::std::int32_t x) {
   crubit::Slot<::traits::MyStruct> __return_value_ret_val_holder;
@@ -475,7 +476,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_utraits_ugolden_x0000003a_x0000003aMyStruct2(
-    ::traits::MyStruct2* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::traits::MyStruct2* __ret_ptr);
 }
 inline ::traits::MyStruct2::MyStruct2() {
   __crubit_internal::
@@ -548,7 +549,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_AssociatedTypeTrait_uget_uunsupported_uassoc_utype_utraits_ugolden_x0000003a_x0000003aAssociatedTypeStruct(
     ::traits::AssociatedTypeStruct const&,
-    ::rs::alloc::string::String* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::alloc::string::String* __ret_ptr);
 }
 }
 inline ::rs::alloc::string::String(
@@ -673,7 +674,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_MyTrait_utake_uand_ureturn_uother_utypes_utraits_ugolden_x0000003a_x0000003aMyStruct(
     ::traits::MyStruct const&, ::traits::Foo*,
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 }
 inline ::std::tuple<::std::int32_t, ::std::int32_t>(
@@ -755,7 +756,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_MyTrait_utake_uand_ureturn_uother_utypes_utraits_ugolden_x0000003a_x0000003aMyStruct2(
     ::traits::MyStruct2 const&, ::traits::Foo*,
-    void* crubit_nonnull* crubit_nonnull __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE void* crubit_nonnull* crubit_nonnull __ret_ptr);
 }
 }
 inline ::std::tuple<::std::int32_t, ::std::int32_t>(

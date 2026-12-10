@@ -175,7 +175,7 @@ inline ::lifetimes::StructWithLifetime::StructWithLifetime(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_from_uref_u_x00000027a(
     ::std::int32_t const* $a crubit_nonnull,
-    ::lifetimes::StructWithLifetime* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::lifetimes::StructWithLifetime* __ret_ptr);
 }
 inline ::lifetimes::StructWithLifetime(StructWithLifetime::from_ref)(
     ::std::int32_t const* $a crubit_nonnull field_with_lifetime) {
@@ -218,7 +218,7 @@ inline ::std::int32_t const& $(__anon1)(StructWithLifetime::borrow_from_self)()
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_ustatic_u42(
-    ::lifetimes::StructWithLifetime* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::lifetimes::StructWithLifetime* __ret_ptr);
 }
 inline ::lifetimes::StructWithLifetime(StructWithLifetime::make_static_42)() {
   crubit::Slot<::lifetimes::StructWithLifetime> __return_value_ret_val_holder;
@@ -230,7 +230,7 @@ inline ::lifetimes::StructWithLifetime(StructWithLifetime::make_static_42)() {
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_from_ustatic_uref(
     ::std::int32_t const* $static crubit_nonnull,
-    ::lifetimes::StructWithLifetime* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::lifetimes::StructWithLifetime* __ret_ptr);
 }
 inline ::lifetimes::StructWithLifetime(StructWithLifetime::from_static_ref)(
     ::std::int32_t const* $static crubit_nonnull field_with_lifetime) {
@@ -244,7 +244,7 @@ inline ::lifetimes::StructWithLifetime(StructWithLifetime::from_static_ref)(
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_from_ustatic_uref_uwhere_ubound_u_x00000027a(
     ::std::int32_t const* $a crubit_nonnull,
-    ::lifetimes::StructWithLifetime* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::lifetimes::StructWithLifetime* __ret_ptr);
 }
 inline ::lifetimes::StructWithLifetime(
     StructWithLifetime::from_static_ref_where_bound)(
@@ -294,7 +294,7 @@ namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_From_ufrom_ulifetimes_ugolden_x0000003a_x0000003aStructWithLifetime_x0000003c_x00000027_u_x0000003e_u_x00000026_x00000027a_x00000020i32(
     ::std::int32_t const* $a crubit_nonnull,
-    ::lifetimes::StructWithLifetime* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::lifetimes::StructWithLifetime* __ret_ptr);
 }
 inline ::lifetimes::StructWithLifetime::StructWithLifetime(
     ::std::int32_t const* $a crubit_nonnull value) {
@@ -332,7 +332,8 @@ inline ::lifetimes::StructWithLifetimeAndDropGlue::
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_ustatic_u42(
-    ::lifetimes::StructWithLifetimeAndDropGlue* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::lifetimes::StructWithLifetimeAndDropGlue*
+        __ret_ptr);
 }
 inline ::rs::Movable<::lifetimes::StructWithLifetimeAndDropGlue>(
     StructWithLifetimeAndDropGlue::make_static_42)() {

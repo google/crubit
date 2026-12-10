@@ -112,7 +112,8 @@ using Foo CRUBIT_INTERNAL_RUST_TYPE(":: dep_crate :: ExpectedName") =
     ::dep_crate::ExpectedName;
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_use_us(
-    ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<::dep_crate::ExpectedName,
+                                         ::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t> use_s() {
   crubit::Slot<::rs::Result<::dep_crate::ExpectedName, ::std::int32_t>>
@@ -124,7 +125,8 @@ inline ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t> use_s() {
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_use_us_ualias(
-    ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t>* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::rs::Result<::dep_crate::ExpectedName,
+                                         ::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t> use_s_alias() {
   crubit::Slot<::rs::Result<::dep_crate::ExpectedName, ::std::int32_t>>

@@ -68,7 +68,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uexample_ucrate_ugolden_x0000003a_x0000003aReprRustUnion(
-    ::example_crate::ReprRustUnion* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::example_crate::ReprRustUnion* __ret_ptr);
 }
 inline ::example_crate::ReprRustUnion::ReprRustUnion() {
   __crubit_internal::

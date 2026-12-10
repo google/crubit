@@ -86,7 +86,7 @@ static_assert(
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_Default_udefault_uexample_ucrate_ugolden_x0000003a_x0000003aMyStruct(
-    ::example_crate::MyStruct* __ret_ptr);
+    CRUBIT_INTERNAL_NOESCAPE::example_crate::MyStruct* __ret_ptr);
 }
 inline ::example_crate::MyStruct::MyStruct() {
   __crubit_internal::
@@ -106,8 +106,9 @@ inline ::example_crate::MyStruct::MyStruct(::crubit::UnsafeRelocateTag,
 }
 
 namespace __crubit_internal {
-extern "C" void __crubit_thunk_new(::std::int32_t,
-                                   ::example_crate::MyStruct* __ret_ptr);
+extern "C" void __crubit_thunk_new(
+    ::std::int32_t,
+    CRUBIT_INTERNAL_NOESCAPE::example_crate::MyStruct* __ret_ptr);
 }
 inline ::example_crate::MyStruct(MyStruct::new_)(::std::int32_t x) {
   crubit::Slot<::example_crate::MyStruct> __return_value_ret_val_holder;
@@ -140,7 +141,8 @@ namespace example_crate {
 namespace __crubit_internal {
 extern "C" void
 __crubit_thunk_MyTrait_udescribe_uexample_ucrate_ugolden_x0000003a_x0000003aMyStruct(
-    ::example_crate::MyStruct const&, ::rs::StrRef* __ret_ptr);
+    ::example_crate::MyStruct const&,
+    CRUBIT_INTERNAL_NOESCAPE::rs::StrRef* __ret_ptr);
 }
 }
 inline ::rs::StrRef(
