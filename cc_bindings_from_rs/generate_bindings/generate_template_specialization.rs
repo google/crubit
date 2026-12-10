@@ -1262,10 +1262,16 @@ fn specialize_vec<'tcx>(
     let align_literal = Literal::u64_unsuffixed(layout.align().bytes());
     let internal_rust_type_string = rs_fully_qualified_name.to_string();
 
+    // SAFETY: `rs::Vec<T>` only stores a pointer, capacity, and length inline in `storage_` and
+    // keeps its elements on the heap, so relocating `Vec<T>` never changes element addresses.
+    // Its move constructor copies `storage_` and resets the source to the empty state (`cap == 0`,
+    // `len == 0`), whose destructor is a no-op; bitwise relocation matches move + destroy even if
+    // `T` itself is not trivially relocatable in C++.
     let main_api_tokens = quote! {
         template<> __NEWLINE__
         struct alignas(#align_literal)
         CRUBIT_INTERNAL_RUST_TYPE(#internal_rust_type_string)
+        [[clang::trivial_abi]]
         ::rs::Vec<#inner_ty_cc> : public ::rs::VecBase<#inner_ty_cc> { __NEWLINE__
         public:
             using ::rs::VecBase<#inner_ty_cc>::VecBase; __NEWLINE__
