@@ -1902,6 +1902,21 @@ fn test_doc_comment_vs_tooling_directives() -> Result<()> {
             // Multiple, comma-separated directives listed in parens
             // NOLINTNEXTLINE(foo,bar)
             void f6();
+
+            // NOLINTBEGIN/NOLINTEND and trailing space variants
+            // NOLINTBEGIN(foo)   
+            // NOLINTEND
+            // /// NOLINT
+            // Doc for f7
+            void f7();
+
+            // Space inside parens is not matched as a directive
+            // NOLINT(foo bar)
+            void f8();
+
+            // NOLINT with explanation is kept
+            // NOLINT: intentional
+            void f9();
         "#,
     ))?;
 
@@ -1927,6 +1942,15 @@ fn test_doc_comment_vs_tooling_directives() -> Result<()> {
     );
     assert_eq!(comments["f5"], Some("No closing paren still suppresses"));
     assert_eq!(comments["f6"], Some("Multiple, comma-separated directives listed in parens"));
+    assert_eq!(
+        comments["f7"],
+        Some("NOLINTBEGIN/NOLINTEND and trailing space variants\nDoc for f7")
+    );
+    assert_eq!(
+        comments["f8"],
+        Some("Space inside parens is not matched as a directive\nNOLINT(foo bar)")
+    );
+    assert_eq!(comments["f9"], Some("NOLINT with explanation is kept\nNOLINT: intentional"));
     Ok(())
 }
 

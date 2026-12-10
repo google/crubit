@@ -26,11 +26,14 @@
 #include "clang/AST/DeclarationName.h"
 #include "clang/AST/RawCommentList.h"
 #include "clang/AST/Type.h"
+#include "clang/Basic/FileEntry.h"
 #include "clang/Basic/SourceLocation.h"
+#include "clang/Basic/SourceManager.h"
 #include "clang/Sema/Sema.h"
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallVector.h"
+#include "llvm/ADT/StringMap.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/ADT/StringSet.h"
 #include "llvm/Support/Regex.h"
@@ -146,27 +149,49 @@ class Invocation {
   // (`loc` is the definition location of the primary or partial template,
   // *not* the location causing the instantiation to occur.) Fails open;
   // that is, we only will reject a location if we can get a positive match.
+  // Assumes `source_manager` is the single `clang::SourceManager` associated
+  // with this `Invocation`.
   bool should_instantiate_template_from_path(
       const clang::SourceManager& source_manager,
       clang::SourceLocation loc) const {
-    if (template_blocklist_path_regex_ == nullptr) {
-      return true;
-    }
-    if (loc.isInvalid()) {
+    if (template_blocklist_path_regex_ == nullptr || loc.isInvalid()) {
       return true;
     }
     loc = source_manager.getSpellingLoc(loc);
     if (loc.isInvalid()) {
       return true;
     }
-    llvm::StringRef path = source_manager.getFilename(loc);
+    clang::FileID file_id = source_manager.getFileID(loc);
+    if (file_id.isInvalid()) {
+      return true;
+    }
+    auto [file_it, file_inserted] =
+        template_blocklist_file_id_cache_.try_emplace(file_id, true);
+    if (!file_inserted) {
+      return file_it->second;
+    }
+    clang::OptionalFileEntryRef file =
+        source_manager.getFileEntryRefForID(file_id);
+    if (!file.has_value()) {
+      return true;
+    }
+    llvm::StringRef path = file->getName();
     if (path.empty()) {
       return true;
     }
+    auto [path_it, path_inserted] =
+        template_blocklist_path_cache_.try_emplace(path, true);
+    if (!path_inserted) {
+      file_it->second = path_it->second;
+      return path_it->second;
+    }
     llvm::SmallVector<llvm::StringRef, 4> captures;
-    return !(template_blocklist_path_regex_->match(path, &captures)
-                 ? captures[0].size() == path.size()
-                 : false);
+    bool allowed = !(template_blocklist_path_regex_->match(path, &captures)
+                         ? captures[0].size() == path.size()
+                         : false);
+    path_it->second = allowed;
+    file_it->second = allowed;
+    return allowed;
   }
 
  private:
@@ -178,6 +203,11 @@ class Invocation {
   // If non-null, a regex that matches the paths of definition files of
   // templates that should not be instantiated.
   std::shared_ptr<const llvm::Regex> template_blocklist_path_regex_;
+
+  // Caches `should_instantiate_template_from_path` results per `FileID` and
+  // per path (assuming one `SourceManager` per `Invocation`).
+  mutable llvm::DenseMap<clang::FileID, bool> template_blocklist_file_id_cache_;
+  mutable llvm::StringMap<bool> template_blocklist_path_cache_;
 
   CarcinizeMode carcinize_mode_;
 
