@@ -4875,3 +4875,324 @@ fn test_option_and_result_multi_level_pointer_accessors_nullability() {
         );
     });
 }
+
+#[gtest]
+fn test_module_conflicts_with_fn_renames_module_namespace() {
+    let test_src = r#"
+        pub struct Shared(pub i32);
+
+        pub fn foo() -> foo::Bar {
+            foo::Bar(1)
+        }
+
+        pub mod foo {
+            pub struct Bar(pub i32);
+            pub fn inner_fn() {}
+            pub use crate::Shared;
+        }
+    "#;
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::foo_ {
+                    ...
+                    struct CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: foo :: Bar")
+                        [[clang::trivial_abi]] Bar final {
+                        ...
+                    };
+                    ...
+                    void inner_fn();
+                    ...
+                }
+                ...
+                namespace rust_out {
+                    ...
+                    ::rust_out::foo_::Bar foo();
+                    ...
+                }
+                ...
+                namespace rust_out::foo_ {
+                    ...
+                    using Shared CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: Shared") =
+                        ::rust_out::Shared;
+                    ...
+                }
+                ...
+            }
+        );
+        assert_rs_matches!(
+            bindings.cc_api_impl,
+            quote! {
+                ...
+                unsafe { ::rust_out::foo::inner_fn() }
+                ...
+            }
+        );
+    });
+}
+
+#[gtest]
+fn test_module_conflict_chained_and_non_conflicting_annotations() {
+    let test_src = r#"
+        pub fn dup() {}
+
+        pub mod dup {
+            pub fn in_dup() {}
+        }
+
+        pub mod dup_ {
+            pub fn in_dup_underscore() {}
+        }
+
+        #[doc = "CRUBIT_ANNOTATE: cpp_name=no_conflict_fn"]
+        pub fn no_conflict() {}
+
+        pub mod no_conflict {
+            pub fn in_no_conflict() {}
+        }
+
+        #[doc = "CRUBIT_ANNOTATE: do_not_bind="]
+        pub fn skipped() {}
+
+        pub mod skipped {
+            pub fn in_skipped() {}
+        }
+
+        #[macro_export]
+        macro_rules! mac {
+            () => {};
+        }
+
+        pub mod mac {
+            pub fn in_mac() {}
+        }
+    "#;
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out {
+                    ...
+                    void dup();
+                    ...
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::dup_1 {
+                    void in_dup();
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::dup_ {
+                    void in_dup_underscore();
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out {
+                    ...
+                    void no_conflict_fn();
+                    ...
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::no_conflict {
+                    void in_no_conflict();
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::skipped {
+                    void in_skipped();
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::mac {
+                    void in_mac();
+                }
+                ...
+            }
+        );
+    });
+}
+
+#[gtest]
+fn test_module_and_alias_collision_resolution() {
+    let test_src = r#"
+        // `pub type rs_unix` yields to `pub mod unix` (which normalizes to `rs_unix`)
+        // via `cc_alias_names`, leaving the module namespace unrenamed.
+        #[allow(non_camel_case_types)]
+        pub type rs_unix = i32;
+
+        pub mod unix {
+            pub fn in_unix() {}
+        }
+
+        // Three-way collision: `fn three_way` keeps `three_way`, `mod three_way`
+        // becomes `three_way_`, and `type three_way_` yields to `three_way_1`.
+        pub fn three_way() {}
+
+        pub mod three_way {
+            pub fn in_three_way() {}
+        }
+
+        #[allow(non_camel_case_types)]
+        pub type three_way_ = i32;
+
+        // Module with trailing underscore avoids `__` on collision.
+        pub fn trailing_() {}
+
+        pub mod trailing_ {
+            pub fn in_trailing() {}
+        }
+
+        // Normalized module names (`linux` -> `rs_linux`, `r#struct` -> `struct_`)
+        // still rename when colliding with a sibling item.
+        pub fn rs_linux() {}
+
+        pub mod linux {
+            pub fn in_linux() {}
+        }
+
+        pub fn struct_() {}
+
+        pub mod r#struct {
+            pub fn in_struct() {}
+        }
+
+        // Moving `mod moved` to `moved_1` (because `mod moved_` exists) keeps
+        // `moved::Inner` out of `moved_::Inner`'s C++ namespace.
+        pub fn moved() {}
+
+        pub mod moved {
+            pub type Inner = i32;
+        }
+
+        pub mod moved_ {
+            #[allow(non_snake_case)]
+            pub fn Inner() {}
+        }
+    "#;
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::rs_unix {
+                    void in_unix();
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                using rs_unix_ CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: rs_unix") = ::std::int32_t;
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                using three_way_1 CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: three_way_") = ::std::int32_t;
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::three_way_ {
+                    void in_three_way();
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::trailing_1 {
+                    void in_trailing();
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::rs_linux_ {
+                    void in_linux();
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::struct_1 {
+                    void in_struct();
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::moved_1 {
+                    using Inner CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: moved :: Inner") = ::std::int32_t;
+                }
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                namespace rust_out::moved_ {
+                    void Inner();
+                }
+                ...
+            }
+        );
+    });
+}

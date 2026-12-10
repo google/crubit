@@ -31,6 +31,22 @@ namespace modules::basic_module {
 
 }
 
+namespace modules::conflicting_names_in_different_rust_namespaces::
+    naming_conflict_ {
+
+::std::int32_t foo();
+
+}
+
+namespace modules::conflicting_names_in_different_rust_namespaces {
+
+::std::int32_t naming_conflict();
+
+using naming_conflict_1 CRUBIT_INTERNAL_RUST_TYPE(
+    ":: modules_golden :: conflicting_names_in_different_rust_namespaces :: "
+    "naming_conflict_") = ::std::int32_t;
+}
+
 namespace modules {
 
 namespace [[deprecated]] deprecated_module {
@@ -93,6 +109,27 @@ extern "C" ::std::int32_t __crubit_thunk_add_ui32(::std::int32_t,
 }
 inline ::std::int32_t add_i32(::std::int32_t x, ::std::int32_t y) {
   return __crubit_internal::__crubit_thunk_add_ui32(x, y);
+}
+
+}
+
+namespace modules::conflicting_names_in_different_rust_namespaces::
+    naming_conflict_ {
+
+namespace __crubit_internal {
+extern "C" ::std::int32_t __crubit_thunk_foo();
+}
+inline ::std::int32_t foo() { return __crubit_internal::__crubit_thunk_foo(); }
+
+}
+
+namespace modules::conflicting_names_in_different_rust_namespaces {
+
+namespace __crubit_internal {
+extern "C" ::std::int32_t __crubit_thunk_naming_uconflict();
+}
+inline ::std::int32_t naming_conflict() {
+  return __crubit_internal::__crubit_thunk_naming_uconflict();
 }
 
 }

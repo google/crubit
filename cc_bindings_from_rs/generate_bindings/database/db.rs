@@ -257,6 +257,16 @@ memoized::query_group! {
       /// Implementation: cc_bindings_from_rs/generate_bindings/lib.rs?q=function:cc_alias_names
       fn cc_alias_names(&self) -> &HashMap<ExportedPath, Result<Symbol>>;
 
+      #[return_ref]
+      /// Maps a module path within `krate` (e.g. `["outer", "naming_conflict"]`) to the C++
+      /// namespace identifier for its final segment when it must be renamed to avoid colliding
+      /// with a sibling item or module in the same C++ namespace (b/486962971).
+      ///
+      /// Modules without a conflict are omitted from the map and use their default C++ namespace
+      /// name (`rename_clang_builtin_macros` followed by `unkeyword_cpp_ident`).
+      ///
+      /// Implementation: cc_bindings_from_rs/generate_bindings/lib.rs?q=function:renamed_mod_segments
+      fn renamed_mod_segments(&self, krate: CrateNum) -> &HashMap<Vec<Symbol>, Rc<str>>;
       /// Finds the `DefId` of a public item by its name in the given crate.
       ///
       /// Implementation: cc_bindings_from_rs/generate_bindings/lib.rs?q=function:def_id_by_symbol
