@@ -77,7 +77,7 @@ pub struct AdtCoreBindings<'tcx> {
 
 impl<'tcx> AdtCoreBindings<'tcx> {
     pub fn substs(&self) -> crate::GenericArgs<'tcx> {
-        match *self.common.self_ty.kind() {
+        match crate::ty_kind(self.common.self_ty) {
             rustc_middle::ty::TyKind::Adt(_, substs) => substs,
             _ => crate::empty_generic_args(),
         }

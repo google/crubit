@@ -33,8 +33,8 @@ use std::fmt::{self, Display, Formatter};
 use std::path::Path;
 
 use database::{
-    AdtCategory, BindingsGenerator, BoxKind, CtorWrapperKind, GenericArgs, SpecializableKind,
-    TyCategory,
+    ty_kind, AdtCategory, BindingsGenerator, BoxKind, CtorWrapperKind, GenericArgs,
+    SpecializableKind, TyCategory,
 };
 
 rustversion::select! {
@@ -97,8 +97,8 @@ fn is_c_abi_compatible_unbridged_adt<'tcx>(
     // We dont' want to do that for pattern types at large because they might mean they're
     // in a function signature, and we cannot uphold a pattern types invariants across the
     // FFI boundary leading to UB.
-    if let ty::TyKind::Pat(pat_ty, _) = ty.kind() {
-        ty = *pat_ty;
+    if let ty::TyKind::Pat(pat_ty, _) = ty_kind(ty) {
+        ty = pat_ty;
     }
     is_c_abi_compatible_by_value(db, ty)
 }
@@ -136,7 +136,7 @@ fn is_std_ptr_non_null(tcx: TyCtxt<'_>, did: DefId) -> bool {
 /// (such as `Box<T>`, `Pin<P>`, and `Coproduct`) are recognized before user-defined generic
 /// specialization, even when `generics` is enabled for `core`, `alloc`, or the support crates.
 pub fn classify_ty<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> TyCategory<'tcx> {
-    let (adt, substs) = match *ty.kind() {
+    let (adt, substs) = match ty_kind(ty) {
         ty::TyKind::Adt(adt, substs) => (adt, substs),
         ty::TyKind::Tuple(types) => {
             return if types.is_empty() {
@@ -164,7 +164,7 @@ pub fn classify_ty<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> TyCatego
 
     if tcx.is_lang_item(did, LangItem::OwnedBox) {
         let pointee = substs.type_at(0);
-        return not_specialized(match *pointee.kind() {
+        return not_specialized(match ty_kind(pointee) {
             ty::TyKind::Slice(element_ty) => AdtCategory::Box(BoxKind::SliceBox { element_ty }),
             ty::TyKind::Str => AdtCategory::Box(BoxKind::StrBox),
             _ if pointee.is_sized(tcx, ty::TypingEnv::fully_monomorphized()) => {
@@ -176,10 +176,10 @@ pub fn classify_ty<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> TyCatego
 
     if adt.is_pin() {
         let inner = substs.type_at(0);
-        if let ty::TyKind::Ref(region, referent, mutability) = *inner.kind() {
+        if let ty::TyKind::Ref(region, referent, mutability) = ty_kind(inner) {
             return not_specialized(AdtCategory::PinRef { region, referent, mutability, inner });
         }
-        if let ty::TyKind::Adt(inner_adt, inner_substs) = *inner.kind()
+        if let ty::TyKind::Adt(inner_adt, inner_substs) = ty_kind(inner)
             && tcx.is_lang_item(inner_adt.did(), LangItem::OwnedBox)
             && let box_pointee = inner_substs.type_at(0)
             && box_pointee.is_sized(tcx, ty::TypingEnv::fully_monomorphized())
@@ -261,7 +261,7 @@ pub fn as_ref_or_pinned_ref<'tcx>(
             category: AdtCategory::PinRef { region, referent, mutability, .. },
             ..
         } => Some((*region, *referent, *mutability)),
-        TyCategory::Other => match *ty.kind() {
+        TyCategory::Other => match ty_kind(ty) {
             ty::TyKind::Ref(region, referent, mutability) => Some((region, referent, mutability)),
             _ => None,
         },
@@ -318,7 +318,7 @@ pub fn is_c_abi_compatible_by_value<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'
             | AdtCategory::CNil
             | AdtCategory::Other => is_c_abi_compatible_unbridged_adt(db, ty, *adt, *substs),
         },
-        TyCategory::Other => match ty.kind() {
+        TyCategory::Other => match ty_kind(ty) {
             // `improper_ctypes_definitions` warning doesn't complain about the following types:
             ty::TyKind::Bool
             | ty::TyKind::Float { .. }
@@ -328,7 +328,7 @@ pub fn is_c_abi_compatible_by_value<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'
             | ty::TyKind::FnPtr { .. } => true,
 
             ty::TyKind::Ref(_, pointee, _) | ty::TyKind::RawPtr(pointee, ..) => {
-                is_abi_compatible_pointee(db, *pointee)
+                is_abi_compatible_pointee(db, pointee)
             }
             ty::TyKind::Char => !db.portable_abi_compatible(),
 
@@ -448,10 +448,10 @@ fn has_unrevealed_opaque_type<'tcx>(
     let ty = try_normalize(tcx, ty::TypingEnv::fully_monomorphized(), ty).unwrap_or(ty);
     for generic_arg in ty.walk() {
         if let Some(inner_ty) = generic_arg.as_type() {
-            if matches!(inner_ty.kind(), ty::TyKind::Alias(..)) {
+            if matches!(ty_kind(inner_ty), ty::TyKind::Alias(..)) {
                 return true;
             }
-            if let ty::TyKind::Adt(adt_def, substs) = *inner_ty.kind() {
+            if let ty::TyKind::Adt(adt_def, substs) = ty_kind(inner_ty) {
                 if !seen.insert(adt_def.did()) || adt_def.is_phantom_data() {
                     continue;
                 }

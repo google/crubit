@@ -45,7 +45,7 @@ use database::code_snippet::{
     TemplateSpecialization, TraitImplTemplateSpecialization,
 };
 use database::{
-    AdtCategory, AdtCoreBindings, BindingsGenerator, CoreBindingsCommon, GenericArgs,
+    ty_kind, AdtCategory, AdtCoreBindings, BindingsGenerator, CoreBindingsCommon, GenericArgs,
     MoveCodegenStyle, SpecializableKind, StaticMethodMode, TyCategory, TypeLocation,
 };
 use error_report::{anyhow, bail, ensure};
@@ -212,7 +212,7 @@ fn generate_cpp_enum<'tcx>(
                 TokenStream::new()
             };
             let bracketed_enumerator_name = capture_for_kythe(db, &enumerator_name);
-            let value_kind = *cpp_enum_rust_underlying_type(tcx, def_id).unwrap().kind();
+            let value_kind = ty_kind(cpp_enum_rust_underlying_type(tcx, def_id).unwrap());
             let scalar = match tcx.const_eval_poly(assoc_item.def_id).unwrap() {
                 ConstValue::Scalar(scalar) => scalar,
                 other => {
@@ -431,8 +431,8 @@ fn may_impl_apply<'tcx>(
             // holds blanket impls like `impl<A, B> PartialEq<&B> for &A`. Exclude impls whose
             // uninstantiated referent is a bare type parameter.
             if matches!(
-                self_ty.kind(),
-                ty::TyKind::Ref(_, referent_ty, _) if matches!(referent_ty.kind(), ty::TyKind::Param(_))
+                ty_kind(self_ty),
+                ty::TyKind::Ref(_, referent_ty, _) if matches!(ty_kind(referent_ty), ty::TyKind::Param(_))
             ) {
                 return false;
             }
@@ -576,12 +576,12 @@ pub fn is_recursive_specialization<'tcx>(
 ) -> bool {
     // Coarse grain calculation of type depth for preventing infinite type expansion.
     fn type_depth<'tcx>(ty: Ty<'tcx>) -> usize {
-        match ty.kind() {
+        match ty_kind(ty) {
             TyKind::Adt(_, args) => 1 + args.types().map(type_depth).max().unwrap_or(0),
             TyKind::Tuple(tys) => 1 + tys.iter().map(type_depth).max().unwrap_or(0),
-            TyKind::Ref(_, referent, _) => 1 + type_depth(*referent),
-            TyKind::RawPtr(pointee, _) => 1 + type_depth(*pointee),
-            TyKind::Slice(elem) | ty::TyKind::Array(elem, _) => 1 + type_depth(*elem),
+            TyKind::Ref(_, referent, _) => 1 + type_depth(referent),
+            TyKind::RawPtr(pointee, _) => 1 + type_depth(pointee),
+            TyKind::Slice(elem) | ty::TyKind::Array(elem, _) => 1 + type_depth(elem),
             _ => 1,
         }
     }
@@ -651,7 +651,7 @@ fn trait_impls_by_argument_adt<'tcx>(
     let mut map: HashMap<DefId, Vec<DefId>> = HashMap::new();
     for impl_id in impls_iter {
         let trait_ref = get_trait_ref_from_impl_id(tcx, impl_id);
-        let ty::TyKind::Adt(adt_def, _) = trait_ref.args.type_at(1).kind() else {
+        let ty::TyKind::Adt(adt_def, _) = ty_kind(trait_ref.args.type_at(1)) else {
             continue;
         };
         map.entry(adt_def.did()).or_default().push(impl_id);
@@ -862,7 +862,7 @@ fn generate_into_impls<'tcx>(
 }
 
 fn is_newtype_relationship<'tcx>(tcx: TyCtxt<'tcx>, tgt_ty: Ty<'tcx>, src_ty: Ty<'tcx>) -> bool {
-    if let TyKind::Adt(adt_def, substs) = *tgt_ty.kind()
+    if let TyKind::Adt(adt_def, substs) = ty_kind(tgt_ty)
         && adt_def.is_struct()
         && let variants = adt_def.variants()
         && variants.len() == 1
@@ -937,8 +937,8 @@ fn generate_constructor_impls<'tcx>(
     let fn_param_location = TypeLocation::FnParam { is_self_param: false, elided_is_output: false };
     let is_not_self = move |src_ty: Ty<'tcx>| {
         // Skip if source type is Self or a reference to Self (e.g. &Self)
-        let src_referent_ty = match src_ty.kind() {
-            ty::TyKind::Ref(_, referent_ty, _) => *referent_ty,
+        let src_referent_ty = match ty_kind(src_ty) {
+            ty::TyKind::Ref(_, referent_ty, _) => referent_ty,
             _ => src_ty,
         };
         erase_regions(tcx, src_referent_ty) != self_ty
@@ -1144,7 +1144,7 @@ fn operator_impls_for_ty<'tcx>(
 
     let ref_impls = db.ref_trait_impls_by_referent(trait_def_id);
     let mut candidates = Vec::new();
-    match self_ty.kind() {
+    match ty_kind(self_ty) {
         ty::TyKind::Adt(adt_def, _) => {
             if let Some(list) = ref_impls.by_adt.get(&adt_def.did()) {
                 candidates.extend_from_slice(list);
@@ -1165,7 +1165,7 @@ fn operator_impls_for_ty<'tcx>(
     if candidates.len() > 1
         && (!ref_impls.alias_fallback.is_empty()
             || (!ref_impls.other.is_empty()
-                && !matches!(self_ty.kind(), ty::TyKind::Adt(..) | ty::TyKind::Tuple(..))))
+                && !matches!(ty_kind(self_ty), ty::TyKind::Adt(..) | ty::TyKind::Tuple(..))))
     {
         candidates.sort_by_key(|(ord, _)| *ord);
     }
@@ -1849,7 +1849,7 @@ fn is_ref_default_constructible_in_cpp<'tcx>(
     referent: Ty<'tcx>,
     mutability: ty::Mutability,
 ) -> bool {
-    match *referent.kind() {
+    match ty_kind(referent) {
         // `&str` references are formatted as `::rs::StrRef`, which is default-constructible
         // in C++ (representing an empty string with a non-null dangling pointer).
         // Mutable references to `str` are unsupported.
@@ -1913,7 +1913,7 @@ fn is_type_default_constructible_in_cpp<'tcx>(db: &BindingsGenerator<'tcx>, ty: 
             | AdtCategory::CppType { .. }
             | AdtCategory::Other => is_adt_default_constructible_in_cpp(db, *adt, ty),
         },
-        TyCategory::Other => match *ty.kind() {
+        TyCategory::Other => match ty_kind(ty) {
             TyKind::Bool
             | TyKind::Char
             | TyKind::Int(_)
@@ -1944,7 +1944,7 @@ pub fn is_struct_aggregate<'tcx>(
         return Err(NotAggregateReason::NotAStruct);
     };
     let tcx = db.tcx();
-    let TyKind::Adt(adt_def, adt_generic_args) = *self_ty.kind() else {
+    let TyKind::Adt(adt_def, adt_generic_args) = ty_kind(self_ty) else {
         return Err(NotAggregateReason::NotAStruct);
     };
     if !adt_def.is_struct() {
@@ -2121,7 +2121,7 @@ pub fn is_cpp_constexpr_move_constructible<'tcx>(
                 is_unbridged_adt_cpp_constexpr_move_constructible(db, ty, *adt, *substs)
             }
         },
-        TyCategory::Other => match *ty.kind() {
+        TyCategory::Other => match ty_kind(ty) {
             ty::Bool
             | ty::Char
             | ty::Int(_)
@@ -2301,7 +2301,7 @@ pub fn generate_adt<'tcx>(
     let self_is_not_generic =
         core.def_id.is_some_and(|id| !query_compiler::has_non_lifetime_generics(tcx, id));
 
-    match core.common.self_ty.kind() {
+    match ty_kind(core.common.self_ty) {
         TyKind::Adt(..) | TyKind::Tuple(..) => {}
         _ => panic!("generate_adt called with an unexpected self type: {}", core.common.self_ty),
     }
@@ -2583,7 +2583,7 @@ pub fn generate_adt<'tcx>(
         let not_aggregate_comment = match aggregate_result {
             Ok(()) => quote! {},
             Err(ref reason) => {
-                let has_any_public_field = match core.common.self_ty.kind() {
+                let has_any_public_field = match ty_kind(core.common.self_ty) {
                     TyKind::Adt(adt_def, _) if adt_def.is_struct() => adt_def
                         .non_enum_variant()
                         .fields
@@ -2797,7 +2797,7 @@ fn format_adt_rs_type_for_annotation<'tcx>(
     let tcx = db.tcx();
     let generics = tcx.generics_of(def_id);
     let type_name = db.symbol_canonical_name(def_id)?.format_for_rs();
-    let TyKind::Adt(_, substs) = core.common.self_ty.kind() else {
+    let TyKind::Adt(_, substs) = ty_kind(core.common.self_ty) else {
         return Ok(core.rs_fully_qualified_name.to_string());
     };
     let generic_args = generics
@@ -2907,7 +2907,7 @@ fn generate_adt_based_ctors<'tcx>(
     core: &AdtCoreBindings<'tcx>,
     member_function_names: &mut HashSet<String>,
 ) -> ApiSnippets<'tcx> {
-    let TyKind::Adt(adt_def, _) = core.common.self_ty.kind() else {
+    let TyKind::Adt(adt_def, _) = ty_kind(core.common.self_ty) else {
         panic!("Attempted to generate constructor for a non-ADT type: {:?}", core.common.self_ty)
     };
 
@@ -3018,7 +3018,7 @@ fn generate_variant_ctor<'db, 'tcx>(
 ) -> Result<Cow<'db, ApiSnippets<'tcx>>> {
     let tcx = db.tcx();
 
-    let TyKind::Adt(adt_def, adt_generic_args) = *core.common.self_ty.kind() else {
+    let TyKind::Adt(adt_def, adt_generic_args) = ty_kind(core.common.self_ty) else {
         panic!("Attempted to generate constructor for a non-ADT type: {:?}", core.common.self_ty)
     };
 
@@ -3241,14 +3241,14 @@ struct Field<'db, 'tcx> {
 /// If `ty` is formatted as `rs::SliceRef<T>` (a reference or raw pointer to a slice `[T]`),
 /// returns `align_of::<T>()`.
 fn slice_element_align<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Option<u64> {
-    let pointee = match ty.kind() {
-        ty::TyKind::Ref(_, pointee, _) | ty::TyKind::RawPtr(pointee, _) => *pointee,
+    let pointee = match ty_kind(ty) {
+        ty::TyKind::Ref(_, pointee, _) | ty::TyKind::RawPtr(pointee, _) => pointee,
         _ => return None,
     };
-    let ty::TyKind::Slice(element_ty) = pointee.kind() else {
+    let ty::TyKind::Slice(element_ty) = ty_kind(pointee) else {
         return None;
     };
-    get_layout(tcx, *element_ty).ok().map(|layout| layout.align().bytes())
+    get_layout(tcx, element_ty).ok().map(|layout| layout.align().bytes())
 }
 
 #[derive(Debug, Default)]
@@ -3381,7 +3381,7 @@ impl<'a, 'tcx> CppFieldGenerator<'a, 'tcx> {
                     CppVariantLayout { fields, size }
                 })
                 .collect_vec()
-        } else if let ty::TyKind::Tuple(types) = self.self_ty.kind() {
+        } else if let ty::TyKind::Tuple(types) = ty_kind(self.self_ty) {
             let layout = &self.layout;
             let size = layout.size.bytes();
             let fields = Self::field_offsets(layout.fields(), 0, size)
@@ -4153,8 +4153,8 @@ pub fn generate_fields<'tcx>(
     member_function_names: &HashSet<String>,
     is_aggregate: bool,
 ) -> ApiSnippets<'tcx> {
-    let (adt_def, adt_generic_args) = match self_ty.kind() {
-        TyKind::Adt(adt_def, adt_generic_args) => (Some(*adt_def), Some(*adt_generic_args)),
+    let (adt_def, adt_generic_args) = match ty_kind(self_ty) {
+        TyKind::Adt(adt_def, adt_generic_args) => (Some(adt_def), Some(adt_generic_args)),
         TyKind::Tuple(_) => (None, None),
         _ => panic!("Attempted to generate fields for a non-composite type: {:?}", self_ty),
     };
@@ -4383,7 +4383,7 @@ fn generate_begin_and_end_for_type<'tcx>(
         trait_impl: trait_impl_def_id,
     });
 
-    let call_expr = if matches!(into_iter_ty.kind(), ty::Ref(..)) {
+    let call_expr = if matches!(ty_kind(into_iter_ty), ty::Ref(..)) {
         quote! { &call_into_iter() }
     } else {
         quote! { call_into_iter() }
@@ -4521,19 +4521,19 @@ fn format_const_value<'tcx>(
         bail!("const of type `{ty}` cannot be generated as zero-sized consts are not supported in C++.");
     }
 
-    match *ty.kind() {
+    match ty_kind(ty) {
         ty::TyKind::Bool | ty::TyKind::Int(_) | ty::TyKind::Uint(_) | ty::TyKind::Float(_) => {
             let ConstValue::Scalar(scalar) = const_value else {
                 bail!("Expected scalar value for const of type `{ty}`, but found: {const_value:?}");
             };
-            let val_str = scalar_value_to_string(tcx, scalar, *ty.kind())?;
+            let val_str = scalar_value_to_string(tcx, scalar, ty_kind(ty))?;
             let tokens = val_str
                 .parse::<TokenStream>()
                 .map_err(|e| anyhow!("Failed to parse scalar tokens: {e}"))?;
             Ok(CcSnippet::new(tokens))
         }
         ty::TyKind::Ref(_region, referent_ty, mutability)
-            if matches!(referent_ty.kind(), ty::TyKind::Str) =>
+            if matches!(ty_kind(referent_ty), ty::TyKind::Str) =>
         {
             if mutability.is_mut() {
                 bail!("const of type `{ty}` cannot be generated as mutable references are not supported.");
@@ -4550,7 +4550,7 @@ fn format_const_value<'tcx>(
             if tcx.crate_name(adt_def.did().krate).as_str() == "ffi_11"
                 && let ConstValue::Scalar(scalar) = const_value
             {
-                let val_str = scalar_value_to_string(tcx, scalar, *ty.kind())?;
+                let val_str = scalar_value_to_string(tcx, scalar, ty_kind(ty))?;
                 let tokens = val_str
                     .parse::<TokenStream>()
                     .map_err(|e| anyhow!("Failed to parse scalar tokens: {e}"))?;
@@ -4803,12 +4803,12 @@ pub fn ref_trait_impls_by_referent<'tcx>(
         // holds blanket impls like `impl<A, B> PartialEq<&B> for &A`. Exclude impls whose
         // uninstantiated referent is a bare type parameter.
         let uninstantiated_self_ty = tcx.type_of(impl_id).skip_binder();
-        if let ty::TyKind::Ref(_, referent_ty, mutability) = uninstantiated_self_ty.kind() {
-            if *mutability == ty::Mutability::Not {
-                if matches!(referent_ty.kind(), ty::TyKind::Param(_)) {
+        if let ty::TyKind::Ref(_, referent_ty, mutability) = ty_kind(uninstantiated_self_ty) {
+            if mutability == ty::Mutability::Not {
+                if matches!(ty_kind(referent_ty), ty::TyKind::Param(_)) {
                     continue; // Skip blanket refs
                 }
-                match referent_ty.kind() {
+                match ty_kind(referent_ty) {
                     ty::TyKind::Adt(adt_def, _) => {
                         by_adt.entry(adt_def.did()).or_default().push((ord_idx, impl_id));
                     }

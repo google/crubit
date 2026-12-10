@@ -102,14 +102,23 @@ fn retain_non_colliding<'tcx, T>(
         .collect()
 }
 
+/// Returns `ty.kind()` by value across Rust toolchains before and since 2026-12-09
+/// (rust-lang/rust#165845 changed `Ty::kind` from `&'tcx TyKind<'tcx>` to `TyKind<'tcx>`).
+fn ty_kind<'tcx>(ty: Ty<'tcx>) -> ty::TyKind<'tcx> {
+    rustversion::select! {
+        before(2026-12-09) => *ty.kind(),
+        _ => ty.kind(),
+    }
+}
+
 /// Removes the outermost shared references from `ty` (e.g. maps `&&str` to `str`).
 ///
 /// Only the outermost references are peeled off, because only they affect how the *top-level*
 /// C++ parameter type is spelled (e.g. `(&Foo, u64)` and `(Foo, u64)` map to distinct C++
 /// types and therefore don't collide).
 fn peel_shared_refs<'tcx>(mut ty: Ty<'tcx>) -> Ty<'tcx> {
-    while let ty::TyKind::Ref(_, referent, Mutability::Not) = ty.kind() {
-        ty = *referent;
+    while let ty::TyKind::Ref(_, referent, Mutability::Not) = ty_kind(ty) {
+        ty = referent;
     }
     ty
 }
@@ -138,7 +147,7 @@ fn get_preferred_type<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Ty<'tcx> {
         fn fold_ty(&mut self, ty: Ty<'tcx>) -> Ty<'tcx> {
             use ty::IntTy::*;
             use ty::UintTy::*;
-            match ty.kind() {
+            match ty_kind(ty) {
                 ty::TyKind::Int(Isize | I32 | I64) => Ty::new_int(self.tcx, Isize),
                 ty::TyKind::Uint(Usize | U32 | U64) => Ty::new_uint(self.tcx, Usize),
                 _ => ty.super_fold_with(self),

@@ -177,6 +177,7 @@ version = "0.0.0"
 dependencies = [
  "cc_bindings_from_rs_avoid_colliding_types",
  "cc_bindings_from_rs_run_compiler_test_support",
+ "cc_bindings_from_rs_rustversion",
 ]
 
 [[package]]

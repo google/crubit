@@ -51,6 +51,7 @@ rust_library(
     srcs = ["avoid_colliding_types.rs"],
     edition = "2024",
     deps = [
+        "//cc_bindings_from_rs:rustversion",
     ],
 )
 

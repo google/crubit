@@ -22,8 +22,8 @@ use database::code_snippet::{
     TemplateSpecialization, TraitImplTemplateSpecialization,
 };
 use database::{
-    AdtCoreBindings, BindingsGenerator, CoreBindingsCommon, GenericArgs, SpecializableKind,
-    StaticMethodMode, TyCategory, TypeLocation,
+    ty_kind, AdtCoreBindings, BindingsGenerator, CoreBindingsCommon, GenericArgs,
+    SpecializableKind, StaticMethodMode, TyCategory, TypeLocation,
 };
 use error_report::ensure;
 use format_type::{format_with_cc_body, replace_all_regions_with_static};
@@ -208,14 +208,14 @@ fn parse_template_specialization<'tcx>(
             })
         }
         SpecializableKind::UserDefined { adt, substs } => {
-            let substs = match *self_ty.kind() {
+            let substs = match ty_kind(self_ty) {
                 ty::TyKind::Adt(_, normalized_substs) => normalized_substs,
                 _ => substs,
             };
             build_user_defined_adt_template_specialization(db, self_ty, adt, substs)
         }
         SpecializableKind::Tuple { types } => {
-            let types = match *self_ty.kind() {
+            let types = match ty_kind(self_ty) {
                 ty::TyKind::Tuple(normalized_types) => normalized_types,
                 _ => types,
             };
@@ -1029,17 +1029,17 @@ fn find_pointer_field_offset_impl<'tcx>(
     ty: Ty<'tcx>,
     current_offset: u64,
 ) -> Option<u64> {
-    let kind = ty.kind();
+    let kind = ty_kind(ty);
 
     if matches!(kind, ty::TyKind::RawPtr(_, _)) {
         return Some(current_offset);
     }
 
     if let ty::TyKind::Pat(underlying_ty, _) = kind {
-        return find_pointer_field_offset_impl(tcx, *underlying_ty, current_offset);
+        return find_pointer_field_offset_impl(tcx, underlying_ty, current_offset);
     }
 
-    if let ty::TyKind::Adt(adt_def, args) = *kind {
+    if let ty::TyKind::Adt(adt_def, args) = kind {
         if adt_def.is_enum() {
             return None;
         }
@@ -1092,17 +1092,17 @@ fn find_capacity_field_offset_impl<'tcx>(
     ty: Ty<'tcx>,
     current_offset: u64,
 ) -> Option<u64> {
-    let kind = ty.kind();
+    let kind = ty_kind(ty);
 
     if let ty::TyKind::Pat(underlying_ty, _) = kind {
-        return find_capacity_field_offset_impl(tcx, *underlying_ty, current_offset);
+        return find_capacity_field_offset_impl(tcx, underlying_ty, current_offset);
     }
 
     if matches!(kind, ty::TyKind::Uint(ty::UintTy::Usize)) {
         return Some(current_offset);
     }
 
-    let ty::TyKind::Adt(adt_def, args) = *kind else { return None };
+    let ty::TyKind::Adt(adt_def, args) = kind else { return None };
     if adt_def.is_enum() {
         return None;
     }
@@ -1122,7 +1122,7 @@ fn compute_vec_layout_offsets<'tcx>(
     self_ty: Ty<'tcx>,
     layout: Layout<'tcx>,
 ) -> VecLayoutOffsets {
-    let (adt_def, adt_generic_args) = match *self_ty.kind() {
+    let (adt_def, adt_generic_args) = match ty_kind(self_ty) {
         ty::TyKind::Adt(adt_def, args) => (adt_def, args),
         _ => panic!("Expected Adt type"),
     };
@@ -1137,7 +1137,7 @@ fn compute_vec_layout_offsets<'tcx>(
         let field_ty = normalize_ty(tcx, tcx.param_env(field.did), field_ty);
         let field_offset = layout.fields().offset(i).bytes();
 
-        if matches!(field_ty.kind(), ty::TyKind::Uint(ty::UintTy::Usize)) {
+        if matches!(ty_kind(field_ty), ty::TyKind::Uint(ty::UintTy::Usize)) {
             len_offset_val = Some(field_offset);
         } else if let Some(nested_ptr_offset) = find_pointer_field_offset(tcx, field_ty) {
             ptr_offset_val = Some(field_offset + nested_ptr_offset);
@@ -1323,10 +1323,10 @@ fn specialize_result<'tcx>(
     let ok_ty_for_rs = ok_ty.for_rs;
     let err_ty_for_rs = err_ty.for_rs;
 
-    let ty::TyKind::Adt(adt, _) = adt_spec.self_ty_rs.kind() else {
+    let ty::TyKind::Adt(adt, _) = ty_kind(adt_spec.self_ty_rs) else {
         unreachable!("Result<T, E> must be an ADT");
     };
-    let ResultVariantIndices { ok_idx, err_idx } = get_result_variant_indices(tcx, *adt);
+    let ResultVariantIndices { ok_idx, err_idx } = get_result_variant_indices(tcx, adt);
     let tag_method = generate_tag_accessors(
         tcx,
         quote! { ::rs::Result<#ok_ty_tokens, #err_ty_tokens> },
@@ -1507,12 +1507,12 @@ fn specialize_option<'tcx>(
     let tag_encoding = tag_info.tag_encoding;
     let arg_ty_for_rs = arg_ty.for_rs;
 
-    let ty::TyKind::Adt(adt, _) = adt_spec.self_ty_rs.kind() else {
+    let ty::TyKind::Adt(adt, _) = ty_kind(adt_spec.self_ty_rs) else {
         unreachable!("Option<T> must be an ADT");
     };
     let needs_drop = adt_spec.self_ty_rs.needs_drop(tcx, ty::TypingEnv::fully_monomorphized());
 
-    let OptionVariantIndices { some_idx, none_idx } = get_option_variant_indices(tcx, *adt);
+    let OptionVariantIndices { some_idx, none_idx } = get_option_variant_indices(tcx, adt);
 
     prereqs.includes.insert(CcInclude::optional());
     let tag_method = generate_tag_accessors(
@@ -1704,7 +1704,7 @@ fn specialize_user_defined_adt<'tcx>(
     spec: &AdtTemplateSpecialization<'tcx>,
 ) -> ApiSnippets<'tcx> {
     let self_ty = spec.self_ty_rs;
-    let ty::TyKind::Adt(adt_def, substs) = *self_ty.kind() else {
+    let ty::TyKind::Adt(adt_def, substs) = ty_kind(self_ty) else {
         panic!("Self type is not an ADT");
     };
     generate_unsupported::error_scope!(db, adt_def.did(), substs);
@@ -1974,7 +1974,7 @@ fn generate_trait_impl_specialization<'tcx>(
     );
     let trait_name = canonical_trait_name.format_for_cc(db)?;
 
-    let ty::TyKind::Adt(self_adt, _) = trait_ref.self_ty().kind() else {
+    let ty::TyKind::Adt(self_adt, _) = ty_kind(trait_ref.self_ty()) else {
         bail!("Trait implementations for non-ADT types are not supported yet.");
     };
     if query_compiler::has_non_lifetime_generics(tcx, self_adt.did()) {
@@ -2154,7 +2154,7 @@ pub fn generate_template_specialization<'tcx>(
         }
         TemplateSpecialization::StdHash(std_hash) => generate_std_hash_specialization(db, std_hash)
             .unwrap_or_else(|err| {
-                if let ty::TyKind::Adt(adt, substs) = *std_hash.self_ty.kind() {
+                if let ty::TyKind::Adt(adt, substs) = ty_kind(std_hash.self_ty) {
                     generate_unsupported::error_scope!(db, adt.did(), substs);
                     generate_unsupported_def_with_args(db, adt.did(), substs, err).into_main_api()
                 } else {

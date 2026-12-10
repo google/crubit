@@ -19,7 +19,7 @@ use database::code_snippet::{
     RsSnippet, TemplateSpecialization,
 };
 use database::{
-    rename_clang_builtin_macros, CoreBindingsCommon, CrateOwnershipRank, CratePublicPaths,
+    rename_clang_builtin_macros, ty_kind, CoreBindingsCommon, CrateOwnershipRank, CratePublicPaths,
     ExportedPath, FullyQualifiedName, MergedPublicPaths, StaticMethodMode, TypeLocation,
     UnqualifiedName,
 };
@@ -662,7 +662,7 @@ fn public_paths_by_def_id(db: &BindingsGenerator<'_>, crate_num: CrateNum) -> Cr
             );
             // If we can't normalize the underlying type of our alias, skip it.
             let Ok(underlying_type) = normalize_result else { return };
-            if let crate::ty::TyKind::Adt(def, args) = underlying_type.kind() {
+            if let crate::ty::TyKind::Adt(def, args) = ty_kind(underlying_type) {
                 let alias_generics = tcx.generics_of(def_id);
                 // Check if generics match.
                 let generics_match = args.len() == alias_generics.own_params.len()
@@ -674,7 +674,7 @@ fn public_paths_by_def_id(db: &BindingsGenerator<'_>, crate_num: CrateNum) -> Cr
                         // distinct.
                         match (arg.kind(), &param.kind) {
                             (ty::GenericArgKind::Type(ty), ty::GenericParamDefKind::Type { .. }) => {
-                                matches!(ty.kind(), ty::TyKind::Param(param_ty) if param_ty.index == param.index)
+                                matches!(ty_kind(ty), ty::TyKind::Param(param_ty) if param_ty.index == param.index)
                             }
                             (ty::GenericArgKind::Const(ct), ty::GenericParamDefKind::Const { .. }) => {
                                 matches!(ct.kind(), ty::ConstKind::Param(param_ct) if param_ct.index == param.index)
@@ -2009,7 +2009,7 @@ fn specialization_collision_error<'tcx>(
     let tcx = db.tcx();
     let is_option_of_reference = |spec: &AdtTemplateSpecialization<'tcx>| {
         spec.is_option()
-            && matches!(spec.self_ty_rs.kind(), ty::TyKind::Adt(_, args)
+            && matches!(ty_kind(spec.self_ty_rs), ty::TyKind::Adt(_, args)
                 if args.types().next().is_some_and(|some_ty| some_ty.is_ref()))
     };
     let hint = if (is_option_of_reference(rejected) || is_option_of_reference(kept))

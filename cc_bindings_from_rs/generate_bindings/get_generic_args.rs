@@ -13,7 +13,7 @@ extern crate rustc_span;
 extern crate rustc_trait_selection;
 extern crate rustc_type_ir;
 use arc_anyhow::{anyhow, bail, ensure, Result};
-use database::{BindingsGenerator, GenericArgs};
+use database::{ty_kind, BindingsGenerator, GenericArgs};
 use query_compiler::{liberate_and_deanonymize_late_bound_regions, matches_qualified_name};
 use rustc_infer::infer::InferCtxt;
 use rustc_infer::traits::{Obligation, ObligationCause};
@@ -213,7 +213,7 @@ fn get_replacements_for_fn_trait<'tcx>(
     let Some(args_tuple) = trait_ref.args.get(1).and_then(|a| a.as_type()) else {
         return vec![];
     };
-    if !matches!(args_tuple.kind(), ty::TyKind::Tuple(_)) {
+    if !matches!(ty_kind(args_tuple), ty::TyKind::Tuple(_)) {
         return vec![];
     }
 
@@ -477,7 +477,7 @@ fn get_replacement_for_generic_type_param<'tcx>(
             }
             _ => None,
         })
-        .filter(|(trait_predicate, _)| match trait_predicate.trait_ref.self_ty().kind() {
+        .filter(|(trait_predicate, _)| match ty_kind(trait_predicate.trait_ref.self_ty()) {
             ty::Param(p) => p.index == generic_type_param.index,
             _ => false,
         });
@@ -518,7 +518,7 @@ struct GenericParamsFinder {
 
 impl<'tcx> ty::TypeVisitor<TyCtxt<'tcx>> for GenericParamsFinder {
     fn visit_ty(&mut self, t: Ty<'tcx>) {
-        if let ty::Param(p) = t.kind() {
+        if let ty::Param(p) = ty_kind(t) {
             self.generic_param_indices.insert(p.index);
         }
 

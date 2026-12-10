@@ -15,7 +15,7 @@ use arc_anyhow::Result;
 use code_gen_utils::CcInclude;
 use database::code_snippet::{ApiSnippets, CcPrerequisites, CcSnippet, CcSnippets, RsSnippet};
 use database::{
-    AdtCategory, AdtCoreBindings, BindingsGenerator, CopyCodegenStyle, GenericArgs,
+    ty_kind, AdtCategory, AdtCoreBindings, BindingsGenerator, CopyCodegenStyle, GenericArgs,
     MoveCodegenStyle, SpecializableKind, TyCategory,
 };
 use error_report::{anyhow, bail};
@@ -323,7 +323,7 @@ pub fn is_bitwise_relocatable<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) 
             | AdtCategory::CNil
             | AdtCategory::Other => adt_fields_bitwise_relocatable(db, *adt, *substs),
         },
-        TyCategory::Other => match *ty.kind() {
+        TyCategory::Other => match ty_kind(ty) {
             ty::Bool
             | ty::Char
             | ty::Int(_)
@@ -402,7 +402,7 @@ pub fn is_cpp_move_constructible<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx
                 default_adt_movable(adt.did())
             }
         },
-        TyCategory::Other => match *ty.kind() {
+        TyCategory::Other => match ty_kind(ty) {
             // Primitives, references, and raw pointers are trivially movable in C++.
             ty::Bool
             | ty::Char

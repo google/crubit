@@ -44,3 +44,12 @@ pub fn empty_generic_args<'tcx>() -> GenericArgs<'tcx> {
         _ => rustc_middle::ty::GenericArgs::empty(),
     }
 }
+
+/// Returns `ty.kind()` by value across Rust toolchains before and since 2026-12-09
+/// (rust-lang/rust#165845 changed `Ty::kind` from `&'tcx TyKind<'tcx>` to `TyKind<'tcx>`).
+pub fn ty_kind<'tcx>(ty: rustc_middle::ty::Ty<'tcx>) -> rustc_middle::ty::TyKind<'tcx> {
+    rustversion::select! {
+        before(2026-12-09) => *ty.kind(),
+        _ => ty.kind(),
+    }
+}

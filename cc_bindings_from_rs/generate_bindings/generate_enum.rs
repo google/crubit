@@ -21,7 +21,7 @@ extern crate rustc_span;
 use arc_anyhow::{Context, Result};
 use code_gen_utils::CcInclude;
 use database::code_snippet::{ApiSnippets, CcPrerequisites, CcSnippet, CcSnippets};
-use database::{AdtCoreBindings, BindingsGenerator, GenericArgs, TypeLocation};
+use database::{ty_kind, AdtCoreBindings, BindingsGenerator, GenericArgs, TypeLocation};
 use error_report::{anyhow, bail, ensure};
 use format_type::format_cc_ident;
 use generate_comment::{generate_deprecated_tag, generate_doc_comment};
@@ -110,7 +110,7 @@ impl DiscriminantTy {
     /// Formats `value` as a C++ literal of this type.
     fn literal(self, tcx: TyCtxt, value: ty::ScalarInt) -> Result<TokenStream> {
         let ty = self.integer.to_ty(tcx, self.signed);
-        scalar_value_to_tokens(tcx, Scalar::Int(value), *ty.kind())
+        scalar_value_to_tokens(tcx, Scalar::Int(value), ty_kind(ty))
             .map_err(|err| anyhow!("Invalid discriminant literal: {err}"))
     }
 }
@@ -123,7 +123,7 @@ pub fn int_literal_of_ty<'tcx>(
 ) -> Result<TokenStream> {
     let (size, _) = ty.int_size_and_signed(tcx);
     let (scalar_int, _) = ty::ScalarInt::truncate_from_uint(val, size);
-    scalar_value_to_tokens(tcx, Scalar::Int(scalar_int), *ty.kind())
+    scalar_value_to_tokens(tcx, Scalar::Int(scalar_int), ty_kind(ty))
         .map_err(|err| anyhow!("Invalid discriminant literal: {err}"))
 }
 
@@ -200,13 +200,12 @@ pub fn analyze_enum<'db, 'tcx>(
     core: &AdtCoreBindings<'tcx>,
     member_function_names: &HashSet<String>,
 ) -> Result<Option<EnumLayout<'db, 'tcx>>> {
-    let TyKind::Adt(adt_def, generic_args) = core.common.self_ty.kind() else {
+    let TyKind::Adt(adt_def, generic_args) = ty_kind(core.common.self_ty) else {
         return Ok(None);
     };
     if !adt_def.is_enum() {
         return Ok(None);
     }
-    let (adt_def, generic_args) = (*adt_def, *generic_args);
     let tcx = db.tcx();
     let self_ty = core.common.self_ty;
     let def_id = adt_def.did();
@@ -365,7 +364,7 @@ fn analyze_field<'db, 'tcx>(
     );
     let cpp_type =
         db.format_ty_for_cc(ty, TypeLocation::Field).with_context(|| format!("Field `{name}`"))?;
-    let is_field_cpp_movable = if matches!(ty.kind(), ty::TyKind::Tuple(_)) {
+    let is_field_cpp_movable = if matches!(ty_kind(ty), ty::TyKind::Tuple(_)) {
         db.move_ctor_and_assignment_operator_codegen_style(ty).is_some()
     } else {
         db.is_cpp_move_constructible(ty)

@@ -13,7 +13,9 @@ use code_gen_utils::escape_non_identifier_chars;
 use code_gen_utils::make_rs_ident;
 use crubit_abi_type::CrubitAbiTypeToRustExprTokens;
 use database::code_snippet::{CcPrerequisites, CcSnippet, CcSnippets, ExternCDecl, RsSnippet};
-use database::{AdtCoreBindings, BindingsGenerator, GenericArgs, SpecializableKind, TypeLocation};
+use database::{
+    ty_kind, AdtCoreBindings, BindingsGenerator, GenericArgs, SpecializableKind, TypeLocation,
+};
 use error_report::{anyhow, bail, ensure};
 use format_type::CcType;
 use format_type::{
@@ -86,11 +88,11 @@ pub fn classify_value_abi<'db, 'tcx>(
     {
         return Ok(ValueAbi::LegacyTuple(types));
     }
-    if let ty::TyKind::Array(inner_ty, _) = ty.kind() {
+    if let ty::TyKind::Array(inner_ty, _) = ty_kind(ty) {
         // TODO: b/451981992 - Nested arrays containing types that are Drop but not Default do not
         // behave well in std::arrays.
-        if let ty::TyKind::Array(nested_ty, _) = inner_ty.kind()
-            && is_drop_not_default(db, *nested_ty)
+        if let ty::TyKind::Array(nested_ty, _) = ty_kind(inner_ty)
+            && is_drop_not_default(db, nested_ty)
         {
             bail!(
                 "b/260128806 - nested array {inner_ty} is not supported because it contains a type that implements Drop but not Default"
@@ -280,7 +282,7 @@ pub fn generate_thunk_decl<'tcx>(
     let mut attributes = vec![];
     // Attribute: noreturn
     let rs_return_type = sig_mid.output();
-    if *rs_return_type.kind() == ty::TyKind::Never {
+    if ty_kind(rs_return_type) == ty::TyKind::Never {
         attributes.push(quote! {[[noreturn]]});
     }
 
@@ -653,7 +655,7 @@ pub fn generate_thunk_impl<'tcx>(
         .map(|(i, (rs_name, ty))| -> Result<TokenStream> {
             if let Some(info) = format_type::get_callable_info(db.tcx(), *ty)? {
                 let is_generic_param = matches!(
-                    uninstantiated_sig.inputs().get(i).map(|t| t.kind()),
+                    uninstantiated_sig.inputs().get(i).map(|t| ty_kind(*t)),
                     Some(ty::TyKind::Param(_))
                 );
                 format_callable_thunk_arg(db, rs_name, is_generic_param, &info)
@@ -757,16 +759,16 @@ fn format_ref_as_raw_ptr_for_invoker<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
 ) -> Result<Option<(Mutability, TokenStream)>> {
-    let ty::TyKind::Ref(_, referent_ty, mutability) = ty.kind() else {
+    let ty::TyKind::Ref(_, referent_ty, mutability) = ty_kind(ty) else {
         return Ok(None);
     };
     if matches!(
-        referent_ty.kind(),
+        ty_kind(referent_ty),
         ty::TyKind::Str | ty::TyKind::Slice(_) | ty::TyKind::Dynamic(..)
     ) {
         return Ok(None);
     }
-    let referent = format_ty_for_closure_param_rs(db, *referent_ty)?;
+    let referent = format_ty_for_closure_param_rs(db, referent_ty)?;
     Ok(Some(match mutability {
         Mutability::Mut => (Mutability::Mut, quote! { *mut #referent }),
         Mutability::Not => (Mutability::Not, quote! { *const #referent }),
@@ -1256,7 +1258,7 @@ fn impl_future_output_ty<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Option<Ty<'tc
 fn pinned_box_dyn_future_output_ty<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Option<Ty<'tcx>> {
     // Check that `ty` is `Pin<Box<dyn ...>>` and get the bounds of `dyn ...` (e.g. `Future`,
     // `Future::Output = T`, `Send`), and look up the `DefId` of `core::future::Future::Output`.
-    let ty::TyKind::Dynamic(predicates, ..) = ty.pinned_ty()?.boxed_ty()?.kind() else {
+    let ty::TyKind::Dynamic(predicates, ..) = ty_kind(ty.pinned_ty()?.boxed_ty()?) else {
         return None;
     };
     let future_output_id = tcx.lang_items().future_output()?;

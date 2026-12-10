@@ -16,7 +16,9 @@ use arc_anyhow::{Context, Result};
 use code_gen_utils::{expect_format_cc_ident, make_rs_ident, CcInclude};
 use crubit_abi_type::{CrubitAbiTypeToCppExprTokens, CrubitAbiTypeToCppTokens};
 use database::code_snippet::{ApiSnippets, CcPrerequisites, CcSnippet, CcSnippets, RsSnippet};
-use database::{AdtCategory, BindingsGenerator, GenericArgs, StaticMethodMode, TypeLocation};
+use database::{
+    ty_kind, AdtCategory, BindingsGenerator, GenericArgs, StaticMethodMode, TypeLocation,
+};
 use error_report::{anyhow, bail};
 use format_type::CcType;
 use format_type::{
@@ -557,8 +559,8 @@ fn function_kind<'tcx>(
             // The type the enclosing `impl` block is for. For `impl Trait for &T` this is `&T`.
             let impl_self_ty = self_ty_of_method(tcx, def_id, generic_args);
             // There is no C++ class for `&T`, so bind such items to the referent `T` instead.
-            let self_ty = match impl_self_ty.kind() {
-                ty::TyKind::Ref(_, referent_ty, _) => *referent_ty,
+            let self_ty = match ty_kind(impl_self_ty) {
+                ty::TyKind::Ref(_, referent_ty, _) => referent_ty,
                 _ => impl_self_ty,
             };
             if !tcx.associated_item(def_id).is_method() {
@@ -568,8 +570,8 @@ fn function_kind<'tcx>(
             if param_types[0] == self_ty {
                 return Ok(FunctionKind::MethodTakingSelfByValue { self_ty });
             }
-            match param_types[0].kind() {
-                ty::TyKind::Ref(_, referent_ty, _) if *referent_ty == self_ty => {
+            match ty_kind(param_types[0]) {
+                ty::TyKind::Ref(_, referent_ty, _) if referent_ty == self_ty => {
                     Ok(FunctionKind::MethodTakingSelfByRef { self_ty })
                 }
                 _ => bail!("Unsupported `self` type `{}`", param_types[0]),
@@ -1088,7 +1090,7 @@ pub fn generate_function<'tcx>(
                 };
             }
             FunctionKind::MethodTakingSelfByRef { .. } => {
-                let ty::TyKind::Ref(region, _, mutability) = *params[0].ty.kind() else {
+                let ty::TyKind::Ref(region, _, mutability) = ty_kind(params[0].ty) else {
                     panic!("Expecting TyKind::Ref for MethodKind...Self...Ref")
                 };
                 let tcx = db.tcx();
@@ -1123,7 +1125,7 @@ pub fn generate_function<'tcx>(
     );
 
     let struct_name = self_ty
-        .and_then(|ty| match ty.kind() {
+        .and_then(|ty| match ty_kind(ty) {
             ty::TyKind::Adt(adt, _) => Some(adt.did()),
             _ => None,
         })
@@ -1132,7 +1134,7 @@ pub fn generate_function<'tcx>(
     let needs_definition = unqualified_rust_fn_name.as_str() != thunk_name;
     let constrain_bool_param = method_name_override.is_some()
         && params.iter().skip(if thunk_self.is_inherent_self_method() { 1 } else { 0 }).any(
-            |Param { ty, .. }| match ty.kind() {
+            |Param { ty, .. }| match ty_kind(*ty) {
                 ty::TyKind::Bool => true,
                 ty::TyKind::Ref(_, inner, Mutability::Not) => inner.is_bool(),
                 _ => false,
@@ -1155,7 +1157,7 @@ pub fn generate_function<'tcx>(
             let cpp_type = if constrain_bool_param && ty.is_bool() {
                 &db.tokens().crubit_bool_t
             } else if constrain_bool_param
-                && matches!(ty.kind(), ty::TyKind::Ref(_, inner, Mutability::Not) if inner.is_bool())
+                && matches!(ty_kind(*ty), ty::TyKind::Ref(_, inner, Mutability::Not) if inner.is_bool())
             {
                 &db.tokens().crubit_bool_t_const_ref
             } else {
@@ -1339,7 +1341,7 @@ pub fn generate_function<'tcx>(
             // an `impl Trait for &T` block the trait is implemented on the reference type, so
             // that is what the qualified call has to name. Regions are `'static` here because
             // `generate_thunk_impl` erases all regions in the thunk signature to `'static`.
-            let rs_self_ty = match trait_ref.self_ty().kind() {
+            let rs_self_ty = match ty_kind(trait_ref.self_ty()) {
                 ty::TyKind::Ref(_, _, Mutability::Not) => {
                     quote! { & 'static #struct_name_for_trait }
                 }
@@ -1413,7 +1415,7 @@ fn check_callable_params_not_borrowed_in_return<'tcx>(
     }
 
     for (i, &param_ty) in sig_mid.inputs().iter().enumerate() {
-        if let ty::TyKind::Ref(region, _, _) = *param_ty.kind()
+        if let ty::TyKind::Ref(region, _, _) = ty_kind(param_ty)
             && return_regions.regions.contains(&region)
             && let Ok(Some(info)) = format_type::get_callable_info(tcx, param_ty)
             && !info.kind.is_owning()

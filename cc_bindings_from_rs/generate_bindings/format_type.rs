@@ -25,8 +25,8 @@ use database::code_snippet::{
     TemplateSpecialization,
 };
 use database::{
-    rename_c_stdlib_functions, rename_clang_builtin_macros, AdtCategory, BoxKind, CtorWrapperKind,
-    SpecializableKind, TyCategory, TypeLocation,
+    rename_c_stdlib_functions, rename_clang_builtin_macros, ty_kind, AdtCategory, BoxKind,
+    CtorWrapperKind, SpecializableKind, TyCategory, TypeLocation,
 };
 use database::{BindingsGenerator, GenericArgs};
 use error_report::{anyhow, bail, ensure};
@@ -189,7 +189,7 @@ pub fn is_proto_message<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> boo
 
 /// Returns true if `ty` is annotated with `cpp_thread_safe`.
 fn is_cpp_thread_safe<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> Result<bool> {
-    let ty::TyKind::Adt(adt, _) = ty.kind() else {
+    let ty::TyKind::Adt(adt, _) = ty_kind(ty) else {
         return Ok(false);
     };
     Ok(crubit_attr::get_attrs(db.tcx(), adt.did())?.cpp_thread_safe)
@@ -298,7 +298,7 @@ fn format_slice_ref_for_cc<'tcx>(
                 Mutability::Not => {
                     // For immutable slices (`&[T]` or `*const [T]`), the elements of the slice
                     // must be const-qualified in C++.
-                    match element_ty.kind() {
+                    match ty_kind(element_ty) {
                         ty::TyKind::RawPtr(..) | ty::TyKind::Ref(..) | ty::TyKind::FnPtr(..) => {
                             // For pointer/reference types (e.g., `*const c_void` formatted as
                             // `const void*`, or `*const i32` formatted
@@ -345,7 +345,7 @@ fn format_transparent_pointee_or_reference_for_cc<'tcx>(
     mutability: rustc_middle::mir::Mutability,
     pointer_sigil: TokenStream,
 ) -> Option<CcSnippet<'tcx>> {
-    let ty::TyKind::Adt(adt, substs) = referent_ty.kind() else {
+    let ty::TyKind::Adt(adt, substs) = ty_kind(referent_ty) else {
         return None;
     };
 
@@ -554,8 +554,8 @@ fn format_int_ty_for_cc<'tcx>(
             if matches!(location, TypeLocation::TemplateArg | TypeLocation::OptionArg) {
                 let fixed_ty =
                     tcx.data_layout.ptr_sized_integer().to_ty(tcx, /* signed= */ true);
-                let ty::TyKind::Int(fixed_int) = fixed_ty.kind() else { unreachable!() };
-                format_int_ty_for_cc(tcx, *fixed_int, location)
+                let ty::TyKind::Int(fixed_int) = ty_kind(fixed_ty) else { unreachable!() };
+                format_int_ty_for_cc(tcx, fixed_int, location)
             } else {
                 Ok(cstdint(quote! { ::std::intptr_t }))
             }
@@ -586,8 +586,8 @@ fn format_uint_ty_for_cc<'tcx>(
             if matches!(location, TypeLocation::TemplateArg | TypeLocation::OptionArg) {
                 let fixed_ty =
                     tcx.data_layout.ptr_sized_integer().to_ty(tcx, /* signed= */ false);
-                let ty::TyKind::Uint(fixed_uint) = fixed_ty.kind() else { unreachable!() };
-                format_uint_ty_for_cc(tcx, *fixed_uint, location)
+                let ty::TyKind::Uint(fixed_uint) = ty_kind(fixed_ty) else { unreachable!() };
+                format_uint_ty_for_cc(tcx, fixed_uint, location)
             } else {
                 Ok(cstdint(quote! { ::std::uintptr_t }))
             }
@@ -632,7 +632,7 @@ fn escaping_bound_vars_err<'tcx>(tcx: TyCtxt<'tcx>, kind_str: &str, ty: Ty<'tcx>
             ty::GenericArgKind::Lifetime(r) if r.has_escaping_bound_vars() => {
                 Some(r.get_name(tcx).map(|s| s.to_string()).unwrap_or_else(|| format!("{r}")))
             }
-            ty::GenericArgKind::Type(t) if matches!(t.kind(), ty::TyKind::Bound(..)) => {
+            ty::GenericArgKind::Type(t) if matches!(ty_kind(t), ty::TyKind::Bound(..)) => {
                 Some(format!("{t}"))
             }
             _ => None,
@@ -658,15 +658,15 @@ fn extract_dyn_trait_preds<'tcx>(
     tcx: TyCtxt<'tcx>,
     ty: Ty<'tcx>,
 ) -> Option<(DynReceiver, &'tcx ty::List<ty::PolyExistentialPredicate<'tcx>>)> {
-    match *ty.kind() {
+    match ty_kind(ty) {
         ty::TyKind::Dynamic(preds, _) => Some((DynReceiver::Bare, preds)),
-        ty::TyKind::Ref(_, referent, mutability) => match referent.kind() {
-            ty::TyKind::Dynamic(preds, _) => Some((DynReceiver::Ref(mutability), *preds)),
+        ty::TyKind::Ref(_, referent, mutability) => match ty_kind(referent) {
+            ty::TyKind::Dynamic(preds, _) => Some((DynReceiver::Ref(mutability), preds)),
             _ => None,
         },
         ty::TyKind::Adt(adt, substs) if tcx.is_lang_item(adt.did(), LangItem::OwnedBox) => {
-            substs.first().and_then(|a| a.as_type()).and_then(|referent| match referent.kind() {
-                ty::TyKind::Dynamic(preds, _) => Some((DynReceiver::Box, *preds)),
+            substs.first().and_then(|a| a.as_type()).and_then(|referent| match ty_kind(referent) {
+                ty::TyKind::Dynamic(preds, _) => Some((DynReceiver::Box, preds)),
                 _ => None,
             })
         }
@@ -705,7 +705,7 @@ pub fn get_callable_info<'tcx>(
     if args_tuple.has_escaping_bound_vars() {
         bail!("{}", escaping_bound_vars_err(tcx, "argument", args_tuple));
     }
-    let ty::TyKind::Tuple(param_tys) = args_tuple.kind() else {
+    let ty::TyKind::Tuple(param_tys) = ty_kind(args_tuple) else {
         panic!("Fn trait argument type must be a tuple, but found `{args_tuple}`");
     };
 
@@ -727,13 +727,13 @@ fn format_ref_for_cc<'tcx>(
     mutability: Mutability,
     location: TypeLocation,
 ) -> Result<FormattedCcType<'tcx>> {
-    if let ty::TyKind::Slice(element_ty) = *referent.kind() {
+    if let ty::TyKind::Slice(element_ty) = ty_kind(referent) {
         check_slice_layout(db.tcx(), ty);
         return format_slice_ref_for_cc(db, element_ty, mutability)
             .map(FormattedCcType::non_pointer);
     }
 
-    if matches!(referent.kind(), ty::TyKind::Str) {
+    if matches!(ty_kind(referent), ty::TyKind::Str) {
         check_slice_layout(db.tcx(), ty);
         if mutability.is_mut() {
             bail!("Mutable references to `str` are not yet supported.")
@@ -870,7 +870,7 @@ pub fn should_wrap_in_movable<'tcx>(
     ty: Ty<'tcx>,
     location: TypeLocation,
 ) -> bool {
-    matches!(ty.kind(), ty::TyKind::Adt(..))
+    matches!(ty_kind(ty), ty::TyKind::Adt(..))
         && !db.is_cpp_move_constructible(ty)
         && location.admits_movable(db.crate_features(db.source_crate_num()))
 }
@@ -1174,7 +1174,7 @@ fn format_ty_for_cc_impl<'tcx>(
                     return format_box_for_cc(db, ty, *box_kind, location);
                 }
                 AdtCategory::UnsizedBox { pointee } => {
-                    if let ty::TyKind::Dynamic(..) = pointee.kind() {
+                    if let ty::TyKind::Dynamic(..) = ty_kind(*pointee) {
                         bail!(
                             "Box<dyn Trait> is not supported for traits other than Fn/FnMut/FnOnce. \
                              See crubit.rs/types/box"
@@ -1304,7 +1304,7 @@ fn format_ty_for_cc_impl<'tcx>(
                 }
             }
         }
-        TyCategory::Other => match *ty.kind() {
+        TyCategory::Other => match ty_kind(ty) {
             ty::TyKind::Never => match location {
                 TypeLocation::FnReturn | TypeLocation::ClosureReturn => {
                     keyword(db.tokens().void.clone())
@@ -1369,9 +1369,9 @@ fn format_ty_for_cc_impl<'tcx>(
             }
 
             ty::TyKind::RawPtr(pointee_ty, mutbl) => {
-                if let ty::TyKind::Slice(slice_ty) = pointee_ty.kind() {
+                if let ty::TyKind::Slice(slice_ty) = ty_kind(pointee_ty) {
                     check_slice_layout(db.tcx(), ty);
-                    return format_slice_ref_for_cc(db, *slice_ty, mutbl)
+                    return format_slice_ref_for_cc(db, slice_ty, mutbl)
                         .map(FormattedCcType::non_pointer);
                 }
                 // Early return in case we handle a transparent pointer type.
@@ -1479,8 +1479,8 @@ fn format_ty_for_cc_impl<'tcx>(
 }
 
 /// Returns the `AliasTy` if `ty` is a type alias, or `None` otherwise.
-pub fn ty_as_alias_ty<'tcx>(ty: Ty<'tcx>) -> Option<&'tcx ty::AliasTy<'tcx>> {
-    let ty::TyKind::Alias(_, alias_ty) = ty.kind() else {
+pub fn ty_as_alias_ty<'tcx>(ty: Ty<'tcx>) -> Option<ty::AliasTy<'tcx>> {
+    let ty::TyKind::Alias(_, alias_ty) = ty_kind(ty) else {
         return None;
     };
 
@@ -1518,7 +1518,7 @@ fn format_layout_compatible_cpp_type_for_rust_proto_msg<'tcx>(
 /// (`-> impl Trait` / `async fn`).
 pub fn alias_ty_as_opaque_def_id<'tcx>(
     tcx: TyCtxt<'tcx>,
-    alias_ty: &ty::AliasTy<'tcx>,
+    alias_ty: ty::AliasTy<'tcx>,
 ) -> Option<DefId> {
     let def_id: DefId = alias_ty.kind.try_to_opaque()?;
 
@@ -1642,7 +1642,7 @@ fn treat_ref_as_ptr<'tcx>(
 /// a nullable `T*`. References to slices and `str` are formatted as `rs::SliceRef<T>` and
 /// `rs::StrRef` instead.
 pub fn is_option_arg_formatted_as_cc_ref<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> bool {
-    let ty::TyKind::Ref(_, referent, _) = *ty.kind() else {
+    let ty::TyKind::Ref(_, referent, _) = ty_kind(ty) else {
         return false;
     };
     let tcx = db.tcx();
@@ -1752,7 +1752,7 @@ fn try_ty_as_maybe_uninit<'tcx>(
     db: &BindingsGenerator<'_>,
     ty: Ty<'tcx>,
 ) -> Option<GenericArg<'tcx>> {
-    if let ty::TyKind::Adt(adt, substs) = ty.kind()
+    if let ty::TyKind::Adt(adt, substs) = ty_kind(ty)
         && matches_qualified_name(db, adt.did(), &["core", "mem", "maybe_uninit", "MaybeUninit"])
     {
         return Some(substs[0]);
@@ -2010,7 +2010,7 @@ fn format_ty_for_rs_with_lifetime_mode<'tcx>(
             }
         }
         TyCategory::Unit => quote! { () },
-        TyCategory::Other => match *ty.kind() {
+        TyCategory::Other => match ty_kind(ty) {
             ty::TyKind::Bool
             | ty::TyKind::Float(_)
             | ty::TyKind::Char
@@ -2137,7 +2137,7 @@ pub enum BridgedType<'db> {
 
 /// Returns an error if `ty` is not pointer-like.
 pub fn ensure_ty_is_pointer_like<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> Result<()> {
-    if let ty::TyKind::Adt(adt, _) = ty.kind() {
+    if let ty::TyKind::Adt(adt, _) = ty_kind(ty) {
         if !adt.repr().transparent() {
             bail!("Can't convert {ty} to a C++ pointer as it's not `repr(transparent)`");
         }
@@ -2258,7 +2258,7 @@ pub fn crubit_abi_type_from_ty<'tcx>(
                 }
             }
         }
-        TyCategory::Other => match ty.kind() {
+        TyCategory::Other => match ty_kind(ty) {
             ty::TyKind::Bool => CrubitAbiType::transmute("bool", "bool"),
             ty::TyKind::Char => CrubitAbiType::transmute("char", "::rs::char_"),
             ty::TyKind::Int(int_ty) => match int_ty {
@@ -2283,10 +2283,10 @@ pub fn crubit_abi_type_from_ty<'tcx>(
                 _ => bail!("Unsupported bridge type: {float_ty:?}"),
             },
             ty::TyKind::Never => bail!("Never type is unsupported in bridging"),
-            &ty::TyKind::RawPtr(mut pointee, mutability) => {
+            ty::TyKind::RawPtr(mut pointee, mutability) => {
                 let mut is_rust_slice = false;
-                if let ty::TyKind::Slice(slice_ty) = pointee.kind() {
-                    pointee = *slice_ty;
+                if let ty::TyKind::Slice(slice_ty) = ty_kind(pointee) {
+                    pointee = slice_ty;
                     is_rust_slice = true;
                 }
                 // Do we need to confirm that pointee is layout compatible?
@@ -2542,7 +2542,7 @@ pub fn is_bridged_type<'db, 'tcx>(
             | SpecializableKind::Tuple { .. } => return Ok(None),
         },
         TyCategory::Unit => return Ok(None),
-        TyCategory::Other => match *ty.kind() {
+        TyCategory::Other => match ty_kind(ty) {
             ty::TyKind::Ref(_, referent, _) => {
                 ensure_layout_compatible_pointee(db, referent)?;
                 return Ok(None);
