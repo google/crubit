@@ -216,14 +216,14 @@ pub unsafe trait VirtualUpcast<Target> {
     ///
     /// # Safety
     ///
-    /// The caller must ensure that if `self` is a ptr, it is either null or valid, dereferenceable
-    /// pointer to an initialized object of the derived class.
+    /// `self` must be either null or a valid, dereferenceable pointer to an initialized object of
+    /// the derived class.
     ///
     /// # Safety promises
     ///
-    /// If `self` is a valid pointer or reference, the returned target will be a valid, properly
-    /// aligned, and dereferenceable pointer or reference to the `Target` base subobject within
-    /// `self`.
+    /// - If `self` is null, this returns a null pointer.
+    /// - If `self` is a valid pointer, the returned pointer is a valid, properly aligned, and
+    ///   dereferenceable pointer to the virtual base subobject within `*self`.
     unsafe fn virtual_upcast(self) -> Target;
 }
 
@@ -233,9 +233,12 @@ where
     Derived: InheritsVirtual<Base>,
 {
     unsafe fn virtual_upcast(self: *const Derived) -> *const Base {
-        // SAFETY: By the safety contract of `VirtualUpcast::virtual_upcast`, `self` is
-        // either null or a valid, dereferenceable pointer to a `Derived` object, which
-        // satisfies the safety contract of `Derived::upcast_ptr_to_virtual_base`.
+        if self.is_null() {
+            return core::ptr::null();
+        }
+        // SAFETY: `self` is non-null, so by the safety contract of `VirtualUpcast::virtual_upcast`,
+        // `self` is a valid, dereferenceable pointer to a `Derived` object, which satisfies the
+        // safety contract of `Derived::upcast_ptr_to_virtual_base`.
         unsafe { Derived::upcast_ptr_to_virtual_base(self) }
     }
 }
@@ -246,9 +249,12 @@ where
     Derived: InheritsVirtual<Base>,
 {
     unsafe fn virtual_upcast(self: *mut Derived) -> *mut Base {
-        // SAFETY: By the safety contract of `VirtualUpcast::virtual_upcast`, `self` is
-        // either null or a valid, dereferenceable pointer to a `Derived` object, which
-        // satisfies the safety contract of `Derived::upcast_ptr_mut_to_virtual_base`.
+        if self.is_null() {
+            return core::ptr::null_mut();
+        }
+        // SAFETY: `self` is non-null, so by the safety contract of `VirtualUpcast::virtual_upcast`,
+        // `self` is a valid, dereferenceable pointer to a `Derived` object, which satisfies the
+        // safety contract of `Derived::upcast_ptr_mut_to_virtual_base`.
         unsafe { Derived::upcast_ptr_mut_to_virtual_base(self) }
     }
 }
@@ -268,11 +274,10 @@ pub unsafe trait InheritsVirtual<Base> {
     ///
     /// # Safety
     ///
-    /// `derived` must be a valid, dereferenceable pointer to a `Self`, or null.
+    /// `derived` must be a valid, dereferenceable pointer to a `Self`.
     ///
     /// # Safety promises
     ///
-    /// - If `derived` is null, this returns a null pointer.
     /// - If `derived` is a valid, dereferenceable pointer to a `Self`, this returns a valid,
     ///   properly aligned, and dereferenceable pointer to the `Base` virtual base subobject within
     ///   `derived`, with the same lifetime as `derived`.
@@ -282,11 +287,10 @@ pub unsafe trait InheritsVirtual<Base> {
     ///
     /// # Safety
     ///
-    /// `derived` must be a valid, dereferenceable pointer to a `Self`, or null.
+    /// `derived` must be a valid, dereferenceable pointer to a `Self`.
     ///
     /// # Safety promises
     ///
-    /// - If `derived` is null, this returns a null pointer.
     /// - If `derived` is a valid, dereferenceable pointer to a `Self`, this returns a valid,
     ///   properly aligned, and dereferenceable pointer to the `Base` virtual base subobject within
     ///   `derived`, with the same lifetime as `derived`.
@@ -391,5 +395,25 @@ mod test {
             unsafe { (*base).0 = 42 };
         }
         assert_eq!(derived.base.0, 42);
+    }
+
+    #[gtest]
+    fn test_virtual_upcast_null() {
+        struct Base;
+        struct Derived;
+
+        unsafe impl InheritsVirtual<Base> for Derived {
+            unsafe fn upcast_ptr_to_virtual_base(_derived: *const Self) -> *const Base {
+                panic!("upcast_ptr_to_virtual_base must not be called for null");
+            }
+        }
+
+        // SAFETY: Null pointers are explicitly allowed by `VirtualUpcast::virtual_upcast`.
+        unsafe {
+            let null_const: *const Base = core::ptr::null::<Derived>().virtual_upcast();
+            assert!(null_const.is_null());
+            let null_mut: *mut Base = core::ptr::null_mut::<Derived>().virtual_upcast();
+            assert!(null_mut.is_null());
+        }
     }
 }
