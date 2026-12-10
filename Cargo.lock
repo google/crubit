@@ -2046,6 +2046,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "run_subprocess"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "external_binaries",
+ "googletest",
+]
+
+[[package]]
 name = "rustc-stable-hash"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2273,6 +2282,7 @@ dependencies = [
  "googletest",
  "proc-macro2",
  "quote",
+ "run_subprocess",
  "tempfile",
 ]
 

@@ -10,11 +10,11 @@
 use anyhow::{bail, Context, Result};
 use clap::{Parser, ValueEnum};
 use parse_inline_cpp_macros::{parse_inline_cpp_macros, MacroKind};
+use run_subprocess::pipe_string_through_process;
 use std::ffi::OsStr;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 /// Additional indentation spaces for C++ code inside a Rust macro block.
 const CPP_INDENT_SPACES: usize = 4;
@@ -69,44 +69,6 @@ pub struct Args {
     /// Additional arguments to pass directly to clang-format.
     #[arg(long = "clang-format-arg", value_name = "ARG")]
     clang_format_args: Vec<String>,
-}
-
-/// Pipes `input` through an external command process (`rustfmt` or `clang-format`),
-/// capturing and returning `stdout`.
-fn pipe_through_process<'a>(
-    input: &str,
-    exe_name: &str,
-    exe_path: &Path,
-    args: impl IntoIterator<Item = &'a OsStr>,
-) -> Result<String> {
-    use std::io::Write as _;
-
-    let mut child = Command::new(exe_path)
-        .args(args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .with_context(|| format!("Failed to spawn {exe_name} at {exe_path:?}"))?;
-
-    if let Some(mut stdin) = child.stdin.take() {
-        stdin
-            .write_all(input.as_bytes())
-            .with_context(|| format!("Failed to write to {exe_name} stdin"))?;
-    }
-
-    let output =
-        child.wait_with_output().with_context(|| format!("Failed to read {exe_name} output"))?;
-
-    if !output.status.success() {
-        bail!(
-            "{exe_name} exited with status {}: {}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr)
-        );
-    }
-
-    Ok(String::from_utf8_lossy(&output.stdout).to_string())
 }
 
 /// Resolves the path to a tool binary (`rustfmt` or `clang-format`) when not explicitly specified
@@ -167,7 +129,7 @@ pub fn run_rustfmt(
     }
     args.extend(extra_args.iter().map(OsStr::new));
 
-    pipe_through_process(source, "rustfmt", exe, args)
+    pipe_string_through_process(source, "rustfmt", exe, args)
 }
 
 /// Formats a C++ code snippet using `clang-format`.
@@ -218,7 +180,7 @@ pub fn run_clang_format(
     let mut args: Vec<&OsStr> = vec![OsStr::new(&style_arg)];
     args.extend(extra_args.iter().map(OsStr::new));
 
-    let formatted = pipe_through_process(&input, "clang-format", exe, args)?;
+    let formatted = pipe_string_through_process(&input, "clang-format", exe, args)?;
 
     if let Some(prefix) = wrapper_prefix
         && let Some(pos) = formatted.find(prefix)
@@ -377,7 +339,7 @@ mod tests {
     use googletest::assert_that;
     use googletest::expect_that;
     use googletest::gtest;
-    use googletest::matchers::{anything, contains_substring, eq, err, ok};
+    use googletest::matchers::{anything, contains_substring, eq, err, gt, ok};
 
     #[gtest]
     fn test_args_parse_emit_stdout() {
@@ -500,6 +462,22 @@ mod tests {
                 "( #( #param_types #param_idents ),* ) -> #return_type_name #body_block"
             )
         );
+        Ok(())
+    }
+
+    #[gtest]
+    fn test_format_large_input_does_not_deadlock() -> anyhow::Result<()> {
+        // Generate >128 KiB of Rust source with an embedded C++ block to exceed OS pipe buffers.
+        let mut source = String::from(
+            "pub fn f() -> i32 {\n    unsafe {\n        inline_cpp! { ()->int{return 42;} }()\n    }\n}\n",
+        );
+        for i in 0..5000 {
+            source.push_str(&format!("pub fn pad_{i}(x:i32)->i32{{x+{i}}}\n"));
+        }
+        expect_that!(source.len(), gt(128 * 1024));
+        let formatted = format_rust_source(&source, None, None, None, &[], &[])?;
+        expect_that!(formatted.as_str(), contains_substring("() -> int { return 42; }"));
+        expect_that!(formatted.as_str(), contains_substring("pub fn pad_4999(x: i32) -> i32 {\n"));
         Ok(())
     }
 }

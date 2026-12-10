@@ -350,12 +350,35 @@ rust_library(
 )
 
 rust_library(
+    name = "run_subprocess",
+    srcs = ["run_subprocess.rs"],
+    edition = "2024",
+    deps = [
+        "@crate_index//:anyhow",  # v1
+    ],
+)
+
+crubit_rust_test(
+    name = "run_subprocess_test",
+    crate = ":run_subprocess",
+    tags = [
+        "not_run:arm",  # We don't need to run Crubit itself on aarch64.
+        "not_run:mac",
+    ],
+    deps = [
+        ":external_binaries",
+        "@crate_index//:googletest",
+    ],
+)
+
+rust_library(
     name = "token_stream_printer",
     srcs = ["token_stream_printer.rs"],
     edition = "2024",
     deps = [
         ":external_binaries",
         ":ffi_types",
+        ":run_subprocess",
         "@crate_index//:anyhow",  # v1
         "@crate_index//:proc-macro2",
     ],

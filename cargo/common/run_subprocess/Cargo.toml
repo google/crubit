@@ -1,0 +1,24 @@
+# Part of the Crubit project, under the Apache License v2.0 with LLVM
+# Exceptions. See /LICENSE for license information.
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+# Automatically @generated Cargo.toml for the Rust crate run_subprocess.
+
+[package]
+name = "run_subprocess"
+edition.workspace = true
+
+license-file.workspace = true
+repository.workspace = true
+categories.workspace = true
+
+[lib]
+path = "../../../common/run_subprocess.rs"
+
+doctest = false
+
+[dependencies]
+anyhow.workspace = true
+[dev-dependencies]
+external_binaries = { path = "../../../cargo/common/external_binaries"}
+googletest.workspace = true

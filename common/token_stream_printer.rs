@@ -4,11 +4,10 @@
 
 use anyhow::{bail, Context, Result};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
+use run_subprocess::pipe_string_through_process;
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 // TODO(b/231320237): The `RustfmtConfig` struct should be replaced with
 // `rustfmt_nightly::Config` once we switch to using rustfmt as a library
@@ -81,7 +80,7 @@ pub fn rs_tokens_to_formatted_string(
         // making test failure messages better.
         .replace("...", "/*...*/");
     if let Some(config) = config {
-        tokens_string = rustfmt(tokens_string.clone(), config).with_context(|| {
+        tokens_string = rustfmt(&tokens_string, config).with_context(|| {
             format!("Failed to rustfmt the following Rust tokens:\n\n{tokens_string}")
         })?;
     }
@@ -100,7 +99,7 @@ pub fn rs_tokens_to_formatted_string_with_provenance(
     // making test failure messages better.
     tokens_string = tokens_string.replace("...", "/*...*/");
     if let Some(config) = config {
-        tokens_string = rustfmt(tokens_string.clone(), config).with_context(|| {
+        tokens_string = rustfmt(&tokens_string, config).with_context(|| {
             format!("Failed to rustfmt the following Rust tokens:\n\n{tokens_string}")
         })?;
     }
@@ -122,7 +121,7 @@ pub fn cc_tokens_to_formatted_string(
 ) -> Result<String> {
     let mut result = tokens_to_string(tokens)?;
     if let Some(clang_format_exe_path) = clang_format_exe_path {
-        result = clang_format(result, clang_format_exe_path)?;
+        result = clang_format(&result, clang_format_exe_path)?;
     }
     Ok(result)
 }
@@ -134,7 +133,7 @@ pub fn cc_tokens_to_formatted_string_with_provenance(
 ) -> Result<(String, SubstringProvenanceMap)> {
     let (mut result, provenance_map) = tokens_to_string_with_provenance(tokens)?;
     if let Some(clang_format_exe_path) = clang_format_exe_path {
-        result = clang_format(result, clang_format_exe_path)?;
+        result = clang_format(&result, clang_format_exe_path)?;
     }
     Ok((result, provenance_map))
 }
@@ -144,7 +143,7 @@ pub fn cc_tokens_to_formatted_string_with_provenance(
 /// should only be called by tests - product code should take the path to the
 /// `clang-format` binary as a cmdline argument.
 pub fn cc_tokens_to_formatted_string_for_tests(tokens: TokenStream) -> Result<String> {
-    clang_format(tokens_to_string(tokens)?, Path::new(external_binaries::CLANG_FORMAT_EXE_PATH))
+    clang_format(&tokens_to_string(tokens)?, Path::new(external_binaries::CLANG_FORMAT_EXE_PATH))
 }
 
 /// Tracks the provenance of a substring in source code. Our goal is to attach provenance data
@@ -526,39 +525,6 @@ fn is_ident_or_literal(tt: &TokenTree) -> bool {
     }
 }
 
-fn pipe_string_through_process<'a>(
-    input: String,
-    exe_name: &str,
-    exe_path: &Path,
-    args: impl IntoIterator<Item = &'a OsStr>,
-) -> Result<String> {
-    let mut child = Command::new(exe_path)
-        .args(args.into_iter())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap_or_else(|e| panic!("Failed to spawn {exe_name} at {exe_path:?}: {e}"));
-
-    let mut stdin = child.stdin.take().unwrap_or_else(|| panic!("Failed to open {exe_name} stdin"));
-    let exe_name_string = exe_name.to_string();
-    let handle = std::thread::spawn(move || {
-        stdin
-            .write_all(input.as_bytes())
-            .unwrap_or_else(|_| panic!("Failed to write to {exe_name_string} stdin"));
-    });
-    let output =
-        child.wait_with_output().unwrap_or_else(|_| panic!("Failed to read {exe_name} stdout"));
-
-    handle.join().unwrap();
-
-    if !output.status.success() {
-        bail!("{exe_name} reported an error: {}", String::from_utf8_lossy(&output.stderr));
-    }
-
-    Ok(String::from_utf8_lossy(&output.stdout).to_string())
-}
-
 /// Options passed to a targeted second `rustfmt` pass for items that bailed out in the first pass.
 /// Raising `max_width` prevents `rustfmt` from giving up on items with long generated type or thunk
 /// identifiers, while explicit width-heuristic caps keep calls and literals inside those items
@@ -594,13 +560,9 @@ fn is_unformatted_rustfmt_line(line: &str) -> bool {
         || (line.ends_with('{') && !trimmed.starts_with('{') && !line.ends_with(" {"))
 }
 
-fn rustfmt(input: String, config: &RustfmtConfig) -> Result<String> {
-    let formatted = pipe_string_through_process(
-        input,
-        "rustfmt",
-        &config.exe_path,
-        config.cmdline_args.iter().map(OsString::as_os_str),
-    )?;
+fn rustfmt(input: &str, config: &RustfmtConfig) -> Result<String> {
+    let formatted =
+        pipe_string_through_process(input, "rustfmt", &config.exe_path, &config.cmdline_args)?;
     let lines: Vec<&str> = formatted.lines().collect();
     let mut file_lines = Vec::new();
     for (idx, &line) in lines.iter().enumerate() {
@@ -629,11 +591,11 @@ fn rustfmt(input: String, config: &RustfmtConfig) -> Result<String> {
         OsStr::new(&file_lines_json),
         OsStr::new(RUSTFMT_RETRY_CONFIG),
     ]);
-    Ok(pipe_string_through_process(formatted.clone(), "rustfmt", &config.exe_path, retry_args)
+    Ok(pipe_string_through_process(&formatted, "rustfmt", &config.exe_path, retry_args)
         .unwrap_or(formatted))
 }
 
-fn clang_format(input: String, clang_format_exe_path: &Path) -> Result<String> {
+fn clang_format(input: &str, clang_format_exe_path: &Path) -> Result<String> {
     pipe_string_through_process(
         input,
         "clang-format",
@@ -644,11 +606,9 @@ fn clang_format(input: String, clang_format_exe_path: &Path) -> Result<String> {
             // header size), `UsingDeclarationsSorter`, and `ObjCHeaderStyleGuesser` (which runs
             // when stdin's `<stdin>` filename has no extension or `.h`), avoiding extra full-file
             // passes on generated C++ files.
-            OsStr::new(
-                "--style={BasedOnStyle: Google, FixNamespaceComments: false, SortUsingDeclarations: Never}",
-            ),
-            OsStr::new("--sort-includes=false"),
-            OsStr::new("--assume-filename=input.cc"),
+            "--style={BasedOnStyle: Google, FixNamespaceComments: false, SortUsingDeclarations: Never}",
+            "--sort-includes=false",
+            "--assume-filename=input.cc",
         ],
     )
 }

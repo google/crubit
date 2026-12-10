@@ -82,9 +82,9 @@ rust_binary(
     deps = [
         ":parse_inline_cpp_macros",
         "//common:external_binaries",
+        "//common:run_subprocess",
         "@crate_index//:anyhow",  # v1
         "@crate_index//:clap",  # v4
-        "@crate_index//:ra-ap-rustc_lexer",
     ],
 )
 

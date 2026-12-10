@@ -20,6 +20,7 @@ doctest = false
 [dependencies]
 external_binaries = { path = "../../../cargo/common/external_binaries"}
 ffi_types = { path = "../../../cargo/common/ffi_types"}
+run_subprocess = { path = "../../../cargo/common/run_subprocess"}
 anyhow.workspace = true
 proc-macro2.workspace = true
 [dev-dependencies]
