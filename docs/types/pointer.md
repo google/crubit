@@ -97,3 +97,7 @@ The one exception to this rule are function parameters. In some limited
 circumstances, Rust functions may accept references, and the corresponding C++
 interface will accept C++ references. This is documented in
 crubit.rs/rust/functions.
+
+With `assume_lifetimes`, Crubit doesn't check that the inferred lifetimes match
+what the C++ code does. See [When lifetime elision gives wrong
+lifetimes](../cpp/references_and_lifetimes.md#elision_wrong).

@@ -119,6 +119,31 @@ undefined behavior.
 both `self` and `other`. If lifetime elision gives wrong lifetimes, then please
 add explicit lifetime annotations to the C++ API.
 
+### Functions that keep a borrowed parameter {#elision_retained}
+
+The lifetime of a parameter is also a promise about how long the function keeps
+a pointer to it. An elided parameter lifetime (including the lifetime of `this`)
+ends when the call returns, or when any returned borrow from it is dropped. So
+the bindings are sound only if the function doesn't keep the reference, or a
+pointer derived from it, past that point: for example in a global variable, a
+static data member, a function-local `static`, or a `thread_local` variable.
+Crubit doesn't check this. The same applies to parameters of view types that
+have a lifetime in Rust, such as `std::string_view`.
+
+For example, if `void SetName(std::string_view name)` stores `name.data()` in a
+global variable, then Crubit still binds `SetName` as a safe function. Rust code
+can drop the string after the call, while C++ still holds a pointer to it.
+Reading through that pointer is undefined behavior.
+
+If a C++ function keeps a borrowed parameter after it returns, then please do
+one of the following:
+
+*   Annotate the parameter with the lifetime that the function needs (e.g.
+    `$static`, if the function keeps the pointer indefinitely).
+*   Mark the function as [`CRUBIT_UNSAFE`](functions.md#unsafe) (from
+    `"support/annotations.h"`), and document what the callers
+    must guarantee.
+
 ## `CRef` and `CMut` {#cref_and_cmut}
 
 C++ references returned from C++ functions and methods become `CRef<'a, T>` (for
