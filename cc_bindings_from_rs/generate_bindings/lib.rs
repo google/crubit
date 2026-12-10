@@ -19,9 +19,9 @@ use database::code_snippet::{
     RsSnippet, TemplateSpecialization,
 };
 use database::{
-    rename_clang_builtin_macros, CoreBindingsCommon, CrateOwnershipRank, CratePublicPaths,
-    ExportedPath, FullyQualifiedName, MergedPublicPaths, StaticMethodMode, TypeLocation,
-    UnqualifiedName,
+    cpp_ns_qualifier_for_mod_path, rename_clang_builtin_macros, CoreBindingsCommon,
+    CrateOwnershipRank, CratePublicPaths, ExportedPath, FullyQualifiedName, MergedPublicPaths,
+    StaticMethodMode, TypeLocation, UnqualifiedName,
 };
 pub use database::{
     BindingsGenerator, CopyCodegenStyle, CppTypeSpecialization, IncludeGuard, MoveCodegenStyle,
@@ -429,6 +429,7 @@ fn new_database_impl<'db>(
         public_paths_by_def_id,
         all_public_paths_by_def_id,
         cc_alias_names,
+        renamed_mod_segments,
         def_id_by_symbol,
         format_cc_ident_symbol,
         format_top_level_ns_for_crate,
@@ -772,6 +773,154 @@ fn all_public_paths_by_def_id(db: &BindingsGenerator<'_>) -> MergedPublicPaths {
     out
 }
 
+/// Implementation of `BindingsGenerator::renamed_mod_segments`.
+///
+/// In Rust, a module (`mod foo`, type namespace) and a value item (`fn foo` or `const foo`, value
+/// namespace) can coexist in the same parent module, whereas in C++ emitting both `namespace foo`
+/// and `void foo()` in the same enclosing namespace is an invalid redefinition (b/486962971). When
+/// a module's C++ namespace name collides with a sibling declaration that `cc_alias_names` does not
+/// rename (or another colliding sibling module) in the same scope, this renames the module's C++
+/// namespace (`foo_`, `foo_1`, ...) while keeping `rs_mod_path` unchanged for Rust thunks and
+/// `CRUBIT_INTERNAL_RUST_TYPE`.
+fn renamed_mod_segments(
+    db: &BindingsGenerator<'_>,
+    krate: CrateNum,
+) -> HashMap<Vec<Symbol>, Rc<str>> {
+    let tcx = db.tcx();
+    let krate_paths = db.public_paths_by_def_id(krate);
+    let mut mods_by_parent: HashMap<Vec<Symbol>, BTreeMap<&str, Symbol>> = HashMap::new();
+    for def_id in krate_paths.def_ids() {
+        let is_mod = tcx.def_kind(def_id) == DefKind::Mod;
+        for ep in krate_paths.canonical(def_id).into_iter().chain(krate_paths.aliases(def_id)) {
+            if is_mod {
+                mods_by_parent
+                    .entry(ep.path.clone())
+                    .or_default()
+                    .insert(ep.name.as_str(), ep.name);
+            }
+            for i in 0..ep.path.len() {
+                mods_by_parent
+                    .entry(ep.path[..i].to_vec())
+                    .or_default()
+                    .insert(ep.path[i].as_str(), ep.path[i]);
+            }
+        }
+    }
+    if mods_by_parent.is_empty() {
+        return HashMap::new();
+    }
+
+    let all_public_paths = db.all_public_paths_by_def_id();
+    let mut item_cpp_names_by_parent: HashMap<&[Symbol], HashSet<Symbol>> = HashMap::new();
+    for def_id in krate_paths.def_ids() {
+        let def_kind = tcx.def_kind(def_id);
+        // Only declarations that cannot be renamed as `using` aliases by `cc_alias_names` reserve
+        // a C++ identifier here; `TyAlias` and non-canonical type/trait re-exports become C++
+        // `using` aliases and yield to sibling modules instead.
+        #[allow(clippy::unneeded_struct_pattern)]
+        if !matches!(
+            def_kind,
+            DefKind::Struct
+                | DefKind::Enum
+                | DefKind::Union
+                | DefKind::Fn
+                | DefKind::Const { .. }
+                | DefKind::Trait
+        ) {
+            continue;
+        }
+        if should_receive_bindings(db, def_id).is_err() {
+            continue;
+        }
+        let def_attrs = crubit_attr::get_attrs(tcx, def_id).unwrap_or_default();
+        if def_attrs.specializes_cpp_type {
+            continue;
+        }
+        let global_canonical = all_public_paths.canonical(def_id);
+        for ep in krate_paths.canonical(def_id).into_iter().chain(krate_paths.aliases(def_id)) {
+            if !mods_by_parent.contains_key(ep.path.as_slice()) {
+                continue;
+            }
+            if let Some(alias_def_id) = ep.type_alias_def_id
+                && should_receive_bindings(db, alias_def_id).is_err()
+            {
+                continue;
+            }
+            let alias_attrs = ep
+                .type_alias_def_id
+                .map(|alias_def_id| crubit_attr::get_attrs(tcx, alias_def_id).unwrap_or_default());
+            if alias_attrs.as_ref().is_some_and(|a| a.specializes_cpp_type) {
+                continue;
+            }
+            let is_canonical = match global_canonical {
+                Some(canon) => canon.krate == krate && canon == ep,
+                None => def_id.krate == krate && krate_paths.canonical(def_id) == Some(ep),
+            };
+            let cpp_name = if is_canonical {
+                if matches!(tcx.crate_name(def_id.krate).as_str(), "std" | "core" | "alloc")
+                    && CrateOwnershipRank::new(tcx, def_id, krate)
+                        == CrateOwnershipRank::TransitiveReexport
+                {
+                    continue;
+                }
+                let effective_attrs = match (&alias_attrs, ep.type_alias_def_id) {
+                    (Some(attrs), Some(alias_def_id))
+                        if *attrs != crubit_attr::CrubitAttrs::default()
+                            || def_id.krate != alias_def_id.krate =>
+                    {
+                        attrs
+                    }
+                    _ => &def_attrs,
+                };
+                if matches!(def_kind, DefKind::Struct | DefKind::Enum | DefKind::Union)
+                    && effective_attrs.cpp_type.is_some()
+                {
+                    continue;
+                }
+                if let Some(cpp_name) = effective_attrs.cpp_name {
+                    cpp_name
+                } else {
+                    Symbol::intern(code_gen_utils::unkeyword_cpp_ident(ep.name.as_str()).as_ref())
+                }
+            } else {
+                if def_kind != DefKind::Fn || ep.name.as_str().starts_with("__CrubitProject") {
+                    continue;
+                }
+                Symbol::intern(code_gen_utils::unkeyword_cpp_ident(ep.name.as_str()).as_ref())
+            };
+            item_cpp_names_by_parent.entry(ep.path.as_slice()).or_default().insert(cpp_name);
+        }
+    }
+
+    let mut renamed = HashMap::new();
+    for (parent_path, child_mods) in mods_by_parent {
+        let item_names =
+            item_cpp_names_by_parent.remove(parent_path.as_slice()).unwrap_or_default();
+        let mut claimed = item_names.clone();
+        let mut pending_renames: Vec<(bool, Symbol, Symbol)> = Vec::new();
+        for (&mod_str, &mod_sym) in &child_mods {
+            let default_cpp_rc = cc_namespace_segment(mod_sym);
+            let default_cpp = Symbol::intern(&default_cpp_rc);
+            if item_names.contains(&default_cpp) {
+                pending_renames.push((mod_str != default_cpp_rc.as_ref(), mod_sym, default_cpp));
+            } else {
+                claimed.insert(default_cpp);
+            }
+        }
+        pending_renames.sort_by(|(lhs_tx, lhs, _), (rhs_tx, rhs, _)| {
+            lhs_tx.cmp(rhs_tx).then_with(|| lhs.as_str().cmp(rhs.as_str()))
+        });
+        for (_is_transformed, mod_sym, default_cpp) in pending_renames {
+            let new_name = next_available_cc_name(default_cpp, &claimed);
+            let mut full_mod_path = parent_path.clone();
+            full_mod_path.push(mod_sym);
+            renamed.insert(full_mod_path, Rc::from(new_name.as_str()));
+            claimed.insert(new_name);
+        }
+    }
+    renamed
+}
+
 /// Implementation of `BindingsGenerator::def_id_by_symbol`.
 fn def_id_by_symbol(
     db: &BindingsGenerator<'_>,
@@ -834,7 +983,7 @@ fn symbol_canonical_name(db: &BindingsGenerator<'_>, def_id: DefId) -> Result<Fu
     // etc.).
     should_receive_bindings(db, def_id)?;
 
-    let (full_path_strs, type_alias_def_id, module_def_id, krate_num) = {
+    let (full_path_syms, type_alias_def_id, module_def_id, krate_num) = {
         // Select a canonical path for this symbol from available paths.
         let canonical_path = db
             .all_public_paths_by_def_id()
@@ -863,7 +1012,7 @@ fn symbol_canonical_name(db: &BindingsGenerator<'_>, def_id: DefId) -> Result<Fu
         // If the use is in the same scope as the canonical path, we want to use the original
         // name of the symbol, not the alias.
         (
-            canonical_path.path.iter().map(|s| Rc::<str>::from(s.as_str())).collect::<Vec<_>>(),
+            &canonical_path.path,
             canonical_path.type_alias_def_id,
             canonical_path.module_def_id,
             canonical_path.krate,
@@ -907,7 +1056,7 @@ fn symbol_canonical_name(db: &BindingsGenerator<'_>, def_id: DefId) -> Result<Fu
         // not supported by the compiler and must not be considered.
         //
         // See https://github.com/rust-lang/rust/issues/144333 for details.
-        let path_strs: Vec<&str> = full_path_strs.iter().map(|x| &**x).collect();
+        let path_strs: Vec<&str> = full_path_syms.iter().map(Symbol::as_str).collect();
         if matches!(&*path_strs, ["dsl"]) {
             bail!("Unsupported ambiguous re-export in polars_plan::dsl");
         }
@@ -917,11 +1066,11 @@ fn symbol_canonical_name(db: &BindingsGenerator<'_>, def_id: DefId) -> Result<Fu
     let use_leading_colons =
         features.contains(crubit_feature::CrubitFeature::LeadingColonsForCppType);
 
-    let rs_mod_path = NamespaceQualifier::new(full_path_strs.clone(), use_leading_colons);
-    let cpp_ns_path = NamespaceQualifier::new(
-        full_path_strs.into_iter().map(rename_clang_builtin_macros),
+    let rs_mod_path = NamespaceQualifier::new(
+        full_path_syms.iter().map(|s| Rc::<str>::from(s.as_str())),
         use_leading_colons,
     );
+    let cpp_ns_path = cpp_ns_qualifier_for_mod_path(db, krate_num, full_path_syms);
     let cpp_top_level_ns = format_top_level_ns_for_crate(db, krate_num);
     Ok(FullyQualifiedName {
         krate,
@@ -1231,7 +1380,7 @@ fn generate_trait<'tcx>(
 /// Follows Crubit's C++ keyword-escaping convention (`Foo` -> `Foo_`) when `base` does not already
 /// end with `_`, then falls back to numbered suffixes (`Foo_1`, `Foo_2`, ...; or `Foo_1` directly
 /// when `base` already ends with `_`, avoiding `Foo__`).
-fn next_available_cc_alias_name(base: Symbol, taken_names: &HashSet<Symbol>) -> Symbol {
+fn next_available_cc_name(base: Symbol, taken_names: &HashSet<Symbol>) -> Symbol {
     let base = base.as_str();
     let (first, prefix) = if base.ends_with('_') {
         (None, Cow::Borrowed(base))
@@ -1296,11 +1445,20 @@ fn path_cc_name(db: &BindingsGenerator<'_>, path: &ExportedPath) -> Result<(Symb
 /// name do not cause a compilation error, instead shadowing each other.
 fn cc_alias_names(db: &BindingsGenerator<'_>) -> HashMap<ExportedPath, Result<Symbol>> {
     let tcx = db.tcx();
-    let source_paths = db.public_paths_by_def_id(db.source_crate_num());
+    let source_crate_num = db.source_crate_num();
+    let source_paths = db.public_paths_by_def_id(source_crate_num);
+    let renamed_mods = db.renamed_mod_segments(source_crate_num);
     let mut paths_by_cc_namespace: BTreeMap<Vec<Rc<str>>, Vec<&ExportedPath>> = BTreeMap::new();
     for def_id in source_paths.def_ids() {
         for path in source_paths.canonical(def_id).into_iter().chain(source_paths.aliases(def_id)) {
-            let cc_namespace = path.path.iter().copied().map(cc_namespace_segment).collect();
+            let cc_namespace = (0..path.path.len())
+                .map(|i| {
+                    renamed_mods
+                        .get(&path.path[..=i])
+                        .cloned()
+                        .unwrap_or_else(|| cc_namespace_segment(path.path[i]))
+                })
+                .collect();
             paths_by_cc_namespace.entry(cc_namespace).or_default().push(path);
         }
     }
@@ -1318,7 +1476,14 @@ fn cc_alias_names(db: &BindingsGenerator<'_>) -> HashMap<ExportedPath, Result<Sy
             let (rs_name, def_id) = (path.name, path.def_id);
             let kind = tcx.def_kind(def_id);
             if kind == DefKind::Mod {
-                taken_names.insert(Symbol::intern(&cc_namespace_segment(rs_name)));
+                let mut full_mod_path = Vec::with_capacity(path.path.len() + 1);
+                full_mod_path.extend_from_slice(&path.path);
+                full_mod_path.push(rs_name);
+                let mod_cc_name = renamed_mods
+                    .get(&full_mod_path)
+                    .map(|s| Symbol::intern(s))
+                    .unwrap_or_else(|| Symbol::intern(&cc_namespace_segment(rs_name)));
+                taken_names.insert(mod_cc_name);
                 continue;
             }
             #[allow(clippy::unneeded_struct_pattern)]
@@ -1418,7 +1583,7 @@ fn cc_alias_names(db: &BindingsGenerator<'_>) -> HashMap<ExportedPath, Result<Sy
 
         // Pass 3: Assign remaining colliding implicit aliases their next available C++ name.
         for (path, cc_name) in deferred_implicit {
-            let cc_name = next_available_cc_alias_name(cc_name, &taken_names);
+            let cc_name = next_available_cc_name(cc_name, &taken_names);
             cc_alias_names.insert(path.clone(), Ok(cc_name));
             taken_names.insert(cc_name);
         }

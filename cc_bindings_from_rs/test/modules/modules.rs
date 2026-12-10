@@ -61,3 +61,21 @@ pub mod impl_in_separate_private_module {
         }
     }
 }
+
+/// This test induces a C++-side naming conflict when the same name is used on
+/// the Rust side across distinct Rust namespaces (value vs. type/module) - see
+/// https://doc.rust-lang.org/reference/names/namespaces.html
+pub mod conflicting_names_in_different_rust_namespaces {
+    pub fn naming_conflict() -> i32 {
+        42
+    }
+
+    pub mod naming_conflict {
+        pub fn foo() -> i32 {
+            123
+        }
+    }
+
+    #[allow(non_camel_case_types)]
+    pub type naming_conflict_ = i32;
+}

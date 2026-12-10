@@ -235,19 +235,37 @@ pub fn rename_c_stdlib_functions(ns: Rc<str>) -> Rc<str> {
     ns
 }
 
+/// Builds the crate-relative C++ `NamespaceQualifier` for `mod_path` in `krate`, applying builtin
+/// macro renames and any sibling-conflict module renames
+/// (`BindingsGenerator::renamed_mod_segments`).
+pub fn cpp_ns_qualifier_for_mod_path(
+    db: &BindingsGenerator<'_>,
+    krate: CrateNum,
+    mod_path: &[Symbol],
+) -> NamespaceQualifier {
+    let features = db.crate_features(krate);
+    let use_leading_colons =
+        features.contains(crubit_feature::CrubitFeature::LeadingColonsForCppType);
+    let renamed_mods = db.renamed_mod_segments(krate);
+    if renamed_mods.is_empty() {
+        return NamespaceQualifier::new(
+            mod_path.iter().map(|s| rename_clang_builtin_macros(Rc::from(s.as_str()))),
+            use_leading_colons,
+        );
+    }
+    let namespaces = (0..mod_path.len()).map(|i| {
+        if let Some(renamed) = renamed_mods.get(&mod_path[..=i]) {
+            renamed.clone()
+        } else {
+            rename_clang_builtin_macros(Rc::from(mod_path[i].as_str()))
+        }
+    });
+    NamespaceQualifier::new(namespaces, use_leading_colons)
+}
+
 impl ExportedPath {
     pub fn to_namespace_qualifier(&self, db: &BindingsGenerator) -> NamespaceQualifier {
-        let features = db.crate_features(self.krate);
-        let use_leading_colons =
-            features.contains(crubit_feature::CrubitFeature::LeadingColonsForCppType);
-        NamespaceQualifier::new(
-            self.path
-                .iter()
-                .map(|s| Rc::<str>::from(s.as_str()))
-                .map(rename_clang_builtin_macros)
-                .collect::<Vec<_>>(),
-            use_leading_colons,
-        )
+        cpp_ns_qualifier_for_mod_path(db, self.krate, &self.path)
     }
 }
 
