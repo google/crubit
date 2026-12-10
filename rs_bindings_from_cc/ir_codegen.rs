@@ -37,21 +37,15 @@ enum FieldType {
 }
 
 impl FieldType {
-    fn cc_type(&self) -> &FieldType {
+    fn underlying_type(&self) -> &FieldType {
         match self {
-            Self::Newtype(_, inner) => inner.cc_type(),
+            Self::Newtype(_, inner) => inner.underlying_type(),
             other => other,
         }
     }
 
     fn cc_storage_type(&self) -> String {
-        if let Self::Newtype("LifetimeId", _) = self {
-            return "::crubit::ffi::LifetimeId".to_string();
-        }
-        if let Self::Newtype("ItemId", _) = self {
-            return "::crubit::ffi::ItemId".to_string();
-        }
-        match self.cc_type() {
+        match self {
             Self::Unit => unreachable!("Unit has no C++ storage field"),
             Self::Bool => "bool".to_string(),
             Self::I32 => "int32_t".to_string(),
@@ -61,8 +55,9 @@ impl FieldType {
             Self::Usize => "size_t".to_string(),
             Self::Str => "FfiString".to_string(),
             Self::Bytes => "FfiVec<uint8_t>".to_string(),
-            Self::Newtype(_, _) => unreachable!(),
-            Self::Enum(path) | Self::Struct(path) => format!("::crubit::ffi::{path}"),
+            Self::Newtype(name, _) | Self::Enum(name) | Self::Struct(name) => {
+                format!("::crubit::ffi::{name}")
+            }
             Self::Box(inner) => format!("FfiRc<{}>", inner.cc_storage_type()),
             Self::Vec(inner) => format!("FfiVec<{}>", inner.cc_storage_type()),
             Self::Map(k, v) => format!("FfiMap<{}, {}>", k.cc_storage_type(), v.cc_storage_type()),
@@ -573,7 +568,7 @@ impl Schema {
     }
 
     fn is_copy_type(&self, ty: &FieldType) -> bool {
-        match ty.cc_type() {
+        match ty.underlying_type() {
             FieldType::Bool
             | FieldType::I32
             | FieldType::U32
@@ -599,7 +594,7 @@ impl Schema {
     }
 
     fn is_field_forward_ref(&self, current_record_idx: usize, ty: &FieldType) -> bool {
-        match ty.cc_type() {
+        match ty.underlying_type() {
             FieldType::Struct(target_path) => {
                 let target_idx = self
                     .records
@@ -639,7 +634,7 @@ impl Schema {
     }
 
     fn field_layout(&self, ty: &FieldType) -> Layout {
-        match ty.cc_type() {
+        match ty.underlying_type() {
             FieldType::Unit => Layout { size: 0, align: 1 },
             FieldType::Bool => Layout { size: 1, align: 1 },
             FieldType::I32 | FieldType::U32 | FieldType::Enum(_) => Layout { size: 4, align: 4 },
@@ -791,7 +786,7 @@ fn generate_cc_union(schema: &Schema, u: &UnionDef) -> c::Tokens {
                 $(let vf = &v.field_name)
                 $(let vp = v.pascal_name)
                 bool has_$vf() const { return tag_ == k$vp; }
-                $(match v.ty.cc_type() {
+                $(match &v.ty {
                     FieldType::Unit => {
                         void set_$vf() { Destroy(); tag_ = k$vp; }
                     }
@@ -845,9 +840,36 @@ fn generate_cc_union(schema: &Schema, u: &UnionDef) -> c::Tokens {
                     | FieldType::Usize
                     | FieldType::Enum(_) => {
                         $(let cty = &v.ty.cc_storage_type())
-                        $(let default_val = if matches!(v.ty.cc_type(), FieldType::Bool) { "false".to_string() } else { format!("static_cast<{cty}>(0)") })
+                        $(let default_val = if matches!(v.ty, FieldType::Bool) { "false".to_string() } else { format!("static_cast<{cty}>(0)") })
                         $cty $vf() const { return has_$vf() ? payload_.$(vf)_ : $default_val; }
                         void set_$vf($cty value) { Destroy(); tag_ = k$vp; payload_.$(vf)_ = value; }
+                    }
+                    FieldType::Newtype(_, inner) => {
+                        $(let cty = &v.ty.cc_storage_type())
+                        $(if schema.is_copy_type(inner) {
+                            $(let default_val = if matches!(
+                                inner.underlying_type(),
+                                FieldType::I32
+                                    | FieldType::U32
+                                    | FieldType::I64
+                                    | FieldType::U64
+                                    | FieldType::Usize
+                                    | FieldType::Enum(_)
+                            ) {
+                                format!("static_cast<{cty}>(0)")
+                            } else {
+                                format!("{cty}{{}}")
+                            })
+                            $cty $vf() const { return has_$vf() ? payload_.$(vf)_ : $default_val; }
+                            void set_$vf($cty value) { Destroy(); tag_ = k$vp; payload_.$(vf)_ = value; }
+                        } else {
+                            const $cty& $vf() const { return has_$vf() ? payload_.$(vf)_ : DefaultValue<$cty>(); }
+                            void set_$vf($cty value) {
+                                Destroy();
+                                tag_ = k$vp;
+                                new (&payload_.$(vf)_) $cty(std::move(value));
+                            }
+                        })
                     }
                     _ => { $(ref _ => unreachable!("Unsupported union variant type")) }
                 })
@@ -944,7 +966,7 @@ fn generate_cc_struct(schema: &Schema, rec_idx: usize, st: &StructDef) -> c::Tok
 
     let has_single_field_ctor = st.fields.len() == 1
         && matches!(
-            st.fields[0].ty.cc_type(),
+            &st.fields[0].ty,
             FieldType::Str
                 | FieldType::Bool
                 | FieldType::I32
@@ -952,6 +974,7 @@ fn generate_cc_struct(schema: &Schema, rec_idx: usize, st: &StructDef) -> c::Tok
                 | FieldType::I64
                 | FieldType::U64
                 | FieldType::Usize
+                | FieldType::Newtype(_, _)
                 | FieldType::Enum(_)
                 | FieldType::Struct(_)
         );
@@ -980,7 +1003,7 @@ fn generate_cc_struct(schema: &Schema, rec_idx: usize, st: &StructDef) -> c::Tok
             {
                 $(let f = &st.fields[0])
                 $(let fname = f.cc_name)
-                $(match f.ty.cc_type() {
+                $(match &f.ty {
                     FieldType::Str => {
                         explicit $sname(std::string_view $fname) { set_$fname($fname); }
                     }
@@ -993,6 +1016,14 @@ fn generate_cc_struct(schema: &Schema, rec_idx: usize, st: &StructDef) -> c::Tok
                     | FieldType::Enum(_) => {
                         $(let cty = f.ty.cc_storage_type())
                         explicit $sname($cty $fname) { set_$fname($fname); }
+                    }
+                    FieldType::Newtype(_, inner) => {
+                        $(let cty = f.ty.cc_storage_type())
+                        $(if schema.is_copy_type(inner) {
+                            explicit $sname($cty $fname) { set_$fname($fname); }
+                        } else {
+                            explicit $sname($cty $fname) { set_$fname(std::move($fname)); }
+                        })
                     }
                     FieldType::Struct(cc_path) => {
                         $(let cty = format!("::crubit::ffi::{cc_path}"))
@@ -1014,7 +1045,7 @@ fn generate_cc_struct(schema: &Schema, rec_idx: usize, st: &StructDef) -> c::Tok
                         void clear_$fname() { has_bits_ &= ~$hex_mask; $(fname)_ = $clear_val; }
                     })
                 })
-                $(match f.ty.cc_type() {
+                $(match &f.ty {
                     FieldType::Bool
                     | FieldType::I32
                     | FieldType::U32
@@ -1025,6 +1056,16 @@ fn generate_cc_struct(schema: &Schema, rec_idx: usize, st: &StructDef) -> c::Tok
                         $(let cty = &f.ty.cc_storage_type())
                         $cty $fname() const { return $(fname)_; }
                         void set_$fname($cty value) { $(if let Some(m) = &set_bit => has_bits_ |= $m;$[' '])$(fname)_ = value; }
+                    }
+                    FieldType::Newtype(_, inner) => {
+                        $(let cty = &f.ty.cc_storage_type())
+                        $(if schema.is_copy_type(inner) {
+                            $cty $fname() const { return $(fname)_; }
+                            void set_$fname($cty value) { $(if let Some(m) = &set_bit => has_bits_ |= $m;$[' '])$(fname)_ = value; }
+                        } else {
+                            const $cty& $fname() const { return $(fname)_; }
+                            void set_$fname($cty value) { $(if let Some(m) = &set_bit => has_bits_ |= $m;$[' '])$(fname)_ = std::move(value); }
+                        })
                     }
                     FieldType::Str => {
                         std::string_view $fname() const { return $(fname)_.AsView(); }
@@ -1056,7 +1097,7 @@ fn generate_cc_struct(schema: &Schema, rec_idx: usize, st: &StructDef) -> c::Tok
                         $(if f.has_bit.is_none() =>
                             void clear_$fname() { $(fname)_.clear(); }
                         )
-                        $(match inner.cc_type() {
+                        $(match inner.as_ref() {
                             FieldType::Str => {
                                 void add_$fname(std::string_view value) { $(if let Some(m) = &set_bit => has_bits_ |= $m;$[' '])$(fname)_.push_back(FfiString(value)); }
                             }
@@ -1069,6 +1110,14 @@ fn generate_cc_struct(schema: &Schema, rec_idx: usize, st: &StructDef) -> c::Tok
                             | FieldType::Enum(_) => {
                                 $(let elem_ty = &inner.cc_storage_type())
                                 void add_$fname($elem_ty value) { $(if let Some(m) = &set_bit => has_bits_ |= $m;$[' '])$(fname)_.push_back(value); }
+                            }
+                            FieldType::Newtype(_, inner_ty) => {
+                                $(let elem_ty = &inner.cc_storage_type())
+                                $(if schema.is_copy_type(inner_ty) {
+                                    void add_$fname($elem_ty value) { $(if let Some(m) = &set_bit => has_bits_ |= $m;$[' '])$(fname)_.push_back(value); }
+                                } else {
+                                    void add_$fname($elem_ty value) { $(if let Some(m) = &set_bit => has_bits_ |= $m;$[' '])$(fname)_.push_back(std::move(value)); }
+                                })
                             }
                             _ => {
                                 $(let elem_ty = &inner.cc_storage_type())
@@ -1085,7 +1134,7 @@ fn generate_cc_struct(schema: &Schema, rec_idx: usize, st: &StructDef) -> c::Tok
                         const $cty& $fname() const { return $(fname)_; }
                         $cty* mutable_$fname() { $(if let Some(m) = &set_bit => has_bits_ |= $m;$[' '])return &$(fname)_; }
                     }
-                    FieldType::Unit | FieldType::Newtype(_, _) => { $(ref _ => unreachable!()) }
+                    FieldType::Unit => { $(ref _ => unreachable!()) }
                 })
             })
             friend bool operator==(const $sname&, const $sname&) = default;

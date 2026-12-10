@@ -337,7 +337,7 @@ mod tests {
             fn crubit_test_make_ffi_ir() -> ir::ir_generated::IR;
         }
         let ir_proto = unsafe { crubit_test_make_ffi_ir() };
-        assert_eq!(ir_proto.current_target(), "//test:target");
+        assert_eq!(ir_proto.current_target(), &ir::BazelLabel::from("//test:target"));
         assert_eq!(ir_proto.public_headers().len(), 2);
         assert_eq!(ir_proto.public_headers()[0].name(), "foo.h");
         assert_eq!(ir_proto.public_headers()[1].name(), "bar.h");
