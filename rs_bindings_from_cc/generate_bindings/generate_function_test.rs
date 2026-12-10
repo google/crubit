@@ -2487,19 +2487,15 @@ fn test_impl_spaceship_operator_with_rhs_of_different_type_with_ne_only() -> Res
 #[gtest]
 fn test_impl_spaceship_operator_with_rhs_of_different_type_does_not_implement_eq_nor_ord(
 ) -> Result<()> {
-    let proto = ir_proto_from_cc(&format!(
-        r#"#pragma clang lifetime_elision
-        {FAKE_COMPARE_HEADER}
-        struct Other final {{ int i; }};
-        struct SomeStruct final {{
+    let rs_api = generate_comparison_bindings(
+        r#"struct Other final { int i; };
+        struct SomeStruct final {
             bool operator==(const Other& other) const;
             std::strong_ordering operator<=>(const Other& other) const;
             int i;
-        }};"#
-    ))?;
-
-    let ir = make_test_ir_dependency(&proto, Some("strong_ordering_traits"))?;
-    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+        };"#,
+    )?
+    .rs_api;
     assert_rs_matches!(rs_api, quote! { impl PartialOrd<crate::Other> for SomeStruct });
     assert_rs_not_matches!(rs_api, quote! { impl Eq });
     assert_rs_not_matches!(rs_api, quote! { impl Ord });
@@ -2817,18 +2813,14 @@ fn test_impl_spaceship_operator_with_primitive_rhs_with_eq_by_const_ref() -> Res
 /// `operator<=>` comparing with a primitive, even if it returns `std::strong_ordering`.
 #[gtest]
 fn test_impl_spaceship_operator_with_primitive_rhs_does_not_implement_eq_nor_ord() -> Result<()> {
-    let proto = ir_proto_from_cc(&format!(
-        r#"#pragma clang lifetime_elision
-        {FAKE_COMPARE_HEADER}
-        struct SomeStruct final {{
+    let rs_api = generate_comparison_bindings(
+        r#"struct SomeStruct final {
             bool operator==(int other) const;
             std::strong_ordering operator<=>(int other) const;
             int i;
-        }};"#
-    ))?;
-
-    let ir = make_test_ir_dependency(&proto, Some("strong_ordering_traits"))?;
-    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+        };"#,
+    )?
+    .rs_api;
     assert_rs_matches!(rs_api, quote! { impl PartialOrd<::ffi_11::c_int> for SomeStruct });
     assert_rs_not_matches!(rs_api, quote! { impl Eq });
     assert_rs_not_matches!(rs_api, quote! { impl Ord });

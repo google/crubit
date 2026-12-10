@@ -17,7 +17,6 @@ SUPPORTED_FEATURES = [
     "nonnull_smart_pointers",
     "constant_arrays",
     "param_name_insensitive_operator_lookup",
-    "strong_ordering_traits",
     "absl_hash_value",
     "ctor_plain_values",
 ]
