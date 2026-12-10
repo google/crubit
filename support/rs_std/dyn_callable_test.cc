@@ -75,4 +75,25 @@ TEST(DynCallableTest, CheckThatInternalDetailsAreReused) {
   EXPECT_FALSE(any_invocable);
 }
 
+TEST(DynCallableDeathTest, InvokeEmptyTerminates) {
+  EXPECT_DEATH_IF_SUPPORTED(
+      {
+        rs::DynCallable<void()> empty;
+        empty();
+      },
+      "");
+  EXPECT_DEATH_IF_SUPPORTED(
+      {
+        rs::DynCallable<void() const> empty;
+        empty();
+      },
+      "");
+  EXPECT_DEATH_IF_SUPPORTED(
+      {
+        rs::DynCallable<void() &&> empty;
+        std::move(empty)();
+      },
+      "");
+}
+
 }  // namespace

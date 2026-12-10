@@ -4,13 +4,14 @@
 
 use calls_back_to_rust::{
     bridge_to_and_from_cpp, invoke, invoke_as_absl_anyinvocable, invoke_const, invoke_fn_ref,
-    invoke_fn_ref_const, invoke_once, map_abi_compatible, map_abi_compatible_fn_ref, map_int,
-    map_int_fn_ref, map_layout_compatible, map_layout_compatible_fn_ref, map_optional_int,
-    map_optional_int_fn_ref, move_assign_overwrite_and_invoke, move_construct_and_invoke,
-    self_move_assign_and_invoke, self_swap_and_invoke, ABICompatible, HasFnRefMethod,
-    LayoutCompatible,
+    invoke_fn_ref_const, invoke_once, invoke_once_then_convert_to_any_invocable_is_empty,
+    invoke_once_then_is_empty, invoke_once_then_move_and_return, map_abi_compatible,
+    map_abi_compatible_fn_ref, map_int, map_int_fn_ref, map_layout_compatible,
+    map_layout_compatible_fn_ref, map_optional_int, map_optional_int_fn_ref,
+    move_assign_overwrite_and_invoke, move_construct_and_invoke, self_move_assign_and_invoke,
+    self_swap_and_invoke, ABICompatible, HasFnRefMethod, LayoutCompatible,
 };
-use googletest::{expect_eq, gtest};
+use googletest::{expect_eq, expect_true, gtest};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -271,4 +272,64 @@ fn test_move_construct_and_invoke() {
 
     expect_eq!(*state.lock().expect("mutex should not be poisoned"), 42);
     expect_eq!(Arc::strong_count(&state), 1, "move_construct_and_invoke should drop state once");
+}
+
+#[gtest]
+#[should_panic(expected = "moved-from value")]
+fn test_invoke_once_then_move_and_return_panics() {
+    let returned = invoke_once_then_move_and_return(Box::new(|| {}));
+    returned();
+}
+
+#[gtest]
+fn test_invoke_once_then_move_and_drop_returned() {
+    let state = Arc::new(Mutex::new(0));
+    {
+        let state = Arc::clone(&state);
+        let returned = invoke_once_then_move_and_return(Box::new(move || {
+            *state.lock().expect("mutex should not be poisoned") = 42;
+        }));
+        drop(returned);
+    }
+
+    expect_eq!(*state.lock().expect("mutex should not be poisoned"), 42);
+    expect_eq!(Arc::strong_count(&state), 1, "dropping returned empty fallback should be safe");
+}
+
+#[gtest]
+fn test_invoke_once_then_is_empty() {
+    let state = Arc::new(Mutex::new(0));
+    let is_empty = {
+        let state = Arc::clone(&state);
+        invoke_once_then_is_empty(Box::new(move || {
+            *state.lock().expect("mutex should not be poisoned") = 42;
+        }))
+    };
+
+    expect_eq!(*state.lock().expect("mutex should not be poisoned"), 42);
+    expect_true!(is_empty);
+    expect_eq!(
+        Arc::strong_count(&state),
+        1,
+        "invoke_once_then_is_empty should drop captured state once"
+    );
+}
+
+#[gtest]
+fn test_invoke_once_then_convert_to_any_invocable_is_empty() {
+    let state = Arc::new(Mutex::new(0));
+    let is_empty = {
+        let state = Arc::clone(&state);
+        invoke_once_then_convert_to_any_invocable_is_empty(Box::new(move || {
+            *state.lock().expect("mutex should not be poisoned") = 42;
+        }))
+    };
+
+    expect_eq!(*state.lock().expect("mutex should not be poisoned"), 42);
+    expect_true!(is_empty);
+    expect_eq!(
+        Arc::strong_count(&state),
+        1,
+        "invoke_once_then_convert_to_any_invocable_is_empty should drop captured state once"
+    );
 }

@@ -86,71 +86,74 @@ using InvokerType = ReturnType(TypeErasedState* absl_nonnull,
 template <class Sig>
 class Impl {};
 
-// Raises a fatal error when the DynCallable is invoked after a move.
-template <class ReturnType, class... P>
-inline ReturnType InvokedAfterMove(TypeErasedState* absl_nonnull,
-                                   ForwardedParameterType<P>...) {
-  ::std::terminate();
-}
-
-#define CRUBIT_INTERNAL_RUST_ANY_CALLABLE_IMPL(qual)                        \
-  template <class ReturnType, class... P>                                   \
-  class Impl<ReturnType(P...) qual> : public ManagedCallable {              \
-   protected:                                                               \
-    friend struct DynCallableAbi<ReturnType(P...) qual>;                    \
-    using InvokerType = InvokerType<ReturnType, P...>;                      \
-                                                                            \
-    explicit Impl(TypeErasedState state, ManagerType* absl_nonnull manager, \
-                  InvokerType* absl_nullable invoker)                       \
-        : ManagedCallable(state, manager), invoker_(invoker) {}             \
-                                                                            \
-   public:                                                                  \
-    Impl() = default;                                                       \
-    ~Impl() noexcept { invoker_ = nullptr; }                                \
-    Impl(const Impl& other) = delete;                                       \
-    Impl& operator=(const Impl& other) = delete;                            \
-    Impl(Impl&& other) noexcept                                             \
-        : ManagedCallable(::std::move(other)),                              \
-          invoker_(::std::exchange(other.invoker_, nullptr)) {}             \
-    Impl& operator=(Impl&& other) noexcept {                                \
-      if (this == &other) {                                                 \
-        return *this;                                                       \
-      }                                                                     \
-      /* Move the current target into a local so both `manager_` and */     \
-      /* `invoker_` are updated before the old target is disposed. */       \
-      Impl old(::std::move(*this));                                         \
-      other.manager_(FunctionToCall::relocate_from_to,                      \
-                     /*from=*/&other.storage_, /*to=*/&this->storage_);     \
-      manager_ = other.manager_;                                            \
-      invoker_ = other.invoker_;                                            \
-      other.manager_ = EmptyManager;                                        \
-      other.invoker_ = nullptr;                                             \
-      return *this;                                                         \
-    }                                                                       \
-                                                                            \
-    ReturnType operator()(P... args) qual {                                 \
-      using QualifiedTestType = int qual;                                   \
-                                                                            \
-      InvokerType* invoker_copy = invoker_;                                 \
-      if constexpr (::std::is_rvalue_reference_v<QualifiedTestType>) {      \
-        invoker_ = InvokedAfterMove<ReturnType, P...>;                      \
-        manager_ = EmptyManager;                                            \
-      }                                                                     \
-      if constexpr (::std::is_const_v<QualifiedTestType>) {                 \
-        return invoker_copy(                                                \
-            &const_cast<Impl*>(this)->storage_,                             \
-            ::std::forward<ForwardedParameterType<P>>(args)...);            \
-      } else {                                                              \
-        return invoker_copy(                                                \
-            &this->storage_,                                                \
-            ::std::forward<ForwardedParameterType<P>>(args)...);            \
-      }                                                                     \
-    }                                                                       \
-                                                                            \
-    bool HasValue() const { return invoker_ != nullptr; }                   \
-                                                                            \
-   protected:                                                               \
-    InvokerType* absl_nullable invoker_ = nullptr;                          \
+#define CRUBIT_INTERNAL_RUST_ANY_CALLABLE_IMPL(qual)                           \
+  template <class ReturnType, class... P>                                      \
+  class Impl<ReturnType(P...) qual> : public ManagedCallable {                 \
+   protected:                                                                  \
+    friend struct DynCallableAbi<ReturnType(P...) qual>;                       \
+    using InvokerType = InvokerType<ReturnType, P...>;                         \
+                                                                               \
+    explicit Impl(TypeErasedState state, ManagerType* absl_nonnull manager,    \
+                  InvokerType* absl_nullable invoker)                          \
+        : ManagedCallable(state, manager), invoker_(invoker) {}                \
+                                                                               \
+   public:                                                                     \
+    Impl() = default;                                                          \
+    ~Impl() noexcept { invoker_ = nullptr; }                                   \
+    Impl(const Impl& other) = delete;                                          \
+    Impl& operator=(const Impl& other) = delete;                               \
+    Impl(Impl&& other) noexcept                                                \
+        : ManagedCallable(::std::move(other)),                                 \
+          invoker_(::std::exchange(other.invoker_, nullptr)) {}                \
+    Impl& operator=(Impl&& other) noexcept {                                   \
+      if (this == &other) {                                                    \
+        return *this;                                                          \
+      }                                                                        \
+      /* Move the current target into a local so both `manager_` and */        \
+      /* `invoker_` are updated before the old target is disposed. */          \
+      Impl old(::std::move(*this));                                            \
+      other.manager_(FunctionToCall::relocate_from_to,                         \
+                     /*from=*/&other.storage_, /*to=*/&this->storage_);        \
+      manager_ = other.manager_;                                               \
+      invoker_ = other.invoker_;                                               \
+      other.manager_ = EmptyManager;                                           \
+      other.invoker_ = nullptr;                                                \
+      return *this;                                                            \
+    }                                                                          \
+                                                                               \
+    ReturnType operator()(P... args) qual {                                    \
+      using QualifiedTestType = int qual;                                      \
+                                                                               \
+      InvokerType* invoker_copy = invoker_;                                    \
+      if (invoker_copy == nullptr) {                                           \
+        ::std::terminate();                                                    \
+      }                                                                        \
+      if constexpr (::std::is_rvalue_reference_v<QualifiedTestType>) {         \
+        /* Relocate into a local so `*this` is empty before invoking. */       \
+        /* Safe without disposing `storage` afterward because Crubit's */      \
+        /* generated invoker is `noexcept` and replaces `*f` with a */         \
+        /* forgettable ZST `Box`. */                                           \
+        TypeErasedState storage;                                               \
+        manager_(FunctionToCall::relocate_from_to, &this->storage_, &storage); \
+        manager_ = EmptyManager;                                               \
+        invoker_ = nullptr;                                                    \
+        return invoker_copy(                                                   \
+            &storage, ::std::forward<ForwardedParameterType<P>>(args)...);     \
+      } else if constexpr (::std::is_const_v<QualifiedTestType>) {             \
+        return invoker_copy(                                                   \
+            &const_cast<Impl*>(this)->storage_,                                \
+            ::std::forward<ForwardedParameterType<P>>(args)...);               \
+      } else {                                                                 \
+        return invoker_copy(                                                   \
+            &this->storage_,                                                   \
+            ::std::forward<ForwardedParameterType<P>>(args)...);               \
+      }                                                                        \
+    }                                                                          \
+                                                                               \
+    bool HasValue() const { return invoker_ != nullptr; }                      \
+                                                                               \
+   protected:                                                                  \
+    InvokerType* absl_nullable invoker_ = nullptr;                             \
   };
 
 CRUBIT_INTERNAL_RUST_ANY_CALLABLE_IMPL(const)
@@ -183,6 +186,7 @@ struct DynCallableAbi {
     }
     // Remove the manager since the value is moved-from.
     value.manager_ = EmptyManager;
+    value.invoker_ = nullptr;
   }
 
   Value Decode(crubit::Decoder& decoder) && {
@@ -247,7 +251,7 @@ class DynCallable : private internal_dyn_callable::Impl<Sig> {
   // Constructors
 
   // Constructs the `DynCallable` in an empty state.
-  // Invoking it results in undefined behavior.
+  // Invoking it results in program termination.
   DynCallable() noexcept = default;
   DynCallable(::std::nullptr_t) noexcept {}  // NOLINT
 
@@ -272,7 +276,7 @@ class DynCallable : private internal_dyn_callable::Impl<Sig> {
   //
   // Returns `true` if `*this` is not empty.
   //
-  // Invoking an empty `DynCallable` results in undefined behavior.
+  // Invoking an empty `DynCallable` results in program termination.
   explicit operator bool() const noexcept { return this->HasValue(); }
 
   using Impl::operator();

@@ -85,3 +85,22 @@ void move_construct_and_invoke(rs::DynCallable<void()> f) {
   rs::DynCallable<void()> moved(std::move(f));
   moved();
 }
+
+rs::DynCallable<void() &&> invoke_once_then_move_and_return(
+    rs::DynCallable<void() &&> f) {
+  std::move(f)();
+  rs::DynCallable<void() &&> moved(std::move(f));
+  return moved;
+}
+
+bool invoke_once_then_is_empty(rs::DynCallable<void() &&> f) {
+  std::move(f)();
+  return !f && f == nullptr;
+}
+
+bool invoke_once_then_convert_to_any_invocable_is_empty(
+    rs::DynCallable<void() &&> f) {
+  std::move(f)();
+  absl::AnyInvocable<void() &&> any_invocable = std::move(f);
+  return !any_invocable;
+}
