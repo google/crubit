@@ -26,6 +26,7 @@ CcBindingsFromRustInfo = provider(
                                  "dependencies. Their items have no C++ declarations, so the C++ " +
                                  "bindings of a dependent crate must not name them, even through " +
                                  "a re-export. Optional."),
+        "config_hint_labels": "A list of labels for the configuration aspect hints attached to this crate.",
     },
 )
 

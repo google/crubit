@@ -63,9 +63,38 @@ def crate_name_to_library_config(aspect_hints, rust_infos, use_label_encoded_nam
         A map from crate name to the configuration for `cc_bindings_from_rust`.
     """
     crate_config_map = {}
+    namespace_hints = []
+    merged_namespace = ""
+    merged_extra_cc_hdrs = []
+    merged_extra_cc_srcs = []
+
     for hint in aspect_hints:
         if CcBindingsFromRustLibraryConfigInfo in hint:
-            crate_config_map["self"] = hint[CcBindingsFromRustLibraryConfigInfo]
+            info = hint[CcBindingsFromRustLibraryConfigInfo]
+
+            if info.namespace:
+                namespace_hints.append(hint)
+                merged_namespace = info.namespace
+
+            if info.extra_cc_hdrs:
+                merged_extra_cc_hdrs.extend(info.extra_cc_hdrs)
+
+            if info.extra_cc_srcs:
+                merged_extra_cc_srcs.extend(info.extra_cc_srcs)
+
+    if len(namespace_hints) > 1:
+        fail("A crate may have at most one namespace configuration, but found: " + ", ".join([str(h.label) for h in namespace_hints]))
+
+    merged_extra_cc_hdrs = collections.uniq(merged_extra_cc_hdrs)
+    merged_extra_cc_srcs = collections.uniq(merged_extra_cc_srcs)
+
+    if merged_namespace or merged_extra_cc_hdrs or merged_extra_cc_srcs:
+        crate_config_map["self"] = CcBindingsFromRustLibraryConfigInfo(
+            namespace = merged_namespace,
+            extra_cc_hdrs = merged_extra_cc_hdrs,
+            extra_cc_srcs = merged_extra_cc_srcs,
+        )
+
     for rust_info in rust_infos:
         if rust_info.configuration:
             key = rust_info.encoded_crate_key if use_label_encoded_names_for_deps else rust_info.crate_key

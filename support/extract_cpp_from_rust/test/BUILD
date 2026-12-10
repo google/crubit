@@ -73,3 +73,33 @@ crubit_cc_test(
         "@googletest//:gtest_main",
     ],
 )
+
+cpp_api_from_rust(
+    name = "library_with_embedded_cpp_namespace_cc_api",
+    crate = ":library_with_embedded_cpp_namespace",
+    namespace = "test_custom_namespace",
+    tags = ["manual"],
+)
+
+crubit_cc_test(
+    name = "verify_namespace_with_embedded_cpp_test",
+    srcs = [
+        "verify_namespace_with_embedded_cpp_test.cc",
+    ],
+    deps = [
+        ":library_with_embedded_cpp_namespace_cc_api",
+        "@googletest//:gtest_main",
+    ],
+)
+
+rust_library_with_embedded_cpp(
+    name = "library_with_embedded_cpp_namespace",
+    srcs = ["library_with_embedded_cpp.rs"],
+    aspect_hints = [":library_with_embedded_cpp_namespace_cc_api.hint"],
+    deps_of_cc_library = [
+        "@abseil-cpp//absl/strings:string_view",
+    ],
+    deps = [
+        "//support:ctor",
+    ],
+)

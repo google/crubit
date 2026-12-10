@@ -45,6 +45,7 @@ load(
 load(
     "//cc_bindings_from_rs/bazel_support:cc_bindings_from_rust_library_config_aspect_hint.bzl",
     "CcBindingsFromRustLibraryConfigInfo",
+    "cc_bindings_from_rust_library_config",
     "crate_name_to_library_config",
     "get_additional_cc_hdrs_and_srcs",
 )
@@ -830,6 +831,7 @@ def _cc_bindings_from_rust_aspect_impl(target, ctx):
                 direct = [AliasableDepInfo(name = encoded_crate_key, dep = crate_info)],
                 transitive = [dep_extra_named_deps],
             ) if enable_label_encoded_deps else depset(),
+            config_hint_labels = [hint.label for hint in getattr(ctx.rule.attr, "aspect_hints", []) if CcBindingsFromRustLibraryConfigInfo in hint],
         ),
         bindings_info,
         OutputGroupInfo(out = output_depset, out_compiled = out_compiled),
@@ -982,6 +984,12 @@ def _make_round_trip_rust_bindings_info(label, headers, dep_variant_info, dep_ta
 
 def _cc_bindings_from_rust_rule_impl(ctx):
     crate = ctx.attr.crate
+
+    if ctx.attr.config_hint:
+        labels = getattr(crate[CcBindingsFromRustInfo], "config_hint_labels", [])
+        if ctx.attr.config_hint.label not in labels:
+            fail('cpp_api_from_rust(name = "%s") configures the generated C++ API, but "%s" is not attached to %s. Add aspect_hints = ["%s"] to that rust_library.' % (ctx.label.name, ctx.attr.config_hint.label, crate.label, ctx.attr.config_hint.label))
+
     providers = [
         crate[CcBindingsFromRustInfo].cc_info,
         # If we try to generate rust bindings of c++ bindings of this rust crate, we get back
@@ -1014,10 +1022,73 @@ cc_bindings_from_rust = rule(
             providers = [CcBindingsFromRustInfo],
             aspects = [cc_bindings_from_rust_aspect],
         ),
+        "config_hint": attr.label(
+            doc = "Set by the cpp_api_from_rust macro; the generated config hint that must be attached to `crate`.",
+            mandatory = False,
+        ),
     },
 )
 
-cpp_api_from_rust = cc_bindings_from_rust
+def cpp_api_from_rust(name, crate, namespace = None, extra_cc_hdrs = [], extra_cc_srcs = [], **kwargs):
+    """Generates C++ bindings for a Rust library.
+
+    This macro automatically generates an aspect hint target named `<name>.hint`
+    (e.g., `foo_cc.hint` if `name` is `foo_cc`) which passes the configuration
+    below (`namespace`, `extra_cc_hdrs`, `extra_cc_srcs`) to the bindings
+    generator. Add it to the `aspect_hints` attribute of the `rust_library`
+    specified in `crate`:
+
+    ```python
+    rust_library(
+        name = "foo",
+        aspect_hints = [":foo_cc.hint"],
+    )
+
+    cpp_api_from_rust(
+        name = "foo_cc",
+        crate = ":foo",
+        namespace = "foo",
+    )
+    ```
+
+    If configuration is given but the hint is not attached to `crate`, analysis
+    fails. Crates that only need a configuration for *transitively* generated
+    bindings (no bindings target of their own) can use the standalone
+    `cpp_api_from_rust_library_config` from
+    `//bazel:cpp_api_from_rust_library_config.bzl`.
+
+    Args:
+        name: Name of the bindings target.
+        crate: Rust library to generate bindings for.
+        namespace: The top level C++ namespace of the generated bindings
+            (defaults to the crate name).
+        extra_cc_hdrs: C++ header files to be included in addition to the generated C++ bindings.
+        extra_cc_srcs: C++ source files to be compiled in addition to the generated C++ bindings.
+        **kwargs: Additional arguments to pass to the bindings rule.
+    """
+    hint_name = name + ".hint"
+    hint_kwargs = {
+        k: v
+        for k, v in kwargs.items()
+        if k in ("compatible_with", "restricted_to", "testonly", "visibility")
+    }
+
+    cc_bindings_from_rust_library_config(
+        name = hint_name,
+        namespace = namespace,
+        extra_cc_hdrs = extra_cc_hdrs,
+        extra_cc_srcs = extra_cc_srcs,
+        **hint_kwargs
+    )
+
+    config_hint = ":" + hint_name if (namespace or extra_cc_hdrs or extra_cc_srcs) else None
+
+    cc_bindings_from_rust(
+        name = name,
+        crate = crate,
+        config_hint = config_hint,
+        **kwargs
+    )
 
 cc_bindings_from_rs = cc_bindings_from_rust
 
@@ -1133,6 +1204,7 @@ def _cpp_api_from_rust_toolchain_bindings_impl(ctx):
             ],
         ),
         extra_named_deps = depset(),
+        config_hint_labels = [],
     )
 
     rust_bindings_from_cc_info = _make_round_trip_rust_bindings_info(

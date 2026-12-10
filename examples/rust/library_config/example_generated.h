@@ -19,7 +19,7 @@
 
 #pragma clang assume_nonnull begin
 
-namespace example_crate {
+namespace my::library {
 
 ::std::int32_t add_two_integers(::std::int32_t x, ::std::int32_t y);
 
