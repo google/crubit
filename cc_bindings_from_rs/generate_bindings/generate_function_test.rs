@@ -99,6 +99,9 @@ fn test_generated_bindings_impl() {
         assert_rs_matches!(
             bindings.cc_api_impl,
             quote! {
+                #[allow(unused_imports)]
+                use ::crubit_support::internal as __crubit;
+                ...
                 unsafe extern "C" fn ...() -> i32 {
                     unsafe { ::rust_out::SomeStruct::public_static_method() }
                 }
@@ -1144,10 +1147,10 @@ fn test_format_item_generic_fn_as_ref_trait_basic_replacement() {
             result.rs_details.tokens,
             quote! {
                 unsafe extern "C" fn __crubit_thunk_generic_ufunction_u_x00000026_x0000005bu8_x0000005d(
-                    arg: *mut &'static [u8]
+                    arg: __crubit::ByPtr<&'static [u8]>
                 ) -> () {
                     unsafe {
-                        let arg = arg.read();
+                        let arg = arg.take();
                         ::rust_out::generic_function(arg)
                     }
                 }
@@ -1322,7 +1325,7 @@ fn test_format_item_fn_layout_compatible_not_abi_compatible_type() {
             quote! {
                 unsafe extern "C" fn __crubit_thunk_call_upoint_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028Point_x00000029_x00000020_x0000002d_x0000003e_x00000020Point(
                     f: ::crubit_support::bridge::FnRefPayload,
-                    __ret_ptr: *mut ::rust_out::Point
+                    __ret_ptr: __crubit::Return<::rust_out::Point>
                 ) -> () {
                     unsafe {
                         __ret_ptr.write(::rust_out::call_point(move |__arg_0: ::rust_out::Point| {
@@ -1826,7 +1829,7 @@ fn test_format_item_fn_rust_abi_with_param_taking_struct_by_value22() {
                 unsafe extern "C"
                 fn ...(...) -> i32 {
                     unsafe {
-                        let s = s.read();
+                        let s = s.take();
                         ::rust_out::transmute_slice(..., ..., ..., s)
                     }
                 }
@@ -1867,9 +1870,9 @@ fn test_format_item_fn_rust_abi_with_param_taking_struct_by_value() {
             quote! {
                 #[unsafe(no_mangle)]
                 unsafe extern "C"
-                fn ...(s: *mut ::rust_out::S) -> i32 {
+                fn ...(s: __crubit::ByPtr<::rust_out::S>) -> i32 {
                     unsafe {
-                        let s = s.read();
+                        let s = s.take();
                         ::rust_out::into_i32(s)
                     }
                 }
@@ -1917,7 +1920,7 @@ fn test_format_item_fn_rust_abi_returning_struct_by_value() {
                 unsafe extern "C"
                 fn ...(
                     i: i32,
-                    __ret_ptr: *mut ::rust_out::S
+                    __ret_ptr: __crubit::Return<::rust_out::S>
                 ) -> () {
                     unsafe {
                         __ret_ptr.write(::rust_out::create(i));
@@ -2122,10 +2125,10 @@ fn test_format_item_fn_with_destructuring_parameter_name() {
             quote! {
                 #[unsafe(no_mangle)]
                 unsafe extern "C" fn ...(
-                    __param_0: *mut ::rust_out::S
+                    __param_0: __crubit::ByPtr<::rust_out::S>
                 ) -> i32 {
                     unsafe {
-                        let __param_0 = __param_0.read();
+                        let __param_0 = __param_0.take();
                         ::rust_out::func(__param_0)
                     }
                 }

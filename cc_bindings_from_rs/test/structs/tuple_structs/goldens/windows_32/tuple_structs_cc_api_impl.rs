@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::tuple_structs_golden::CloneNoDefault>() == 4);
 const _: () = assert!(::core::mem::align_of::<::tuple_structs_golden::CloneNoDefault>() == 4);
 #[unsafe(no_mangle)]
@@ -22,7 +25,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_utuple_ustructs_ugolden_x0000003a_x00000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_utuple_ustructs_ugolden_x0000003a_x0000003aCloneNoDefault(
     __self: &'static ::tuple_structs_golden::CloneNoDefault,
-    __ret_ptr: *mut ::tuple_structs_golden::CloneNoDefault,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::CloneNoDefault>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -44,7 +47,7 @@ const _: () = assert!(::core::mem::align_of::<::tuple_structs_golden::CopyNoDefa
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     value: i32,
-    __ret_ptr: *mut ::tuple_structs_golden::CopyNoDefault,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::CopyNoDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuple_structs_golden::CopyNoDefault::create(value));
@@ -57,7 +60,7 @@ const _: () =
     assert!(::core::mem::align_of::<::tuple_structs_golden::DefaultAndCloneNoUnpin>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aDefaultAndCloneNoUnpin(
-    __ret_ptr: *mut ::tuple_structs_golden::DefaultAndCloneNoUnpin,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::DefaultAndCloneNoUnpin>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -68,7 +71,7 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x00
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_utuple_ustructs_ugolden_x0000003a_x0000003aDefaultAndCloneNoUnpin(
     __self: &'static ::tuple_structs_golden::DefaultAndCloneNoUnpin,
-    __ret_ptr: *mut ::tuple_structs_golden::DefaultAndCloneNoUnpin,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::DefaultAndCloneNoUnpin>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -112,7 +115,7 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aInnerNestedTupleStructWithManualDefault(
-    __ret_ptr: *mut ::tuple_structs_golden::InnerNestedTupleStructWithManualDefault,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::InnerNestedTupleStructWithManualDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::tuple_structs_golden::InnerNestedTupleStructWithManualDefault as::core::default::Default>::default());
@@ -130,7 +133,7 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aNestedTupleStructWithManualDefault(
-    __ret_ptr: *mut ::tuple_structs_golden::NestedTupleStructWithManualDefault,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::NestedTupleStructWithManualDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::tuple_structs_golden::NestedTupleStructWithManualDefault as::core::default::Default>::default());
@@ -150,7 +153,7 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aPaddedTupleStructWithManualDefault(
-    __ret_ptr: *mut ::tuple_structs_golden::PaddedTupleStructWithManualDefault,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::PaddedTupleStructWithManualDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::tuple_structs_golden::PaddedTupleStructWithManualDefault as::core::default::Default>::default());
@@ -170,7 +173,7 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aReprCPaddedTupleStructWithManualDefault(
-    __ret_ptr: *mut ::tuple_structs_golden::ReprCPaddedTupleStructWithManualDefault,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::ReprCPaddedTupleStructWithManualDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::tuple_structs_golden::ReprCPaddedTupleStructWithManualDefault as::core::default::Default>::default());
@@ -191,7 +194,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     arg: i32,
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructOnePrivateArg,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructOnePrivateArg>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuple_structs_golden::TupleStructOnePrivateArg::create(arg));
@@ -199,10 +202,10 @@ unsafe extern "C" fn __crubit_thunk_create(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_uarg(
-    __self: *mut ::tuple_structs_golden::TupleStructOnePrivateArg,
+    __self: __crubit::ByPtr<::tuple_structs_golden::TupleStructOnePrivateArg>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         ::tuple_structs_golden::TupleStructOnePrivateArg::get_arg(__self)
     }
 }
@@ -213,7 +216,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     arg: i32,
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructOnePublicArg,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructOnePublicArg>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuple_structs_golden::TupleStructOnePublicArg::create(arg));
@@ -221,10 +224,10 @@ unsafe extern "C" fn __crubit_thunk_create(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_uarg(
-    __self: *mut ::tuple_structs_golden::TupleStructOnePublicArg,
+    __self: __crubit::ByPtr<::tuple_structs_golden::TupleStructOnePublicArg>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         ::tuple_structs_golden::TupleStructOnePublicArg::get_arg(__self)
     }
 }
@@ -240,7 +243,7 @@ const _: () = assert!(
 unsafe extern "C" fn __crubit_thunk_create(
     first_arg: i32,
     second_arg: i32,
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructOnePublicArgOnePrivateArg,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructOnePublicArgOnePrivateArg>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuple_structs_golden::TupleStructOnePublicArgOnePrivateArg::create(
@@ -250,10 +253,10 @@ unsafe extern "C" fn __crubit_thunk_create(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_usecond_uarg(
-    __self: *mut ::tuple_structs_golden::TupleStructOnePublicArgOnePrivateArg,
+    __self: __crubit::ByPtr<::tuple_structs_golden::TupleStructOnePublicArgOnePrivateArg>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         ::tuple_structs_golden::TupleStructOnePublicArgOnePrivateArg::get_second_arg(__self)
     }
 }
@@ -268,7 +271,7 @@ const _: () =
 unsafe extern "C" fn __crubit_thunk_create(
     first_arg: i32,
     second_arg: i32,
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructTwoPrivateArgs,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructTwoPrivateArgs>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuple_structs_golden::TupleStructTwoPrivateArgs::create(
@@ -278,19 +281,19 @@ unsafe extern "C" fn __crubit_thunk_create(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_ufirst_uarg(
-    __self: *mut ::tuple_structs_golden::TupleStructTwoPrivateArgs,
+    __self: __crubit::ByPtr<::tuple_structs_golden::TupleStructTwoPrivateArgs>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         ::tuple_structs_golden::TupleStructTwoPrivateArgs::get_first_arg(__self)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_usecond_uarg(
-    __self: *mut ::tuple_structs_golden::TupleStructTwoPrivateArgs,
+    __self: __crubit::ByPtr<::tuple_structs_golden::TupleStructTwoPrivateArgs>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         ::tuple_structs_golden::TupleStructTwoPrivateArgs::get_second_arg(__self)
     }
 }
@@ -302,7 +305,7 @@ const _: () =
 unsafe extern "C" fn __crubit_thunk_create(
     first_arg: i32,
     second_arg: i32,
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructTwoPublicArgs,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructTwoPublicArgs>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -311,19 +314,19 @@ unsafe extern "C" fn __crubit_thunk_create(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_ufirst_uarg(
-    __self: *mut ::tuple_structs_golden::TupleStructTwoPublicArgs,
+    __self: __crubit::ByPtr<::tuple_structs_golden::TupleStructTwoPublicArgs>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         ::tuple_structs_golden::TupleStructTwoPublicArgs::get_first_arg(__self)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_usecond_uarg(
-    __self: *mut ::tuple_structs_golden::TupleStructTwoPublicArgs,
+    __self: __crubit::ByPtr<::tuple_structs_golden::TupleStructTwoPublicArgs>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         ::tuple_structs_golden::TupleStructTwoPublicArgs::get_second_arg(__self)
     }
 }
@@ -344,7 +347,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_utuple_ustructs_ugolden_x0000003a_x00000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     value: i32,
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructWithCloneNoDefault,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructWithCloneNoDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuple_structs_golden::TupleStructWithCloneNoDefault::create(value));
@@ -373,7 +376,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_utuple_ustructs_ugolden_x0000003a_x00000
 unsafe extern "C" fn __crubit_thunk_create(
     first_arg: i32,
     second_arg: i32,
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructWithCppImmovableType,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructWithCppImmovableType>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuple_structs_golden::TupleStructWithCppImmovableType::create(
@@ -407,7 +410,7 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructWithDefaultAndCloneNoUnpin,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructWithDefaultAndCloneNoUnpin>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuple_structs_golden::TupleStructWithDefaultAndCloneNoUnpin::create());
@@ -446,7 +449,7 @@ const _: () =
     assert!(::core::mem::align_of::<::tuple_structs_golden::TupleStructWithManualDefault>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aTupleStructWithManualDefault(
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructWithManualDefault,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructWithManualDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::tuple_structs_golden::TupleStructWithManualDefault as::core::default::Default>::default());
@@ -472,7 +475,7 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x0000003a_x0000003aTupleStructWithNonExhaustiveCtor(
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructWithNonExhaustiveCtor,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructWithNonExhaustiveCtor>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::tuple_structs_golden::TupleStructWithNonExhaustiveCtor as::core::default::Default>::default());
@@ -482,7 +485,7 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_utuple_ustructs_ugolden_x00
 unsafe extern "C" fn __crubit_thunk_create(
     first_arg: i32,
     second_arg: i32,
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructWithNonExhaustiveCtor,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructWithNonExhaustiveCtor>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuple_structs_golden::TupleStructWithNonExhaustiveCtor::create(
@@ -503,7 +506,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     __param_0: *const [*const core::ffi::c_void; 2usize],
-    __ret_ptr: *mut ::tuple_structs_golden::TupleStructWithTupleFieldType,
+    __ret_ptr: __crubit::Return<::tuple_structs_golden::TupleStructWithTupleFieldType>,
 ) -> () {
     unsafe {
         let __param_0 = (
@@ -521,11 +524,11 @@ unsafe extern "C" fn __crubit_thunk_create(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_uarg(
-    __self: *mut ::tuple_structs_golden::TupleStructWithTupleFieldType,
+    __self: __crubit::ByPtr<::tuple_structs_golden::TupleStructWithTupleFieldType>,
     __ret_ptr: *mut core::ffi::c_void,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         let (__rs_return_value_0, __rs_return_value_1) =
             ::tuple_structs_golden::TupleStructWithTupleFieldType::get_arg(__self);
         let [__ret_ptr_0, __ret_ptr_1] = *(__ret_ptr as *mut [*mut core::ffi::c_void; 2usize]);
@@ -537,7 +540,7 @@ const _: () =
     assert!(::core::mem::offset_of!(::tuple_structs_golden::TupleStructWithTupleFieldType, 0) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028i32_x0000002c_x00000020i32_x00000029(
-    __ret_ptr: *mut (i32, i32),
+    __ret_ptr: __crubit::Return<(i32, i32)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(i32, i32) as ::core::default::Default>::default());

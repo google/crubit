@@ -11,9 +11,12 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_use_us(
-    __ret_ptr: *mut ::core::result::Result<::dep_crate::ExpectedName, i32>,
+    __ret_ptr: __crubit::Return<::core::result::Result<::dep_crate::ExpectedName, i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::reexport_crate_golden::use_s());
@@ -21,7 +24,7 @@ unsafe extern "C" fn __crubit_thunk_use_us(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_use_us_ualias(
-    __ret_ptr: *mut ::core::result::Result<::dep_crate::ExpectedName, i32>,
+    __ret_ptr: __crubit::Return<::core::result::Result<::dep_crate::ExpectedName, i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::reexport_crate_golden::use_s_alias());

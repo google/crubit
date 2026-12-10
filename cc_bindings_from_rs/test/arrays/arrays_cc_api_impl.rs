@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::arrays_golden::ArrayStruct>() == 8);
 const _: () = assert!(::core::mem::align_of::<::arrays_golden::ArrayStruct>() == 4);
 const _: () = assert!(::core::mem::offset_of!(::arrays_golden::ArrayStruct, array) == 0);
@@ -38,7 +41,10 @@ extern "C" fn __crubit_thunk_Drop_udrop_uarrays_ugolden_x0000003a_x0000003aHasDr
     unsafe { ::core::ptr::drop_in_place(__self) };
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_new(x: i32, __ret_ptr: *mut ::arrays_golden::HasDrop) -> () {
+unsafe extern "C" fn __crubit_thunk_new(
+    x: i32,
+    __ret_ptr: __crubit::Return<::arrays_golden::HasDrop>,
+) -> () {
     unsafe {
         __ret_ptr.write(::arrays_golden::HasDrop::new(x));
     }
@@ -48,7 +54,7 @@ const _: () = assert!(::core::mem::size_of::<::arrays_golden::HasDropAndDefault>
 const _: () = assert!(::core::mem::align_of::<::arrays_golden::HasDropAndDefault>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uarrays_ugolden_x0000003a_x0000003aHasDropAndDefault(
-    __ret_ptr: *mut ::arrays_golden::HasDropAndDefault,
+    __ret_ptr: __crubit::Return<::arrays_golden::HasDropAndDefault>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -66,7 +72,7 @@ const _: () = assert!(::core::mem::offset_of!(::arrays_golden::HasDropAndDefault
 unsafe extern "C" fn __crubit_thunk_create_uempty_uarray_udrop_ustruct(
     x: u32,
     y: u16,
-    __ret_ptr: *mut ::arrays_golden::EmptyArrayDropStruct,
+    __ret_ptr: __crubit::Return<::arrays_golden::EmptyArrayDropStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::arrays_golden::create_empty_array_drop_struct(x, y));
@@ -74,21 +80,21 @@ unsafe extern "C" fn __crubit_thunk_create_uempty_uarray_udrop_ustruct(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_function_uwith_uarray_uid(
-    array: *mut [i32; 2],
-    __ret_ptr: *mut [i32; 2],
+    array: __crubit::ByPtr<[i32; 2]>,
+    __ret_ptr: __crubit::Return<[i32; 2]>,
 ) -> () {
     unsafe {
-        let array = array.read();
+        let array = array.take();
         __ret_ptr.write(::arrays_golden::function_with_array_id(array));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_function_uwith_uarray_ustruct_uid(
-    array_struct: *mut ::arrays_golden::ArrayStruct,
-    __ret_ptr: *mut ::arrays_golden::ArrayStruct,
+    array_struct: __crubit::ByPtr<::arrays_golden::ArrayStruct>,
+    __ret_ptr: __crubit::Return<::arrays_golden::ArrayStruct>,
 ) -> () {
     unsafe {
-        let array_struct = array_struct.read();
+        let array_struct = array_struct.take();
         __ret_ptr.write(::arrays_golden::function_with_array_struct_id(array_struct));
     }
 }
@@ -100,15 +106,15 @@ unsafe extern "C" fn __crubit_thunk_function_uwith_uarray_utuple_uid(
     unsafe {
         let array_tup = (
             {
-                let array_tup_0: *mut [i32; 2] =
-                    ((*array_tup)[0usize] as *const *mut [i32; 2]).read();
-                let array_tup_0 = array_tup_0.read();
+                let array_tup_0: __crubit::ByPtr<[i32; 2]> =
+                    ((*array_tup)[0usize] as *const __crubit::ByPtr<[i32; 2]>).read();
+                let array_tup_0 = array_tup_0.take();
                 array_tup_0
             },
             {
-                let array_tup_1: *mut [i32; 2] =
-                    ((*array_tup)[1usize] as *const *mut [i32; 2]).read();
-                let array_tup_1 = array_tup_1.read();
+                let array_tup_1: __crubit::ByPtr<[i32; 2]> =
+                    ((*array_tup)[1usize] as *const __crubit::ByPtr<[i32; 2]>).read();
+                let array_tup_1 = array_tup_1.take();
                 array_tup_1
             },
         );
@@ -127,37 +133,37 @@ unsafe extern "C" fn __crubit_thunk_function_uwith_uconst_uarray_uptr_uid(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_function_uwith_uempty_uarray(
-    array: *mut [i32; 0],
-    __ret_ptr: *mut [i32; 0],
+    array: __crubit::ByPtr<[i32; 0]>,
+    __ret_ptr: __crubit::Return<[i32; 0]>,
 ) -> () {
     unsafe {
-        let array = array.read();
+        let array = array.take();
         __ret_ptr.write(::arrays_golden::function_with_empty_array(array));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_function_uwith_uhas_udrop_uand_udefault_uarray_uid(
-    array: *mut [::arrays_golden::HasDropAndDefault; 2],
-    __ret_ptr: *mut [::arrays_golden::HasDropAndDefault; 2],
+    array: __crubit::ByPtr<[::arrays_golden::HasDropAndDefault; 2]>,
+    __ret_ptr: __crubit::Return<[::arrays_golden::HasDropAndDefault; 2]>,
 ) -> () {
     unsafe {
-        let array = array.read();
+        let array = array.take();
         __ret_ptr.write(::arrays_golden::function_with_has_drop_and_default_array_id(array));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_function_uwith_uhas_udrop_uarray_uid(
-    array: *mut [::arrays_golden::HasDrop; 2],
-    __ret_ptr: *mut [::arrays_golden::HasDrop; 2],
+    array: __crubit::ByPtr<[::arrays_golden::HasDrop; 2]>,
+    __ret_ptr: __crubit::Return<[::arrays_golden::HasDrop; 2]>,
 ) -> () {
     unsafe {
-        let array = array.read();
+        let array = array.take();
         __ret_ptr.write(::arrays_golden::function_with_has_drop_array_id(array));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_function_uwith_uhas_udrop_uret_uonly(
-    __ret_ptr: *mut [::arrays_golden::HasDrop; 2],
+    __ret_ptr: __crubit::Return<[::arrays_golden::HasDrop; 2]>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::arrays_golden::function_with_has_drop_ret_only());
@@ -171,37 +177,37 @@ unsafe extern "C" fn __crubit_thunk_function_uwith_umut_uarray_unamed_usize_uptr
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_function_uwith_unested_uarrays(
-    array: *mut [[i32; 2]; 2],
-    __ret_ptr: *mut [[i32; 2]; 2],
+    array: __crubit::ByPtr<[[i32; 2]; 2]>,
+    __ret_ptr: __crubit::Return<[[i32; 2]; 2]>,
 ) -> () {
     unsafe {
-        let array = array.read();
+        let array = array.take();
         __ret_ptr.write(::arrays_golden::function_with_nested_arrays(array));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_function_uwith_unested_udrop_udefault_uarrays(
-    array: *mut [[::arrays_golden::HasDropAndDefault; 2]; 2],
-    __ret_ptr: *mut [[::arrays_golden::HasDropAndDefault; 2]; 2],
+    array: __crubit::ByPtr<[[::arrays_golden::HasDropAndDefault; 2]; 2]>,
+    __ret_ptr: __crubit::Return<[[::arrays_golden::HasDropAndDefault; 2]; 2]>,
 ) -> () {
     unsafe {
-        let array = array.read();
+        let array = array.take();
         __ret_ptr.write(::arrays_golden::function_with_nested_drop_default_arrays(array));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_function_uwith_utuple_uarray_uid(
-    tup_array: *mut [(i32, i32); 2],
-    __ret_ptr: *mut [(i32, i32); 2],
+    tup_array: __crubit::ByPtr<[(i32, i32); 2]>,
+    __ret_ptr: __crubit::Return<[(i32, i32); 2]>,
 ) -> () {
     unsafe {
-        let tup_array = tup_array.read();
+        let tup_array = tup_array.take();
         __ret_ptr.write(::arrays_golden::function_with_tuple_array_id(tup_array));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028i32_x0000002c_x00000020i32_x00000029(
-    __ret_ptr: *mut (i32, i32),
+    __ret_ptr: __crubit::Return<(i32, i32)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(i32, i32) as ::core::default::Default>::default());

@@ -11,12 +11,15 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::partial_eq_golden::basic_test::MyStruct>() == 4);
 const _: () = assert!(::core::mem::align_of::<::partial_eq_golden::basic_test::MyStruct>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: usize,
-    __ret_ptr: *mut ::partial_eq_golden::basic_test::MyStruct,
+    __ret_ptr: __crubit::Return<::partial_eq_golden::basic_test::MyStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::partial_eq_golden::basic_test::MyStruct::new(val));
@@ -42,7 +45,7 @@ unsafe extern "C" fn __crubit_thunk_new(
     bool_val: bool,
     str_len: usize,
     int_val: isize,
-    __ret_ptr: *mut ::partial_eq_golden::bool_and_str_rhs::MyStruct,
+    __ret_ptr: __crubit::Return<::partial_eq_golden::bool_and_str_rhs::MyStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::partial_eq_golden::bool_and_str_rhs::MyStruct::new(
@@ -64,10 +67,10 @@ unsafe extern "C" fn __crubit_thunk_PartialEq_ueq_upartial_ueq_ugolden_x0000003a
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_PartialEq_ueq_upartial_ueq_ugolden_x0000003a_x0000003abool_uand_ustr_urhs_x0000003a_x0000003aMyStruct_ustr(
     __self: &'static ::partial_eq_golden::bool_and_str_rhs::MyStruct,
-    other: *mut &'static str,
+    other: __crubit::ByPtr<&'static str>,
 ) -> bool {
     unsafe {
-        let other = other.read();
+        let other = other.take();
         <::partial_eq_golden::bool_and_str_rhs::MyStruct as ::core::cmp::PartialEq<str>>::eq(
             __self, other,
         )
@@ -91,7 +94,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     str_len: usize,
-    __ret_ptr: *mut ::partial_eq_golden::str_and_ref_str_rhs::MyStruct,
+    __ret_ptr: __crubit::Return<::partial_eq_golden::str_and_ref_str_rhs::MyStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::partial_eq_golden::str_and_ref_str_rhs::MyStruct::new(str_len));
@@ -100,10 +103,10 @@ unsafe extern "C" fn __crubit_thunk_new(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_PartialEq_ueq_upartial_ueq_ugolden_x0000003a_x0000003astr_uand_uref_ustr_urhs_x0000003a_x0000003aMyStruct_ustr(
     __self: &'static ::partial_eq_golden::str_and_ref_str_rhs::MyStruct,
-    other: *mut &'static str,
+    other: __crubit::ByPtr<&'static str>,
 ) -> bool {
     unsafe {
-        let other = other.read();
+        let other = other.take();
         <::partial_eq_golden::str_and_ref_str_rhs::MyStruct as ::core::cmp::PartialEq<str>>::eq(
             __self, other,
         )
@@ -116,7 +119,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: usize,
-    __ret_ptr: *mut ::partial_eq_golden::tuple_collision::MyStruct,
+    __ret_ptr: __crubit::Return<::partial_eq_golden::tuple_collision::MyStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::partial_eq_golden::tuple_collision::MyStruct::new(val));
@@ -136,7 +139,7 @@ const _: () = assert!(::core::mem::align_of::<::partial_eq_golden::usize_rhs::My
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: usize,
-    __ret_ptr: *mut ::partial_eq_golden::usize_rhs::MyStruct,
+    __ret_ptr: __crubit::Return<::partial_eq_golden::usize_rhs::MyStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::partial_eq_golden::usize_rhs::MyStruct::new(val));
@@ -155,7 +158,7 @@ unsafe extern "C" fn __crubit_thunk_PartialEq_ueq_upartial_ueq_ugolden_x0000003a
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028usize_x0000002c_x00000020bool_x00000029(
-    __ret_ptr: *mut (usize, bool),
+    __ret_ptr: __crubit::Return<(usize, bool)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(usize, bool) as ::core::default::Default>::default());

@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::result_golden::CloneNoDefault>() == 1);
 const _: () = assert!(::core::mem::align_of::<::result_golden::CloneNoDefault>() == 1);
 const _: () = assert!(::core::mem::offset_of!(::result_golden::CloneNoDefault, val) == 0);
@@ -19,7 +22,7 @@ const _: () = assert!(::core::mem::align_of::<::result_golden::CloneNoDefaultRes
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: u8,
-    __ret_ptr: *mut ::result_golden::CloneNoDefaultResult,
+    __ret_ptr: __crubit::Return<::result_golden::CloneNoDefaultResult>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::result_golden::CloneNoDefaultResult::new(val));
@@ -35,7 +38,7 @@ const _: () = assert!(::core::mem::align_of::<::result_golden::CopyNoDefaultResu
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: u8,
-    __ret_ptr: *mut ::result_golden::CopyNoDefaultResult,
+    __ret_ptr: __crubit::Return<::result_golden::CopyNoDefaultResult>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::result_golden::CopyNoDefaultResult::new(val));
@@ -57,7 +60,7 @@ const _: () = assert!(::core::mem::align_of::<::result_golden::GetsResult>() == 
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: u32,
-    __ret_ptr: *mut ::result_golden::GetsResult,
+    __ret_ptr: __crubit::Return<::result_golden::GetsResult>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::result_golden::GetsResult::new(val));
@@ -68,18 +71,18 @@ const _: () = assert!(::core::mem::size_of::<::result_golden::HasDefault>() == 2
 const _: () = assert!(::core::mem::align_of::<::result_golden::HasDefault>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
-    val: *mut &'static str,
-    __ret_ptr: *mut ::result_golden::HasDefault,
+    val: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::result_golden::HasDefault>,
 ) -> () {
     unsafe {
-        let val = val.read();
+        let val = val.take();
         __ret_ptr.write(::result_golden::HasDefault::new(val));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_val(
     __self: &'static ::result_golden::HasDefault,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::result_golden::HasDefault::val(__self));
@@ -96,11 +99,11 @@ extern "C" fn __crubit_thunk_Drop_udrop_uresult_ugolden_x0000003a_x0000003aHasDe
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
-    val: *mut &'static str,
-    __ret_ptr: *mut ::result_golden::HasDefaultResult,
+    val: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::result_golden::HasDefaultResult>,
 ) -> () {
     unsafe {
-        let val = val.read();
+        let val = val.take();
         __ret_ptr.write(::result_golden::HasDefaultResult::new(val));
     }
 }
@@ -111,7 +114,7 @@ const _: () = assert!(::core::mem::align_of::<::result_golden::HasNoDefault>() =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_val(
     __self: &'static ::result_golden::HasNoDefault,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::result_golden::HasNoDefault::val(__self));
@@ -128,11 +131,11 @@ extern "C" fn __crubit_thunk_Drop_udrop_uresult_ugolden_x0000003a_x0000003aHasNo
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
-    val: *mut &'static str,
-    __ret_ptr: *mut ::result_golden::HasNoDefaultResult,
+    val: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::result_golden::HasNoDefaultResult>,
 ) -> () {
     unsafe {
-        let val = val.read();
+        let val = val.take();
         __ret_ptr.write(::result_golden::HasNoDefaultResult::new(val));
     }
 }
@@ -143,7 +146,7 @@ const _: () = assert!(::core::mem::align_of::<::result_golden::NestedResult>() =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: u32,
-    __ret_ptr: *mut ::result_golden::NestedResult,
+    __ret_ptr: __crubit::Return<::result_golden::NestedResult>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::result_golden::NestedResult::new(val));
@@ -166,7 +169,7 @@ const _: () = assert!(::core::mem::align_of::<::result_golden::ZStream>() == 8);
 const _: () = assert!(::core::mem::offset_of!(::result_golden::ZStream, zfree) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_return_uresult_uby_uvalue(
-    __ret_ptr: *mut ::core::result::Result<u8, u8>,
+    __ret_ptr: __crubit::Return<::core::result::Result<u8, u8>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::result_golden::return_result_by_value());
@@ -186,7 +189,7 @@ unsafe extern "C" fn __crubit_thunk_return_uresult_udrop_uno_udefault_utuple(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_return_uresult_uunit_uerr(
     has_err: bool,
-    __ret_ptr: *mut ::core::result::Result<u8, ()>,
+    __ret_ptr: __crubit::Return<::core::result::Result<u8, ()>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::result_golden::return_result_unit_err(has_err));
@@ -195,7 +198,7 @@ unsafe extern "C" fn __crubit_thunk_return_uresult_uunit_uerr(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_return_uresult_uunit_uok(
     has_val: bool,
-    __ret_ptr: *mut ::core::result::Result<(), u8>,
+    __ret_ptr: __crubit::Return<::core::result::Result<(), u8>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::result_golden::return_result_unit_ok(has_val));
@@ -203,10 +206,10 @@ unsafe extern "C" fn __crubit_thunk_return_uresult_uunit_uok(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_uresult_uby_uvalue(
-    r: *mut ::core::result::Result<u8, u8>,
+    r: __crubit::ByPtr<::core::result::Result<u8, u8>>,
 ) -> u8 {
     unsafe {
-        let r = r.read();
+        let r = r.take();
         ::result_golden::take_result_by_value(r)
     }
 }
@@ -224,10 +227,10 @@ unsafe extern "C" fn __crubit_thunk_take_uresult_ucopy_uno_udefault_uok(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_uresult_udrop_uno_udefault_uok(
-    val: *mut ::core::result::Result<::result_golden::DropNoDefault, u8>,
+    val: __crubit::ByPtr<::core::result::Result<::result_golden::DropNoDefault, u8>>,
 ) -> u8 {
     unsafe {
-        let val = val.read();
+        let val = val.take();
         ::result_golden::take_result_drop_no_default_ok(val)
     }
 }
@@ -237,11 +240,13 @@ unsafe extern "C" fn __crubit_thunk_take_uresult_udrop_uno_udefault_utuple(
 ) -> bool {
     unsafe {
         let val = ({
-            let val_0: *mut ::core::result::Result<(), ::result_golden::DropNoDefault> = ((*val)
-                [0usize]
-                as *const *mut ::core::result::Result<(), ::result_golden::DropNoDefault>)
-                .read();
-            let val_0 = val_0.read();
+            let val_0: __crubit::ByPtr<::core::result::Result<(), ::result_golden::DropNoDefault>> =
+                ((*val)[0usize]
+                    as *const __crubit::ByPtr<
+                        ::core::result::Result<(), ::result_golden::DropNoDefault>,
+                    >)
+                    .read();
+            let val_0 = val_0.take();
             val_0
         },);
         ::result_golden::take_result_drop_no_default_tuple(val)
@@ -249,17 +254,17 @@ unsafe extern "C" fn __crubit_thunk_take_uresult_udrop_uno_udefault_utuple(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_uresult_udrop_uno_udefault_uunit(
-    val: *mut ::core::result::Result<(), ::result_golden::DropNoDefault>,
+    val: __crubit::ByPtr<::core::result::Result<(), ::result_golden::DropNoDefault>>,
 ) -> bool {
     unsafe {
-        let val = val.read();
+        let val = val.take();
         ::result_golden::take_result_drop_no_default_unit(val)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_uresult_uhas_udefault(
     r: &'static ::core::result::Result<::result_golden::HasDefault, u8>,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::result_golden::take_result_has_default(r));
@@ -267,26 +272,26 @@ unsafe extern "C" fn __crubit_thunk_take_uresult_uhas_udefault(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_uresult_uunit_uerr(
-    val: *mut ::core::result::Result<u8, ()>,
+    val: __crubit::ByPtr<::core::result::Result<u8, ()>>,
 ) -> bool {
     unsafe {
-        let val = val.read();
+        let val = val.take();
         ::result_golden::take_result_unit_err(val)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_uresult_uunit_uok(
-    val: *mut ::core::result::Result<(), u8>,
+    val: __crubit::ByPtr<::core::result::Result<(), u8>>,
 ) -> bool {
     unsafe {
-        let val = val.read();
+        let val = val.take();
         ::result_golden::take_result_unit_ok(val)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aresult_x0000003a_x0000003aResult_x0000003cresult_ugolden_x0000003a_x0000003aCloneNoDefault_x0000002c_x00000020u8_x0000003e(
     __self: &'static ::core::result::Result<::result_golden::CloneNoDefault, u8>,
-    __ret_ptr: *mut ::core::result::Result<::result_golden::CloneNoDefault, u8>,
+    __ret_ptr: __crubit::Return<::core::result::Result<::result_golden::CloneNoDefault, u8>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<core::result::Result<::result_golden::CloneNoDefault,u8>as::core::clone::Clone>::clone(__self));
@@ -304,7 +309,7 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003ar
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aresult_x0000003a_x0000003aResult_x0000003cu8_x0000002c_x00000020result_ugolden_x0000003a_x0000003aCloneNoDefault_x0000003e(
     __self: &'static ::core::result::Result<u8, ::result_golden::CloneNoDefault>,
-    __ret_ptr: *mut ::core::result::Result<u8, ::result_golden::CloneNoDefault>,
+    __ret_ptr: __crubit::Return<::core::result::Result<u8, ::result_golden::CloneNoDefault>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<core::result::Result<u8,::result_golden::CloneNoDefault>as::core::clone::Clone>::clone(__self));

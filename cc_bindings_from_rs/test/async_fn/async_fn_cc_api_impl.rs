@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::async_fn_golden::NotCppMovable>() == 4);
 const _: () = assert!(::core::mem::align_of::<::async_fn_golden::NotCppMovable>() == 4);
 #[unsafe(no_mangle)]
@@ -24,7 +27,7 @@ const _: () = assert!(::core::mem::size_of::<::async_fn_golden::StructWithDrop>(
 const _: () = assert!(::core::mem::align_of::<::async_fn_golden::StructWithDrop>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uasync_ufn_ugolden_x0000003a_x0000003aStructWithDrop(
-    __ret_ptr: *mut ::async_fn_golden::StructWithDrop,
+    __ret_ptr: __crubit::Return<::async_fn_golden::StructWithDrop>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::async_fn_golden::StructWithDrop as ::core::default::Default>::default());
@@ -126,11 +129,11 @@ unsafe extern "C" fn __crubit_thunk_return_uunmovable(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_sum_uslice(
-    slice: *mut &'static [i32],
+    slice: __crubit::ByPtr<&'static [i32]>,
     __ret_ptr: *mut ::crubit_support::dyn_erased_future::DynErasedFuture<'_>,
 ) -> () {
     unsafe {
-        let slice = slice.read();
+        let slice = slice.take();
         __ret_ptr.write(::crubit_support::dyn_erased_future::DynErasedFuture::new(
             ::async_fn_golden::sum_slice(slice),
         ));

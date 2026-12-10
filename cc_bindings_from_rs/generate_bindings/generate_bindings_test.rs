@@ -1249,9 +1249,9 @@ fn test_format_item_method_taking_self_by_value(test_src: &str) {
             quote! {
                 ...
                 #[unsafe(no_mangle)]
-                unsafe extern "C" fn ...(__self: *mut ::rust_out::SomeStruct) -> f32 {
+                unsafe extern "C" fn ...(__self: __crubit::ByPtr<::rust_out::SomeStruct>) -> f32 {
                     unsafe {
-                        let __self = __self.read();
+                        let __self = __self.take();
                         ::rust_out::SomeStruct::into_f32(__self)
                     }
                 }
@@ -1565,7 +1565,9 @@ fn test_format_item_struct_with_custom_drop_and_no_default_and_clone(test_src: &
                 }
                 ...
                 #[unsafe(no_mangle)]
-                unsafe extern "C" fn ...(__ret_ptr: *mut ::rust_out::TypeUnderTest) -> () {
+                unsafe extern "C" fn ...(
+                    __ret_ptr: __crubit::Return<::rust_out::TypeUnderTest>
+                ) -> () {
                     unsafe {
                         __ret_ptr.write(::rust_out::TypeUnderTest::pass_by_value());
                     }

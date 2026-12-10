@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(
     ::core::mem::size_of::<::struct_with_conflicting_fields_and_member_functions_golden::X>() == 12
 );

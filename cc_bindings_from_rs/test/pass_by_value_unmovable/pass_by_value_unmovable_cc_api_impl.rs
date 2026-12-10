@@ -11,11 +11,14 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::pass_by_value_unmovable_golden::CppMovable>() == 4);
 const _: () = assert!(::core::mem::align_of::<::pass_by_value_unmovable_golden::CppMovable>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_upass_uby_uvalue_uunmovable_ugolden_x0000003a_x0000003aCppMovable(
-    __ret_ptr: *mut ::pass_by_value_unmovable_golden::CppMovable,
+    __ret_ptr: __crubit::Return<::pass_by_value_unmovable_golden::CppMovable>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -45,19 +48,19 @@ const _: () =
     assert!(::core::mem::offset_of!(::pass_by_value_unmovable_golden::NotCppMovable, 0) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_takes_uval_umovable(
-    _val: *mut ::pass_by_value_unmovable_golden::CppMovable,
+    _val: __crubit::ByPtr<::pass_by_value_unmovable_golden::CppMovable>,
 ) -> () {
     unsafe {
-        let _val = _val.read();
+        let _val = _val.take();
         ::pass_by_value_unmovable_golden::takes_val_movable(_val)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_takes_uval_uunmovable(
-    _val: *mut ::pass_by_value_unmovable_golden::NotCppMovable,
+    _val: __crubit::ByPtr<::pass_by_value_unmovable_golden::NotCppMovable>,
 ) -> () {
     unsafe {
-        let _val = _val.read();
+        let _val = _val.take();
         ::pass_by_value_unmovable_golden::takes_val_unmovable(_val)
     }
 }

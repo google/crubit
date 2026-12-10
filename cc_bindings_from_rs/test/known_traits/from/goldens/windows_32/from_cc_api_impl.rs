@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::from_golden::BoolAndStr>() == 12);
 const _: () = assert!(::core::mem::align_of::<::from_golden::BoolAndStr>() == 4);
 #[unsafe(no_mangle)]
@@ -28,7 +31,7 @@ unsafe extern "C" fn __crubit_thunk_int_uval(__self: &'static ::from_golden::Boo
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aBoolAndStr_ubool(
     value: bool,
-    __ret_ptr: *mut ::from_golden::BoolAndStr,
+    __ret_ptr: __crubit::Return<::from_golden::BoolAndStr>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::from_golden::BoolAndStr as ::core::convert::From<bool>>::from(value));
@@ -36,11 +39,11 @@ unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003a
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aBoolAndStr_u_x00000026str(
-    value: *mut &'static str,
-    __ret_ptr: *mut ::from_golden::BoolAndStr,
+    value: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::from_golden::BoolAndStr>,
 ) -> () {
     unsafe {
-        let value = value.read();
+        let value = value.take();
         __ret_ptr
             .write(<::from_golden::BoolAndStr as ::core::convert::From<&'static str>>::from(value));
     }
@@ -48,7 +51,7 @@ unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003a
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aBoolAndStr_uisize(
     value: isize,
-    __ret_ptr: *mut ::from_golden::BoolAndStr,
+    __ret_ptr: __crubit::Return<::from_golden::BoolAndStr>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::from_golden::BoolAndStr as ::core::convert::From<isize>>::from(value));
@@ -58,18 +61,18 @@ const _: () = assert!(::core::mem::size_of::<::from_golden::CloneAllocSource>() 
 const _: () = assert!(::core::mem::align_of::<::from_golden::CloneAllocSource>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
-    s: *mut &'static str,
-    __ret_ptr: *mut ::from_golden::CloneAllocSource,
+    s: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::from_golden::CloneAllocSource>,
 ) -> () {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         __ret_ptr.write(::from_golden::CloneAllocSource::create(s));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_uvalue(
     __self: &'static ::from_golden::CloneAllocSource,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::from_golden::CloneAllocSource::get_value(__self));
@@ -77,11 +80,11 @@ unsafe extern "C" fn __crubit_thunk_get_uvalue(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aCloneAllocSource_ufrom_ugolden_x0000003a_x0000003aCloneAllocType(
-    __self: *mut ::from_golden::CloneAllocSource,
-    __ret_ptr: *mut ::from_golden::CloneAllocType,
+    __self: __crubit::ByPtr<::from_golden::CloneAllocSource>,
+    __ret_ptr: __crubit::Return<::from_golden::CloneAllocType>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::from_golden::CloneAllocSource as ::core::convert::Into<
             ::from_golden::CloneAllocType,
         >>::into(__self));
@@ -93,7 +96,7 @@ const _: () = assert!(::core::mem::align_of::<::from_golden::CloneAllocType>() =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_uvalue(
     __self: &'static ::from_golden::CloneAllocType,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::from_golden::CloneAllocType::get_value(__self));
@@ -104,11 +107,11 @@ const _: () = assert!(::core::mem::size_of::<::from_golden::CloneCopySource>() =
 const _: () = assert!(::core::mem::align_of::<::from_golden::CloneCopySource>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aCloneCopySource_ufrom_ugolden_x0000003a_x0000003aCloneCopyType(
-    __self: *mut ::from_golden::CloneCopySource,
-    __ret_ptr: *mut ::from_golden::CloneCopyType,
+    __self: __crubit::ByPtr<::from_golden::CloneCopySource>,
+    __ret_ptr: __crubit::Return<::from_golden::CloneCopyType>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::from_golden::CloneCopySource as ::core::convert::Into<
             ::from_golden::CloneCopyType,
         >>::into(__self));
@@ -123,7 +126,7 @@ const _: () = assert!(::core::mem::align_of::<::from_golden::CollidingConstructo
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aCollidingConstructor_uusize(
     value: usize,
-    __ret_ptr: *mut ::from_golden::CollidingConstructor,
+    __ret_ptr: __crubit::Return<::from_golden::CollidingConstructor>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -135,11 +138,11 @@ const _: () = assert!(::core::mem::size_of::<::from_golden::LoopA>() == 4);
 const _: () = assert!(::core::mem::align_of::<::from_golden::LoopA>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aLoopA_ufrom_ugolden_x0000003a_x0000003aLoopB(
-    __self: *mut ::from_golden::LoopA,
-    __ret_ptr: *mut ::from_golden::LoopB,
+    __self: __crubit::ByPtr<::from_golden::LoopA>,
+    __ret_ptr: __crubit::Return<::from_golden::LoopB>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(
             <::from_golden::LoopA as ::core::convert::Into<::from_golden::LoopB>>::into(__self),
         );
@@ -150,11 +153,11 @@ const _: () = assert!(::core::mem::size_of::<::from_golden::LoopB>() == 4);
 const _: () = assert!(::core::mem::align_of::<::from_golden::LoopB>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aLoopB_ufrom_ugolden_x0000003a_x0000003aLoopA(
-    __self: *mut ::from_golden::LoopB,
-    __ret_ptr: *mut ::from_golden::LoopA,
+    __self: __crubit::ByPtr<::from_golden::LoopB>,
+    __ret_ptr: __crubit::Return<::from_golden::LoopA>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(
             <::from_golden::LoopB as ::core::convert::Into<::from_golden::LoopA>>::into(__self),
         );
@@ -165,11 +168,11 @@ const _: () = assert!(::core::mem::size_of::<::from_golden::NoCloneCopyDropSourc
 const _: () = assert!(::core::mem::align_of::<::from_golden::NoCloneCopyDropSource>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aNoCloneCopyDropSource_ufrom_ugolden_x0000003a_x0000003aNoCloneCopyDropType(
-    __self: *mut ::from_golden::NoCloneCopyDropSource,
-    __ret_ptr: *mut ::from_golden::NoCloneCopyDropType,
+    __self: __crubit::ByPtr<::from_golden::NoCloneCopyDropSource>,
+    __ret_ptr: __crubit::Return<::from_golden::NoCloneCopyDropType>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::from_golden::NoCloneCopyDropSource as ::core::convert::Into<
             ::from_golden::NoCloneCopyDropType,
         >>::into(__self));
@@ -183,11 +186,11 @@ const _: () = assert!(::core::mem::size_of::<::from_golden::NoCloneDefaultSource
 const _: () = assert!(::core::mem::align_of::<::from_golden::NoCloneDefaultSource>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aNoCloneDefaultSource_ufrom_ugolden_x0000003a_x0000003aNoCloneDefaultType(
-    __self: *mut ::from_golden::NoCloneDefaultSource,
-    __ret_ptr: *mut ::from_golden::NoCloneDefaultType,
+    __self: __crubit::ByPtr<::from_golden::NoCloneDefaultSource>,
+    __ret_ptr: __crubit::Return<::from_golden::NoCloneDefaultType>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::from_golden::NoCloneDefaultSource as ::core::convert::Into<
             ::from_golden::NoCloneDefaultType,
         >>::into(__self));
@@ -200,17 +203,19 @@ const _: () = assert!(::core::mem::offset_of!(::from_golden::NoCloneDefaultType,
 const _: () = assert!(::core::mem::size_of::<::from_golden::NotFfiSafe>() == 4);
 const _: () = assert!(::core::mem::align_of::<::from_golden::NotFfiSafe>() == 4);
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_create(__ret_ptr: *mut ::from_golden::NotFfiSafe) -> () {
+unsafe extern "C" fn __crubit_thunk_create(
+    __ret_ptr: __crubit::Return<::from_golden::NotFfiSafe>,
+) -> () {
     unsafe {
         __ret_ptr.write(::from_golden::NotFfiSafe::create());
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aNotFfiSafe_ui32(
-    __self: *mut ::from_golden::NotFfiSafe,
+    __self: __crubit::ByPtr<::from_golden::NotFfiSafe>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         <::from_golden::NotFfiSafe as ::core::convert::Into<i32>>::into(__self)
     }
 }
@@ -218,49 +223,49 @@ const _: () = assert!(::core::mem::size_of::<::from_golden::Opaque>() == 4);
 const _: () = assert!(::core::mem::align_of::<::from_golden::Opaque>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aOpaque_ui32(
-    __self: *mut ::from_golden::Opaque,
+    __self: __crubit::ByPtr<::from_golden::Opaque>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         <::from_golden::Opaque as ::core::convert::Into<i32>>::into(__self)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aOpaque_ui64(
-    __self: *mut ::from_golden::Opaque,
+    __self: __crubit::ByPtr<::from_golden::Opaque>,
 ) -> i64 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         <::from_golden::Opaque as ::core::convert::Into<i64>>::into(__self)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aOpaque_u_x00000026_x00000027static_x00000020str(
-    __self: *mut ::from_golden::Opaque,
-    __ret_ptr: *mut &'static str,
+    __self: __crubit::ByPtr<::from_golden::Opaque>,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr
             .write(<::from_golden::Opaque as ::core::convert::Into<&'static str>>::into(__self));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aOpaque_ui16(
-    __self: *mut ::from_golden::Opaque,
+    __self: __crubit::ByPtr<::from_golden::Opaque>,
 ) -> i16 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         <::from_golden::Opaque as ::core::convert::Into<i16>>::into(__self)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aOpaque_ufrom_ugolden_x0000003a_x0000003aOpaqueRef_x0000003c_x00000027static_x0000003e(
-    __self: *mut ::from_golden::Opaque,
-    __ret_ptr: *mut ::from_golden::OpaqueRef<'static>,
+    __self: __crubit::ByPtr<::from_golden::Opaque>,
+    __ret_ptr: __crubit::Return<::from_golden::OpaqueRef<'static>>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::from_golden::Opaque as ::core::convert::Into<
             ::from_golden::OpaqueRef<'static>,
         >>::into(__self));
@@ -271,18 +276,18 @@ const _: () = assert!(::core::mem::size_of::<::from_golden::OpaqueRef>() == 8);
 const _: () = assert!(::core::mem::align_of::<::from_golden::OpaqueRef>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create_u_x00000027a(
-    s: *mut &'static str,
-    __ret_ptr: *mut ::from_golden::OpaqueRef<'static>,
+    s: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::from_golden::OpaqueRef<'static>>,
 ) -> () {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         __ret_ptr.write(::from_golden::OpaqueRef::create(s));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_uarg_u_x00000027a(
     __self: &'static ::from_golden::OpaqueRef<'static>,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::from_golden::OpaqueRef::get_arg(__self));
@@ -290,22 +295,22 @@ unsafe extern "C" fn __crubit_thunk_get_uarg_u_x00000027a(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ufrom_ugolden_x0000003a_x0000003aOpaqueRef_x0000003c_x00000027_u_x0000003e_u_x00000026_x00000027a_x00000020str(
-    __self: *mut ::from_golden::OpaqueRef<'static>,
-    __ret_ptr: *mut &'static str,
+    __self: __crubit::ByPtr<::from_golden::OpaqueRef<'static>>,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr
             .write(<::from_golden::OpaqueRef as ::core::convert::Into<&'static str>>::into(__self));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_From_ufrom_ufrom_ugolden_x0000003a_x0000003aOpaqueRef_x0000003c_x00000027_u_x0000003e_ufrom_ugolden_x0000003a_x0000003aOpaque(
-    value: *mut ::from_golden::Opaque,
-    __ret_ptr: *mut ::from_golden::OpaqueRef<'static>,
+    value: __crubit::ByPtr<::from_golden::Opaque>,
+    __ret_ptr: __crubit::Return<::from_golden::OpaqueRef<'static>>,
 ) -> () {
     unsafe {
-        let value = value.read();
+        let value = value.take();
         __ret_ptr.write(<::from_golden::OpaqueRef as ::core::convert::From<
             ::from_golden::Opaque,
         >>::from(value));

@@ -11,15 +11,18 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::str_golden::TypeWithStr>() == 8);
 const _: () = assert!(::core::mem::align_of::<::str_golden::TypeWithStr>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
-    s: *mut &'static str,
-    __ret_ptr: *mut ::str_golden::TypeWithStr,
+    s: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::str_golden::TypeWithStr>,
 ) -> () {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         __ret_ptr.write(::str_golden::TypeWithStr::create(s));
     }
 }
@@ -37,32 +40,32 @@ unsafe extern "C" fn __crubit_thunk_get_ustr_udata(
 }
 const _: () = assert!(::core::mem::offset_of!(::str_golden::TypeWithStr, str_field) == 0);
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_foo_uas_ustr(__ret_ptr: *mut &'static str) -> () {
+unsafe extern "C" fn __crubit_thunk_foo_uas_ustr(__ret_ptr: __crubit::Return<&'static str>) -> () {
     unsafe {
         __ret_ptr.write(::str_golden::foo_as_str());
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_get_ustr_udata(s: *mut &'static str) -> *const u8 {
+unsafe extern "C" fn __crubit_thunk_get_ustr_udata(s: __crubit::ByPtr<&'static str>) -> *const u8 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::str_golden::get_str_data(s)
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_get_ustr_ulen(s: *mut &'static str) -> usize {
+unsafe extern "C" fn __crubit_thunk_get_ustr_ulen(s: __crubit::ByPtr<&'static str>) -> usize {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::str_golden::get_str_len(s)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_str_uchecked_uas_upotentially_ualiasing(
-    __param_0: *mut &'static str,
+    __param_0: __crubit::ByPtr<&'static str>,
     __param_1: &'static mut u8,
 ) -> () {
     unsafe {
-        let __param_0 = __param_0.read();
+        let __param_0 = __param_0.take();
         ::str_golden::str_checked_as_potentially_aliasing(__param_0, __param_1)
     }
 }

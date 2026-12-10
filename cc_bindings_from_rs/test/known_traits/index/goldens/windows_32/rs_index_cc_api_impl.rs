@@ -11,12 +11,15 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::rs_index_golden::CustomIndex>() == 4);
 const _: () = assert!(::core::mem::align_of::<::rs_index_golden::CustomIndex>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     index: usize,
-    __ret_ptr: *mut ::rs_index_golden::CustomIndex,
+    __ret_ptr: __crubit::Return<::rs_index_golden::CustomIndex>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rs_index_golden::CustomIndex::new(index));
@@ -26,7 +29,10 @@ const _: () = assert!(::core::mem::offset_of!(::rs_index_golden::CustomIndex, 0)
 const _: () = assert!(::core::mem::size_of::<::rs_index_golden::Id>() == 4);
 const _: () = assert!(::core::mem::align_of::<::rs_index_golden::Id>() == 4);
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_new(id: i32, __ret_ptr: *mut ::rs_index_golden::Id) -> () {
+unsafe extern "C" fn __crubit_thunk_new(
+    id: i32,
+    __ret_ptr: __crubit::Return<::rs_index_golden::Id>,
+) -> () {
     unsafe {
         __ret_ptr.write(::rs_index_golden::Id::new(id));
     }
@@ -38,7 +44,7 @@ const _: () = assert!(::core::mem::align_of::<::rs_index_golden::IntPair>() == 4
 unsafe extern "C" fn __crubit_thunk_new(
     x: i32,
     y: i32,
-    __ret_ptr: *mut ::rs_index_golden::IntPair,
+    __ret_ptr: __crubit::Return<::rs_index_golden::IntPair>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rs_index_golden::IntPair::new(x, y));
@@ -54,10 +60,10 @@ unsafe extern "C" fn __crubit_thunk_Index_uindex_urs_uindex_ugolden_x0000003a_x0
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Index_uindex_urs_uindex_ugolden_x0000003a_x0000003aIntPair_urs_uindex_ugolden_x0000003a_x0000003aCustomIndex(
     __self: &'static ::rs_index_golden::IntPair,
-    index: *mut ::rs_index_golden::CustomIndex,
+    index: __crubit::ByPtr<::rs_index_golden::CustomIndex>,
 ) -> &'static i32 {
     unsafe {
-        let index = index.read();
+        let index = index.take();
         <::rs_index_golden::IntPair as ::core::ops::Index<::rs_index_golden::CustomIndex>>::index(
             __self, index,
         )
@@ -75,10 +81,10 @@ unsafe extern "C" fn __crubit_thunk_IndexMut_uindex_umut_urs_uindex_ugolden_x000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_IndexMut_uindex_umut_urs_uindex_ugolden_x0000003a_x0000003aIntPair_urs_uindex_ugolden_x0000003a_x0000003aCustomIndex(
     __self: &'static mut ::rs_index_golden::IntPair,
-    index: *mut ::rs_index_golden::CustomIndex,
+    index: __crubit::ByPtr<::rs_index_golden::CustomIndex>,
 ) -> &'static mut i32 {
     unsafe {
-        let index = index.read();
+        let index = index.take();
         <::rs_index_golden::IntPair as::core::ops::IndexMut<::rs_index_golden::CustomIndex>>::index_mut(__self,index)
     }
 }
@@ -96,7 +102,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_urs_uindex_ugolden_x0000003a_x0000003aMa
 unsafe extern "C" fn __crubit_thunk_new(
     row_size: usize,
     col_size: usize,
-    __ret_ptr: *mut ::rs_index_golden::Map,
+    __ret_ptr: __crubit::Return<::rs_index_golden::Map>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rs_index_golden::Map::new(row_size, col_size));
@@ -106,7 +112,7 @@ unsafe extern "C" fn __crubit_thunk_new(
 unsafe extern "C" fn __crubit_thunk_Index_uindex_urs_uindex_ugolden_x0000003a_x0000003aMap_u_x00000028usize_x0000002c_x00000020usize_x00000029(
     __self: &'static ::rs_index_golden::Map,
     index: *const [*const core::ffi::c_void; 2usize],
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         let index = (
@@ -128,7 +134,7 @@ unsafe extern "C" fn __crubit_thunk_Index_uindex_urs_uindex_ugolden_x0000003a_x0
 unsafe extern "C" fn __crubit_thunk_Index_uindex_urs_uindex_ugolden_x0000003a_x0000003aMap_u_x00000026rs_uindex_ugolden_x0000003a_x0000003aId_u_x00000027_u(
     __self: &'static ::rs_index_golden::Map,
     _index: &'static ::rs_index_golden::Id,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::rs_index_golden::Map as ::core::ops::Index<

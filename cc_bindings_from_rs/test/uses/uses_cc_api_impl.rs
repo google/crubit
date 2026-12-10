@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::uses_golden::Original>() == 4);
 const _: () = assert!(::core::mem::align_of::<::uses_golden::Original>() == 4);
 const _: () = assert!(::core::mem::offset_of!(::uses_golden::Original, field) == 0);
@@ -34,7 +37,7 @@ const _: () = assert!(::core::mem::align_of::<::uses_golden::AliasOfExportedStru
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     field: i32,
-    __ret_ptr: *mut ::uses_golden::AliasOfExportedStruct,
+    __ret_ptr: __crubit::Return<::uses_golden::AliasOfExportedStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::uses_golden::AliasOfExportedStruct::create(field));
@@ -46,13 +49,17 @@ unsafe extern "C" fn __crubit_thunk_private_ufn() -> i32 {
     unsafe { ::uses_golden::private_fn() }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_return_ux(__ret_ptr: *mut ::extern_crate::X) -> () {
+unsafe extern "C" fn __crubit_thunk_return_ux(
+    __ret_ptr: __crubit::Return<::extern_crate::X>,
+) -> () {
     unsafe {
         __ret_ptr.write(::uses_golden::return_x());
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_return_uy(__ret_ptr: *mut ::extern_crate::Y) -> () {
+unsafe extern "C" fn __crubit_thunk_return_uy(
+    __ret_ptr: __crubit::Return<::extern_crate::Y>,
+) -> () {
     unsafe {
         __ret_ptr.write(::uses_golden::return_y());
     }

@@ -11,11 +11,14 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::never_golden::NeverStruct>() == 4);
 const _: () = assert!(::core::mem::align_of::<::never_golden::NeverStruct>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_unever_ugolden_x0000003a_x0000003aNeverStruct(
-    __ret_ptr: *mut ::never_golden::NeverStruct,
+    __ret_ptr: __crubit::Return<::never_golden::NeverStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::never_golden::NeverStruct as ::core::default::Default>::default());

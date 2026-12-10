@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::function_pointers_golden::CStruct>() == 4);
 const _: () = assert!(::core::mem::align_of::<::function_pointers_golden::CStruct>() == 4);
 const _: () = assert!(::core::mem::offset_of!(::function_pointers_golden::CStruct, field) == 0);
@@ -18,7 +21,7 @@ const _: () = assert!(::core::mem::size_of::<::function_pointers_golden::HasFnPt
 const _: () = assert!(::core::mem::align_of::<::function_pointers_golden::HasFnPtrField>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_with_uadd_uten(
-    __ret_ptr: *mut ::function_pointers_golden::HasFnPtrField,
+    __ret_ptr: __crubit::Return<::function_pointers_golden::HasFnPtrField>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::function_pointers_golden::HasFnPtrField::with_add_ten());

@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::generics_golden::NotPartialEqOrDefault>() == 4);
 const _: () = assert!(::core::mem::align_of::<::generics_golden::NotPartialEqOrDefault>() == 4);
 const _: () = assert!(::core::mem::offset_of!(::generics_golden::NotPartialEqOrDefault, 0) == 0);
@@ -40,16 +43,18 @@ const _: () =
     assert!(::core::mem::offset_of!(::generics_golden::SelfReferentialViaPhantom, phantom) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_accept_ugeneric_uwith_udrop_uunmovable(
-    _x: *mut ::generics_golden::GenericWithDrop<::generics_golden::NotPartialEqOrDefault>,
+    _x: __crubit::ByPtr<
+        ::generics_golden::GenericWithDrop<::generics_golden::NotPartialEqOrDefault>,
+    >,
 ) -> () {
     unsafe {
-        let _x = _x.read();
+        let _x = _x.take();
         ::generics_golden::accept_generic_with_drop_unmovable(_x)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_uderived_ugeneric_uat_ui32(
-    __ret_ptr: *mut ::generics_golden::DerivedGeneric<i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::DerivedGeneric<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_derived_generic_at_i32());
@@ -57,7 +62,9 @@ unsafe extern "C" fn __crubit_thunk_instantiate_uderived_ugeneric_uat_ui32(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_uderived_ugeneric_uat_unot_upartial_ueq_uor_udefault(
-    __ret_ptr: *mut ::generics_golden::DerivedGeneric<::generics_golden::NotPartialEqOrDefault>,
+    __ret_ptr: __crubit::Return<
+        ::generics_golden::DerivedGeneric<::generics_golden::NotPartialEqOrDefault>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -66,7 +73,7 @@ unsafe extern "C" fn __crubit_thunk_instantiate_uderived_ugeneric_uat_unot_upart
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_uenum(
-    __ret_ptr: *mut ::generics_golden::GenericEnum<i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericEnum<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_generic_enum());
@@ -74,7 +81,9 @@ unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_uenum(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_ustruct_uat_ui32(
-    __ret_ptr: *mut ::generics_golden::GenericStruct<::generics_golden::PartialEqAndDefault>,
+    __ret_ptr: __crubit::Return<
+        ::generics_golden::GenericStruct<::generics_golden::PartialEqAndDefault>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_generic_struct_at_i32());
@@ -82,7 +91,9 @@ unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_ustruct_uat_ui32(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_ustruct_uat_unot_upartial_ueq_uor_udefault(
-    __ret_ptr: *mut ::generics_golden::GenericStruct<::generics_golden::NotPartialEqOrDefault>,
+    __ret_ptr: __crubit::Return<
+        ::generics_golden::GenericStruct<::generics_golden::NotPartialEqOrDefault>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -91,7 +102,7 @@ unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_ustruct_uat_unot_uparti
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_ustruct_uat_uprimitive_ui32(
-    __ret_ptr: *mut ::generics_golden::GenericStruct<i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericStruct<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_generic_struct_at_primitive_i32());
@@ -99,7 +110,7 @@ unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_ustruct_uat_uprimitive_
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_uunion(
-    __ret_ptr: *mut ::generics_golden::GenericUnion<u32>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericUnion<u32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_generic_union());
@@ -107,7 +118,7 @@ unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_uunion(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_uwith_udrop_umovable(
-    __ret_ptr: *mut ::generics_golden::GenericWithDrop<i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericWithDrop<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_generic_with_drop_movable());
@@ -115,7 +126,9 @@ unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_uwith_udrop_umovable(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_uwith_udrop_uunmovable(
-    __ret_ptr: *mut ::generics_golden::GenericWithDrop<::generics_golden::NotPartialEqOrDefault>,
+    __ret_ptr: __crubit::Return<
+        ::generics_golden::GenericWithDrop<::generics_golden::NotPartialEqOrDefault>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_generic_with_drop_unmovable());
@@ -124,7 +137,7 @@ unsafe extern "C" fn __crubit_thunk_instantiate_ugeneric_uwith_udrop_uunmovable(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_ulifetime_uand_utype_ugeneric(
     x: &'static i32,
-    __ret_ptr: *mut ::generics_golden::LifetimeAndTypeGeneric<'static, i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::LifetimeAndTypeGeneric<'static, i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_lifetime_and_type_generic(x));
@@ -132,7 +145,7 @@ unsafe extern "C" fn __crubit_thunk_instantiate_ulifetime_uand_utype_ugeneric(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_uf64(
-    __ret_ptr: *mut ::generics_golden::MultiGenericStruct<bool, f64>,
+    __ret_ptr: __crubit::Return<::generics_golden::MultiGenericStruct<bool, f64>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_multi_generic_at_bool_f64());
@@ -140,7 +153,7 @@ unsafe extern "C" fn __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_uf64(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_ui32(
-    __ret_ptr: *mut ::generics_golden::MultiGenericStruct<bool, i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::MultiGenericStruct<bool, i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_multi_generic_at_bool_i32());
@@ -148,7 +161,7 @@ unsafe extern "C" fn __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_ui32(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_uping(
-    __ret_ptr: *mut ::generics_golden::Ping<i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::Ping<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_ping());
@@ -156,7 +169,7 @@ unsafe extern "C" fn __crubit_thunk_instantiate_uping(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_uself_ureferential_uphantom(
-    __ret_ptr: *mut ::generics_golden::SelfReferentialViaPhantom,
+    __ret_ptr: __crubit::Return<::generics_golden::SelfReferentialViaPhantom>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_self_referential_phantom());
@@ -164,7 +177,7 @@ unsafe extern "C" fn __crubit_thunk_instantiate_uself_ureferential_uphantom(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_usub_ugeneric(
-    __ret_ptr: *mut ::generics_golden::RenamedSubGeneric<i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::RenamedSubGeneric<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_sub_generic());
@@ -172,7 +185,7 @@ unsafe extern "C" fn __crubit_thunk_instantiate_usub_ugeneric(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_instantiate_uwith_uarray(
-    __ret_ptr: *mut ::generics_golden::GenericStruct<[i32; 4]>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericStruct<[i32; 4]>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::generics_golden::instantiate_with_array());
@@ -180,11 +193,11 @@ unsafe extern "C" fn __crubit_thunk_instantiate_uwith_uarray(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_use_ualiased_ugeneric(
-    x: *mut ::generics_golden::GenericStruct<i64>,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<i64>,
+    x: __crubit::ByPtr<::generics_golden::GenericStruct<i64>>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericStruct<i64>>,
 ) -> () {
     unsafe {
-        let x = x.read();
+        let x = x.take();
         __ret_ptr.write(::generics_golden::use_aliased_generic(x));
     }
 }
@@ -236,7 +249,7 @@ const _: () = assert!(::core::mem::align_of::<::generics_golden::GenericEnum<i32
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Value_ui32(
     __param_0: i32,
-    __ret_ptr: *mut ::generics_golden::GenericEnum<i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericEnum<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::generics_golden::GenericEnum<i32>>::Value(__param_0));
@@ -246,11 +259,11 @@ const _: () = assert!(::core::mem::size_of::<::generics_golden::GenericStruct<[i
 const _: () = assert!(::core::mem::align_of::<::generics_golden::GenericStruct<[i32; 4]>>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new_u_x0000005bi32_x0000003b_x000000204_x0000005d(
-    value: *mut [i32; 4],
-    __ret_ptr: *mut ::generics_golden::GenericStruct<[i32; 4]>,
+    value: __crubit::ByPtr<[i32; 4]>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericStruct<[i32; 4]>>,
 ) -> () {
     unsafe {
-        let value = value.read();
+        let value = value.take();
         __ret_ptr.write(<::generics_golden::GenericStruct<[i32; 4]>>::new(value));
     }
 }
@@ -263,20 +276,20 @@ unsafe extern "C" fn __crubit_thunk_get_uref_u_x0000005bi32_x0000003b_x000000204
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_set_u_x0000005bi32_x0000003b_x000000204_x0000005d(
     __self: &'static mut ::generics_golden::GenericStruct<[i32; 4]>,
-    value: *mut [i32; 4],
+    value: __crubit::ByPtr<[i32; 4]>,
 ) -> () {
     unsafe {
-        let value = value.read();
+        let value = value.take();
         <::generics_golden::GenericStruct<[i32; 4]>>::set(__self, value)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_uinner_u_x0000005bi32_x0000003b_x000000204_x0000005d(
-    __self: *mut ::generics_golden::GenericStruct<[i32; 4]>,
-    __ret_ptr: *mut [i32; 4],
+    __self: __crubit::ByPtr<::generics_golden::GenericStruct<[i32; 4]>>,
+    __ret_ptr: __crubit::Return<[i32; 4]>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::generics_golden::GenericStruct<[i32; 4]>>::into_inner(__self));
     }
 }
@@ -300,7 +313,7 @@ unsafe extern "C" fn __crubit_thunk_borrow_uwith_uexplicit_ult_u_x0000005bi32_x0
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_umulti_u_x0000005bi32_x0000003b_x000000204_x0000005d(
     __self: &'static ::generics_golden::GenericStruct<[i32; 4]>,
-    __ret_ptr: *mut ::generics_golden::MultiGenericStruct<[i32; 4], [i32; 4]>,
+    __ret_ptr: __crubit::Return<::generics_golden::MultiGenericStruct<[i32; 4], [i32; 4]>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::generics_golden::GenericStruct<[i32; 4]>>::into_multi(__self));
@@ -318,11 +331,13 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
-    value: *mut ::generics_golden::GenericStruct<u32>,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>,
+    value: __crubit::ByPtr<::generics_golden::GenericStruct<u32>>,
+    __ret_ptr: __crubit::Return<
+        ::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>,
+    >,
 ) -> () {
     unsafe {
-        let value = value.read();
+        let value = value.take();
         __ret_ptr.write(
             <::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>>::new(value),
         );
@@ -339,10 +354,10 @@ unsafe extern "C" fn __crubit_thunk_get_uref_ugenerics_ugolden_x0000003a_x000000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_set_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
     __self: &'static mut ::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>,
-    value: *mut ::generics_golden::GenericStruct<u32>,
+    value: __crubit::ByPtr<::generics_golden::GenericStruct<u32>>,
 ) -> () {
     unsafe {
-        let value = value.read();
+        let value = value.take();
         <::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>>::set(
             __self, value,
         )
@@ -350,11 +365,13 @@ unsafe extern "C" fn __crubit_thunk_set_ugenerics_ugolden_x0000003a_x0000003aGen
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
-    __self: *mut ::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<u32>,
+    __self: __crubit::ByPtr<
+        ::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>,
+    >,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericStruct<u32>>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(
             <::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>>::into_inner(
                 __self,
@@ -379,20 +396,24 @@ unsafe extern "C" fn __crubit_thunk_borrow_uwith_uexplicit_ult_ugenerics_ugolden
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
-    __self: *mut ::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>,
-    rhs: *mut ::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>,
+    __self: __crubit::ByPtr<
+        ::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>,
+    >,
+    rhs: __crubit::ByPtr<::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>>,
+    __ret_ptr: __crubit::Return<
+        ::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>,
+    >,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(<::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>as::core::ops::Add<::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>>>::add(__self,rhs));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cgenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e_x0000003e(
     __self: &'static ::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>,
-    __ret_ptr: *mut ::alloc::string::String,
+    __ret_ptr: __crubit::Return<::alloc::string::String>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::generics_golden::GenericStruct<::generics_golden::GenericStruct<u32>>as::alloc::string::ToString>::to_string(__self));
@@ -416,11 +437,13 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault(
-    value: *mut ::generics_golden::NotPartialEqOrDefault,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<::generics_golden::NotPartialEqOrDefault>,
+    value: __crubit::ByPtr<::generics_golden::NotPartialEqOrDefault>,
+    __ret_ptr: __crubit::Return<
+        ::generics_golden::GenericStruct<::generics_golden::NotPartialEqOrDefault>,
+    >,
 ) -> () {
     unsafe {
-        let value = value.read();
+        let value = value.take();
         __ret_ptr.write(
             <::generics_golden::GenericStruct<::generics_golden::NotPartialEqOrDefault>>::new(
                 value,
@@ -441,10 +464,10 @@ unsafe extern "C" fn __crubit_thunk_get_uref_ugenerics_ugolden_x0000003a_x000000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_set_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault(
     __self: &'static mut ::generics_golden::GenericStruct<::generics_golden::NotPartialEqOrDefault>,
-    value: *mut ::generics_golden::NotPartialEqOrDefault,
+    value: __crubit::ByPtr<::generics_golden::NotPartialEqOrDefault>,
 ) -> () {
     unsafe {
-        let value = value.read();
+        let value = value.take();
         <::generics_golden::GenericStruct<::generics_golden::NotPartialEqOrDefault>>::set(
             __self, value,
         )
@@ -452,11 +475,13 @@ unsafe extern "C" fn __crubit_thunk_set_ugenerics_ugolden_x0000003a_x0000003aNot
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault(
-    __self: *mut ::generics_golden::GenericStruct<::generics_golden::NotPartialEqOrDefault>,
-    __ret_ptr: *mut ::generics_golden::NotPartialEqOrDefault,
+    __self: __crubit::ByPtr<
+        ::generics_golden::GenericStruct<::generics_golden::NotPartialEqOrDefault>,
+    >,
+    __ret_ptr: __crubit::Return<::generics_golden::NotPartialEqOrDefault>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::generics_golden::GenericStruct<::generics_golden::NotPartialEqOrDefault>>::into_inner(__self));
     }
 }
@@ -491,11 +516,13 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault(
-    value: *mut ::generics_golden::PartialEqAndDefault,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<::generics_golden::PartialEqAndDefault>,
+    value: __crubit::ByPtr<::generics_golden::PartialEqAndDefault>,
+    __ret_ptr: __crubit::Return<
+        ::generics_golden::GenericStruct<::generics_golden::PartialEqAndDefault>,
+    >,
 ) -> () {
     unsafe {
-        let value = value.read();
+        let value = value.take();
         __ret_ptr.write(
             <::generics_golden::GenericStruct<::generics_golden::PartialEqAndDefault>>::new(value),
         );
@@ -512,10 +539,10 @@ unsafe extern "C" fn __crubit_thunk_get_uref_ugenerics_ugolden_x0000003a_x000000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_set_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault(
     __self: &'static mut ::generics_golden::GenericStruct<::generics_golden::PartialEqAndDefault>,
-    value: *mut ::generics_golden::PartialEqAndDefault,
+    value: __crubit::ByPtr<::generics_golden::PartialEqAndDefault>,
 ) -> () {
     unsafe {
-        let value = value.read();
+        let value = value.take();
         <::generics_golden::GenericStruct<::generics_golden::PartialEqAndDefault>>::set(
             __self, value,
         )
@@ -523,11 +550,13 @@ unsafe extern "C" fn __crubit_thunk_set_ugenerics_ugolden_x0000003a_x0000003aPar
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault(
-    __self: *mut ::generics_golden::GenericStruct<::generics_golden::PartialEqAndDefault>,
-    __ret_ptr: *mut ::generics_golden::PartialEqAndDefault,
+    __self: __crubit::ByPtr<
+        ::generics_golden::GenericStruct<::generics_golden::PartialEqAndDefault>,
+    >,
+    __ret_ptr: __crubit::Return<::generics_golden::PartialEqAndDefault>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(
             <::generics_golden::GenericStruct<::generics_golden::PartialEqAndDefault>>::into_inner(
                 __self,
@@ -581,7 +610,7 @@ const _: () = assert!(::core::mem::align_of::<::generics_golden::GenericStruct<i
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new_ui32(
     value: i32,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericStruct<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::generics_golden::GenericStruct<i32>>::new(value));
@@ -602,10 +631,10 @@ unsafe extern "C" fn __crubit_thunk_set_ui32(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_uinner_ui32(
-    __self: *mut ::generics_golden::GenericStruct<i32>,
+    __self: __crubit::ByPtr<::generics_golden::GenericStruct<i32>>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         <::generics_golden::GenericStruct<i32>>::into_inner(__self)
     }
 }
@@ -638,7 +667,7 @@ unsafe extern "C" fn __crubit_thunk_borrow_uwith_uexplicit_ult_ui32(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_umulti_ui32(
     __self: &'static ::generics_golden::GenericStruct<i32>,
-    __ret_ptr: *mut ::generics_golden::MultiGenericStruct<i32, i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::MultiGenericStruct<i32, i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::generics_golden::GenericStruct<i32>>::into_multi(__self));
@@ -646,13 +675,13 @@ unsafe extern "C" fn __crubit_thunk_into_umulti_ui32(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui32(
-    __self: *mut ::generics_golden::GenericStruct<i32>,
-    rhs: *mut ::generics_golden::GenericStruct<i32>,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<i32>,
+    __self: __crubit::ByPtr<::generics_golden::GenericStruct<i32>>,
+    rhs: __crubit::ByPtr<::generics_golden::GenericStruct<i32>>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericStruct<i32>>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(<::generics_golden::GenericStruct<i32> as ::core::ops::Add<
             ::generics_golden::GenericStruct<i32>,
         >>::add(__self, rhs));
@@ -661,7 +690,7 @@ unsafe extern "C" fn __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x000000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003ci32_x0000003e(
     __self: &'static ::generics_golden::GenericStruct<i32>,
-    __ret_ptr: *mut ::alloc::string::String,
+    __ret_ptr: __crubit::Return<::alloc::string::String>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -675,7 +704,7 @@ const _: () = assert!(::core::mem::align_of::<::generics_golden::GenericStruct<i
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new_ui64(
     value: i64,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<i64>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericStruct<i64>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::generics_golden::GenericStruct<i64>>::new(value));
@@ -696,10 +725,10 @@ unsafe extern "C" fn __crubit_thunk_set_ui64(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_uinner_ui64(
-    __self: *mut ::generics_golden::GenericStruct<i64>,
+    __self: __crubit::ByPtr<::generics_golden::GenericStruct<i64>>,
 ) -> i64 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         <::generics_golden::GenericStruct<i64>>::into_inner(__self)
     }
 }
@@ -726,7 +755,7 @@ unsafe extern "C" fn __crubit_thunk_borrow_uwith_uexplicit_ult_ui64(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_umulti_ui64(
     __self: &'static ::generics_golden::GenericStruct<i64>,
-    __ret_ptr: *mut ::generics_golden::MultiGenericStruct<i64, i64>,
+    __ret_ptr: __crubit::Return<::generics_golden::MultiGenericStruct<i64, i64>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::generics_golden::GenericStruct<i64>>::into_multi(__self));
@@ -734,13 +763,13 @@ unsafe extern "C" fn __crubit_thunk_into_umulti_ui64(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui64(
-    __self: *mut ::generics_golden::GenericStruct<i64>,
-    rhs: *mut ::generics_golden::GenericStruct<i64>,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<i64>,
+    __self: __crubit::ByPtr<::generics_golden::GenericStruct<i64>>,
+    rhs: __crubit::ByPtr<::generics_golden::GenericStruct<i64>>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericStruct<i64>>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(<::generics_golden::GenericStruct<i64> as ::core::ops::Add<
             ::generics_golden::GenericStruct<i64>,
         >>::add(__self, rhs));
@@ -749,7 +778,7 @@ unsafe extern "C" fn __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x000000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003ci64_x0000003e(
     __self: &'static ::generics_golden::GenericStruct<i64>,
-    __ret_ptr: *mut ::alloc::string::String,
+    __ret_ptr: __crubit::Return<::alloc::string::String>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -763,7 +792,7 @@ const _: () = assert!(::core::mem::align_of::<::generics_golden::GenericStruct<u
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new_uu32(
     value: u32,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<u32>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericStruct<u32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::generics_golden::GenericStruct<u32>>::new(value));
@@ -784,10 +813,10 @@ unsafe extern "C" fn __crubit_thunk_set_uu32(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_uinner_uu32(
-    __self: *mut ::generics_golden::GenericStruct<u32>,
+    __self: __crubit::ByPtr<::generics_golden::GenericStruct<u32>>,
 ) -> u32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         <::generics_golden::GenericStruct<u32>>::into_inner(__self)
     }
 }
@@ -810,7 +839,7 @@ unsafe extern "C" fn __crubit_thunk_borrow_uwith_uexplicit_ult_uu32(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_umulti_uu32(
     __self: &'static ::generics_golden::GenericStruct<u32>,
-    __ret_ptr: *mut ::generics_golden::MultiGenericStruct<u32, u32>,
+    __ret_ptr: __crubit::Return<::generics_golden::MultiGenericStruct<u32, u32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::generics_golden::GenericStruct<u32>>::into_multi(__self));
@@ -818,13 +847,13 @@ unsafe extern "C" fn __crubit_thunk_into_umulti_uu32(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_uu32(
-    __self: *mut ::generics_golden::GenericStruct<u32>,
-    rhs: *mut ::generics_golden::GenericStruct<u32>,
-    __ret_ptr: *mut ::generics_golden::GenericStruct<u32>,
+    __self: __crubit::ByPtr<::generics_golden::GenericStruct<u32>>,
+    rhs: __crubit::ByPtr<::generics_golden::GenericStruct<u32>>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericStruct<u32>>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
-        let rhs = rhs.read();
+        let __self = __self.take();
+        let rhs = rhs.take();
         __ret_ptr.write(<::generics_golden::GenericStruct<u32> as ::core::ops::Add<
             ::generics_golden::GenericStruct<u32>,
         >>::add(__self, rhs));
@@ -833,7 +862,7 @@ unsafe extern "C" fn __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x000000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
     __self: &'static ::generics_golden::GenericStruct<u32>,
-    __ret_ptr: *mut ::alloc::string::String,
+    __ret_ptr: __crubit::Return<::alloc::string::String>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -864,11 +893,13 @@ extern "C" fn __crubit_thunk_Drop_udrop_ugenerics_ugolden_x0000003a_x0000003aGen
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e(
-    __self: *mut ::generics_golden::Wrapper<::generics_golden::NotPartialEqOrDefault>,
-    __ret_ptr: *mut ::generics_golden::GenericWithDrop<::generics_golden::NotPartialEqOrDefault>,
+    __self: __crubit::ByPtr<::generics_golden::Wrapper<::generics_golden::NotPartialEqOrDefault>>,
+    __ret_ptr: __crubit::Return<
+        ::generics_golden::GenericWithDrop<::generics_golden::NotPartialEqOrDefault>,
+    >,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::generics_golden::Wrapper<::generics_golden::NotPartialEqOrDefault>as::core::convert::Into<::generics_golden::GenericWithDrop<::generics_golden::NotPartialEqOrDefault>>>::into(__self));
     }
 }
@@ -882,7 +913,7 @@ const _: () = assert!(::core::mem::size_of::<::generics_golden::GenericWithDrop<
 const _: () = assert!(::core::mem::align_of::<::generics_golden::GenericWithDrop<i32>>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e(
-    __ret_ptr: *mut ::generics_golden::GenericWithDrop<i32>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericWithDrop<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::generics_golden::GenericWithDrop<i32>as::core::default::Default>::default());
@@ -896,11 +927,11 @@ extern "C" fn __crubit_thunk_Drop_udrop_ugenerics_ugolden_x0000003a_x0000003aGen
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e(
-    __self: *mut ::generics_golden::GenericWithDrop<i32>,
-    __ret_ptr: *mut ::generics_golden::Wrapper<i32>,
+    __self: __crubit::ByPtr<::generics_golden::GenericWithDrop<i32>>,
+    __ret_ptr: __crubit::Return<::generics_golden::Wrapper<i32>>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::generics_golden::GenericWithDrop<i32> as ::core::convert::Into<
             ::generics_golden::Wrapper<i32>,
         >>::into(__self));
@@ -908,11 +939,11 @@ unsafe extern "C" fn __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e(
-    __self: *mut ::generics_golden::Wrapper<i32>,
-    __ret_ptr: *mut ::generics_golden::GenericWithDrop<i32>,
+    __self: __crubit::ByPtr<::generics_golden::Wrapper<i32>>,
+    __ret_ptr: __crubit::Return<::generics_golden::GenericWithDrop<i32>>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::generics_golden::Wrapper<i32> as ::core::convert::Into<
             ::generics_golden::GenericWithDrop<i32>,
         >>::into(__self));
@@ -984,7 +1015,7 @@ const _: () = assert!(::core::mem::align_of::<::generics_golden::Ping<i32>>() ==
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_to_upong_ui32(
     __self: &'static ::generics_golden::Ping<i32>,
-    __ret_ptr: *mut ::generics_golden::Pong<::generics_golden::Wrapper<i32>>,
+    __ret_ptr: __crubit::Return<::generics_golden::Pong<::generics_golden::Wrapper<i32>>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::generics_golden::Ping<i32>>::to_pong(__self));
@@ -1073,7 +1104,7 @@ const _: () = assert!(::core::mem::offset_of!(::generics_golden::Wrapper<i32>, 0
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cf64_x0000003e(
     __self: &'static ::alloc::vec::Vec<f64>,
-    __ret_ptr: *mut ::alloc::vec::Vec<f64>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<f64>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::alloc::vec::Vec<f64> as ::core::clone::Clone>::clone(__self));
@@ -1089,7 +1120,7 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003av
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003ci32_x0000003e(
     __self: &'static ::alloc::vec::Vec<i32>,
-    __ret_ptr: *mut ::alloc::vec::Vec<i32>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::alloc::vec::Vec<i32> as ::core::clone::Clone>::clone(__self));
@@ -1105,7 +1136,7 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003av
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003c_x0000005bi32_x0000003b_x000000204_x0000005d_x0000003e(
     __self: &'static ::alloc::vec::Vec<[i32; 4]>,
-    __ret_ptr: *mut ::alloc::vec::Vec<[i32; 4]>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<[i32; 4]>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::alloc::vec::Vec<[i32; 4]> as ::core::clone::Clone>::clone(__self));
@@ -1121,7 +1152,7 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003av
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003ci64_x0000003e(
     __self: &'static ::alloc::vec::Vec<i64>,
-    __ret_ptr: *mut ::alloc::vec::Vec<i64>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<i64>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::alloc::vec::Vec<i64> as ::core::clone::Clone>::clone(__self));
@@ -1137,7 +1168,7 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003av
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cu32_x0000003e(
     __self: &'static ::alloc::vec::Vec<u32>,
-    __ret_ptr: *mut ::alloc::vec::Vec<u32>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<u32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::alloc::vec::Vec<u32> as ::core::clone::Clone>::clone(__self));
