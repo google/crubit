@@ -1903,7 +1903,10 @@ fn test_format_item_fn_rust_abi_returning_struct_by_value() {
                 }
                 ...
                 inline ::rust_out::S create(::std::int32_t i) {
-                    return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, i);
+                    crubit::Slot<::rust_out::S> __return_value_ret_val_holder;
+                    auto* __return_value_storage = __return_value_ret_val_holder.Get();
+                    __crubit_internal::...(i, __return_value_storage);
+                    return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
                 }
             }
         );
@@ -2387,97 +2390,7 @@ fn test_imported_cpp_type_return_by_value_movable() {
                 ::SomeCppType return_by_value();
             }
         );
-        assert_cc_matches!(
-            snippet.cc_details.tokens,
-            quote! {
-                inline ::SomeCppType return_by_value() {
-                    return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_return_uby_uvalue);
-                }
-            }
-        );
     });
-}
-
-#[test]
-fn test_cpp_layout_equivalent_return_by_value_uses_return_via() {
-    let test_src = r#"
-            #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=SomeCppType")]
-            #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=some/header.h")]
-            #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
-            pub struct LayoutEquivalentCppType {
-                pub x: i32,
-            }
-
-            impl Drop for LayoutEquivalentCppType {
-                fn drop(&mut self) {}
-            }
-
-            pub fn return_by_value() -> LayoutEquivalentCppType {
-                LayoutEquivalentCppType { x: 42 }
-            }
-        "#;
-    test_format_item(test_src, "return_by_value", |result| {
-        let snippet = result.unwrap().unwrap();
-        assert_cc_matches!(
-            snippet.main_api.tokens,
-            quote! {
-                SomeCppType return_by_value();
-            }
-        );
-        assert_cc_matches!(
-            snippet.cc_details.tokens,
-            quote! {
-                inline SomeCppType return_by_value() {
-                    static_assert(
-                        sizeof(SomeCppType) == 4 && alignof(SomeCppType) == 4,
-                        "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
-                    return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_return_uby_uvalue);
-                }
-            }
-        );
-    });
-}
-
-#[test]
-fn test_unmovable_return_value_uses_movable_return_via() {
-    let test_src = r#"
-            pub struct Unmovable {
-                pub x: i32,
-            }
-
-            impl Drop for Unmovable {
-                fn drop(&mut self) {}
-            }
-
-            pub fn make_unmovable(x: i32) -> Unmovable {
-                Unmovable { x }
-            }
-        "#;
-    test_format_item_with_features(
-        test_src,
-        "make_unmovable",
-        crubit_feature::CrubitFeature::Supported
-            | crubit_feature::CrubitFeature::MovableReturnValues,
-        /* with_kythe_annotations= */ false,
-        |result| {
-            let result = result.unwrap().unwrap();
-            assert_cc_matches!(
-                result.main_api.tokens,
-                quote! {
-                    ::rs::Movable<::rust_out::Unmovable> make_unmovable(::std::int32_t x);
-                }
-            );
-            assert_cc_matches!(
-                result.cc_details.tokens,
-                quote! {
-                    inline ::rs::Movable<::rust_out::Unmovable> make_unmovable(::std::int32_t x) {
-                        return ::crubit::ReturnVia<::rs::Movable>(
-                            &__crubit_internal::__crubit_thunk_make_uunmovable, x);
-                    }
-                }
-            );
-        },
-    );
 }
 
 #[test]

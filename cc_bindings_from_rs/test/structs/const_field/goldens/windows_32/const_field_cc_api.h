@@ -180,9 +180,13 @@ __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uoption(
 }
 inline ::rs::Option<::struct_with_const_field>
 return_struct_with_const_field_by_value_in_option() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uoption);
+  crubit::Slot<::rs::Option<::struct_with_const_field>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uoption(
+          __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -192,9 +196,13 @@ __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uresult(
 }
 inline ::rs::Result<::struct_with_const_field, ::std::uint8_t>
 return_struct_with_const_field_by_value_in_result() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uresult);
+  crubit::Slot<::rs::Result<::struct_with_const_field, ::std::uint8_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_return_ustruct_uwith_uconst_ufield_uby_uvalue_uin_uresult(
+          __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }

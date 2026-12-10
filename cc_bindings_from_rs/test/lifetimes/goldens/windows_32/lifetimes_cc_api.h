@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
+#include <utility>
 
 #include "support/rs_std/rs_alloc.h"
 #include "support/rs_std/rs_core.h"
@@ -178,9 +179,11 @@ extern "C" void __crubit_thunk_from_uref_u_x00000027a(
 }
 inline ::lifetimes::StructWithLifetime(StructWithLifetime::from_ref)(
     ::std::int32_t const* $a crubit_nonnull field_with_lifetime) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_from_uref_u_x00000027a,
-      field_with_lifetime);
+  crubit::Slot<::lifetimes::StructWithLifetime> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_from_uref_u_x00000027a(
+      field_with_lifetime, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -218,8 +221,10 @@ extern "C" void __crubit_thunk_make_ustatic_u42(
     ::lifetimes::StructWithLifetime* __ret_ptr);
 }
 inline ::lifetimes::StructWithLifetime(StructWithLifetime::make_static_42)() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_make_ustatic_u42);
+  crubit::Slot<::lifetimes::StructWithLifetime> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_ustatic_u42(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -229,9 +234,11 @@ extern "C" void __crubit_thunk_from_ustatic_uref(
 }
 inline ::lifetimes::StructWithLifetime(StructWithLifetime::from_static_ref)(
     ::std::int32_t const* $static crubit_nonnull field_with_lifetime) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_from_ustatic_uref,
-      field_with_lifetime);
+  crubit::Slot<::lifetimes::StructWithLifetime> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_from_ustatic_uref(field_with_lifetime,
+                                                      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -242,10 +249,12 @@ extern "C" void __crubit_thunk_from_ustatic_uref_uwhere_ubound_u_x00000027a(
 inline ::lifetimes::StructWithLifetime(
     StructWithLifetime::from_static_ref_where_bound)(
     ::std::int32_t const* $a crubit_nonnull field_with_lifetime) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_from_ustatic_uref_uwhere_ubound_u_x00000027a,
-      field_with_lifetime);
+  crubit::Slot<::lifetimes::StructWithLifetime> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_from_ustatic_uref_uwhere_ubound_u_x00000027a(
+          field_with_lifetime, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -327,8 +336,12 @@ extern "C" void __crubit_thunk_make_ustatic_u42(
 }
 inline ::rs::Movable<::lifetimes::StructWithLifetimeAndDropGlue>(
     StructWithLifetimeAndDropGlue::make_static_42)() {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_make_ustatic_u42);
+  crubit::Slot<::lifetimes::StructWithLifetimeAndDropGlue>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_ustatic_u42(__return_value_storage);
+  return ::rs::Movable<::lifetimes::StructWithLifetimeAndDropGlue>::
+      TakeFromSlot(::std::move(__return_value_ret_val_holder));
 }
 inline void ::lifetimes::StructWithLifetimeAndDropGlue::
     __crubit_field_offset_assertions() {

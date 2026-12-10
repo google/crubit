@@ -219,8 +219,10 @@ extern "C" void __crubit_thunk_from_ubyte(::std::uint8_t,
                                           ::move::Copyable* __ret_ptr);
 }
 inline ::move::Copyable(Copyable::from_byte)(::std::uint8_t byte) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_from_ubyte,
-                             byte);
+  crubit::Slot<::move::Copyable> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_from_ubyte(byte, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -274,8 +276,10 @@ extern "C" void __crubit_thunk_from_ubyte(::std::uint8_t,
                                           ::move::Foo* __ret_ptr);
 }
 inline ::move::Foo(Foo::from_byte)(::std::uint8_t byte) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_from_ubyte,
-                             byte);
+  crubit::Slot<::move::Foo> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_from_ubyte(byte, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -325,8 +329,11 @@ extern "C" void __crubit_thunk_from_ubyte(::std::uint8_t,
 }
 inline ::rs::Movable<::move::UnmovableFoo>(UnmovableFoo::from_byte)(
     ::std::uint8_t byte) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_from_ubyte, byte);
+  crubit::Slot<::move::UnmovableFoo> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_from_ubyte(byte, __return_value_storage);
+  return ::rs::Movable<::move::UnmovableFoo>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
@@ -377,8 +384,12 @@ extern "C" void __crubit_thunk_new_uunmovable_ufoo(
 }
 inline ::rs::Movable<::move::UnmovableFoo> new_unmovable_foo(
     ::std::uint8_t byte) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_new_uunmovable_ufoo, byte);
+  crubit::Slot<::move::UnmovableFoo> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new_uunmovable_ufoo(byte,
+                                                        __return_value_storage);
+  return ::rs::Movable<::move::UnmovableFoo>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
@@ -388,8 +399,13 @@ extern "C" void __crubit_thunk_new_uunmovable_ufoo_uresult(
 }
 inline ::rs::Movable<::rs::Result<::move::UnmovableFoo, ::std::uint8_t>>
 new_unmovable_foo_result(::std::uint8_t byte) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_new_uunmovable_ufoo_uresult, byte);
+  crubit::Slot<::rs::Result<::move::UnmovableFoo, ::std::uint8_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new_uunmovable_ufoo_uresult(
+      byte, __return_value_storage);
+  return ::rs::Movable<::rs::Result<::move::UnmovableFoo, ::std::uint8_t>>::
+      TakeFromSlot(::std::move(__return_value_ret_val_holder));
 }
 
 }

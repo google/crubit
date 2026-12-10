@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
+#include <utility>
 
 #pragma clang assume_nonnull begin
 
@@ -52,7 +53,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::cpp_name::Replaced* __ret_ptr);
 }
 inline ::cpp_name::Replaced(Replaced::create)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new);
+  crubit::Slot<::cpp_name::Replaced> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::cpp_name::Replaced::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::cpp_name::Replaced;

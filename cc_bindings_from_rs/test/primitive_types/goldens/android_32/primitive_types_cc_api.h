@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
+#include <utility>
 
 #include "support/ffi_11/ffi_11.h"
 
@@ -354,7 +355,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uchar(decltype(char(0))* __ret_ptr);
 }
 inline decltype(char(0)) c_char() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uchar);
+  crubit::Slot<decltype(char(0))> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_c_uchar(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -396,7 +400,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_ulong(decltype(long(0))* __ret_ptr);
 }
 inline decltype(long(0)) c_long() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_ulong);
+  crubit::Slot<decltype(long(0))> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_c_ulong(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -438,7 +445,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uulong(unsigned long* __ret_ptr);
 }
 inline unsigned long c_ulong() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uulong);
+  crubit::Slot<unsigned long> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_c_uulong(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -601,10 +611,12 @@ extern "C" void __crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember(
 inline ::primitive_types::test_c_void_ptr::StructWithCVoidPointerMember
 new_struct_with_c_void_pointer_member(const void* crubit_nullable ptr_const,
                                       void* crubit_nullable ptr_mut) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember,
-      ptr_const, ptr_mut);
+  crubit::Slot<::primitive_types::test_c_void_ptr::StructWithCVoidPointerMember>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember(
+      ptr_const, ptr_mut, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }

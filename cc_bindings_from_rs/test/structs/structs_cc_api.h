@@ -869,7 +869,11 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::structs::abi_classification::StructFloat(StructFloat::create)(
     float f) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, f);
+  crubit::Slot<::structs::abi_classification::StructFloat>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(f, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -881,8 +885,11 @@ extern "C" void __crubit_thunk_multiply(
 inline ::structs::abi_classification::StructFloat(StructFloat::multiply)(
     ::structs::abi_classification::StructFloat x,
     ::structs::abi_classification::StructFloat y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_multiply, &x,
-                             &y);
+  crubit::Slot<::structs::abi_classification::StructFloat>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_multiply(&x, &y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -922,7 +929,11 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::structs::abi_classification::StructInteger(StructInteger::create)(
     ::std::int32_t i) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, i);
+  crubit::Slot<::structs::abi_classification::StructInteger>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(i, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -934,8 +945,11 @@ extern "C" void __crubit_thunk_multiply(
 inline ::structs::abi_classification::StructInteger(StructInteger::multiply)(
     ::structs::abi_classification::StructInteger x,
     ::structs::abi_classification::StructInteger y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_multiply, &x,
-                             &y);
+  crubit::Slot<::structs::abi_classification::StructInteger>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_multiply(&x, &y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -974,7 +988,11 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::structs::abi_classification::StructMemory(StructMemory::create)(
     ::std::int32_t i) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, i);
+  crubit::Slot<::structs::abi_classification::StructMemory>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(i, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -986,8 +1004,11 @@ extern "C" void __crubit_thunk_multiply(
 inline ::structs::abi_classification::StructMemory(StructMemory::multiply)(
     ::structs::abi_classification::StructMemory x,
     ::structs::abi_classification::StructMemory y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_multiply, &x,
-                             &y);
+  crubit::Slot<::structs::abi_classification::StructMemory>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_multiply(&x, &y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1069,8 +1090,12 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::rs::Movable<::structs::aggregate_initialization::CustomDropStruct>(
     CustomDropStruct::create)(::std::int32_t x) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_create, x);
+  crubit::Slot<::structs::aggregate_initialization::CustomDropStruct>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(x, __return_value_storage);
+  return ::rs::Movable<::structs::aggregate_initialization::CustomDropStruct>::
+      TakeFromSlot(::std::move(__return_value_ret_val_holder));
 }
 inline void ::structs::aggregate_initialization::CustomDropStruct::
     __crubit_field_offset_assertions() {
@@ -1103,7 +1128,11 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::structs::aggregate_initialization::NonExhaustiveStruct(
     NonExhaustiveStruct::create)(::std::int32_t x, ::std::int32_t y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, x, y);
+  crubit::Slot<::structs::aggregate_initialization::NonExhaustiveStruct>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(x, y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::structs::aggregate_initialization::NonExhaustiveStruct::
     __crubit_field_offset_assertions() {
@@ -1149,7 +1178,11 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::structs::aggregate_initialization::StructWithPrivateField(
     StructWithPrivateField::create)(::std::int32_t x, ::std::int32_t y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, x, y);
+  crubit::Slot<::structs::aggregate_initialization::StructWithPrivateField>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(x, y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::structs::aggregate_initialization::StructWithPrivateField::
     __crubit_field_offset_assertions() {
@@ -1233,7 +1266,10 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::structs::default_repr::Point create(::std::int32_t x,
                                              ::std::int32_t y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, x, y);
+  crubit::Slot<::structs::default_repr::Point> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(x, y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1274,7 +1310,10 @@ extern "C" void __crubit_thunk_create(
     ::std::int32_t, ::structs::display::DisplayStruct* __ret_ptr);
 }
 inline ::structs::display::DisplayStruct create(::std::int32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, value);
+  crubit::Slot<::structs::display::DisplayStruct> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -1422,8 +1461,11 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::rs::Movable<::structs::non_cpp_movable::Point> create(
     ::std::int32_t x, ::std::int32_t y) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_create, x, y);
+  crubit::Slot<::structs::non_cpp_movable::Point> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(x, y, __return_value_storage);
+  return ::rs::Movable<::structs::non_cpp_movable::Point>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
@@ -1458,7 +1500,10 @@ extern "C" void __crubit_thunk_create(::std::int32_t, ::std::int32_t,
                                       ::structs::repr_c::Point* __ret_ptr);
 }
 inline ::structs::repr_c::Point create(::std::int32_t x, ::std::int32_t y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, x, y);
+  crubit::Slot<::structs::repr_c::Point> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(x, y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1520,10 +1565,13 @@ __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_ualigned16_ucrea
 }
 inline ::structs::requested_alignment_passing_with_no_thunk::Aligned16
 aligned16_create(double f) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_ualigned16_ucreate,
-      f);
+  crubit::Slot<::structs::requested_alignment_passing_with_no_thunk::Aligned16>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_ualigned16_ucreate(
+          f, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1549,10 +1597,13 @@ inline ::structs::requested_alignment_passing_with_no_thunk::Aligned16
 aligned16_multiply(
     ::structs::requested_alignment_passing_with_no_thunk::Aligned16 x,
     ::structs::requested_alignment_passing_with_no_thunk::Aligned16 y) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_ualigned16_umultiply,
-      &x, &y);
+  crubit::Slot<::structs::requested_alignment_passing_with_no_thunk::Aligned16>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_ualigned16_umultiply(
+          &x, &y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1565,10 +1616,13 @@ __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_upacked_uadd(
 inline ::structs::requested_alignment_passing_with_no_thunk::Packed packed_add(
     ::structs::requested_alignment_passing_with_no_thunk::Packed x,
     ::structs::requested_alignment_passing_with_no_thunk::Packed y) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_upacked_uadd,
-      &x, &y);
+  crubit::Slot<::structs::requested_alignment_passing_with_no_thunk::Packed>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_upacked_uadd(
+          &x, &y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1579,10 +1633,13 @@ __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_upacked_ucreate(
 }
 inline ::structs::requested_alignment_passing_with_no_thunk::Packed
 packed_create(::std::uint8_t v) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_upacked_ucreate,
-      v);
+  crubit::Slot<::structs::requested_alignment_passing_with_no_thunk::Packed>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_requested_ualignment_upassing_uwith_uno_uthunk_u_upacked_ucreate(
+          v, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1637,8 +1694,13 @@ extern "C" void __crubit_thunk_no_umangle_ucreate(
 }
 inline ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat
 no_mangle_create(float f) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_no_umangle_ucreate, f);
+  crubit::Slot<
+      ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_no_umangle_ucreate(f,
+                                                       __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1661,8 +1723,13 @@ inline ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat
 no_mangle_multiply(
     ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat x,
     ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat y) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_no_umangle_umultiply, &x, &y);
+  crubit::Slot<
+      ::structs::struct_by_float_passing_with_no_cc_definition::StructFloat>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_no_umangle_umultiply(
+      &x, &y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -1696,10 +1763,13 @@ __crubit_thunk_struct_uby_ufloat_upassing_uwith_uno_uthunk_u_uthunkless_ucreate(
 }
 inline ::structs::struct_by_float_passing_with_no_thunk::StructFloat
 thunkless_create(float f) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_struct_uby_ufloat_upassing_uwith_uno_uthunk_u_uthunkless_ucreate,
-      f);
+  crubit::Slot<::structs::struct_by_float_passing_with_no_thunk::StructFloat>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_struct_uby_ufloat_upassing_uwith_uno_uthunk_u_uthunkless_ucreate(
+          f, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1725,10 +1795,13 @@ inline ::structs::struct_by_float_passing_with_no_thunk::StructFloat
 thunkless_multiply(
     ::structs::struct_by_float_passing_with_no_thunk::StructFloat x,
     ::structs::struct_by_float_passing_with_no_thunk::StructFloat y) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_struct_uby_ufloat_upassing_uwith_uno_uthunk_u_uthunkless_umultiply,
-      &x, &y);
+  crubit::Slot<::structs::struct_by_float_passing_with_no_thunk::StructFloat>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_struct_uby_ufloat_upassing_uwith_uno_uthunk_u_uthunkless_umultiply(
+          &x, &y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -1753,7 +1826,11 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::structs::unsupported_types::SomeStruct(SomeStruct::create)(
     ::rs::char_ x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, &x);
+  crubit::Slot<::structs::unsupported_types::SomeStruct>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(&x, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::structs::unsupported_types::SomeStruct::
     __crubit_field_offset_assertions() {
@@ -1790,7 +1867,10 @@ extern "C" void __crubit_thunk_create(
     ::std::int32_t, ::structs::zst_fields::ZstFields* __ret_ptr);
 }
 inline ::structs::zst_fields::ZstFields create(::std::int32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, value);
+  crubit::Slot<::structs::zst_fields::ZstFields> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {

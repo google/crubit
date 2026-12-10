@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
+#include <utility>
 
 #include "cc_bindings_from_rs/test/traits/in_dependent_crate/trait_definition.h"
 #include "support/rs_std/rs_alloc.h"
@@ -75,7 +76,10 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::trait_impl::MyStruct* __ret_ptr);
 }
 inline ::trait_impl::MyStruct(MyStruct::new_)(::std::int32_t x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, x);
+  crubit::Slot<::trait_impl::MyStruct> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(x, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::trait_impl::MyStruct::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::trait_impl::MyStruct;

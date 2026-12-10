@@ -1537,9 +1537,12 @@ extern "C" void __crubit_thunk_instantiate_uderived_ugeneric_uat_ui32(
 }
 inline ::generics::DerivedGeneric<::std::int32_t>
 instantiate_derived_generic_at_i32() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_uderived_ugeneric_uat_ui32);
+  crubit::Slot<::generics::DerivedGeneric<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_uderived_ugeneric_uat_ui32(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1549,9 +1552,13 @@ __crubit_thunk_instantiate_uderived_ugeneric_uat_unot_upartial_ueq_uor_udefault(
 }
 inline ::generics::DerivedGeneric<::generics::NotPartialEqOrDefault>
 instantiate_derived_generic_at_not_partial_eq_or_default() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_uderived_ugeneric_uat_unot_upartial_ueq_uor_udefault);
+  crubit::Slot<::generics::DerivedGeneric<::generics::NotPartialEqOrDefault>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_instantiate_uderived_ugeneric_uat_unot_upartial_ueq_uor_udefault(
+          __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1559,8 +1566,12 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_uenum(
     ::generics::GenericEnum<::std::int32_t>* __ret_ptr);
 }
 inline ::generics::GenericEnum<::std::int32_t> instantiate_generic_enum() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_ugeneric_uenum);
+  crubit::Slot<::generics::GenericEnum<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_ugeneric_uenum(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1569,8 +1580,12 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_ustruct_uat_ui32(
 }
 inline ::generics::GenericStruct<::generics::PartialEqAndDefault>
 instantiate_generic_struct_at_i32() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_ugeneric_ustruct_uat_ui32);
+  crubit::Slot<::generics::GenericStruct<::generics::PartialEqAndDefault>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_ugeneric_ustruct_uat_ui32(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1580,9 +1595,13 @@ __crubit_thunk_instantiate_ugeneric_ustruct_uat_unot_upartial_ueq_uor_udefault(
 }
 inline ::generics::GenericStruct<::generics::NotPartialEqOrDefault>
 instantiate_generic_struct_at_not_partial_eq_or_default() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_ugeneric_ustruct_uat_unot_upartial_ueq_uor_udefault);
+  crubit::Slot<::generics::GenericStruct<::generics::NotPartialEqOrDefault>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_instantiate_ugeneric_ustruct_uat_unot_upartial_ueq_uor_udefault(
+          __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1591,9 +1610,13 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_ustruct_uat_uprimitive_ui32(
 }
 inline ::generics::GenericStruct<::std::int32_t>
 instantiate_generic_struct_at_primitive_i32() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_ugeneric_ustruct_uat_uprimitive_ui32);
+  crubit::Slot<::generics::GenericStruct<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_instantiate_ugeneric_ustruct_uat_uprimitive_ui32(
+          __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1601,8 +1624,12 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_uunion(
     ::generics::GenericUnion<::std::uint32_t>* __ret_ptr);
 }
 inline ::generics::GenericUnion<::std::uint32_t> instantiate_generic_union() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_ugeneric_uunion);
+  crubit::Slot<::generics::GenericUnion<::std::uint32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_ugeneric_uunion(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1611,9 +1638,12 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_uwith_udrop_umovable(
 }
 inline ::generics::GenericWithDrop<::std::int32_t>
 instantiate_generic_with_drop_movable() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_ugeneric_uwith_udrop_umovable);
+  crubit::Slot<::generics::GenericWithDrop<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_ugeneric_uwith_udrop_umovable(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1622,9 +1652,12 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_uwith_udrop_uunmovable(
 }
 inline ::generics::GenericWithDrop<::generics::NotPartialEqOrDefault>
 instantiate_generic_with_drop_unmovable() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_ugeneric_uwith_udrop_uunmovable);
+  crubit::Slot<::generics::GenericWithDrop<::generics::NotPartialEqOrDefault>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_ugeneric_uwith_udrop_uunmovable(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1635,10 +1668,12 @@ extern "C" void __crubit_thunk_instantiate_ulifetime_uand_utype_ugeneric(
 inline ::generics::LifetimeAndTypeGeneric<::std::int32_t>
 instantiate_lifetime_and_type_generic(
     ::std::int32_t const* $(__anon1) crubit_nonnull x CRUBIT_LIFETIME_BOUND) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_ulifetime_uand_utype_ugeneric,
-      x);
+  crubit::Slot<::generics::LifetimeAndTypeGeneric<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_ulifetime_uand_utype_ugeneric(
+      x, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1647,9 +1682,12 @@ extern "C" void __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_uf64(
 }
 inline ::generics::MultiGenericStruct<bool, double>
 instantiate_multi_generic_at_bool_f64() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_uf64);
+  crubit::Slot<::generics::MultiGenericStruct<bool, double>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_uf64(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1658,9 +1696,12 @@ extern "C" void __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_ui32(
 }
 inline ::generics::MultiGenericStruct<bool, ::std::int32_t>
 instantiate_multi_generic_at_bool_i32() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_ui32);
+  crubit::Slot<::generics::MultiGenericStruct<bool, ::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_ui32(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1668,8 +1709,10 @@ extern "C" void __crubit_thunk_instantiate_uping(
     ::generics::Ping<::std::int32_t>* __ret_ptr);
 }
 inline ::generics::Ping<::std::int32_t> instantiate_ping() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_uping);
+  crubit::Slot<::generics::Ping<::std::int32_t>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_uping(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1678,9 +1721,12 @@ extern "C" void __crubit_thunk_instantiate_uself_ureferential_uphantom(
 }
 inline ::generics::SelfReferentialViaPhantom
 instantiate_self_referential_phantom() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_uself_ureferential_uphantom);
+  crubit::Slot<::generics::SelfReferentialViaPhantom>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_uself_ureferential_uphantom(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1688,8 +1734,12 @@ extern "C" void __crubit_thunk_instantiate_usub_ugeneric(
     ::generics::RenamedSubGeneric<::std::int32_t>* __ret_ptr);
 }
 inline ::generics::RenamedSubGeneric<::std::int32_t> instantiate_sub_generic() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_usub_ugeneric);
+  crubit::Slot<::generics::RenamedSubGeneric<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_usub_ugeneric(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1698,8 +1748,12 @@ extern "C" void __crubit_thunk_instantiate_uwith_uarray(
 }
 inline ::generics::GenericStruct<::std::array<::std::int32_t, 4>>
 instantiate_with_array() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_uwith_uarray);
+  crubit::Slot<::generics::GenericStruct<::std::array<::std::int32_t, 4>>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_instantiate_uwith_uarray(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 template <typename T>
@@ -1721,8 +1775,12 @@ extern "C" void __crubit_thunk_use_ualiased_ugeneric(
 }
 inline ::generics::GenericStruct<::std::int64_t> use_aliased_generic(
     ::generics::GenericStruct<::std::int64_t> x) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_use_ualiased_ugeneric, &x);
+  crubit::Slot<::generics::GenericStruct<::std::int64_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_use_ualiased_ugeneric(
+      &x, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -1859,8 +1917,12 @@ extern "C" void __crubit_thunk_Value_ui32(
 inline ::generics::GenericEnum<::std::int32_t>(
     ::generics::GenericEnum<::std::int32_t>::MakeValue)(
     ::std::int32_t __param_0) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_Value_ui32,
-                             __param_0);
+  crubit::Slot<::generics::GenericEnum<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_Value_ui32(__param_0,
+                                               __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 static_assert(::std::is_trivially_destructible_v<
               ::generics::GenericEnum<::std::int32_t>>);
@@ -1914,10 +1976,13 @@ __crubit_thunk_new_u_x0000005bi32_x0000003b_x000000204_x0000005d(
 inline ::generics::GenericStruct<::std::array<::std::int32_t, 4>>(
     ::generics::GenericStruct<::std::array<::std::int32_t, 4>>::new_)(
     ::std::array<::std::int32_t, 4> value) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_new_u_x0000005bi32_x0000003b_x000000204_x0000005d,
-      &value);
+  crubit::Slot<::generics::GenericStruct<::std::array<::std::int32_t, 4>>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_new_u_x0000005bi32_x0000003b_x000000204_x0000005d(
+          &value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -1957,10 +2022,12 @@ inline ::std::array<::std::int32_t, 4>(
     ::generics::GenericStruct<
         ::std::array<::std::int32_t, 4>>::into_inner)() && {
   auto&& self = *this;
-  return ::crubit::ReturnVia<::std::array<::std::int32_t, 4>>(
-      &__crubit_internal::
-          __crubit_thunk_into_uinner_u_x0000005bi32_x0000003b_x000000204_x0000005d,
-      &self);
+  crubit::Slot<::std::array<::std::int32_t, 4>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_into_uinner_u_x0000005bi32_x0000003b_x000000204_x0000005d(
+          &self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2013,10 +2080,14 @@ inline ::generics::MultiGenericStruct<::std::array<::std::int32_t, 4>,
     ::generics::GenericStruct<::std::array<::std::int32_t, 4>>::into_multi)()
     const {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_into_umulti_u_x0000005bi32_x0000003b_x000000204_x0000005d,
-      self);
+  crubit::Slot<::generics::MultiGenericStruct<::std::array<::std::int32_t, 4>,
+                                              ::std::array<::std::int32_t, 4>>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_into_umulti_u_x0000005bi32_x0000003b_x000000204_x0000005d(
+          self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::generics::GenericStruct<
     ::std::array<::std::int32_t, 4>>::__crubit_field_offset_assertions() {
@@ -2060,10 +2131,14 @@ __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu
 inline ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>(
     ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>::
         new_)(::generics::GenericStruct<::std::uint32_t> value) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e,
-      &value);
+  crubit::Slot<
+      ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
+          &value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2106,10 +2181,13 @@ inline ::generics::GenericStruct<::std::uint32_t>(
     ::generics::GenericStruct<
         ::generics::GenericStruct<::std::uint32_t>>::into_inner)() && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e,
-      &self);
+  crubit::Slot<::generics::GenericStruct<::std::uint32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
+          &self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2152,10 +2230,14 @@ inline ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>(
     ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>
         rhs) && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e,
-      &self, &rhs);
+  crubit::Slot<
+      ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
+          &self, &rhs, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 extern "C" void
 __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cgenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e_x0000003e(
@@ -2198,10 +2280,13 @@ __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault(
 inline ::generics::GenericStruct<::generics::NotPartialEqOrDefault>(
     ::generics::GenericStruct<::generics::NotPartialEqOrDefault>::new_)(
     ::generics::NotPartialEqOrDefault value) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault,
-      &value);
+  crubit::Slot<::generics::GenericStruct<::generics::NotPartialEqOrDefault>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault(
+          &value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2242,10 +2327,12 @@ inline ::generics::NotPartialEqOrDefault(
     ::generics::GenericStruct<
         ::generics::NotPartialEqOrDefault>::into_inner)() && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault,
-      &self);
+  crubit::Slot<::generics::NotPartialEqOrDefault> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault(
+          &self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2307,10 +2394,13 @@ __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault(
 inline ::generics::GenericStruct<::generics::PartialEqAndDefault>(
     ::generics::GenericStruct<::generics::PartialEqAndDefault>::new_)(
     ::generics::PartialEqAndDefault value) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault,
-      &value);
+  crubit::Slot<::generics::GenericStruct<::generics::PartialEqAndDefault>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault(
+          &value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2351,10 +2441,12 @@ inline ::generics::PartialEqAndDefault(
     ::generics::GenericStruct<
         ::generics::PartialEqAndDefault>::into_inner)() && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault,
-      &self);
+  crubit::Slot<::generics::PartialEqAndDefault> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault(
+          &self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2441,8 +2533,11 @@ extern "C" void __crubit_thunk_new_ui32(
 }
 inline ::generics::GenericStruct<::std::int32_t>(
     ::generics::GenericStruct<::std::int32_t>::new_)(::std::int32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new_ui32,
-                             value);
+  crubit::Slot<::generics::GenericStruct<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new_ui32(value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2534,8 +2629,12 @@ extern "C" void __crubit_thunk_into_umulti_ui32(
 inline ::generics::MultiGenericStruct<::std::int32_t, ::std::int32_t>(
     ::generics::GenericStruct<::std::int32_t>::into_multi)() const {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_into_umulti_ui32, self);
+  crubit::Slot<::generics::MultiGenericStruct<::std::int32_t, ::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_into_umulti_ui32(self,
+                                                     __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2549,10 +2648,13 @@ inline ::generics::GenericStruct<::std::int32_t>(
     ::generics::GenericStruct<::std::int32_t>::operator+)(
     ::generics::GenericStruct<::std::int32_t> rhs) && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui32,
-      &self, &rhs);
+  crubit::Slot<::generics::GenericStruct<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui32(
+          &self, &rhs, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 extern "C" void
 __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003ci32_x0000003e(
@@ -2590,8 +2692,11 @@ extern "C" void __crubit_thunk_new_ui64(
 }
 inline ::generics::GenericStruct<::std::int64_t>(
     ::generics::GenericStruct<::std::int64_t>::new_)(::std::int64_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new_ui64,
-                             value);
+  crubit::Slot<::generics::GenericStruct<::std::int64_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new_ui64(value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2671,8 +2776,12 @@ extern "C" void __crubit_thunk_into_umulti_ui64(
 inline ::generics::MultiGenericStruct<::std::int64_t, ::std::int64_t>(
     ::generics::GenericStruct<::std::int64_t>::into_multi)() const {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_into_umulti_ui64, self);
+  crubit::Slot<::generics::MultiGenericStruct<::std::int64_t, ::std::int64_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_into_umulti_ui64(self,
+                                                     __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2686,10 +2795,13 @@ inline ::generics::GenericStruct<::std::int64_t>(
     ::generics::GenericStruct<::std::int64_t>::operator+)(
     ::generics::GenericStruct<::std::int64_t> rhs) && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui64,
-      &self, &rhs);
+  crubit::Slot<::generics::GenericStruct<::std::int64_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui64(
+          &self, &rhs, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 extern "C" void
 __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003ci64_x0000003e(
@@ -2727,8 +2839,11 @@ extern "C" void __crubit_thunk_new_uu32(
 }
 inline ::generics::GenericStruct<::std::uint32_t>(
     ::generics::GenericStruct<::std::uint32_t>::new_)(::std::uint32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new_uu32,
-                             value);
+  crubit::Slot<::generics::GenericStruct<::std::uint32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new_uu32(value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2801,8 +2916,12 @@ extern "C" void __crubit_thunk_into_umulti_uu32(
 inline ::generics::MultiGenericStruct<::std::uint32_t, ::std::uint32_t>(
     ::generics::GenericStruct<::std::uint32_t>::into_multi)() const {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_into_umulti_uu32, self);
+  crubit::Slot<::generics::MultiGenericStruct<::std::uint32_t, ::std::uint32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_into_umulti_uu32(self,
+                                                     __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2816,10 +2935,13 @@ inline ::generics::GenericStruct<::std::uint32_t>(
     ::generics::GenericStruct<::std::uint32_t>::operator+)(
     ::generics::GenericStruct<::std::uint32_t> rhs) && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_uu32,
-      &self, &rhs);
+  crubit::Slot<::generics::GenericStruct<::std::uint32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_uu32(
+          &self, &rhs, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 extern "C" void
 __crubit_thunk_ToString_uto_ustring_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e(
@@ -2970,10 +3092,13 @@ inline ::generics::GenericWithDrop<
     ::std::int32_t>::operator ::generics::Wrapper<::std::int32_t>() {
   auto&& self = *this;
   crubit::Slot self_slot((::std::move(self)));
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e,
-      self_slot.Get());
+  crubit::Slot<::generics::Wrapper<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e(
+          self_slot.Get(), __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 namespace __crubit_internal {
 extern "C" void
@@ -3153,8 +3278,11 @@ extern "C" void __crubit_thunk_to_upong_ui32(
 inline ::generics::Pong<::generics::Wrapper<::std::int32_t>>(
     ::generics::Ping<::std::int32_t>::to_pong)() const {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_to_upong_ui32,
-                             self);
+  crubit::Slot<::generics::Pong<::generics::Wrapper<::std::int32_t>>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_to_upong_ui32(self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::generics::Ping<
     ::std::int32_t>::__crubit_field_offset_assertions() {
@@ -3365,10 +3493,13 @@ __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003c
 inline ::generics::Wrapper<::generics::NotPartialEqOrDefault>::operator ::
     generics::GenericWithDrop<::generics::NotPartialEqOrDefault>() {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e,
-      &self);
+  crubit::Slot<::generics::GenericWithDrop<::generics::NotPartialEqOrDefault>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e(
+          &self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::generics::Wrapper<
     ::generics::NotPartialEqOrDefault>::__crubit_field_offset_assertions() {
@@ -3406,10 +3537,13 @@ __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003c
 inline ::generics::Wrapper<
     ::std::int32_t>::operator ::generics::GenericWithDrop<::std::int32_t>() {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e,
-      &self);
+  crubit::Slot<::generics::GenericWithDrop<::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::
+      __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e(
+          &self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::generics::Wrapper<
     ::std::int32_t>::__crubit_field_offset_assertions() {

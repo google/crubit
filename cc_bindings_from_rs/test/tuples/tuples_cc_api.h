@@ -2536,7 +2536,10 @@ extern "C" void __crubit_thunk_new(::std::uint8_t,
                                    ::tuples::CloneNoDefault* __ret_ptr);
 }
 inline ::tuples::CloneNoDefault(CloneNoDefault::new_)(::std::uint8_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  crubit::Slot<::tuples::CloneNoDefault> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(val, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::tuples::CloneNoDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuples::CloneNoDefault;
@@ -2565,7 +2568,10 @@ extern "C" void __crubit_thunk_new(::std::uint8_t,
 }
 inline ::tuples::CloneNoDefaultTuple(CloneNoDefaultTuple::new_)(
     ::std::uint8_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  crubit::Slot<::tuples::CloneNoDefaultTuple> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(val, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::tuples::CloneNoDefaultTuple::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuples::CloneNoDefaultTuple;
@@ -2590,7 +2596,10 @@ extern "C" void __crubit_thunk_new(::std::uint8_t,
                                    ::tuples::CopyNoDefault* __ret_ptr);
 }
 inline ::tuples::CopyNoDefault(CopyNoDefault::new_)(::std::uint8_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  crubit::Slot<::tuples::CopyNoDefault> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(val, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::tuples::CopyNoDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuples::CopyNoDefault;
@@ -2618,7 +2627,10 @@ extern "C" void __crubit_thunk_new(::std::uint8_t,
 }
 inline ::tuples::CopyNoDefaultTuple(CopyNoDefaultTuple::new_)(
     ::std::uint8_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  crubit::Slot<::tuples::CopyNoDefaultTuple> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(val, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::tuples::CopyNoDefaultTuple::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuples::CopyNoDefaultTuple;
@@ -2639,7 +2651,10 @@ extern "C" void __crubit_thunk_new(::std::uint32_t,
                                    ::tuples::GetsTuple* __ret_ptr);
 }
 inline ::tuples::GetsTuple(GetsTuple::new_)(::std::uint32_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  crubit::Slot<::tuples::GetsTuple> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(val, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::tuples::GetsTuple::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuples::GetsTuple;
@@ -2657,7 +2672,10 @@ extern "C" void __crubit_thunk_new(::rs::StrRef*,
                                    ::tuples::HasDefault* __ret_ptr);
 }
 inline ::tuples::HasDefault(HasDefault::new_)(::rs::StrRef val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, &val);
+  crubit::Slot<::tuples::HasDefault> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(&val, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -2666,7 +2684,10 @@ extern "C" void __crubit_thunk_val(::tuples::HasDefault const&,
 }
 inline ::rs::StrRef(HasDefault::val)() const& $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_val, self);
+  crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_val(self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::tuples::HasDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuples::HasDefault;
@@ -2699,8 +2720,11 @@ extern "C" void __crubit_thunk_new(::rs::StrRef*,
 }
 inline ::rs::Movable<::tuples::HasDefaultTuple>(HasDefaultTuple::new_)(
     ::rs::StrRef val) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_new, &val);
+  crubit::Slot<::tuples::HasDefaultTuple> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(&val, __return_value_storage);
+  return ::rs::Movable<::tuples::HasDefaultTuple>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 inline void ::tuples::HasDefaultTuple::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuples::HasDefaultTuple;
@@ -2721,7 +2745,10 @@ extern "C" void __crubit_thunk_val(::tuples::HasNoDefault const&,
 inline ::rs::StrRef(HasNoDefault::val)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_val, self);
+  crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_val(self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::tuples::HasNoDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuples::HasNoDefault;
@@ -2754,8 +2781,11 @@ extern "C" void __crubit_thunk_new(::rs::StrRef*,
 }
 inline ::rs::Movable<::tuples::HasNoDefaultTuple>(HasNoDefaultTuple::new_)(
     ::rs::StrRef val) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_new, &val);
+  crubit::Slot<::tuples::HasNoDefaultTuple> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(&val, __return_value_storage);
+  return ::rs::Movable<::tuples::HasNoDefaultTuple>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 inline void ::tuples::HasNoDefaultTuple::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuples::HasNoDefaultTuple;
@@ -2815,7 +2845,10 @@ extern "C" void __crubit_thunk_new(::std::uint32_t,
 }
 inline ::tuples::NestedTupleStruct(NestedTupleStruct::new_)(
     ::std::uint32_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  crubit::Slot<::tuples::NestedTupleStruct> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(val, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::tuples::NestedTupleStruct::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::tuples::NestedTupleStruct;
@@ -2916,8 +2949,11 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
 }
 inline ::rs::Movable<::tuples::StructWithOptionTuple>(
     StructWithOptionTuple::new_)(::std::int32_t val) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_new, val);
+  crubit::Slot<::tuples::StructWithOptionTuple> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(val, __return_value_storage);
+  return ::rs::Movable<::tuples::StructWithOptionTuple>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 inline void ::tuples::StructWithOptionTuple::
     __crubit_field_offset_assertions() {
@@ -3489,8 +3525,11 @@ extern "C" void __crubit_thunk_return_uoption_uin_utuple_uref(
 }
 inline ::rs::Option<::std::int32_t> return_option_in_tuple_ref(
     ::rs::Tuple<::rs::Option<::std::int32_t>> const& opt) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_uoption_uin_utuple_uref, opt);
+  crubit::Slot<::rs::Option<::std::int32_t>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_return_uoption_uin_utuple_uref(
+      opt, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -3546,8 +3585,11 @@ extern "C" void __crubit_thunk_take_utuple_uhas_udefault(
 inline ::rs::StrRef take_tuple_has_default(
     ::rs::Tuple<::tuples::HasDefault, ::std::uint8_t> const* $(__anon1)
         crubit_nonnull r CRUBIT_LIFETIME_BOUND) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_take_utuple_uhas_udefault, r);
+  crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_take_utuple_uhas_udefault(
+      r, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }

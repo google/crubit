@@ -717,8 +717,10 @@ extern "C" void __crubit_thunk_clone_uhandle(::boxes::Tracked const&,
                                              ::boxes::Tracked* __ret_ptr);
 }
 inline ::boxes::Tracked clone_handle(::boxes::Tracked const& t) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_clone_uhandle,
-                             t);
+  crubit::Slot<::boxes::Tracked> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_clone_uhandle(t, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -782,8 +784,11 @@ extern "C" void __crubit_thunk_make_ubox(::std::int32_t,
                                          ::rs::Box<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::Box<::std::int32_t>> make_box(::std::int32_t x) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_make_ubox, x);
+  crubit::Slot<::rs::Box<::std::int32_t>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_ubox(x, __return_value_storage);
+  return ::rs::Movable<::rs::Box<::std::int32_t>>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
@@ -791,8 +796,12 @@ extern "C" void __crubit_thunk_make_ubox_unot_uunpin(
     ::rs::Box<::boxes::NotUnpin>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::Box<::boxes::NotUnpin>> make_box_not_unpin() {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_make_ubox_unot_uunpin);
+  crubit::Slot<::rs::Box<::boxes::NotUnpin>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_ubox_unot_uunpin(
+      __return_value_storage);
+  return ::rs::Movable<::rs::Box<::boxes::NotUnpin>>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
@@ -800,15 +809,21 @@ extern "C" void __crubit_thunk_make_uboxed_upoint(
     ::rs::Box<::boxes::Point>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::Box<::boxes::Point>> make_boxed_point() {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_make_uboxed_upoint);
+  crubit::Slot<::rs::Box<::boxes::Point>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_uboxed_upoint(__return_value_storage);
+  return ::rs::Movable<::rs::Box<::boxes::Point>>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_uholder(::boxes::Holder* __ret_ptr);
 }
 inline ::boxes::Holder make_holder() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_make_uholder);
+  crubit::Slot<::boxes::Holder> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_uholder(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -816,8 +831,12 @@ extern "C" void __crubit_thunk_make_uopt_ubox(
     bool, ::rs::Option<::rs::Box<::std::int32_t>>* __ret_ptr);
 }
 inline ::rs::Option<::rs::Box<::std::int32_t>> make_opt_box(bool some) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_make_uopt_ubox,
-                             some);
+  crubit::Slot<::rs::Option<::rs::Box<::std::int32_t>>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_uopt_ubox(some,
+                                                   __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -826,8 +845,12 @@ extern "C" void __crubit_thunk_make_uopt_ubox_uslice(
 }
 inline ::rs::Option<::rs::SliceBox<::std::int32_t>> make_opt_box_slice(
     bool some) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_make_uopt_ubox_uslice, some);
+  crubit::Slot<::rs::Option<::rs::SliceBox<::std::int32_t>>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_uopt_ubox_uslice(
+      some, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -835,8 +858,11 @@ extern "C" void __crubit_thunk_make_uopt_ubox_ustr(
     bool, ::rs::Option<::rs::StrBox>* __ret_ptr);
 }
 inline ::rs::Option<::rs::StrBox> make_opt_box_str(bool some) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_make_uopt_ubox_ustr, some);
+  crubit::Slot<::rs::Option<::rs::StrBox>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_uopt_ubox_ustr(some,
+                                                        __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -845,8 +871,12 @@ extern "C" void __crubit_thunk_make_uopt_upin_ubox(
 }
 inline ::rs::Option<::rs::PinBox<::boxes::NotUnpin>> make_opt_pin_box(
     bool some) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_make_uopt_upin_ubox, some);
+  crubit::Slot<::rs::Option<::rs::PinBox<::boxes::NotUnpin>>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_uopt_upin_ubox(some,
+                                                        __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -854,8 +884,11 @@ extern "C" void __crubit_thunk_make_upin_ubox(
     ::rs::PinBox<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::PinBox<::std::int32_t>> make_pin_box() {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_make_upin_ubox);
+  crubit::Slot<::rs::PinBox<::std::int32_t>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_upin_ubox(__return_value_storage);
+  return ::rs::Movable<::rs::PinBox<::std::int32_t>>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
@@ -863,8 +896,12 @@ extern "C" void __crubit_thunk_make_upin_ubox_unot_uunpin(
     ::rs::PinBox<::boxes::NotUnpin>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::PinBox<::boxes::NotUnpin>> make_pin_box_not_unpin() {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_make_upin_ubox_unot_uunpin);
+  crubit::Slot<::rs::PinBox<::boxes::NotUnpin>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_upin_ubox_unot_uunpin(
+      __return_value_storage);
+  return ::rs::Movable<::rs::PinBox<::boxes::NotUnpin>>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
@@ -873,16 +910,22 @@ extern "C" void __crubit_thunk_make_uslice_ubox(
 }
 inline ::rs::Movable<::rs::SliceBox<::std::int32_t>> make_slice_box(
     ::std::uintptr_t n) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_make_uslice_ubox, n);
+  crubit::Slot<::rs::SliceBox<::std::int32_t>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_uslice_ubox(n, __return_value_storage);
+  return ::rs::Movable<::rs::SliceBox<::std::int32_t>>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_make_ustr_ubox(::rs::StrBox* __ret_ptr);
 }
 inline ::rs::Movable<::rs::StrBox> make_str_box() {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_make_ustr_ubox);
+  crubit::Slot<::rs::StrBox> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_ustr_ubox(__return_value_storage);
+  return ::rs::Movable<::rs::StrBox>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
@@ -890,8 +933,11 @@ extern "C" void __crubit_thunk_make_utracked_ubox(
     ::rs::Box<::boxes::Tracked>* __ret_ptr);
 }
 inline ::rs::Movable<::rs::Box<::boxes::Tracked>> make_tracked_box() {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_make_utracked_ubox);
+  crubit::Slot<::rs::Box<::boxes::Tracked>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_utracked_ubox(__return_value_storage);
+  return ::rs::Movable<::rs::Box<::boxes::Tracked>>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
@@ -899,8 +945,12 @@ extern "C" void __crubit_thunk_make_uunmovable_uholder(
     ::boxes::UnmovableHolder* __ret_ptr);
 }
 inline ::rs::Movable<::boxes::UnmovableHolder> make_unmovable_holder() {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_make_uunmovable_uholder);
+  crubit::Slot<::boxes::UnmovableHolder> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_make_uunmovable_uholder(
+      __return_value_storage);
+  return ::rs::Movable<::boxes::UnmovableHolder>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {
@@ -952,8 +1002,12 @@ inline ::rs::Movable<::rs::Box<::std::int32_t>> roundtrip_box(
     ::rs::Movable<::rs::Box<::std::int32_t>> b) {
   crubit::Slot<::rs::Box<::std::int32_t>> b_slot;
   ::std::move(b).MoveToSlot(b_slot);
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_roundtrip_ubox, b_slot.Get());
+  crubit::Slot<::rs::Box<::std::int32_t>> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_roundtrip_ubox(b_slot.Get(),
+                                                   __return_value_storage);
+  return ::rs::Movable<::rs::Box<::std::int32_t>>::TakeFromSlot(
+      ::std::move(__return_value_ret_val_holder));
 }
 
 namespace __crubit_internal {

@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
+#include <utility>
 
 #pragma clang assume_nonnull begin
 
@@ -165,7 +166,11 @@ extern "C" void __crubit_thunk_with_uadd_uten(
     ::function_pointers::HasFnPtrField* __ret_ptr);
 }
 inline ::function_pointers::HasFnPtrField(HasFnPtrField::with_add_ten)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_with_uadd_uten);
+  crubit::Slot<::function_pointers::HasFnPtrField>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_with_uadd_uten(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::function_pointers::HasFnPtrField::
     __crubit_field_offset_assertions() {
