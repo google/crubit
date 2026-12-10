@@ -1,5 +1,5 @@
 {
-  "checksum": "1bea28e0c1a5caa077f9ffeb7a0543d8f1cfa04495a3ce324fb6199441a4ecc7",
+  "checksum": "fad64c29ce5d96145b593482fda03d944e8f8c325618c613b016da1df7e66bdc",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -5306,25 +5306,6 @@
       ],
       "version": "0.0.0"
     },
-    "rs_bindings_from_cc_bazel_label 0.0.0": {
-      "common_attrs": {
-        "edition": "2024"
-      },
-      "library_target_name": "rs_bindings_from_cc_bazel_label",
-      "license_file": "../../../LICENSE",
-      "name": "rs_bindings_from_cc_bazel_label",
-      "package_url": "https://github.com/google/crubit",
-      "repository": null,
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "rs_bindings_from_cc_bazel_label",
-            "crate_root": "../../../rs_bindings_from_cc/bazel_label.rs"
-          }
-        }
-      ],
-      "version": "0.0.0"
-    },
     "rs_bindings_from_cc_cc_api 0.0.0": {
       "common_attrs": {
         "edition": "2024"
@@ -5517,35 +5498,6 @@
           "Library": {
             "crate_name": "rs_bindings_from_cc_collect_instantiations",
             "crate_root": "../../../rs_bindings_from_cc/collect_instantiations.rs"
-          }
-        }
-      ],
-      "version": "0.0.0"
-    },
-    "rs_bindings_from_cc_collect_namespaces_sys 0.0.0": {
-      "build_script_attrs": {},
-      "common_attrs": {
-        "edition": "2024",
-        "extra_deps": [
-          ":build_script_build"
-        ]
-      },
-      "library_target_name": "rs_bindings_from_cc_collect_namespaces_sys",
-      "license_file": "../../../LICENSE",
-      "name": "rs_bindings_from_cc_collect_namespaces_sys",
-      "package_url": "https://github.com/google/crubit",
-      "repository": null,
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "rs_bindings_from_cc_collect_namespaces_sys",
-            "crate_root": "lib.rs"
-          }
-        },
-        {
-          "BuildScript": {
-            "crate_name": "build_script_build",
-            "crate_root": "build.rs"
           }
         }
       ],
@@ -8482,7 +8434,6 @@
     "rs_bindings_from_cc_ast_consumer_sys 0.0.0": "cargo/rs_bindings_from_cc/ast_consumer_sys",
     "rs_bindings_from_cc_ast_convert_sys 0.0.0": "cargo/rs_bindings_from_cc/ast_convert_sys",
     "rs_bindings_from_cc_ast_util_sys 0.0.0": "cargo/rs_bindings_from_cc/ast_util_sys",
-    "rs_bindings_from_cc_bazel_label 0.0.0": "cargo/rs_bindings_from_cc/bazel_label",
     "rs_bindings_from_cc_cc_api 0.0.0": "cargo/rs_bindings_from_cc/generate_bindings/cc_api",
     "rs_bindings_from_cc_cc_api_ffi 0.0.0": "cargo/rs_bindings_from_cc/generate_bindings/cc_api_ffi",
     "rs_bindings_from_cc_cc_collect_instantiations_sys 0.0.0": "cargo/rs_bindings_from_cc/cc_collect_instantiations_sys",
@@ -8490,7 +8441,6 @@
     "rs_bindings_from_cc_class_template_sys 0.0.0": "cargo/rs_bindings_from_cc/importers/class_template_sys",
     "rs_bindings_from_cc_cmdline_sys 0.0.0": "cargo/rs_bindings_from_cc/cmdline_sys",
     "rs_bindings_from_cc_collect_instantiations 0.0.0": "cargo/rs_bindings_from_cc/collect_instantiations",
-    "rs_bindings_from_cc_collect_namespaces_sys 0.0.0": "cargo/rs_bindings_from_cc/collect_namespaces_sys",
     "rs_bindings_from_cc_cpp_type_name 0.0.0": "cargo/rs_bindings_from_cc/generate_bindings/cpp_type_name",
     "rs_bindings_from_cc_cxx_record_sys 0.0.0": "cargo/rs_bindings_from_cc/importers/cxx_record_sys",
     "rs_bindings_from_cc_database 0.0.0": "cargo/rs_bindings_from_cc/generate_bindings/database/database",

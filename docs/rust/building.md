@@ -14,10 +14,10 @@ libraries](../cpp/building.md) instead.
 
 `cpp_api_from_rust` is available in these build systems:
 
-| Build system                  | How                                                                                           | Example                                                                                          |
-| :---------------------------- | :-------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
-| [Bazel](../overview/bazel.md) | The `cpp_api_from_rust` rule from the `rules_crubit` module                                   | [`examples/build_systems/bazel`](https://github.com/google/crubit/tree/main/examples/build_systems/bazel) |
-| [CMake](../overview/cmake.md) | `corrosion_experimental_crubit()` from [Corrosion](https://github.com/corrosion-rs/corrosion) | [`examples/build_systems/cmake`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake) |
+| Build system                  | How                                                                                           | Example                                                                                                                              |
+| :---------------------------- | :-------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| [Bazel](../overview/bazel.md) | The `cpp_api_from_rust` rule from the `rules_crubit` module                                   | [`examples/build_systems/bazel`](https://github.com/google/crubit/tree/main/examples/build_systems/bazel)                                     |
+| [CMake](../overview/cmake.md) | `corrosion_experimental_crubit()` from [Corrosion](https://github.com/corrosion-rs/corrosion) | [`examples/build_systems/cmake/cpp_api_from_rust`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/cpp_api_from_rust) |
 
 Each build system page above walks through the setup. Other build systems can
 use the `cargo cpp_api_from_rust` subcommand, which writes a C++ header and a
@@ -45,7 +45,7 @@ To run the examples on Linux x86_64, you need:
 
 ```sh
 git clone https://github.com/google/crubit.git
-cd crubit/examples/build_systems/cmake
+cd crubit/examples/build_systems/cmake/cpp_api_from_rust
 cmake -B build -S . -G Ninja
 cmake --build build
 ./build/main

@@ -21,7 +21,7 @@ include(CTest)
 
 FetchContent_declare(
   crubit
-  SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../"
+  SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../"
 )
 
 FetchContent_Declare(

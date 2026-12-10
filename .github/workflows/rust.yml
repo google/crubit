@@ -82,7 +82,7 @@ jobs:
       # the state of the other.
       fail-fast: false
       matrix:
-        project: [cmake, cmake_demo]
+        project: [cmake/cpp_api_from_rust, cmake/rust_api_from_cpp, cmake_demo]
 
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -96,10 +96,26 @@ jobs:
         # Covers both the C++ compiled directly by CMake and the Rust that
         # Corrosion builds through Cargo.
         sccache: 'true'
+    - name: Install libc++ and LLVM link dependencies
+      if: matrix.project == 'cmake/rust_api_from_cpp'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libc++-dev libc++abi-dev zlib1g-dev libzstd-dev libxml2-dev
     - name: Test CMake project
       run: |
         cd examples/build_systems/${{ matrix.project }}
-        cmake -B build -S . -G Ninja $LAUNCHER_FLAGS
+        EXTRA_CMAKE_FLAGS=()
+        if [[ "${{ matrix.project }}" == "cmake/rust_api_from_cpp" ]]; then
+          EXTRA_CMAKE_FLAGS+=(
+            -DCMAKE_C_COMPILER=clang
+            -DCMAKE_CXX_COMPILER=clang++
+            -DCMAKE_CXX_FLAGS=-stdlib=libc++
+            -DCMAKE_CXX_SCAN_FOR_MODULES=OFF
+            -DCMAKE_TRY_COMPILE_PLATFORM_VARIABLES=CMAKE_CXX_SCAN_FOR_MODULES
+            -DCRUBIT_CARGO_PROFILE=dev
+          )
+        fi
+        cmake -B build -S . -G Ninja $LAUNCHER_FLAGS "${EXTRA_CMAKE_FLAGS[@]}"
         cmake --build build --parallel
         cd build
         ctest --output-on-failure --parallel 2

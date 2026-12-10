@@ -22,10 +22,26 @@ LLVM libraries it depends on, so there is nothing else to install.
 <!-- TODO(b/574505910): Link to a rust_api_from_cpp example and CI job once
 examples/build_systems/bazel covers it. -->
 
-CMake and Cargo integrations for `rust_api_from_cpp` are
-planned <!-- TODO(b/539627008) --> but not available yet. See [Build System
-Integrations](../overview/build_systems.md) for the current status of every
-build system.
+`rust_api_from_cpp` is also available in **CMake**, through the
+`crubit_rust_bindings()` function. See
+[CMake](../overview/cmake.md#rust_api_from_cpp) for setup instructions and
+[`examples/build_systems/cmake/rust_api_from_cpp`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/rust_api_from_cpp)
+for an example. To run it with a prebuilt `rs_bindings_from_cc`:
+
+```sh
+git clone https://github.com/google/crubit.git
+cd crubit/examples/build_systems/cmake/rust_api_from_cpp
+cmake -S . -B build -G Ninja \
+  -DCRUBIT_RS_BINDINGS_FROM_CC=/path/to/rs_bindings_from_cc \
+  -DCRUBIT_CLANG_RESOURCE_DIR=/path/to/llvm/lib/clang/<version>
+cmake --build build
+./build/main
+```
+
+Leave out both flags to have CMake build `rs_bindings_from_cc` from source
+instead. A Cargo integration is planned <!-- TODO(b/539627008) --> but not
+available yet. See [Build System Integrations](../overview/build_systems.md) for
+the current status of every build system.
 
 ## Building `rs_bindings_from_cc` yourself
 

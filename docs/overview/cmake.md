@@ -1,36 +1,43 @@
 # CMake
 
-CMake projects can call Rust from C++ with
-[`cpp_api_from_rust`](../rust/index.md), through
-[Corrosion](https://github.com/corrosion-rs/corrosion), the standard way to
-combine CMake and Cargo. Corrosion builds your crate with Cargo, runs Crubit on
-it, and gives you a CMake target that contains the generated header and a static
-library with the Rust code.
+CMake projects can use Crubit in both directions:
 
-Rust bindings for C++ libraries (`rust_api_from_cpp`) aren't available in CMake
-yet. <!-- TODO(b/539627008) --> You can build the `rs_bindings_from_cc` tool
-itself with CMake, though; see [Building with
-CMake](cargo_build.md#building-with-cmake).
+*   **C++ calling Rust** ([`cpp_api_from_rust`](../rust/index.md)): Crubit
+    generates a C++ header for a Rust crate, through
+    [Corrosion](https://github.com/corrosion-rs/corrosion). See
+    [below](#cpp_api_from_rust).
+*   **Rust calling C++** ([`rust_api_from_cpp`](../cpp/index.md)): Crubit
+    generates a Rust crate for a C++ library target, with the
+    `crubit_rust_bindings()` CMake function. See [below](#rust_api_from_cpp).
 
-There are two example projects, and CI builds both on every change to Crubit:
+There are example projects for each direction:
 
-*   [`examples/build_systems/cmake`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake):
-    the minimal setup walked through below.
+*   [`examples/build_systems/cmake/cpp_api_from_rust`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/cpp_api_from_rust):
+    C++ calling Rust, the minimal setup walked through below.
 *   [`examples/build_systems/cmake_demo`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake_demo):
-    a slightly larger demo that uses several crates.io dependencies.
+    C++ calling Rust, a slightly larger demo that uses several crates.io
+    dependencies.
+*   [`examples/build_systems/cmake/rust_api_from_cpp`](https://github.com/google/crubit/tree/main/examples/build_systems/cmake/rust_api_from_cpp):
+    Rust calling a C++ library that uses the C++ standard library and Abseil.
+
+## C++ bindings for a Rust library {#cpp_api_from_rust}
+
+Corrosion, the standard way to combine CMake and Cargo, builds your crate with
+Cargo, runs Crubit on it, and gives you a CMake target that contains the
+generated header and a static library with the Rust code.
 
 To run the minimal example, you need CMake 3.22 or later, Ninja, Clang, and
 `rustup` (it installs the Rust toolchain from Crubit's `rust-toolchain.toml`):
 
 ```sh
 git clone https://github.com/google/crubit.git
-cd crubit/examples/build_systems/cmake
+cd crubit/examples/build_systems/cmake/cpp_api_from_rust
 cmake -B build -S . -G Ninja
 cmake --build build
 ./build/main
 ```
 
-## Build configuration
+### Build configuration
 
 Crubit uses Cargo to build your Rust library. Changes to your `Cargo.toml` are
 respected when the Crubit CMake targets are built. Your project needs to provide
@@ -53,12 +60,12 @@ The CMake target that Corrosion creates is an interface library. It contains the
 generated header and a static library with the Rust code and the generated FFI
 bindings.
 
-## Example setup
+### Example setup
 
 First, create a CMake project. See the [CMake
 documentation](https://cmake.org/cmake/help/latest/guide/tutorial/Getting%20Started%20with%20CMake.html)
-for help. At a minimum, you need a directory (ours is named `cmake`) with a
-`CMakeLists.txt` at its root that contains:
+for help. At a minimum, you need a directory (ours is named `cpp_api_from_rust`)
+with a `CMakeLists.txt` at its root that contains:
 
 ```cmake
 cmake_minimum_required(VERSION 3.22)
@@ -78,7 +85,7 @@ project](https://doc.rust-lang.org/book/ch01-03-hello-cargo.html) with this
 shell command:
 
 ```sh
-cmake/$ cargo new --lib rust_lib
+cpp_api_from_rust/$ cargo new --lib rust_lib
 ```
 
 C++ calls this code through Crubit, so the Cargo project must produce a normal
@@ -126,10 +133,144 @@ Crubit names the generated C++ header after the library package. In `main.cpp`,
 include `crubit/rust_lib.h`:
 
 ```live-snippet
-cs/file:examples/build_systems/cmake/main.cpp
+cs/file:examples/build_systems/cmake/cpp_api_from_rust/main.cpp
 ```
 
 Now C++ can call the Rust code. See [C++ bindings for Rust
 libraries](../rust/index.md) for what the generated API looks like. The CMake
 integration has the same [limitations](limits.md) as Crubit's other build
 integrations.
+
+## Rust bindings for a C++ library {#rust_api_from_cpp}
+
+Crubit's CMake module generates a Rust crate for an existing C++ library target.
+Rust code built by Corrosion can then depend on that crate like any other.
+
+### Requirements
+
+*   CMake 3.22 or later.
+
+*   Clang, with **libc++**. All C++ code in the build, including dependencies
+    such as Abseil, must use libc++. On Linux, pass
+    `-DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_FLAGS=-stdlib=libc++`.
+
+*   `rustup` with a [compatible Rust
+    toolchain](build_systems.md#toolchain-requirements). Crubit sets
+    `RUSTC_BOOTSTRAP=1` for the crates that use the bindings, because the
+    generated code uses a few [unstable features](unstable_features.md).
+
+*   [Corrosion](https://github.com/corrosion-rs/corrosion).
+
+*   The `rs_bindings_from_cc` tool, which the `CRUBIT_RS_BINDINGS_FROM_CC` cache
+    variable selects:
+
+    *   **Unset** (the default): Crubit builds it from source, including
+        downloading LLVM. This takes a while the first time; see [Building with
+        CMake](cargo_build.md#building-with-cmake) for the options.
+    *   **Empty** (`-DCRUBIT_RS_BINDINGS_FROM_CC=`): Crubit finds
+        `rs_bindings_from_cc` on the `PATH`.
+    *   **A path**: Crubit uses the binary at that path.
+
+    When you provide the binary yourself (empty or a path), also set
+    `CRUBIT_CLANG_RESOURCE_DIR` to the Clang resource directory
+    (`<llvm>/lib/clang/<version>`) of the LLVM that `rs_bindings_from_cc` was
+    built with. The tool parses headers with that directory's builtin headers,
+    not your compiler's. With Apple's Command Line Tools, this is usually
+    `/Library/Developer/CommandLineTools/usr/lib/clang/<version>`.
+
+To run the example with a prebuilt `rs_bindings_from_cc`:
+
+```sh
+git clone https://github.com/google/crubit.git
+cd crubit/examples/build_systems/cmake/rust_api_from_cpp
+cmake -S . -B build -G Ninja \
+  -DCRUBIT_RS_BINDINGS_FROM_CC=/path/to/rs_bindings_from_cc \
+  -DCRUBIT_CLANG_RESOURCE_DIR=/path/to/llvm/lib/clang/<version>
+cmake --build build
+ctest --test-dir build
+```
+
+### Example setup
+
+Fetch Crubit and Corrosion, and make them available. Making Crubit available
+defines the `crubit_rust_bindings()` and `crubit_link_rust_bindings()`
+functions:
+
+```cmake
+include(FetchContent)
+
+FetchContent_Declare(
+  crubit
+  GIT_REPOSITORY https://github.com/google/crubit
+  GIT_TAG <commit SHA>
+)
+FetchContent_Declare(
+  Corrosion
+  GIT_REPOSITORY https://github.com/corrosion-rs/corrosion
+  GIT_TAG v0.6.1
+)
+FetchContent_MakeAvailable(crubit Corrosion)
+```
+
+Then, for the C++ library target you want to call from Rust, generate a Rust
+crate with `crubit_rust_bindings()`:
+
+```cmake
+add_library(greeter STATIC greeter/greeter.cc)
+target_include_directories(greeter PUBLIC greeter)
+
+crubit_rust_bindings(greeter_rs CC_TARGET greeter HEADERS greeter/greeter.h)
+```
+
+`crubit_rust_bindings(<crate> CC_TARGET <target> [HEADERS <header>...] [FEATURES
+<feature>...])` takes:
+
+*   `<crate>`: the name of the generated Rust crate.
+*   `CC_TARGET`: the C++ library target to generate bindings for. Crubit uses
+    its include directories, compile definitions and options, and those of its
+    dependencies, to parse the headers.
+*   `HEADERS`: the public headers to generate bindings for, relative to the
+    current source directory. If omitted, Crubit uses the target's `HEADERS`
+    file set (CMake 3.23 or later).
+*   `FEATURES`: the [Crubit features](status.md) to enable. The default is
+    `supported`.
+
+If the target's dependencies also have bindings from `crubit_rust_bindings()`,
+the generated crate uses those crates for their types. Types from libraries
+without bindings, such as Abseil in the example, are skipped, along with the
+functions that use them.
+
+Next, import your Rust crate with Corrosion and give it the bindings with
+`crubit_link_rust_bindings()`:
+
+```cmake
+corrosion_import_crate(MANIFEST_PATH rust_app/Cargo.toml)
+crubit_link_rust_bindings(rust_app greeter_rs)
+```
+
+`crubit_link_rust_bindings(<rust_target> <crate>...)` makes each generated
+crate, and `cc_std` (the bindings for the C++ standard library), available to
+the Corrosion target `<rust_target>`. It also links the C++ side of the bindings
+into that target. In the crate's `Cargo.toml`, depend on the generated crates by
+name, with version `0.0.0` and no path; Crubit's Cargo configuration tells Cargo
+where the build put them:
+
+```toml
+[dependencies]
+greeter_rs = "0.0.0"
+cc_std = "0.0.0"
+```
+
+Now Rust can call the C++ code:
+
+```live-snippet
+cs/file:examples/build_systems/cmake/rust_api_from_cpp/rust_app/src/lib.rs
+```
+
+See [Rust bindings for C++ libraries](../cpp/index.md) for what the generated
+API looks like. Crubit's interop with the `cxx` crate isn't supported in CMake.
+
+## Limitations
+
+The CMake integration has the same [limitations](limits.md) as Crubit's other
+build integrations.
