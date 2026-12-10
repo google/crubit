@@ -534,10 +534,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::callables::CallbackHolder* __ret_ptr);
 }
 inline ::callables::CallbackHolder(CallbackHolder::new_)() {
-  crubit::Slot<::callables::CallbackHolder> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new);
 }
 
 namespace __crubit_internal {
@@ -680,13 +677,10 @@ inline ::rs::Movable<::callables::NonCppMovable> call_and_return_non_movable(
       const_cast<void*>(reinterpret_cast<const void*>(&f)),
       reinterpret_cast<void (*)()>(+__f_invoker),
   };
-  crubit::Slot<::callables::NonCppMovable> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_call_uand_ureturn_unon_umovable_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aNonCppMovable(
-          __f_payload, __return_value_storage);
-  return ::rs::Movable<::callables::NonCppMovable>::TakeFromSlot(
-      ::std::move(__return_value_ret_val_holder));
+  return ::crubit::ReturnVia<::rs::Movable>(
+      &__crubit_internal::
+          __crubit_thunk_call_uand_ureturn_unon_umovable_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aNonCppMovable,
+      __f_payload);
 }
 
 namespace __crubit_internal {
@@ -712,12 +706,10 @@ call_and_return_non_movable_box_fn(
       reinterpret_cast<void (*)()>(+__f_invoker),
       +__f_destroyer,
   };
-  crubit::Slot<::callables::NonCppMovable> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_call_uand_ureturn_unon_umovable_ubox_ufn(
-      __f_payload, __return_value_storage);
-  return ::rs::Movable<::callables::NonCppMovable>::TakeFromSlot(
-      ::std::move(__return_value_ret_val_holder));
+  return ::crubit::ReturnVia<::rs::Movable>(
+      &__crubit_internal::
+          __crubit_thunk_call_uand_ureturn_unon_umovable_ubox_ufn,
+      __f_payload);
 }
 
 namespace __crubit_internal {
@@ -741,12 +733,9 @@ call_and_return_non_movable_boxed(::rs::Fn<::callables::NonCppMovable() &&> f) {
       reinterpret_cast<void (*)()>(+__f_invoker),
       +__f_destroyer,
   };
-  crubit::Slot<::callables::NonCppMovable> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_call_uand_ureturn_unon_umovable_uboxed(
-      __f_payload, __return_value_storage);
-  return ::rs::Movable<::callables::NonCppMovable>::TakeFromSlot(
-      ::std::move(__return_value_ret_val_holder));
+  return ::crubit::ReturnVia<::rs::Movable>(
+      &__crubit_internal::__crubit_thunk_call_uand_ureturn_unon_umovable_uboxed,
+      __f_payload);
 }
 
 namespace __crubit_internal {
@@ -904,12 +893,10 @@ inline ::callables::Point call_int_to_point(
       const_cast<void*>(reinterpret_cast<const void*>(&f)),
       reinterpret_cast<void (*)()>(+__f_invoker),
   };
-  crubit::Slot<::callables::Point> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_call_uint_uto_upoint_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028i32_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
-          __f_payload, x, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_call_uint_uto_upoint_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028i32_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint,
+      __f_payload, x);
 }
 
 namespace __crubit_internal {
@@ -931,12 +918,10 @@ inline ::callables::Point call_point_mut(
       const_cast<void*>(reinterpret_cast<const void*>(&f)),
       reinterpret_cast<void (*)()>(+__f_invoker),
   };
-  crubit::Slot<::callables::Point> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_call_upoint_umut_u_x00000026mut_x00000020dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFnMut_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
-          __f_payload, &pt, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_call_upoint_umut_u_x00000026mut_x00000020dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFnMut_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint,
+      __f_payload, &pt);
 }
 
 namespace __crubit_internal {
@@ -965,12 +950,10 @@ inline ::callables::Point call_point_once_static(
       reinterpret_cast<void (*)()>(+__f_invoker),
       +__f_destroyer,
   };
-  crubit::Slot<::callables::Point> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_call_upoint_uonce_ustatic_ustd_x0000003a_x0000003aboxed_x0000003a_x0000003aBox_x0000003c_x00000028dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFnOnce_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint_x00000020_x0000002b_x00000020_x00000027static_x00000029_x0000003e(
-          __f_payload, &pt, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_call_upoint_uonce_ustatic_ustd_x0000003a_x0000003aboxed_x0000003a_x0000003aBox_x0000003c_x00000028dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFnOnce_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint_x00000020_x0000002b_x00000020_x00000027static_x00000029_x0000003e,
+      __f_payload, &pt);
 }
 
 namespace __crubit_internal {
@@ -1052,12 +1035,10 @@ inline ::callables::Point call_two_points(
       const_cast<void*>(reinterpret_cast<const void*>(&f)),
       reinterpret_cast<void (*)()>(+__f_invoker),
   };
-  crubit::Slot<::callables::Point> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_call_utwo_upoints_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aPoint_x0000002c_x00000020callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
-          __f_payload, &a, &b, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_call_utwo_upoints_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aPoint_x0000002c_x00000020callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint,
+      __f_payload, &a, &b);
 }
 
 namespace __crubit_internal {
@@ -1210,12 +1191,10 @@ inline ::callables::Point call_with_point(
       const_cast<void*>(reinterpret_cast<const void*>(&f)),
       reinterpret_cast<void (*)()>(+__f_invoker),
   };
-  crubit::Slot<::callables::Point> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_call_uwith_upoint_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint(
-          __f_payload, &pt, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_call_uwith_upoint_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028callables_ugolden_x0000003a_x0000003aPoint_x00000029_x00000020_x0000002d_x0000003e_x00000020callables_ugolden_x0000003a_x0000003aPoint,
+      __f_payload, &pt);
 }
 
 namespace __crubit_internal {
@@ -1271,12 +1250,10 @@ inline ::rs::StrRef call_with_str_to_str(
       const_cast<void*>(reinterpret_cast<const void*>(&f)),
       reinterpret_cast<void (*)()>(+__f_invoker),
   };
-  crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_call_uwith_ustr_uto_ustr_u_x00000027a_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000026_x00000027a_x00000020str_x00000029_x00000020_x0000002d_x0000003e_x00000020_x00000026_x00000027a_x00000020str(
-          __f_payload, &s, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_call_uwith_ustr_uto_ustr_u_x00000027a_u_x00000026dyn_x00000020std_x0000003a_x0000003aops_x0000003a_x0000003aFn_x00000028_x00000026_x00000027a_x00000020str_x00000029_x00000020_x0000002d_x0000003e_x00000020_x00000026_x00000027a_x00000020str,
+      __f_payload, &s);
 }
 
 namespace __crubit_internal {

@@ -19,7 +19,6 @@
 #include "support/internal/slot.h"
 
 #include <cstdint>
-#include <utility>
 
 #pragma clang assume_nonnull begin
 
@@ -81,11 +80,7 @@ extern "C" void __crubit_thunk_AFunction(
     ::cpp_enums::forward_declared_enum::B* __ret_ptr);
 }
 inline ::cpp_enums::forward_declared_enum::B AFunction() {
-  crubit::Slot<::cpp_enums::forward_declared_enum::B>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_AFunction(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_AFunction);
 }
 
 }

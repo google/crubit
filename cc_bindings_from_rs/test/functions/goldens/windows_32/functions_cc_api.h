@@ -588,11 +588,8 @@ extern "C" void __crubit_thunk_char_uto_uascii_ulowercase(
     ::rs::char_*, ::rs::char_* __ret_ptr);
 }
 inline ::rs::char_ char_to_ascii_lowercase(::rs::char_ c) {
-  crubit::Slot<::rs::char_> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_char_uto_uascii_ulowercase(
-      &c, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::__crubit_thunk_char_uto_uascii_ulowercase, &c);
 }
 
 namespace __crubit_internal {
@@ -609,12 +606,9 @@ create_struct_with_pinned_refs(
           pinned_mut_ref),
       crubit::internal::AsPtrDatas<::std::int32_t const * $a crubit_nonnull>(
           pinned_ref));
-  crubit::Slot<::functions::fn_param_ty_tests::StructWithPinnedRefs>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create_ustruct_uwith_upinned_urefs(
-      pinned_ref, pinned_mut_ref, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::__crubit_thunk_create_ustruct_uwith_upinned_urefs,
+      pinned_ref, pinned_mut_ref);
 }
 
 namespace __crubit_internal {
@@ -742,11 +736,7 @@ extern "C" void __crubit_thunk_new(
 }
 inline ::functions::generic_fn_tests::as_ref_trait_tests::MyStruct(
     MyStruct::new_)(::std::int32_t x) {
-  crubit::Slot<::functions::generic_fn_tests::as_ref_trait_tests::MyStruct>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(x, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, x);
 }
 inline void ::functions::generic_fn_tests::as_ref_trait_tests::MyStruct::
     __crubit_field_offset_assertions() {
@@ -846,11 +836,7 @@ extern "C" void __crubit_thunk_new(
 }
 inline ::functions::generic_fn_tests::ctor_trait_tests::CppMovable(
     CppMovable::new_)(::std::int32_t value) {
-  crubit::Slot<::functions::generic_fn_tests::ctor_trait_tests::CppMovable>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(value, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, value);
 }
 inline void ::functions::generic_fn_tests::ctor_trait_tests::CppMovable::
     __crubit_field_offset_assertions() {
@@ -963,15 +949,12 @@ inline ::std::array<
     1>
 return_rvalue_reference_array(
     ::functions::generic_fn_tests::ctor_trait_tests::CppMovable&& c) {
-  crubit::Slot<
+  return ::crubit::ReturnVia<
       ::std::array<::functions::generic_fn_tests::ctor_trait_tests::CppMovable *
                        $a crubit_nonnull,
-                   1>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_return_urvalue_ureference_uarray(
-      ::std::move(c), __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+                   1>>(
+      &__crubit_internal::__crubit_thunk_return_urvalue_ureference_uarray,
+      ::std::move(c));
 }
 
 namespace __crubit_internal {

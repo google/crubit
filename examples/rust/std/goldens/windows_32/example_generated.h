@@ -174,13 +174,8 @@ extern "C" void __crubit_thunk_returns_uresult(
 }
 inline ::rs::Result<::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>
 returns_result(bool is_ok) {
-  crubit::Slot<
-      ::rs::Result<::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_returns_uresult(is_ok,
-                                                    __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_returns_uresult,
+                             is_ok);
 }
 
 }

@@ -131,11 +131,7 @@ extern "C" void __crubit_thunk_use_us(
     ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t> use_s() {
-  crubit::Slot<::rs::Result<::dep_crate::ExpectedName, ::std::int32_t>>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_use_us(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_use_us);
 }
 
 }

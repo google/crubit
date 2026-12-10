@@ -152,11 +152,8 @@ extern "C" void __crubit_thunk_return_uby_uvalue(
 }
 inline ::non_trivially_destructible::NonTriviallyDestructable
 return_by_value() {
-  crubit::Slot<::non_trivially_destructible::NonTriviallyDestructable>
-      __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_return_uby_uvalue(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::__crubit_thunk_return_uby_uvalue);
 }
 
 namespace __crubit_internal {

@@ -22,7 +22,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
-#include <utility>
 
 #pragma clang assume_nonnull begin
 
@@ -131,10 +130,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::generic_traits::StructGeneric* __ret_ptr);
 }
 inline ::generic_traits::StructGeneric(StructGeneric::new_)(::std::int32_t x) {
-  crubit::Slot<::generic_traits::StructGeneric> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(x, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, x);
 }
 inline void ::generic_traits::StructGeneric::
     __crubit_field_offset_assertions() {

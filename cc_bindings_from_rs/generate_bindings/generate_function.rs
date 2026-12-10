@@ -546,6 +546,30 @@ fn cc_return_value_from_c_abi<'tcx>(
     }
 }
 
+/// Generates the C++ statements that invoke `qualifier::thunk_name` via `return_via_callee` for a
+/// thunk returning `ty` through a single out-pointer (`ValueAbi::Array` or `ValueAbi::ByPointer`).
+fn generate_return_via_call<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    return_via_callee: CcSnippet<'tcx>,
+    qualifier: &TokenStream,
+    thunk_name: &Ident,
+    thunk_args: &[TokenStream],
+) -> Result<CcSnippet<'tcx>> {
+    let mut prereqs = CcPrerequisites::default();
+    let mut tokens = TokenStream::new();
+    if let Some((CcType::Other(_), _)) = cpp_layout_equivalent_type(db, ty)? {
+        let snippet = check_cpp_layout_equivalent_type_layout(db, ty)?;
+        tokens.extend(snippet.into_tokens(&mut prereqs));
+    }
+    prereqs.includes.insert(db.support_header("internal/slot.h"));
+    let return_via_callee = return_via_callee.into_tokens(&mut prereqs);
+    tokens.extend(quote! {
+        return #return_via_callee(&#qualifier::#thunk_name #(, #thunk_args )*);
+    });
+    Ok(CcSnippet { prereqs, tokens })
+}
+
 /// Returns the kind of a function (free, method, etc.) or an error if the self type is unsupported.
 fn function_kind<'tcx>(
     tcx: TyCtxt<'tcx>,
@@ -810,35 +834,74 @@ pub fn generate_thunk_call<'tcx>(
             #qualifier::#thunk_name(#( #thunk_args ),*);
             return ::std::move(#local_name).AssumeInitAndTakeValue();
         }
-    } else if matches!(
-        classify_value_abi(db, rs_return_type, /* is_constructor= */ false)?,
-        ValueAbi::ByValue
-    ) {
-        // C++ compilers can emit diagnostics if a function marked [[noreturn]] looks like it
-        // might return. In this scenario, we just call the (also [[noreturn]]) thunk.
-        let return_expr = if rs_return_type.is_never() {
-            quote! {}
-        } else {
-            quote! {return}
-        };
-        quote! {
-            #return_expr #qualifier::#thunk_name(#( #thunk_args ),*);
-        }
     } else {
-        let ReturnConversion { storage_name, unpack_expr } = cc_return_value_from_c_abi(
-            db,
-            expect_format_cc_ident("return_value"),
-            rs_return_type,
-            &mut prereqs,
-            &mut tokens,
-            TypeLocation::FnReturn,
-        )?;
-        thunk_args.push(quote! { #storage_name });
-        // We don't have to worry about the [[noreturn]] situation described above because all
-        // [[noreturn]] functions will take that branch.
-        quote! {
-            #qualifier::#thunk_name(#( #thunk_args ),*);
-            return #unpack_expr;
+        match classify_value_abi(db, rs_return_type, /* is_constructor= */ false)? {
+            ValueAbi::ByValue => {
+                // C++ compilers can emit diagnostics if a function marked [[noreturn]] looks like
+                // it might return. In this scenario, we just call the (also [[noreturn]]) thunk.
+                let return_expr = if rs_return_type.is_never() {
+                    quote! {}
+                } else {
+                    quote! {return}
+                };
+                quote! {
+                    #return_expr #qualifier::#thunk_name(#( #thunk_args ),*);
+                }
+            }
+            ValueAbi::ByPointer => {
+                // Omit the explicit `<R>` template argument (or pass only `<::rs::Movable>` when
+                // wrapped) so `ReturnVia` deduces `R` from the thunk's out-pointer parameter. That
+                // avoids repeating potentially huge C++ return types at every call site and keeps
+                // `clang-format` fast on large generated headers.
+                let callee = if should_wrap_in_movable(db, rs_return_type, TypeLocation::FnReturn) {
+                    CcSnippet::with_include(
+                        quote! { ::crubit::ReturnVia<::rs::Movable> },
+                        db.support_header("movable.h"),
+                    )
+                } else {
+                    CcSnippet::new(quote! { ::crubit::ReturnVia })
+                };
+                generate_return_via_call(
+                    db,
+                    rs_return_type,
+                    callee,
+                    &qualifier,
+                    &thunk_name,
+                    &thunk_args,
+                )?
+                .into_tokens(&mut prereqs)
+            }
+            ValueAbi::Array => {
+                let callee = db
+                    .format_ty_for_cc(rs_return_type, TypeLocation::FnReturn)?
+                    .map_snippets(|ret_type| quote! { ::crubit::ReturnVia<#ret_type> });
+                generate_return_via_call(
+                    db,
+                    rs_return_type,
+                    callee,
+                    &qualifier,
+                    &thunk_name,
+                    &thunk_args,
+                )?
+                .into_tokens(&mut prereqs)
+            }
+            ValueAbi::Bridged(_) | ValueAbi::LegacyTuple(_) => {
+                let ReturnConversion { storage_name, unpack_expr } = cc_return_value_from_c_abi(
+                    db,
+                    expect_format_cc_ident("return_value"),
+                    rs_return_type,
+                    &mut prereqs,
+                    &mut tokens,
+                    TypeLocation::FnReturn,
+                )?;
+                thunk_args.push(quote! { #storage_name });
+                // We don't have to worry about the [[noreturn]] situation described above because
+                // all [[noreturn]] functions will take that branch.
+                quote! {
+                    #qualifier::#thunk_name(#( #thunk_args ),*);
+                    return #unpack_expr;
+                }
+            }
         }
     };
 

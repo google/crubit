@@ -18,7 +18,6 @@
 #include "support/internal/slot.h"
 
 #include <cstdint>
-#include <utility>
 
 #include "support/ffi_11/ffi_11.h"
 
@@ -71,40 +70,28 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uchar(decltype(char(0))* __ret_ptr);
 }
 inline decltype(char(0)) c_char() {
-  crubit::Slot<decltype(char(0))> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_c_uchar(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uchar);
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uchar16_ut(decltype(char16_t(0))* __ret_ptr);
 }
 inline decltype(char16_t(0)) c_char16_t() {
-  crubit::Slot<decltype(char16_t(0))> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_c_uchar16_ut(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uchar16_ut);
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uchar32_ut(decltype(char32_t(0))* __ret_ptr);
 }
 inline decltype(char32_t(0)) c_char32_t() {
-  crubit::Slot<decltype(char32_t(0))> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_c_uchar32_ut(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uchar32_ut);
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uchar8_ut(decltype(char8_t(0))* __ret_ptr);
 }
 inline decltype(char8_t(0)) c_char8_t() {
-  crubit::Slot<decltype(char8_t(0))> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_c_uchar8_ut(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uchar8_ut);
 }
 
 namespace __crubit_internal {
@@ -130,10 +117,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_ulong(decltype(long(0))* __ret_ptr);
 }
 inline decltype(long(0)) c_long() {
-  crubit::Slot<decltype(long(0))> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_c_ulong(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_ulong);
 }
 
 namespace __crubit_internal {
@@ -147,10 +131,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_unullptr_ut(decltype(nullptr)* __ret_ptr);
 }
 inline decltype(nullptr) c_nullptr_t() {
-  crubit::Slot<decltype(nullptr)> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_c_unullptr_ut(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_unullptr_ut);
 }
 
 namespace __crubit_internal {
@@ -185,10 +166,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uulong(unsigned long* __ret_ptr);
 }
 inline unsigned long c_ulong() {
-  crubit::Slot<unsigned long> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_c_uulong(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uulong);
 }
 
 namespace __crubit_internal {

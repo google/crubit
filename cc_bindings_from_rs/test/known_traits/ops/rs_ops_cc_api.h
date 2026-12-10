@@ -22,7 +22,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
-#include <utility>
 
 #include "support/rs_std/rs_core.h"
 
@@ -160,10 +159,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::rs_ops::MyBorrowedInt* __ret_ptr);
 }
 inline ::rs_ops::MyBorrowedInt(MyBorrowedInt::new_)(::std::int32_t value) {
-  crubit::Slot<::rs_ops::MyBorrowedInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(value, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, value);
 }
 
 namespace __crubit_internal {
@@ -188,12 +184,10 @@ __crubit_thunk_Add_uadd_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowed
 inline ::rs_ops::MyBorrowedInt(MyBorrowedInt::operator+)(
     ::rs_ops::MyBorrowedInt const& rhs) const {
   auto&& self = *this;
-  crubit::Slot<::rs_ops::MyBorrowedInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Add_uadd_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000027_u_u_x00000027_u(
-          self, rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Add_uadd_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000027_u_u_x00000027_u,
+      self, rhs);
 }
 
 namespace __crubit_internal {
@@ -203,12 +197,10 @@ __crubit_thunk_Neg_uneg_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowed
 }
 inline ::rs_ops::MyBorrowedInt(MyBorrowedInt::operator-)() const {
   auto&& self = *this;
-  crubit::Slot<::rs_ops::MyBorrowedInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Neg_uneg_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000027_u(
-          self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Neg_uneg_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_u_x00000027_u,
+      self);
 }
 
 namespace __crubit_internal {
@@ -220,12 +212,10 @@ __crubit_thunk_Shl_ushl_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowed
 inline ::rs_ops::MyBorrowedInt(MyBorrowedInt::operator<<)(
     ::std::int32_t rhs) const {
   auto&& self = *this;
-  crubit::Slot<::rs_ops::MyBorrowedInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Shl_ushl_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_ui32_u_x00000027_u(
-          self, rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Shl_ushl_u_x00000026rs_uops_ugolden_x0000003a_x0000003aMyBorrowedInt_ui32_u_x00000027_u,
+      self, rhs);
 }
 inline void ::rs_ops::MyBorrowedInt::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::rs_ops::MyBorrowedInt;
@@ -246,10 +236,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::std::int32_t, ::rs_ops::MyInt* __ret_ptr);
 }
 inline ::rs_ops::MyInt(MyInt::new_)(::std::int32_t value) {
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(value, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, value);
 }
 
 namespace __crubit_internal {
@@ -271,12 +258,10 @@ __crubit_thunk_Add_uadd_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugold
 }
 inline ::rs_ops::MyInt(MyInt::operator+)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Add_uadd_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-          &self, &rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Add_uadd_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt,
+      &self, &rhs);
 }
 
 namespace __crubit_internal {
@@ -298,12 +283,10 @@ __crubit_thunk_BitAnd_ubitand_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops
 }
 inline ::rs_ops::MyInt(MyInt::operator&)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_BitAnd_ubitand_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-          &self, &rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_BitAnd_ubitand_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt,
+      &self, &rhs);
 }
 
 namespace __crubit_internal {
@@ -325,12 +308,10 @@ __crubit_thunk_BitOr_ubitor_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_u
 }
 inline ::rs_ops::MyInt(MyInt::operator|)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_BitOr_ubitor_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-          &self, &rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_BitOr_ubitor_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt,
+      &self, &rhs);
 }
 
 namespace __crubit_internal {
@@ -352,12 +333,10 @@ __crubit_thunk_BitXor_ubitxor_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops
 }
 inline ::rs_ops::MyInt(MyInt::operator^)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_BitXor_ubitxor_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-          &self, &rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_BitXor_ubitxor_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt,
+      &self, &rhs);
 }
 
 namespace __crubit_internal {
@@ -379,12 +358,10 @@ __crubit_thunk_Div_udiv_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugold
 }
 inline ::rs_ops::MyInt(MyInt::operator/)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Div_udiv_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-          &self, &rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Div_udiv_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt,
+      &self, &rhs);
 }
 
 namespace __crubit_internal {
@@ -406,12 +383,10 @@ __crubit_thunk_Mul_umul_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugold
 }
 inline ::rs_ops::MyInt(MyInt::operator*)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Mul_umul_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-          &self, &rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Mul_umul_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt,
+      &self, &rhs);
 }
 
 namespace __crubit_internal {
@@ -433,12 +408,10 @@ __crubit_thunk_Neg_uneg_urs_uops_ugolden_x0000003a_x0000003aMyInt(
 }
 inline ::rs_ops::MyInt(MyInt::operator-)() const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Neg_uneg_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-          &self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Neg_uneg_urs_uops_ugolden_x0000003a_x0000003aMyInt,
+      &self);
 }
 
 namespace __crubit_internal {
@@ -448,12 +421,10 @@ __crubit_thunk_Not_unot_urs_uops_ugolden_x0000003a_x0000003aMyInt(
 }
 inline ::rs_ops::MyInt(MyInt::operator!)() const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Not_unot_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-          &self, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Not_unot_urs_uops_ugolden_x0000003a_x0000003aMyInt,
+      &self);
 }
 
 namespace __crubit_internal {
@@ -463,12 +434,10 @@ __crubit_thunk_Rem_urem_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugold
 }
 inline ::rs_ops::MyInt(MyInt::operator%)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Rem_urem_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-          &self, &rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Rem_urem_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt,
+      &self, &rhs);
 }
 
 namespace __crubit_internal {
@@ -490,12 +459,10 @@ __crubit_thunk_Shl_ushl_urs_uops_ugolden_x0000003a_x0000003aMyInt_ui32(
 }
 inline ::rs_ops::MyInt(MyInt::operator<<)(::std::int32_t rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Shl_ushl_urs_uops_ugolden_x0000003a_x0000003aMyInt_ui32(
-          &self, rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Shl_ushl_urs_uops_ugolden_x0000003a_x0000003aMyInt_ui32,
+      &self, rhs);
 }
 
 namespace __crubit_internal {
@@ -517,12 +484,10 @@ __crubit_thunk_Shr_ushr_urs_uops_ugolden_x0000003a_x0000003aMyInt_ui32(
 }
 inline ::rs_ops::MyInt(MyInt::operator>>)(::std::int32_t rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Shr_ushr_urs_uops_ugolden_x0000003a_x0000003aMyInt_ui32(
-          &self, rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Shr_ushr_urs_uops_ugolden_x0000003a_x0000003aMyInt_ui32,
+      &self, rhs);
 }
 
 namespace __crubit_internal {
@@ -544,12 +509,10 @@ __crubit_thunk_Sub_usub_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugold
 }
 inline ::rs_ops::MyInt(MyInt::operator-)(::rs_ops::MyInt rhs) const {
   auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
-  crubit::Slot<::rs_ops::MyInt> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::
-      __crubit_thunk_Sub_usub_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt(
-          &self, &rhs, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::
+          __crubit_thunk_Sub_usub_urs_uops_ugolden_x0000003a_x0000003aMyInt_urs_uops_ugolden_x0000003a_x0000003aMyInt,
+      &self, &rhs);
 }
 
 namespace __crubit_internal {

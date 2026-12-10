@@ -401,10 +401,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::vec::MoveOnly* __ret_ptr);
 }
 inline ::vec::MoveOnly(MoveOnly::new_)() {
-  crubit::Slot<::vec::MoveOnly> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new);
 }
 
 namespace __crubit_internal {
@@ -469,10 +466,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::vec::NonDefault* __ret_ptr);
 }
 inline ::vec::NonDefault(NonDefault::new_)(::std::int32_t value) {
-  crubit::Slot<::vec::NonDefault> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(value, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, value);
 }
 
 namespace __crubit_internal {
@@ -530,10 +524,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::vec::RustVecOwner* __ret_ptr);
 }
 inline ::vec::RustVecOwner(RustVecOwner::new_)() {
-  crubit::Slot<::vec::RustVecOwner> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new);
 }
 
 namespace __crubit_internal {
@@ -586,10 +577,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::vec::StructWithVec* __ret_ptr);
 }
 inline ::vec::StructWithVec(StructWithVec::new_)(::std::int32_t val) {
-  crubit::Slot<::vec::StructWithVec> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(val, __return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
 }
 inline void ::vec::StructWithVec::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::vec::StructWithVec;
@@ -659,10 +647,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::vec::Tracked* __ret_ptr);
 }
 inline ::vec::Tracked(Tracked::new_)() {
-  crubit::Slot<::vec::Tracked> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_new(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new);
 }
 
 namespace __crubit_internal {
@@ -689,10 +674,8 @@ extern "C" void __crubit_thunk_return_ugrown_uvec(
     ::rs::Vec<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Vec<::std::int32_t> return_grown_vec() {
-  crubit::Slot<::rs::Vec<::std::int32_t>> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_return_ugrown_uvec(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::__crubit_thunk_return_ugrown_uvec);
 }
 
 namespace __crubit_internal {
@@ -700,10 +683,8 @@ extern "C" void __crubit_thunk_return_uu8_uvec(
     ::rs::Vec<::std::uint8_t>* __ret_ptr);
 }
 inline ::rs::Vec<::std::uint8_t> return_u8_vec() {
-  crubit::Slot<::rs::Vec<::std::uint8_t>> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_return_uu8_uvec(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(
+      &__crubit_internal::__crubit_thunk_return_uu8_uvec);
 }
 
 namespace __crubit_internal {
@@ -711,10 +692,7 @@ extern "C" void __crubit_thunk_return_uvec(
     ::rs::Vec<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Vec<::std::int32_t> return_vec() {
-  crubit::Slot<::rs::Vec<::std::int32_t>> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_return_uvec(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_return_uvec);
 }
 
 namespace __crubit_internal {

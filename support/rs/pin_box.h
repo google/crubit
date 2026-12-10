@@ -234,9 +234,19 @@ class Movable<PinBox<T>> {
   explicit operator bool() const noexcept { return !valueless_after_move(); }
 
  private:
+  friend struct ::crubit::return_via_internal::ReturnViaImpl<Movable>;
+
   explicit Movable(::crubit::Slot<PinBox<T>>&& slot) {
     ::std::construct_at(&value_, ::crubit::UnsafeRelocateTag{},
                         ::std::move(*slot.Get()));
+  }
+
+  template <typename F, typename... Args>
+  CRUBIT_INTERNAL_ALWAYS_INLINE
+      CRUBIT_INTERNAL_NO_SANITIZE_NULL explicit Movable(
+          ::crubit::return_via_internal::MovableReturnViaTag,
+          F* crubit_nonnull thunk, Args&&... args) {
+    thunk(::std::forward<Args>(args)..., &value_);
   }
 
   void SetValueless() noexcept { ::std::construct_at(&storage_); }

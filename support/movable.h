@@ -9,9 +9,14 @@
 #include <type_traits>
 #include <utility>
 
+#include "support/annotations_internal.h"
 #include "support/internal/check.h"
 #include "support/internal/slot.h"
 #include "support/unsafe_relocate_tag.h"
+
+namespace crubit::return_via_internal {
+struct MovableReturnViaTag {};
+}  // namespace crubit::return_via_internal
 
 namespace rs {
 
@@ -215,17 +220,50 @@ class Movable {
   explicit operator bool() const { return !valueless_after_move_; }
 
  private:
+  friend struct ::crubit::return_via_internal::ReturnViaImpl<Movable>;
+
   explicit Movable(crubit::Slot<T>&& slot) {
     internal::Relocate(&value_, slot.Get());
+    valueless_after_move_ = false;
+  }
+
+  template <typename F, typename... Args>
+  CRUBIT_INTERNAL_ALWAYS_INLINE
+      CRUBIT_INTERNAL_NO_SANITIZE_NULL explicit Movable(
+          ::crubit::return_via_internal::MovableReturnViaTag, F* thunk,
+          Args&&... args) {
+    thunk(::std::forward<Args>(args)..., &value_);
+    // Write `valueless_after_move_` after `thunk` (and leave it without a
+    // default member initializer) so LLVM knows `thunk(&value_)` did not
+    // clobber it when optimizing downstream checks.
     valueless_after_move_ = false;
   }
 
   union {
     T value_;
   };
-  bool valueless_after_move_ = false;
+  bool valueless_after_move_;
 };
 
 }  // namespace rs
+
+namespace crubit::return_via_internal {
+
+// Single partial specialization covering the primary `rs::Movable<T>` template
+// and all `rs::Movable<...>` specializations (such as `Box<T>` and
+// `PinBox<T>`) that befriend `ReturnViaImpl<Movable>` and expose the private
+// `MovableReturnViaTag` constructor.
+template <typename T>
+struct ReturnViaImpl<::rs::Movable<T>> {
+  template <typename F, typename... Args>
+  CRUBIT_INTERNAL_ALWAYS_INLINE
+      CRUBIT_INTERNAL_NO_SANITIZE_NULL static ::rs::Movable<T>
+      Call(F* thunk, Args&&... args) {
+    return ::rs::Movable<T>(MovableReturnViaTag{}, thunk,
+                            ::std::forward<Args>(args)...);
+  }
+};
+
+}  // namespace crubit::return_via_internal
 
 #endif  // THIRD_PARTY_CRUBIT_SUPPORT_MOVABLE_H_

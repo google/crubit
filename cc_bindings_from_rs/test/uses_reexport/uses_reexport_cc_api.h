@@ -23,7 +23,6 @@
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
-#include <utility>
 
 #pragma clang assume_nonnull begin
 
@@ -185,20 +184,14 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(::uses_reexport::Foo* __ret_ptr);
 }
 inline ::uses_reexport::Foo(Foo::create)() {
-  crubit::Slot<::uses_reexport::Foo> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_create(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create);
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_bar(::uses_reexport::Bar* __ret_ptr);
 }
 inline ::uses_reexport::Bar(Foo::bar)() {
-  crubit::Slot<::uses_reexport::Bar> __return_value_ret_val_holder;
-  auto* __return_value_storage = __return_value_ret_val_holder.Get();
-  __crubit_internal::__crubit_thunk_bar(__return_value_storage);
-  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
+  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_bar);
 }
 inline void ::uses_reexport::Foo::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::uses_reexport::Foo;

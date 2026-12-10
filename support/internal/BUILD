@@ -80,6 +80,18 @@ crubit_cc_test(
 )
 
 crubit_cc_test(
+    name = "return_via_test",
+    srcs = ["return_via_test.cc"],
+    deps = [
+        ":bindings_support",
+        "//support:annotations_internal",
+        "//support:movable",
+        "//support:unsafe_relocate_tag",
+        "@googletest//:gtest_main",
+    ],
+)
+
+crubit_cc_test(
     name = "sizeof_test",
     srcs = ["sizeof_test.cc"],
     deps = [
