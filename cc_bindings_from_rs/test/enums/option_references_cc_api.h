@@ -411,7 +411,10 @@ extern "C" void __crubit_thunk_new(::std::int32_t, ::std::int32_t,
 inline ::option_references::Values(Values::new_)(::std::int32_t a,
                                                  ::std::int32_t b,
                                                  ::std::int32_t c) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, a, b, c);
+  crubit::Slot<::option_references::Values> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(a, b, c, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -422,8 +425,11 @@ extern "C" void __crubit_thunk_get(
 inline ::rs::Option<::std::int32_t const & $static>(Values::get)(
     ::std::uintptr_t index) const& $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_get, self,
-                             index);
+  crubit::Slot<::rs::Option<::std::int32_t const & $static>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_get(self, index, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -435,8 +441,12 @@ inline ::rs::Option<::std::int32_t& $static>(Values::get_mut)(
     ::std::uintptr_t index) &
     $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_get_umut, self,
-                             index);
+  crubit::Slot<::rs::Option<::std::int32_t& $static>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_get_umut(self, index,
+                                             __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -446,7 +456,10 @@ extern "C" void __crubit_thunk_iter(::option_references::Values const&,
 inline ::option_references::ValuesIter(Values::iter)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_iter, self);
+  crubit::Slot<::option_references::ValuesIter> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_iter(self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::option_references::Values::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option_references::Values;
@@ -481,7 +494,11 @@ extern "C" void __crubit_thunk_as_uptr(
 }
 inline ::rs::Option<::option_references::Value const * crubit_nullable> as_ptr(
     ::option_references::Value const& v) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_as_uptr, v);
+  crubit::Slot<::rs::Option<::option_references::Value const * crubit_nullable>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_as_uptr(v, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -492,8 +509,11 @@ extern "C" void __crubit_thunk_if_upositive(
 inline ::rs::Option<::option_references::Value const & $static> if_positive(
     ::option_references::Value const* $(__anon1)
         crubit_nonnull v CRUBIT_LIFETIME_BOUND) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_if_upositive,
-                             v);
+  crubit::Slot<::rs::Option<::option_references::Value const & $static>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_if_upositive(v, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -504,8 +524,12 @@ extern "C" void __crubit_thunk_if_upositive_umut(
 inline ::rs::Option<::option_references::Value & $static> if_positive_mut(
     ::option_references::Value* $(__anon1)
         crubit_nonnull v CRUBIT_LIFETIME_BOUND) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_if_upositive_umut, v);
+  crubit::Slot<::rs::Option<::option_references::Value & $static>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_if_upositive_umut(v,
+                                                      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -551,10 +575,13 @@ inline ::rs::Option<::std::int32_t const & $static>(
     ::rs::impl<::option_references::ValuesIter,
                ::rs::core::iter::Iterator>::next)(
     ::option_references::ValuesIter& self) {
-  return ::crubit::ReturnVia(
-      &option_references::__crubit_internal::
-          __crubit_thunk_Iterator_unext_uoption_ureferences_ugolden_x0000003a_x0000003aValuesIter_x0000003c_x00000027a_x0000003e_u_x00000027a,
-      self);
+  crubit::Slot<::rs::Option<::std::int32_t const & $static>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  option_references::__crubit_internal::
+      __crubit_thunk_Iterator_unext_uoption_ureferences_ugolden_x0000003a_x0000003aValuesIter_x0000003c_x00000027a_x0000003e_u_x00000027a(
+          self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 #ifndef _CRUBIT_BINDINGS_FOR_IMPL__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020const_x00000020_x00000026_x00000020_x0000003e

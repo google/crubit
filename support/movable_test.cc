@@ -2,7 +2,6 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-#include <memory>
 #include <type_traits>
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wglobal-constructors"
@@ -312,92 +311,6 @@ TEST(MovableDeathTest, ImplicitConversionOfValuelessAborts) {
         (void)again;
       },
       "valueless");
-}
-
-void WriteRustMovable(int value, RustMovable* out) {
-  new (out) RustMovable(value);
-}
-
-struct NonCopyableInt {
-  int value;
-  explicit NonCopyableInt(int v) : value(v) {}
-  NonCopyableInt(const NonCopyableInt&) = delete;
-  NonCopyableInt& operator=(const NonCopyableInt&) = delete;
-};
-
-void WriteRustMovableWithArgs(int& mut_arg, const NonCopyableInt& const_arg,
-                              std::unique_ptr<int> by_val_arg,
-                              RustMovable* out) {
-  mut_arg += const_arg.value + *by_val_arg;
-  new (out) RustMovable(mut_arg);
-}
-
-void WriteCppMovable(int value, CppMovable* out) {
-  new (out) CppMovable(value);
-}
-
-TEST(MovableTest, ReturnViaRustMovableInPlace) {
-  RustMovable::relocate_calls = 0;
-  RustMovable::destructor_calls = 0;
-  {
-    auto m = crubit::ReturnVia<rs::Movable<RustMovable>>(&WriteRustMovable, 42);
-    EXPECT_FALSE(m.valueless_after_move());
-    EXPECT_TRUE(m);
-    EXPECT_EQ(m->value, 42);
-    EXPECT_EQ(RustMovable::relocate_calls, 0);
-    EXPECT_EQ(RustMovable::destructor_calls, 0);
-  }
-  EXPECT_EQ(RustMovable::relocate_calls, 0);
-  EXPECT_EQ(RustMovable::destructor_calls, 1);
-}
-
-TEST(MovableTest, ReturnViaRustMovableUnwrapped) {
-  RustMovable::relocate_calls = 0;
-  RustMovable::destructor_calls = 0;
-  {
-    RustMovable v =
-        crubit::ReturnVia<rs::Movable<RustMovable>>(&WriteRustMovable, 99);
-    EXPECT_EQ(v.value, 99);
-    // Unwrapping the returned Movable into `v` relocates once; ReturnVia
-    // itself did not relocate.
-    EXPECT_EQ(RustMovable::relocate_calls, 1);
-    EXPECT_EQ(RustMovable::destructor_calls, 0);
-  }
-  EXPECT_EQ(RustMovable::destructor_calls, 1);
-}
-
-TEST(MovableTest, ReturnViaCppMovableAndForwardsArgs) {
-  {
-    auto m = crubit::ReturnVia<rs::Movable<CppMovable>>(&WriteCppMovable, 17);
-    EXPECT_FALSE(m.valueless_after_move());
-    EXPECT_EQ(m->value, 17);
-  }
-
-  RustMovable::relocate_calls = 0;
-  RustMovable::destructor_calls = 0;
-  int mut_arg = 10;
-  const NonCopyableInt const_arg(20);
-  auto by_val_arg = std::make_unique<int>(5);
-  {
-    auto m = crubit::ReturnVia<rs::Movable<RustMovable>>(
-        &WriteRustMovableWithArgs, mut_arg, const_arg, std::move(by_val_arg));
-    EXPECT_EQ(mut_arg, 35);
-    EXPECT_EQ(m->value, 35);
-    EXPECT_EQ(by_val_arg, nullptr);
-    EXPECT_EQ(RustMovable::relocate_calls, 0);
-  }
-  EXPECT_EQ(RustMovable::destructor_calls, 1);
-
-  RustMovable::relocate_calls = 0;
-  RustMovable::destructor_calls = 0;
-  {
-    auto m = crubit::ReturnVia<rs::Movable>(&WriteRustMovable, 77);
-    EXPECT_FALSE(m.valueless_after_move());
-    EXPECT_EQ(m->value, 77);
-    EXPECT_EQ(RustMovable::relocate_calls, 0);
-    EXPECT_EQ(RustMovable::destructor_calls, 0);
-  }
-  EXPECT_EQ(RustMovable::destructor_calls, 1);
 }
 
 }  // namespace

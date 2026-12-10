@@ -293,8 +293,12 @@ extern "C" void __crubit_thunk_returns_uflipped_ualias(
     ::rs::Result<::std::uint32_t, ::std::int8_t>* __ret_ptr);
 }
 inline ::rs::Result<::std::uint32_t, ::std::int8_t> returns_flipped_alias() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_returns_uflipped_ualias);
+  crubit::Slot<::rs::Result<::std::uint32_t, ::std::int8_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_returns_uflipped_ualias(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -302,8 +306,12 @@ extern "C" void __crubit_thunk_returns_umatching_ualias(
     ::rs::Result<::std::int32_t, ::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Result<::std::int32_t, ::std::int32_t> returns_matching_alias() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_returns_umatching_ualias);
+  crubit::Slot<::rs::Result<::std::int32_t, ::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_returns_umatching_ualias(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -311,8 +319,12 @@ extern "C" void __crubit_thunk_returns_uspecialized(
     ::rs::Result<::std::int32_t, ::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Result<::std::int32_t, ::std::int32_t> returns_specialized() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_returns_uspecialized);
+  crubit::Slot<::rs::Result<::std::int32_t, ::std::int32_t>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_returns_uspecialized(
+      __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -333,7 +345,11 @@ extern "C" void __crubit_thunk_SameAdt(
 }
 inline ::type_aliases::test_same_name_type_alias_and_function::Wrapped SameAdt(
     ::std::int32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_SameAdt, value);
+  crubit::Slot<::type_aliases::test_same_name_type_alias_and_function::Wrapped>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_SameAdt(value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {

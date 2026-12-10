@@ -162,7 +162,11 @@ extern "C" void __crubit_thunk_get(
 inline ::rs::Option<::std::int32_t const * $static crubit_nonnull>(
     Value::get)() const& $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_get, self);
+  crubit::Slot<::rs::Option<::std::int32_t const * $static crubit_nonnull>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_get(self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::option_specialization_collision::Value::
     __crubit_field_offset_assertions() {
@@ -177,7 +181,11 @@ extern "C" void __crubit_thunk_by_uref(
 inline ::rs::Option<::std::int32_t const * $static crubit_nonnull> by_ref(
     ::std::int32_t const* $(__anon1)
         crubit_nonnull value CRUBIT_LIFETIME_BOUND) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_by_uref, value);
+  crubit::Slot<::rs::Option<::std::int32_t const * $static crubit_nonnull>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_by_uref(value, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }

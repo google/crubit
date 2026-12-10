@@ -21,6 +21,7 @@
 #include "support/rs/str_ref.h"
 
 #include <cstddef>
+#include <utility>
 
 #include "support/rs_std/rs_alloc.h"
 
@@ -52,7 +53,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::no_core::Test* __ret_ptr);
 }
 inline ::no_core::Test(Test::new_)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new);
+  crubit::Slot<::no_core::Test> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -61,7 +65,10 @@ extern "C" void __crubit_thunk_s(::no_core::Test const&,
 }
 inline ::rs::StrRef(Test::s)() const& $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_s, self);
+  crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_s(self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::no_core::Test::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::no_core::Test;

@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
+#include <utility>
 
 #pragma clang assume_nonnull begin
 
@@ -73,7 +74,10 @@ extern "C" void __crubit_thunk_create(::rs::StrRef*,
                                       ::str::TypeWithStr* __ret_ptr);
 }
 inline ::str::TypeWithStr(TypeWithStr::create)(::rs::StrRef s) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, &s);
+  crubit::Slot<::str::TypeWithStr> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(&s, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -102,7 +106,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_foo_uas_ustr(::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef foo_as_str() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_foo_uas_ustr);
+  crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_foo_uas_ustr(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {

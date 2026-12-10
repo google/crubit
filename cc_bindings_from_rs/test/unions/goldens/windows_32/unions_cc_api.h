@@ -315,7 +315,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(::unions::repr_c::U* __ret_ptr);
 }
 inline ::unions::repr_c::U create() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create);
+  crubit::Slot<::unions::repr_c::U> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -367,7 +370,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(::unions::repr_c_clone::U* __ret_ptr);
 }
 inline ::unions::repr_c_clone::U create() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create);
+  crubit::Slot<::unions::repr_c_clone::U> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -442,7 +448,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(::unions::repr_c_packed::U* __ret_ptr);
 }
 inline ::unions::repr_c_packed::U create() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create);
+  crubit::Slot<::unions::repr_c_packed::U> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -502,7 +511,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(::unions::repr_rust::U* __ret_ptr);
 }
 inline ::unions::repr_rust::U create() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create);
+  crubit::Slot<::unions::repr_rust::U> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -574,7 +586,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(::unions::repr_rust_clone::U* __ret_ptr);
 }
 inline ::unions::repr_rust_clone::U create() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create);
+  crubit::Slot<::unions::repr_rust_clone::U> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -669,7 +684,10 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(::unions::repr_rust_packed::U* __ret_ptr);
 }
 inline ::unions::repr_rust_packed::U create() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create);
+  crubit::Slot<::unions::repr_rust_packed::U> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }

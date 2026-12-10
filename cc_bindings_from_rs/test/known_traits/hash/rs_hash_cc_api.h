@@ -393,7 +393,10 @@ extern "C" void __crubit_thunk_create_ublue(
     ::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_blue() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_ublue);
+  crubit::Slot<::rs_hash::derived_enum::Color> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create_ublue(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -401,7 +404,10 @@ extern "C" void __crubit_thunk_create_ugreen(
     ::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_green() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_ugreen);
+  crubit::Slot<::rs_hash::derived_enum::Color> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create_ugreen(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -409,7 +415,10 @@ extern "C" void __crubit_thunk_create_ured(
     ::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_red() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_ured);
+  crubit::Slot<::rs_hash::derived_enum::Color> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create_ured(__return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -467,8 +476,10 @@ extern "C" void __crubit_thunk_create_upoint(
 }
 inline ::rs_hash::derived_struct::Point create_point(::std::int32_t x,
                                                      ::std::int32_t y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_upoint,
-                             x, y);
+  crubit::Slot<::rs_hash::derived_struct::Point> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create_upoint(x, y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -527,8 +538,11 @@ extern "C" void __crubit_thunk_create_utuple(
 }
 inline ::rs_hash::derived_tuple_struct::TupleStruct create_tuple(
     ::std::int32_t x, ::std::int32_t y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_utuple,
-                             x, y);
+  crubit::Slot<::rs_hash::derived_tuple_struct::TupleStruct>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create_utuple(x, y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }
@@ -585,8 +599,12 @@ extern "C" void __crubit_thunk_create_ucustom(
 }
 inline ::rs_hash::explicit_struct::CustomHashStruct create_custom(
     ::std::int32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_ucustom,
-                             value);
+  crubit::Slot<::rs_hash::explicit_struct::CustomHashStruct>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create_ucustom(value,
+                                                   __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 }

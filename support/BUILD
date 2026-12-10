@@ -379,7 +379,6 @@ cc_library(
         "//visibility:public",
     ],
     deps = [
-        ":annotations_internal",
         ":unsafe_relocate_tag",
         "//support/internal:bindings_support",
     ],

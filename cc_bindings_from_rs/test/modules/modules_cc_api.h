@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
+#include <utility>
 
 #pragma clang assume_nonnull begin
 
@@ -132,7 +133,11 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::modules::impl_in_separate_private_module::Foo(Foo::create)(
     ::std::int32_t i) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, i);
+  crubit::Slot<::modules::impl_in_separate_private_module::Foo>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create(i, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {

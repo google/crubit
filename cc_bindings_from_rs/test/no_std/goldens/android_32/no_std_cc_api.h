@@ -22,6 +22,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 #include "support/rs_std/rs_alloc.h"
 
@@ -59,7 +60,10 @@ extern "C" void __crubit_thunk_new(::std::int32_t, float,
                                    ::no_std::NoStdStruct* __ret_ptr);
 }
 inline ::no_std::NoStdStruct(NoStdStruct::new_)(::std::int32_t x, float y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, x, y);
+  crubit::Slot<::no_std::NoStdStruct> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_new(x, y, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -69,7 +73,10 @@ extern "C" void __crubit_thunk_display(::no_std::NoStdStruct const&,
 inline ::rs::StrRef(NoStdStruct::display)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_display, self);
+  crubit::Slot<::rs::StrRef> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_display(self, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 inline void ::no_std::NoStdStruct::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::no_std::NoStdStruct;

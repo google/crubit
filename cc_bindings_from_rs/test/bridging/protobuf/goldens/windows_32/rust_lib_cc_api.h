@@ -334,8 +334,12 @@ create_proto_status_or(::std::int32_t num) {
               4,
       "Verify that C++ layout-equivalent type has the same size and alignment "
       "as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_create_uproto_ustatus_uor, num);
+  crubit::Slot<absl::StatusOr<::proto::Rust<::foo_service::FooRequestStats>>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create_uproto_ustatus_uor(
+      num, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -345,8 +349,12 @@ extern "C" void __crubit_thunk_create_uproto_uvec(
 }
 inline ::rs::Vec<::proto::Rust<::foo_service::FooRequestStats>>
 create_proto_vec(::std::int32_t num) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_create_uproto_uvec, num);
+  crubit::Slot<::rs::Vec<::proto::Rust<::foo_service::FooRequestStats>>>
+      __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create_uproto_uvec(num,
+                                                       __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
@@ -355,8 +363,11 @@ extern "C" void __crubit_thunk_create_ustruct_uwith_uproto(
 }
 inline ::rust_lib::StructWithProto create_struct_with_proto(
     ::std::int32_t num) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_create_ustruct_uwith_uproto, num);
+  crubit::Slot<::rust_lib::StructWithProto> __return_value_ret_val_holder;
+  auto* __return_value_storage = __return_value_ret_val_holder.Get();
+  __crubit_internal::__crubit_thunk_create_ustruct_uwith_uproto(
+      num, __return_value_storage);
+  return ::std::move(__return_value_ret_val_holder).AssumeInitAndTakeValue();
 }
 
 namespace __crubit_internal {
