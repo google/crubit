@@ -27,9 +27,19 @@ function(_crubit_find_llvm out_root)
     return()
   endif()
 
-  # Cargo needs llvm-config and static Clang libraries, and many Linux
-  # distributions only ship shared ones.
-  if(EXISTS "${LLVM_INSTALL_PREFIX}/bin/llvm-config"
+  # Cargo needs llvm-config and static Clang libraries unless
+  # CRUBIT_LINK_CLANG_CPP_DYLIB is ON.
+  if(CRUBIT_LINK_CLANG_CPP_DYLIB)
+    if(EXISTS "${LLVM_INSTALL_PREFIX}/bin/llvm-config"
+       AND (EXISTS "${LLVM_LIBRARY_DIR}/libclang-cpp.so"
+            OR EXISTS "${LLVM_LIBRARY_DIR}/libclang-cpp.dylib"))
+      set(${out_root} "${LLVM_INSTALL_PREFIX}" PARENT_SCOPE)
+    else()
+      message(STATUS
+        "Not using LLVM ${LLVM_PACKAGE_VERSION} at ${LLVM_INSTALL_PREFIX}: "
+        "it has no llvm-config or no libclang-cpp shared library")
+    endif()
+  elseif(EXISTS "${LLVM_INSTALL_PREFIX}/bin/llvm-config"
      AND EXISTS "${LLVM_LIBRARY_DIR}/libclangAST.a")
     set(${out_root} "${LLVM_INSTALL_PREFIX}" PARENT_SCOPE)
   else()
@@ -244,30 +254,37 @@ function(_crubit_describe_llvm root)
   _crubit_llvm_config("${found_llvm_config}" version --version)
   _crubit_llvm_config("${found_llvm_config}" bin_dir --bindir)
 
-  find_program(found_llvm_ar llvm-ar
-    PATHS "${bin_dir}" "${root}/bin" NO_DEFAULT_PATH NO_CACHE)
-  if(NOT found_llvm_ar)
-    find_program(found_llvm_ar llvm-ar NO_CACHE)
-  endif()
-  if(NOT found_llvm_ar)
-    message(FATAL_ERROR
-      "Found no llvm-ar in ${bin_dir}, ${root}/bin, or on the PATH. Crubit "
-      "needs the llvm-ar of LLVM ${version}.")
-  endif()
-  _crubit_check_llvm_ar("${found_llvm_ar}" "${version}" "${root}")
-
   find_program(found_llvm_clang clang
     PATHS "${bin_dir}" "${root}/bin" NO_DEFAULT_PATH NO_CACHE)
   find_program(found_llvm_lld NAMES lld ld.lld
     PATHS "${bin_dir}" "${root}/bin" NO_DEFAULT_PATH NO_CACHE)
+
+  if(NOT CRUBIT_LINK_CLANG_CPP_DYLIB
+     OR (CRUBIT_USE_LLVM_TOOLCHAIN AND found_llvm_clang AND found_llvm_lld AND NOT CRUBIT_RUST_LINKER))
+    find_program(found_llvm_ar llvm-ar
+      PATHS "${bin_dir}" "${root}/bin" NO_DEFAULT_PATH NO_CACHE)
+    if(NOT found_llvm_ar)
+      find_program(found_llvm_ar llvm-ar NO_CACHE)
+    endif()
+    if(NOT found_llvm_ar)
+      message(FATAL_ERROR
+        "Found no llvm-ar in ${bin_dir}, ${root}/bin, or on the PATH. Crubit "
+        "needs the llvm-ar of LLVM ${version}.")
+    endif()
+    _crubit_check_llvm_ar("${found_llvm_ar}" "${version}" "${root}")
+  endif()
+
   _crubit_llvm_config("${found_llvm_config}" include_dir --includedir)
   _crubit_llvm_config("${found_llvm_config}" lib_dir --libdir)
   _crubit_llvm_config("${found_llvm_config}" has_rtti --has-rtti)
   _crubit_llvm_config("${found_llvm_config}" cxxflags --cxxflags)
-  _crubit_llvm_config("${found_llvm_config}" system_libs --system-libs --link-static)
-  separate_arguments(system_libs NATIVE_COMMAND "${system_libs}")
+  set(system_libs "")
+  if(NOT CRUBIT_LINK_CLANG_CPP_DYLIB)
+    _crubit_llvm_config("${found_llvm_config}" system_libs --system-libs --link-static)
+    separate_arguments(system_libs NATIVE_COMMAND "${system_libs}")
+  endif()
   set(stdlib_flag "")
-  if(cxxflags MATCHES "(^|[ \t])-stdlib=([^ \t\r\n]+)")
+  if(cxxflags MATCHES "(^|[ \t])--?stdlib=([^ \t\r\n]+)")
     set(stdlib_flag "-stdlib=${CMAKE_MATCH_2}")
   endif()
   message(STATUS "Using LLVM ${version} at ${root}")
@@ -276,7 +293,10 @@ function(_crubit_describe_llvm root)
   endif()
 
   _crubit_llvm_dev_date(dev_date "${version}")
-  file(GLOB libraries "${lib_dir}/*.a")
+  set(libraries "")
+  if(NOT CRUBIT_LINK_CLANG_CPP_DYLIB)
+    file(GLOB libraries "${lib_dir}/*.a")
+  endif()
 
   set(llvm_version "${version}" PARENT_SCOPE)
   set(llvm_include_dir "${include_dir}" PARENT_SCOPE)
