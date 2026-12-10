@@ -153,3 +153,16 @@ TEST(SliceBoxTest, ByteSliceBoxToStringView) {
 
 }  // namespace
 }  // namespace rs
+
+namespace {
+
+TEST(SliceBoxDeathTest, FromSizeAndValueTooLarge) {
+  // `n * sizeof(T)` wraps around to 8.
+  EXPECT_DEATH(::rs::SliceBox<uint64_t>(SIZE_MAX / sizeof(uint64_t) + 2, 0),
+               "Check failed");
+  // `n * sizeof(T)` does not wrap, but exceeds `PTRDIFF_MAX`.
+  EXPECT_DEATH(::rs::SliceBox<uint8_t>(size_t{PTRDIFF_MAX} + 1, 0),
+               "Check failed");
+}
+
+}  // namespace

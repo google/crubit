@@ -61,9 +61,11 @@ class CRUBIT_INTERNAL_RUST_TYPE("::alloc::boxed::Box<[{}]>",
     requires(::std::is_copy_constructible_v<T>)
       : SliceBox(::std::span<const T>(ilist.begin(), ilist.size())) {}
 
+  // Terminates if `n * sizeof(T)` exceeds `PTRDIFF_MAX`.
   SliceBox(size_t n, const T& value)
     requires(::std::is_copy_constructible_v<T>)
       : dangling_ptr_(alignof(T)), size_(n) {
+    CRUBIT_CHECK(n <= static_cast<size_t>(PTRDIFF_MAX) / sizeof(T));
     if (size_ > 0) {
       ptr_ = static_cast<T*>(crubit_alloc(size_ * sizeof(T), alignof(T)));
       ::std::uninitialized_fill_n(ptr_, size_, value);
