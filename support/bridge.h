@@ -278,7 +278,7 @@ struct TupleAbi {
   Value Decode(Decoder& decoder) && {
     return std::apply(
         [&](Abis&&... abis) {
-          return std::make_tuple(std::move(abis).Decode(decoder)...);
+          return Value{std::move(abis).Decode(decoder)...};
         },
         std::move(abis));
   }
