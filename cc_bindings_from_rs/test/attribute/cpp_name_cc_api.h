@@ -27,10 +27,19 @@
 
 namespace cpp_name {
 
+// CRUBIT_ANNOTATE: cpp_enum=enum class
+enum class CRUBIT_INTERNAL_RUST_TYPE(
+    ":: cpp_name_golden :: Color") Color : ::std::int32_t {
+  kRed = INT32_C(1),
+};
+
 // CRUBIT_ANNOTATE: cpp_name=Replaced
 struct CRUBIT_INTERNAL_RUST_TYPE(":: cpp_name_golden :: Original")
     [[clang::trivial_abi]] Replaced final {
  public:
+  static constexpr ::std::int32_t kAssoc = INT32_C(7);
+  static const ::cpp_name::Replaced kDefault;
+
   // CRUBIT_ANNOTATE: cpp_name=create
   static ::cpp_name::Replaced create();
 
@@ -39,7 +48,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: cpp_name_golden :: Original")
  private:
   static void __crubit_field_offset_assertions();
 };
-
+static constexpr ::std::int32_t kTopLevel = INT32_C(42);
 static_assert(
     sizeof(::cpp_name::Replaced) == 4,
     "Verify that ADT layout didn't change since this header got generated");
@@ -49,6 +58,8 @@ static_assert(
 static_assert(::std::is_trivially_destructible_v<::cpp_name::Replaced>);
 static_assert(::std::is_trivially_move_constructible_v<::cpp_name::Replaced>);
 static_assert(::std::is_trivially_move_assignable_v<::cpp_name::Replaced>);
+constexpr ::cpp_name::Replaced(::cpp_name::Replaced::kDefault) =
+    ::cpp_name::Replaced{.x = INT32_C(42)};
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::cpp_name::Replaced* __ret_ptr);
 }

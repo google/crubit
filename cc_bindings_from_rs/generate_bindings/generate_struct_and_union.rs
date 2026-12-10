@@ -200,12 +200,25 @@ fn generate_cpp_enum<'tcx>(
                 ));
                 return None;
             };
-            let Some(name) = assoc_item.opt_name() else {
-                // Anonymous associated constants (`pub const _: ...`) do not define a named
-                // enumerator.
-                return None;
+            // Anonymous associated constants (`pub const _: ...`) do not define a named
+            // enumerator.
+            let _ = assoc_item.opt_name()?;
+            let Some(unqualified_name) = db.symbol_unqualified_name(assoc_item.def_id) else {
+                panic!(
+                    "`generate_cpp_enum` called on unnamed constant {}",
+                    tcx.def_path_str(assoc_item.def_id)
+                );
             };
-            let enumerator_name = format_cc_ident(name.as_str()).unwrap();
+            let enumerator_name = match format_cc_ident(unqualified_name.cpp_name.as_str()) {
+                Ok(ident) => ident,
+                Err(err) => {
+                    db.fatal_errors().report(&format!(
+                        "Error formatting enumerator name for `{}`: {err}",
+                        tcx.def_path_str(assoc_item.def_id)
+                    ));
+                    return None;
+                }
+            };
             let opt_doc_comment = if db.kythe_annotations() {
                 generate_doc_comment(db, assoc_item.def_id)
             } else {
@@ -4668,7 +4681,8 @@ pub fn generate_const<'tcx>(
     let Some(unqualified_const_name) = db.symbol_unqualified_name(def_id) else {
         panic!("`generate_const` called on unnamed constant {}", tcx.def_path_str(def_id));
     };
-    let cc_name = format_cc_ident(unqualified_const_name.cpp_name.as_str())?;
+    let cc_name = format_cc_ident(unqualified_const_name.cpp_name.as_str())
+        .context("Error formatting constant name")?;
 
     let cc_value = format_const_value(db, const_value, ty)?;
 

@@ -2994,6 +2994,61 @@ fn test_const_float() {
 }
 
 #[gtest]
+fn test_const_cpp_name() {
+    let test_src = r#"
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_name=kCustomTopLevel")]
+        pub const TOP_LEVEL: i32 = 42;
+
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_name=123invalid")]
+        pub const INVALID_NAME: i32 = 1;
+
+        pub struct Point {
+            pub x: i32,
+            pub y: i32,
+        }
+
+        impl Point {
+            #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_name=kCustomAssoc")]
+            pub const ASSOC: i32 = 7;
+
+            #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_name=kOrigin")]
+            pub const ORIGIN: Self = Self { x: 0, y: 0 };
+        }
+    "#;
+    test_generated_bindings(test_src, |bindings| {
+        let cc_api = &bindings.unwrap().cc_api;
+        assert_cc_matches!(
+            cc_api,
+            quote! {
+                static constexpr ::std::int32_t kCustomTopLevel = INT32_C(42);
+            }
+        );
+        assert_cc_matches!(
+            cc_api,
+            quote! {
+                struct ... Point final {
+                    public:
+                        static constexpr ::std::int32_t kCustomAssoc = INT32_C(7);
+                        static const ::rust_out::Point kOrigin;
+                        ...
+                };
+            }
+        );
+        assert_cc_matches!(
+            cc_api,
+            quote! {
+                constexpr ::rust_out::Point(::rust_out::Point::kOrigin) =
+                    ::rust_out::Point { .x = INT32_C(0), .y = INT32_C(0) };
+            }
+        );
+        assert!(
+            cc_api.to_string().contains("Error formatting constant name"),
+            "Expected error comment for invalid cpp_name, got:\n{cc_api}"
+        );
+    });
+}
+
+#[gtest]
 fn test_unbindable_types_warning() {
     let test_src = r#"
             pub struct SomeStruct {
