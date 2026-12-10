@@ -230,6 +230,35 @@ crubit_rust_test(
 )
 
 crubit_test_cc_library(
+    name = "nested_vector",
+    srcs = ["nested_vector.cc"],
+    hdrs = ["nested_vector.h"],
+    aspect_hints = [
+        "//features:assume_lifetimes",
+        "//features:supported",
+    ],
+    deps = [
+        "//support:lifetime_annotations",
+        "@abseil-cpp//absl/types:span",
+    ],
+)
+
+crubit_rust_test(
+    name = "nested_vector_test",
+    srcs = ["nested_vector_test.rs"],
+    deps = [
+        ":nested_vector_rust",
+        "//support/cc_std",
+        "@crate_index//:googletest",
+    ],
+)
+
+rust_api_from_cpp(
+    name = "nested_vector_rust",
+    cpp_target = ":nested_vector",
+)
+
+crubit_test_cc_library(
     name = "string_view",
     srcs = ["string_view.cc"],
     hdrs = ["string_view.h"],

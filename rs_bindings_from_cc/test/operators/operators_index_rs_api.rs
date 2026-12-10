@@ -210,13 +210,6 @@ pub mod crubit {
         }
 
         /// Not Rust-movable: member `items_storage_` is not bitwise-relocatable: destructor is user-provided; annotate the type with CRUBIT_UNSAFE_BITWISE_RELOCATABLE if a memcpy move is sound
-        ///
-        /// # Safety
-        ///
-        /// To call a function that accepts this type, you must uphold these requirements:
-        /// * Document why the following public unsafe fields of this type cannot be misused by callee:
-        ///   * `items_storage_`: Rust type is unknown; safety requirements cannot be automatically generated: Unsupported type 'crubit::test::ItemNonUnpin[10]': C-style arrays of non-primitive, non-enum types are not yet supported (b/575922365)
-        ///   * `items_`: raw pointer
         #[::ctor::recursively_pinned(PinnedDrop)]
         #[cfi_encoding = "N6crubit4test26ContainerUnpinItemNonUnpinE"]
         #[repr(C, align(8))]
@@ -228,15 +221,17 @@ pub mod crubit {
         pub struct ContainerUnpinItemNonUnpin {
             __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 0],
             /// Reason for representing this field as a blob of bytes:
-            /// Unsupported type 'crubit::test::ItemNonUnpin[10]': C-style arrays of non-primitive, non-enum types are not yet supported (b/575922365)
+            /// Types of non-public C++ fields can be elided away
             pub(crate) items_storage_: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 40],
-            pub items_: *mut crate::crubit::test::ItemNonUnpin,
+            /// Reason for representing this field as a blob of bytes:
+            /// Types of non-public C++ fields can be elided away
+            pub(crate) items_: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 8],
         }
         /// Cannot infer `Send` because:
-        /// * field `items_storage_` is represented as opaque bytes
+        /// * fields `items_storage_`, `items_` are represented as opaque bytes
         impl !Send for ContainerUnpinItemNonUnpin {}
         /// Cannot infer `Sync` because:
-        /// * field `items_storage_` is represented as opaque bytes
+        /// * fields `items_storage_`, `items_` are represented as opaque bytes
         impl !Sync for ContainerUnpinItemNonUnpin {}
         unsafe impl ::cxx::ExternType for ContainerUnpinItemNonUnpin {
             type Id = ::cxx::type_id!("crubit :: test :: ContainerUnpinItemNonUnpin");
@@ -1026,7 +1021,6 @@ const _: () = {
             == 0
     );
     assert!(::core::mem::offset_of!(crate::crubit::test::ContainerUnpinItemNonUnpin, items_) == 40);
-    static_assertions::assert_impl_all!(*mut crate::crubit::test::ItemNonUnpin: Copy);
     assert!(::core::mem::size_of::<crate::crubit::test::ContainerNonUnpinItemUnpin>() == 40);
     assert!(::core::mem::align_of::<crate::crubit::test::ContainerNonUnpinItemUnpin>() == 4);
     static_assertions::assert_impl_all!(crate::crubit::test::ContainerNonUnpinItemUnpin: Drop);
