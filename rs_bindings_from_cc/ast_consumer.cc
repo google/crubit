@@ -10,7 +10,17 @@
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/Decl.h"
 #include "clang/AST/DeclBase.h"
+#include "clang/AST/DeclCXX.h"
+#include "clang/AST/DeclTemplate.h"
+#include "clang/Basic/Diagnostic.h"
+#include "clang/Basic/IdentifierTable.h"
+#include "clang/Basic/SourceLocation.h"
+#include "clang/Basic/SourceManager.h"
+#include "clang/Basic/Specifiers.h"
 #include "clang/Frontend/CompilerInstance.h"
+#include "clang/Lex/MacroInfo.h"
+#include "clang/Lex/Preprocessor.h"
+#include "llvm/Support/Casting.h"
 
 namespace crubit {
 
@@ -22,6 +32,119 @@ bool MayBelongToCurrentTarget(const Invocation& invocation,
                               const clang::Decl& decl) {
   return decl.getLocation().isInvalid() ||
          GetOwningTarget(invocation, decl) == invocation.target_;
+}
+
+bool IsMemberOfClassTemplate(const clang::CXXMethodDecl& method) {
+  for (const clang::DeclContext* dc = method.getDeclContext();
+       dc != nullptr && dc->isRecord(); dc = dc->getParent()) {
+    if (const auto* rd = clang::dyn_cast<clang::CXXRecordDecl>(dc)) {
+      if (clang::isa<clang::ClassTemplatePartialSpecializationDecl>(rd) ||
+          rd->getDescribedClassTemplate() != nullptr) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Rejects non-inline function and variable definitions with external linkage
+// inside an extracted `global_cpp!` header, which is included in multiple
+// translation units and causes duplicate symbol errors under static linking.
+void ValidateGlobalCppDeclContext(const clang::DeclContext& dc,
+                                  const clang::SourceManager& sm,
+                                  clang::DiagnosticsEngine& diags,
+                                  const Invocation& invocation,
+                                  clang::FileID extracted_file_id) {
+  for (const clang::Decl* decl : dc.decls()) {
+    if (decl->isImplicit() || decl->isInvalidDecl()) {
+      continue;
+    }
+    if (const auto* ns = clang::dyn_cast<clang::NamespaceDecl>(decl)) {
+      if (!ns->isAnonymousNamespace()) {
+        ValidateGlobalCppDeclContext(*ns, sm, diags, invocation,
+                                     extracted_file_id);
+      }
+      continue;
+    }
+    if (const auto* linkage = clang::dyn_cast<clang::LinkageSpecDecl>(decl)) {
+      ValidateGlobalCppDeclContext(*linkage, sm, diags, invocation,
+                                   extracted_file_id);
+      continue;
+    }
+
+    const clang::SourceLocation loc = decl->getLocation();
+    if (loc.isInvalid() ||
+        sm.getFileID(sm.getExpansionLoc(loc)) != extracted_file_id ||
+        !MayBelongToCurrentTarget(invocation, *decl)) {
+      continue;
+    }
+
+    const auto* nd = clang::dyn_cast<clang::NamedDecl>(decl);
+    if (nd == nullptr || !nd->hasExternalFormalLinkage() ||
+        nd->isInAnonymousNamespace()) {
+      continue;
+    }
+
+    if (const auto* fd = clang::dyn_cast<clang::FunctionDecl>(nd)) {
+      if (!fd->isThisDeclarationADefinition() || fd->isDeleted() ||
+          fd->isInlined() ||
+          fd->getTemplatedKind() == clang::FunctionDecl::TK_FunctionTemplate ||
+          fd->isTemplateInstantiation()) {
+        continue;
+      }
+      if (const auto* md = clang::dyn_cast<clang::CXXMethodDecl>(fd);
+          md != nullptr && IsMemberOfClassTemplate(*md)) {
+        continue;
+      }
+      unsigned diag_id = diags.getCustomDiagID(
+          clang::DiagnosticsEngine::Error,
+          "non-inline function definition %0 in `global_cpp!` can cause "
+          "duplicate symbol errors; mark it `inline` (or `static`)");
+      diags.Report(loc, diag_id) << fd;
+    } else if (const auto* vd = clang::dyn_cast<clang::VarDecl>(nd)) {
+      if (!vd->isThisDeclarationADefinition() || vd->isInline() ||
+          vd->getDescribedVarTemplate() != nullptr ||
+          clang::isa<clang::VarTemplatePartialSpecializationDecl>(vd) ||
+          clang::isTemplateInstantiation(vd->getTemplateSpecializationKind()) ||
+          (vd->getDeclContext()->isDependentContext() &&
+           vd->isStaticDataMember()) ||
+          vd->hasLocalStorage() || vd->isStaticLocal()) {
+        continue;
+      }
+      unsigned diag_id = diags.getCustomDiagID(
+          clang::DiagnosticsEngine::Error,
+          "non-inline variable definition %0 in `global_cpp!` can cause "
+          "duplicate symbol errors; mark it `inline` (or `const`/`static`)");
+      diags.Report(loc, diag_id) << vd;
+    }
+  }
+}
+
+void ValidateGlobalCppDefinitions(const clang::Preprocessor& pp,
+                                  clang::ASTContext& ast_context,
+                                  const Invocation& invocation) {
+  const clang::IdentifierTable& id_table = pp.getIdentifierTable();
+  const auto it = id_table.find("CRUBIT_EXTRACTED_GLOBAL_CPP_H_");
+  if (it == id_table.end()) {
+    return;
+  }
+  const clang::IdentifierInfo* guard_ii = it->second;
+  if (guard_ii == nullptr || !guard_ii->hasMacroDefinition()) {
+    return;
+  }
+  const clang::MacroInfo* macro_info = pp.getMacroInfo(guard_ii);
+  if (macro_info == nullptr) {
+    return;
+  }
+  const clang::SourceManager& sm = ast_context.getSourceManager();
+  const clang::FileID extracted_file_id =
+      sm.getFileID(macro_info->getDefinitionLoc());
+  if (extracted_file_id.isInvalid()) {
+    return;
+  }
+  ValidateGlobalCppDeclContext(*ast_context.getTranslationUnitDecl(), sm,
+                               ast_context.getDiagnostics(), invocation,
+                               extracted_file_id);
 }
 
 }  // namespace
@@ -75,6 +198,11 @@ void AstConsumer::HandleTranslationUnit(clang::ASTContext& ast_context) {
   }
   CRUBIT_CHECK(instance_.hasSema());
   CRUBIT_CHECK(parser_ != nullptr);
+  ValidateGlobalCppDefinitions(instance_.getPreprocessor(), ast_context,
+                               invocation_);
+  if (ast_context.getDiagnostics().hasErrorOccurred()) {
+    return;
+  }
   Importer importer(invocation_, ast_context, instance_.getSema(), *parser_);
   importer.Import(ast_context.getTranslationUnitDecl());
 }
