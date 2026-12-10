@@ -8,10 +8,11 @@
 
 use ctor::{
     copy, ctor, emplace, mov, raw_ctor, recursively_pinned, try_emplace, Assign, Ctor, CtorNew,
-    Emplace, FnCtor, ManuallyDropCtor, RecursivelyPinned, RvalueReference, SelfCtor, Slot,
-    UnreachableCtor,
+    Emplace, FnCtor, ManuallyDropCtor, RecursivelyPinned, RustMoveCtor, RvalueReference, SelfCtor,
+    Slot, UnreachableCtor,
 };
-use googletest::gtest;
+use googletest::matchers::contains_substring;
+use googletest::{expect_death, gtest};
 use std::cell::{Cell, RefCell};
 use std::convert::Infallible;
 use std::mem::ManuallyDrop;
@@ -429,6 +430,30 @@ fn test_slot_clear_no_double_drop_on_panic() {
     });
     assert!(panic_result.is_err());
     assert_eq!(drop_count.load(Ordering::SeqCst), 1);
+}
+
+/// Tests that `reconstruct` aborts when the old value's `Drop` panics, instead of
+/// unwinding with the old value already dropped.
+#[gtest]
+fn test_reconstruct_aborts_on_drop_panic() {
+    struct PanicOnDropIf(bool);
+    impl Drop for PanicOnDropIf {
+        fn drop(&mut self) {
+            if self.0 {
+                panic!("PanicOnDropIf");
+            }
+        }
+    }
+
+    expect_death!(
+        {
+            let mut x = Box::pin(PanicOnDropIf(true));
+            unsafe {
+                ctor::reconstruct(x.as_mut(), RustMoveCtor::new(PanicOnDropIf(false)));
+            }
+        },
+        contains_substring("Unwinding occurred when no safe recovery is possible")
+    );
 }
 
 /// Tests that when a panic occurs during initialization of a struct with

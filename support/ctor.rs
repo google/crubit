@@ -1791,7 +1791,7 @@ macro_rules! internal_hlist {
 /// If the object cannot be destroyed/reconstructed in place (e.g. it is a base
 /// class subobject), the behavior is undefined.
 ///
-/// If `ctor` unwinds, the process will crash.
+/// If the destructor or `ctor` unwinds, the process will crash.
 ///
 /// This is a bit more fragile than, and a lot less common than, `operator=`,
 /// but allows for taking advantage of copy/move elision more aggressively,
@@ -1818,10 +1818,10 @@ macro_rules! internal_hlist {
 #[inline]
 pub unsafe fn reconstruct<T>(p: Pin<&mut T>, ctor: impl Ctor<Output = T, Error = Infallible>) {
     let raw_ptr = unsafe { Pin::into_inner_unchecked(p) } as *mut _;
-    unsafe {
-        core::ptr::drop_in_place(raw_ptr);
-    }
     abort_on_unwind(move || {
+        unsafe {
+            core::ptr::drop_in_place(raw_ptr);
+        }
         unsafe { ctor.ctor(raw_ptr) }.unwrap();
     });
 }
