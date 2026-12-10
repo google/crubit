@@ -1834,11 +1834,29 @@ fn materialize_ctor_in_caller(func: &Func, params: &mut [RsTypeKind]) {
     }
 }
 
-/// A series of adjustments to apply to parameter values to make them compatible
-/// with the Rust trait signature (e.g. adding `&mut ...` or `.clone()`).
-struct ParamValueAdjustments {
-    clone_prefixes: Vec<TokenStream>,
-    clone_suffixes: Vec<TokenStream>,
+/// An adjustment applied to a parameter expression when passing it from a Rust
+/// trait method to the C++ thunk.
+#[derive(Clone, Copy)]
+enum ParamValueAdjustment {
+    None,
+    /// Dereferences a `&T` parameter back to a `Copy` primitive value.
+    Deref,
+    /// Clones a `&T` record into a `MaybeUninit` temporary and passes its raw
+    /// pointer, because `LayoutCompatible` thunks take ownership via
+    /// `crubit::UnsafeTakeValue`.
+    CloneIntoMaybeUninitPtr,
+}
+
+impl ParamValueAdjustment {
+    fn apply(self, arg: &TokenStream) -> TokenStream {
+        match self {
+            Self::None => arg.clone(),
+            Self::Deref => quote! { *#arg },
+            Self::CloneIntoMaybeUninitPtr => {
+                quote! { ::core::mem::MaybeUninit::new(#arg.clone()).as_mut_ptr() }
+            }
+        }
+    }
 }
 
 /// Applies adjustments to the `param_types` of a function to make it compatible
@@ -1847,8 +1865,10 @@ struct ParamValueAdjustments {
 /// If the Rust trait requires a function to take the params by const reference
 /// and the thunk takes some of its params by value then we should add a const
 /// reference around these Rust func params and clone the records when calling
-/// the thunk. For primitive types (which always implement Copy), we just dereference the const
-/// reference when needed.
+/// the thunk. Because `LayoutCompatible` thunks take ownership of the value via
+/// `crubit::UnsafeTakeValue`, each cloned record is wrapped in `MaybeUninit` so Rust does not
+/// drop it a second time. For primitive types (which always implement Copy), we just dereference
+/// the const reference when needed.
 ///
 /// This function mutates `param_types` in-place and returns a
 /// `param_types`-length list containing any necessary adjustments to the
@@ -1858,14 +1878,11 @@ fn adjust_param_types_for_trait_impl(
     impl_kind: &ImplKind,
     param_types: &mut [RsTypeKind],
     errors: &Errors,
-) -> ParamValueAdjustments {
+) -> Vec<ParamValueAdjustment> {
     let ImplKind::Trait { trait_name, force_const_reference_params: true, .. } = impl_kind else {
-        return ParamValueAdjustments {
-            clone_prefixes: vec![TokenStream::new(); param_types.len()],
-            clone_suffixes: vec![TokenStream::new(); param_types.len()],
-        };
+        return vec![ParamValueAdjustment::None; param_types.len()];
     };
-    let (clone_prefixes, clone_suffixes) = param_types
+    param_types
         .iter_mut()
         .enumerate()
         .map(|(i, param_type)| match param_type.unalias() {
@@ -1876,7 +1893,7 @@ fn adjust_param_types_for_trait_impl(
                         the C++ implementation takes non-cloneable record `{}` by value",
                         param_type.display(db),
                     ));
-                    return Default::default();
+                    return ParamValueAdjustment::None;
                 }
                 *param_type = RsTypeKind::Reference {
                     referent: Rc::new(param_type.clone()),
@@ -1885,7 +1902,7 @@ fn adjust_param_types_for_trait_impl(
                     // This is a parameter type, so we don't want to lower to CRef.
                     is_cref: false,
                 };
-                (quote! {&mut }, quote! {.clone()})
+                ParamValueAdjustment::CloneIntoMaybeUninitPtr
             }
             RsTypeKind::Primitive(_) => {
                 *param_type = RsTypeKind::Reference {
@@ -1896,12 +1913,11 @@ fn adjust_param_types_for_trait_impl(
                     is_cref: false,
                 };
                 // All primitives are Copy, so we can just dereference them.
-                (quote! { * }, TokenStream::new())
+                ParamValueAdjustment::Deref
             }
-            _ => Default::default(),
+            _ => ParamValueAdjustment::None,
         })
-        .unzip();
-    ParamValueAdjustments { clone_prefixes, clone_suffixes }
+        .collect()
 }
 
 /// A function which can be implemented directly in Rust, instead of by calling a C++ thunk.
@@ -2039,14 +2055,12 @@ fn generate_func_body(
     crate_root_path: &TokenStream,
     return_type: &RsTypeKind,
     param_types: &[RsTypeKind],
-    param_value_adjustments: &ParamValueAdjustments,
+    param_value_adjustments: &[ParamValueAdjustment],
     thunkless_impl: Option<&ThunklessImpl>,
     thunk_ident: Ident,
     mut thunk_prepare: TokenStream,
     thunk_args: Vec<TokenStream>,
 ) -> Result<TokenStream> {
-    let ParamValueAdjustments { clone_prefixes, clone_suffixes } = param_value_adjustments;
-
     // Note: for the time being, all !Unpin values are treated as if they were not
     // trivially relocatable. We could, in the special case of trivial !Unpin types,
     // not generate the thunk at all, but this would be a bit of extra work.
@@ -2152,11 +2166,16 @@ fn generate_func_body(
             })
         }
         _ => {
+            let adjusted_thunk_args: Vec<TokenStream> = thunk_args
+                .iter()
+                .zip(param_value_adjustments)
+                .map(|(arg, adjustment)| adjustment.apply(arg))
+                .collect();
             let mut body = match return_type.passing_convention() {
                 PassingConvention::AbiCompatible | PassingConvention::Void => {
                     quote! {
                         #crate_root_path::detail::#thunk_ident(
-                            #( #clone_prefixes #thunk_args #clone_suffixes ),*
+                            #( #adjusted_thunk_args ),*
                         )
                     }
                 }
@@ -2165,7 +2184,7 @@ fn generate_func_body(
                         let mut __crubit_return = ::core::mem::MaybeUninit::<#return_type_or_self>::uninit();
                         #crate_root_path::detail::#thunk_ident(
                             &raw mut __crubit_return as *mut ::core::ffi::c_void
-                            #( , #clone_prefixes #thunk_args #clone_suffixes )*
+                            #( , #adjusted_thunk_args )*
                         );
                         __crubit_return.assume_init()
                     }
@@ -2179,7 +2198,7 @@ fn generate_func_body(
                         ::crubit_support::bridge::unstable_return!(@ #crubit_abi_type_expr_tokens, #crubit_abi_type_tokens, |__crubit_return_abi_buffer| {
                             #crate_root_path::detail::#thunk_ident(
                                 __crubit_return_abi_buffer,
-                                #(#clone_prefixes #thunk_args #clone_suffixes ),*
+                                #(#adjusted_thunk_args ),*
                             );
                         })
                     }
@@ -2213,7 +2232,7 @@ fn generate_func_body(
                     quote! {
                         ::core::mem::transmute(
                             #crate_root_path::detail::#thunk_ident(
-                                #( #clone_prefixes #thunk_args #clone_suffixes ),*
+                                #( #adjusted_thunk_args ),*
                             )
                         )
                     }

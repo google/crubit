@@ -58,6 +58,14 @@ bool operator==(const OnlyGe& lhs, const OnlyGe& rhs) { return lhs.i == rhs.i; }
 
 bool operator>=(const OnlyGe& lhs, const OnlyGe& rhs) { return lhs.i >= rhs.i; }
 
+bool operator==(OperandByValueWithDestructor, OperandByValueWithDestructor) {
+  return true;
+}
+
+bool operator<(OperandByValueWithDestructor, OperandByValueWithDestructor) {
+  return false;
+}
+
 namespace test_namespace_bindings {
 
 // bool operator==(const OperandForFreeFuncInDifferentNamespace& lhs,

@@ -90,7 +90,10 @@ crubit_test_cc_library(
     srcs = ["operators.cc"],
     hdrs = ["operators.h"],
     aspect_hints = ["//features:supported"],
-    deps = [":foreign_lib"],
+    deps = [
+        ":foreign_lib",
+        "//support:annotations",
+    ],
 )
 
 rust_api_from_cpp(

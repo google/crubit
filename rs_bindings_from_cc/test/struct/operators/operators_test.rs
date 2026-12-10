@@ -398,3 +398,15 @@ fn test_only_ge() {
 fn test_int_eq_with_bool_relational_does_not_implement_partial_ord() {
     assert_not_impl_any!(IntEqWithBoolRelational: PartialEq, PartialOrd);
 }
+
+#[gtest]
+fn test_eq_by_value_with_destructor() {
+    let s1 = OperandByValueWithDestructor::default();
+    let s2 = s1.clone();
+    // Each operand is cloned in Rust and moved into C++, so each comparison
+    // destroys 2 moved-from husks + 2 by-value C++ parameters = 4 objects.
+    expect_true!(s1 == s2);
+    expect_eq!(s1.dtor_calls(), 4);
+    expect_false!(s1 < s2);
+    expect_eq!(s1.dtor_calls(), 8);
+}

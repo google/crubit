@@ -5,8 +5,10 @@
 #ifndef CRUBIT_RS_BINDINGS_FROM_CC_TEST_STRUCT_OPERATORS_OPERATORS_H_
 #define CRUBIT_RS_BINDINGS_FROM_CC_TEST_STRUCT_OPERATORS_OPERATORS_H_
 
-#include "rs_bindings_from_cc/test/struct/operators/foreign_lib.h"
+#include <memory>
 
+#include "rs_bindings_from_cc/test/struct/operators/foreign_lib.h"
+#include "support/annotations.h"
 
 struct TestStruct1 final {
   int i;
@@ -334,5 +336,28 @@ struct IntEqWithBoolRelational final {
     return lhs.i >= rhs.i;
   }
 };
+
+// A copyable, Rust-movable type with a destructor. Passing clones by value to
+// `operator==` must destroy each clone once (in C++), not a second time in
+// Rust.
+class CRUBIT_UNSAFE_BITWISE_RELOCATABLE [[clang::trivial_abi]]
+OperandByValueWithDestructor final {
+ public:
+  OperandByValueWithDestructor() : dtor_calls_(std::make_shared<int>(0)) {}
+  OperandByValueWithDestructor(const OperandByValueWithDestructor& other)
+      : dtor_calls_(other.dtor_calls_) {}
+  OperandByValueWithDestructor(OperandByValueWithDestructor&& other)
+      : dtor_calls_(other.dtor_calls_) {}
+  ~OperandByValueWithDestructor() { ++(*dtor_calls_); }
+
+  int dtor_calls() const { return *dtor_calls_; }
+
+ private:
+  std::shared_ptr<int> dtor_calls_;
+};
+bool operator==(OperandByValueWithDestructor lhs,
+                OperandByValueWithDestructor rhs);
+bool operator<(OperandByValueWithDestructor lhs,
+               OperandByValueWithDestructor rhs);
 
 #endif  // CRUBIT_RS_BINDINGS_FROM_CC_TEST_STRUCT_OPERATORS_OPERATORS_H_
