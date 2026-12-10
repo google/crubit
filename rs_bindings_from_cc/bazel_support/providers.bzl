@@ -101,5 +101,6 @@ RustBindingsFromCcToolchainInfo = provider(
         "binary": "The label for the rs_bindings_from_cc binary",
         "builtin_headers": "The list of clang builtin headers.",
         "stl_headers": "The list of STL headers.",
+        "supports_public_header_includes": "Whether the rs_bindings_from_cc binary accepts --public_header_includes.",
     },
 )

@@ -50,6 +50,10 @@ struct CmdlineArgs {
   bool skip_dependency_function_bodies = true;
 
   std::vector<HeaderName> public_headers;
+  // Optional quote-include spellings emitted into generated C++, aligned 1:1
+  // with `public_headers`. When empty, `public_headers` entries are emitted as
+  // given.
+  std::vector<HeaderName> public_header_includes;
   // `{}` on each DenseMap: aggregate initialization that omits one needs an
   // implicit default constructor, which DenseMap lacked before
   // https://github.com/llvm/llvm-project/commit/0a7dc5213f12d3acd69898efb2033f80530c785b
