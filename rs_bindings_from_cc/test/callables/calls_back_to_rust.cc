@@ -63,3 +63,25 @@ LayoutCompatible map_layout_compatible_fn_ref(
   return f(arg);
 }
 void HasFnRefMethod::invoke(rs::FnRef<void()> f) { f(); }
+
+void self_move_assign_and_invoke(rs::DynCallable<void()> f) {
+  rs::DynCallable<void()>& alias = f;
+  f = std::move(alias);
+  f();
+}
+
+void self_swap_and_invoke(rs::DynCallable<void()> f) {
+  f.swap(f);
+  f();
+}
+
+void move_assign_overwrite_and_invoke(rs::DynCallable<void()> a,
+                                      rs::DynCallable<void()> b) {
+  a = std::move(b);
+  a();
+}
+
+void move_construct_and_invoke(rs::DynCallable<void()> f) {
+  rs::DynCallable<void()> moved(std::move(f));
+  moved();
+}

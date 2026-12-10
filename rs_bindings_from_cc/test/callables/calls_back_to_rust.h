@@ -73,4 +73,13 @@ struct HasFnRefMethod {
   void invoke(rs::FnRef<void()> f);
 };
 
+void self_move_assign_and_invoke(rs::DynCallable<void()> f);
+
+void self_swap_and_invoke(rs::DynCallable<void()> f);
+
+void move_assign_overwrite_and_invoke(rs::DynCallable<void()> a,
+                                      rs::DynCallable<void()> b);
+
+void move_construct_and_invoke(rs::DynCallable<void()> f);
+
 #endif  // THIRD_PARTY_CRUBIT_RS_BINDINGS_FROM_CC_TEST_CALLABLES_CALLS_BACK_TO_RUST_H_
