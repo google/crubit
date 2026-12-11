@@ -55,7 +55,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::must_bind::Original* __ret_ptr);
 }
 inline ::must_bind::Original(Original::new_)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>();
 }
 inline void ::must_bind::Original::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::must_bind::Original;

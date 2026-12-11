@@ -354,7 +354,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uchar(decltype(char(0))* __ret_ptr);
 }
 inline decltype(char(0)) c_char() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uchar);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_c_uchar>();
 }
 
 namespace __crubit_internal {
@@ -403,7 +403,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_ulonglong(long long* __ret_ptr);
 }
 inline long long c_longlong() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_ulonglong);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_c_ulonglong>();
 }
 
 namespace __crubit_internal {
@@ -445,7 +445,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uulonglong(unsigned long long* __ret_ptr);
 }
 inline unsigned long long c_ulonglong() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uulonglong);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_c_uulonglong>();
 }
 
 namespace __crubit_internal {
@@ -601,10 +601,10 @@ extern "C" void __crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember(
 inline ::primitive_types::test_c_void_ptr::StructWithCVoidPointerMember
 new_struct_with_c_void_pointer_member(const void* crubit_nullable ptr_const,
                                       void* crubit_nullable ptr_mut) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember,
-      ptr_const, ptr_mut);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_new_ustruct_uwith_uc_uvoid_upointer_umember>(ptr_const,
+                                                                      ptr_mut);
 }
 
 }

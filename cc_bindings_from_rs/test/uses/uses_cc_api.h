@@ -187,7 +187,7 @@ extern "C" void __crubit_thunk_create(::std::int32_t,
 }
 inline ::uses::AliasOfExportedStruct(AliasOfExportedStruct::create)(
     ::std::int32_t field) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, field);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_create>(field);
 }
 inline void ::uses::AliasOfExportedStruct::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::uses::AliasOfExportedStruct;
@@ -204,14 +204,14 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_ux(::extern_crate::X* __ret_ptr);
 }
 inline ::extern_crate::X return_x() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_return_ux);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_return_ux>();
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_return_uy(::extern_crate::Y* __ret_ptr);
 }
 inline ::extern_crate::Y return_y() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_return_uy);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_return_uy>();
 }
 
 }

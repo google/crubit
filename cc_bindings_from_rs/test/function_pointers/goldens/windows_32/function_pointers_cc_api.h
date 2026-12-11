@@ -165,7 +165,8 @@ extern "C" void __crubit_thunk_with_uadd_uten(
     ::function_pointers::HasFnPtrField* __ret_ptr);
 }
 inline ::function_pointers::HasFnPtrField(HasFnPtrField::with_add_ten)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_with_uadd_uten);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_with_uadd_uten>();
 }
 inline void ::function_pointers::HasFnPtrField::
     __crubit_field_offset_assertions() {

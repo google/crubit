@@ -334,7 +334,7 @@ extern "C" void __crubit_thunk_new(
 }
 inline ::partial_eq::basic_test::MyStruct(MyStruct::new_)(
     ::std::uintptr_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(val);
 }
 
 namespace __crubit_internal {
@@ -383,8 +383,8 @@ extern "C" void __crubit_thunk_new(
 }
 inline ::partial_eq::bool_and_str_rhs::MyStruct(MyStruct::new_)(
     bool bool_val, ::std::uintptr_t str_len, ::std::intptr_t int_val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, bool_val,
-                             str_len, int_val);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(
+      bool_val, str_len, int_val);
 }
 
 namespace __crubit_internal {
@@ -458,7 +458,7 @@ extern "C" void __crubit_thunk_new(
 }
 inline ::partial_eq::str_and_ref_str_rhs::MyStruct(MyStruct::new_)(
     ::std::uintptr_t str_len) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, str_len);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(str_len);
 }
 
 namespace __crubit_internal {
@@ -504,7 +504,7 @@ extern "C" void __crubit_thunk_new(
 }
 inline ::partial_eq::tuple_collision::MyStruct(MyStruct::new_)(
     ::std::uintptr_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(val);
 }
 
 namespace __crubit_internal {
@@ -551,7 +551,7 @@ extern "C" void __crubit_thunk_new(
     ::std::uintptr_t, ::partial_eq::usize_rhs::MyStruct* __ret_ptr);
 }
 inline ::partial_eq::usize_rhs::MyStruct(MyStruct::new_)(::std::uintptr_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(val);
 }
 
 namespace __crubit_internal {

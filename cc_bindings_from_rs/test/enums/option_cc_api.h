@@ -2361,7 +2361,7 @@ extern "C" void __crubit_thunk_new(::rs::StrRef*,
                                    ::option::HasDefault* __ret_ptr);
 }
 inline ::option::HasDefault(HasDefault::new_)(::rs::StrRef s) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, &s);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(&s);
 }
 
 namespace __crubit_internal {
@@ -2371,8 +2371,8 @@ extern "C" void __crubit_thunk_get_ustring_uinside_uoption(
 inline ::rs::StrRef(HasDefault::get_string_inside_option)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_get_ustring_uinside_uoption, self);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_get_ustring_uinside_uoption>(self);
 }
 inline void ::option::HasDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option::HasDefault;
@@ -2393,7 +2393,7 @@ extern "C" void __crubit_thunk_new(::std::uint8_t,
                                    ::option::HasHasOptions* __ret_ptr);
 }
 inline ::option::HasHasOptions(HasHasOptions::new_)(::std::uint8_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(value);
 }
 inline void ::option::HasHasOptions::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option::HasHasOptions;
@@ -2412,8 +2412,8 @@ extern "C" void __crubit_thunk_new(::rs::StrRef*,
 }
 inline ::rs::Movable<::option::HasNoDefault>(HasNoDefault::new_)(
     ::rs::StrRef s) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_new, &s);
+  return ::crubit::ReturnVia<::rs::Movable,
+                             __crubit_internal::__crubit_thunk_new>(&s);
 }
 
 namespace __crubit_internal {
@@ -2423,8 +2423,8 @@ extern "C" void __crubit_thunk_get_ustring_uinside_uoption(
 inline ::rs::StrRef(HasNoDefault::get_string_inside_option)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_get_ustring_uinside_uoption, self);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_get_ustring_uinside_uoption>(self);
 }
 inline void ::option::HasNoDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option::HasNoDefault;
@@ -2445,7 +2445,7 @@ extern "C" void __crubit_thunk_new(::std::uint8_t,
                                    ::option::HasOptions* __ret_ptr);
 }
 inline ::option::HasOptions(HasOptions::new_)(::std::uint8_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(value);
 }
 
 namespace __crubit_internal {
@@ -2454,8 +2454,8 @@ extern "C" void __crubit_thunk_with_uoption(::rs::Option<::std::uint8_t>*,
 }
 inline ::option::HasOptions(HasOptions::with_option)(
     ::rs::Option<::std::uint8_t> value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_with_uoption,
-                             &value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_with_uoption>(
+      &value);
 }
 
 namespace __crubit_internal {
@@ -2464,15 +2464,15 @@ extern "C" void __crubit_thunk_from_uref(::rs::Option<::std::uint8_t> const&,
 }
 inline ::option::HasOptions(HasOptions::from_ref)(
     ::rs::Option<::std::uint8_t> const& value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_from_uref,
-                             value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_from_uref>(
+      value);
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_with_unone(::option::HasOptions* __ret_ptr);
 }
 inline ::option::HasOptions(HasOptions::with_none)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_with_unone);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_with_unone>();
 }
 inline void ::option::HasOptions::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option::HasOptions;
@@ -2502,7 +2502,7 @@ extern "C" void __crubit_thunk_new(
 }
 inline ::rs::Option<::option::LessThan20U8>(LessThan20U8::new_)(
     ::std::uint8_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(value);
 }
 
 namespace __crubit_internal {
@@ -2529,7 +2529,7 @@ extern "C" void __crubit_thunk_new(::std::uint8_t,
                                    ::option::OptCloneNoDefault* __ret_ptr);
 }
 inline ::option::OptCloneNoDefault(OptCloneNoDefault::new_)(::std::uint8_t x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, x);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(x);
 }
 inline void ::option::OptCloneNoDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option::OptCloneNoDefault;
@@ -2555,7 +2555,7 @@ extern "C" void __crubit_thunk_new(::std::uint8_t,
                                    ::option::OptCopyNoDefault* __ret_ptr);
 }
 inline ::option::OptCopyNoDefault(OptCopyNoDefault::new_)(::std::uint8_t x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, x);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(x);
 }
 inline void ::option::OptCopyNoDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option::OptCopyNoDefault;
@@ -2574,8 +2574,8 @@ extern "C" void __crubit_thunk_new(::rs::StrRef*,
 }
 inline ::rs::Movable<::option::OptDefaultWithDrop>(OptDefaultWithDrop::new_)(
     ::rs::StrRef s) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_new, &s);
+  return ::crubit::ReturnVia<::rs::Movable,
+                             __crubit_internal::__crubit_thunk_new>(&s);
 }
 inline void ::option::OptDefaultWithDrop::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option::OptDefaultWithDrop;
@@ -2594,8 +2594,8 @@ extern "C" void __crubit_thunk_new(::rs::StrRef*,
 }
 inline ::rs::Movable<::option::OptNoDefaultWithDrop>(
     OptNoDefaultWithDrop::new_)(::rs::StrRef s) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_new, &s);
+  return ::crubit::ReturnVia<::rs::Movable,
+                             __crubit_internal::__crubit_thunk_new>(&s);
 }
 
 namespace __crubit_internal {
@@ -2605,8 +2605,8 @@ extern "C" void __crubit_thunk_get_ustring_uinside_uoption(
 inline ::rs::StrRef(OptNoDefaultWithDrop::get_string_inside_option)() const& $(
     __anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_get_ustring_uinside_uoption, self);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_get_ustring_uinside_uoption>(self);
 }
 inline void ::option::OptNoDefaultWithDrop::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option::OptNoDefaultWithDrop;
@@ -2657,8 +2657,8 @@ extern "C" void __crubit_thunk_new(::rs::Option<::std::uint64_t>*,
 }
 inline ::option::OptionWithSizeTypes(OptionWithSizeTypes::new_)(
     ::rs::Option<::std::uint64_t> uval, ::rs::Option<::std::int64_t> ival) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, &uval,
-                             &ival);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(&uval,
+                                                                    &ival);
 }
 inline void ::option::OptionWithSizeTypes::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option::OptionWithSizeTypes;
@@ -2680,8 +2680,8 @@ extern "C" void __crubit_thunk_new_uwith_usome(
     ::option::UnitOptionField* __ret_ptr);
 }
 inline ::option::UnitOptionField(UnitOptionField::new_with_some)() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_new_uwith_usome);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_new_uwith_usome>();
 }
 inline void ::option::UnitOptionField::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option::UnitOptionField;
@@ -2707,8 +2707,8 @@ extern "C" void __crubit_thunk_pass_uoption_uptr(
 }
 inline ::rs::Option<::std::int32_t const * crubit_nullable> pass_option_ptr(
     ::rs::Option<::std::int32_t const * crubit_nullable> x) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_pass_uoption_uptr, &x);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_pass_uoption_uptr>(&x);
 }
 
 namespace __crubit_internal {
@@ -2718,8 +2718,8 @@ extern "C" void __crubit_thunk_return_uoption_uresult(
 }
 inline ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>
 return_option_result() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_uoption_uresult);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_uoption_uresult>();
 }
 
 namespace __crubit_internal {
@@ -2730,8 +2730,8 @@ extern "C" void __crubit_thunk_return_uoption_uresult_uunmovable(
 inline ::rs::Option<
     ::rs::Result<::option::HasNoDefault, ::rs::alloc::string::String>>
 return_option_result_unmovable() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_uoption_uresult_uunmovable);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_uoption_uresult_uunmovable>();
 }
 
 namespace __crubit_internal {
@@ -2745,8 +2745,8 @@ inline ::rs::Option<::rs::Result<
     ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>,
     ::rs::Result<::rs::Option<::std::int32_t>, ::rs::Option<::std::int32_t>>>>
 stress_testing_nested_types() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_stress_utesting_unested_utypes);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_stress_utesting_unested_utypes>();
 }
 
 namespace __crubit_internal {
@@ -2756,8 +2756,8 @@ extern "C" void __crubit_thunk_stringify_ulen(
 }
 inline ::rs::Option<::std::uint32_t> stringify_len(
     ::rs::Option<::option::HasDefault> const& x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_stringify_ulen,
-                             x);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_stringify_ulen>(
+      x);
 }
 
 namespace __crubit_internal {

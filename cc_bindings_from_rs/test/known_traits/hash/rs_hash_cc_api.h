@@ -393,7 +393,7 @@ extern "C" void __crubit_thunk_create_ublue(
     ::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_blue() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_ublue);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_create_ublue>();
 }
 
 namespace __crubit_internal {
@@ -401,7 +401,7 @@ extern "C" void __crubit_thunk_create_ugreen(
     ::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_green() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_ugreen);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_create_ugreen>();
 }
 
 namespace __crubit_internal {
@@ -409,7 +409,7 @@ extern "C" void __crubit_thunk_create_ured(
     ::rs_hash::derived_enum::Color* __ret_ptr);
 }
 inline ::rs_hash::derived_enum::Color create_red() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_ured);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_create_ured>();
 }
 
 }
@@ -467,8 +467,8 @@ extern "C" void __crubit_thunk_create_upoint(
 }
 inline ::rs_hash::derived_struct::Point create_point(::std::int32_t x,
                                                      ::std::int32_t y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_upoint,
-                             x, y);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_create_upoint>(
+      x, y);
 }
 
 }
@@ -527,8 +527,8 @@ extern "C" void __crubit_thunk_create_utuple(
 }
 inline ::rs_hash::derived_tuple_struct::TupleStruct create_tuple(
     ::std::int32_t x, ::std::int32_t y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_utuple,
-                             x, y);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_create_utuple>(
+      x, y);
 }
 
 }
@@ -585,8 +585,8 @@ extern "C" void __crubit_thunk_create_ucustom(
 }
 inline ::rs_hash::explicit_struct::CustomHashStruct create_custom(
     ::std::int32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create_ucustom,
-                             value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_create_ucustom>(
+      value);
 }
 
 }

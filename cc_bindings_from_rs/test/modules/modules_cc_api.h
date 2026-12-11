@@ -132,7 +132,7 @@ extern "C" void __crubit_thunk_create(
 }
 inline ::modules::impl_in_separate_private_module::Foo(Foo::create)(
     ::std::int32_t i) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, i);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_create>(i);
 }
 
 namespace __crubit_internal {

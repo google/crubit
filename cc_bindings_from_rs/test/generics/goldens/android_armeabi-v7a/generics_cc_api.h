@@ -1537,9 +1537,9 @@ extern "C" void __crubit_thunk_instantiate_uderived_ugeneric_uat_ui32(
 }
 inline ::generics::DerivedGeneric<::std::int32_t>
 instantiate_derived_generic_at_i32() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_uderived_ugeneric_uat_ui32);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_instantiate_uderived_ugeneric_uat_ui32>();
 }
 
 namespace __crubit_internal {
@@ -1549,9 +1549,9 @@ __crubit_thunk_instantiate_uderived_ugeneric_uat_unot_upartial_ueq_uor_udefault(
 }
 inline ::generics::DerivedGeneric<::generics::NotPartialEqOrDefault>
 instantiate_derived_generic_at_not_partial_eq_or_default() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_uderived_ugeneric_uat_unot_upartial_ueq_uor_udefault);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_instantiate_uderived_ugeneric_uat_unot_upartial_ueq_uor_udefault>();
 }
 
 namespace __crubit_internal {
@@ -1559,8 +1559,8 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_uenum(
     ::generics::GenericEnum<::std::int32_t>* __ret_ptr);
 }
 inline ::generics::GenericEnum<::std::int32_t> instantiate_generic_enum() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_ugeneric_uenum);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_instantiate_ugeneric_uenum>();
 }
 
 namespace __crubit_internal {
@@ -1569,8 +1569,9 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_ustruct_uat_ui32(
 }
 inline ::generics::GenericStruct<::generics::PartialEqAndDefault>
 instantiate_generic_struct_at_i32() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_ugeneric_ustruct_uat_ui32);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_instantiate_ugeneric_ustruct_uat_ui32>();
 }
 
 namespace __crubit_internal {
@@ -1580,9 +1581,9 @@ __crubit_thunk_instantiate_ugeneric_ustruct_uat_unot_upartial_ueq_uor_udefault(
 }
 inline ::generics::GenericStruct<::generics::NotPartialEqOrDefault>
 instantiate_generic_struct_at_not_partial_eq_or_default() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_ugeneric_ustruct_uat_unot_upartial_ueq_uor_udefault);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_instantiate_ugeneric_ustruct_uat_unot_upartial_ueq_uor_udefault>();
 }
 
 namespace __crubit_internal {
@@ -1591,9 +1592,9 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_ustruct_uat_uprimitive_ui32(
 }
 inline ::generics::GenericStruct<::std::int32_t>
 instantiate_generic_struct_at_primitive_i32() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_ugeneric_ustruct_uat_uprimitive_ui32);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_instantiate_ugeneric_ustruct_uat_uprimitive_ui32>();
 }
 
 namespace __crubit_internal {
@@ -1601,8 +1602,8 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_uunion(
     ::generics::GenericUnion<::std::uint32_t>* __ret_ptr);
 }
 inline ::generics::GenericUnion<::std::uint32_t> instantiate_generic_union() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_ugeneric_uunion);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_instantiate_ugeneric_uunion>();
 }
 
 namespace __crubit_internal {
@@ -1611,9 +1612,9 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_uwith_udrop_umovable(
 }
 inline ::generics::GenericWithDrop<::std::int32_t>
 instantiate_generic_with_drop_movable() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_ugeneric_uwith_udrop_umovable);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_instantiate_ugeneric_uwith_udrop_umovable>();
 }
 
 namespace __crubit_internal {
@@ -1622,9 +1623,9 @@ extern "C" void __crubit_thunk_instantiate_ugeneric_uwith_udrop_uunmovable(
 }
 inline ::generics::GenericWithDrop<::generics::NotPartialEqOrDefault>
 instantiate_generic_with_drop_unmovable() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_ugeneric_uwith_udrop_uunmovable);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_instantiate_ugeneric_uwith_udrop_uunmovable>();
 }
 
 namespace __crubit_internal {
@@ -1635,10 +1636,9 @@ extern "C" void __crubit_thunk_instantiate_ulifetime_uand_utype_ugeneric(
 inline ::generics::LifetimeAndTypeGeneric<::std::int32_t>
 instantiate_lifetime_and_type_generic(
     ::std::int32_t const* $(__anon1) crubit_nonnull x CRUBIT_LIFETIME_BOUND) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_ulifetime_uand_utype_ugeneric,
-      x);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_instantiate_ulifetime_uand_utype_ugeneric>(x);
 }
 
 namespace __crubit_internal {
@@ -1647,9 +1647,9 @@ extern "C" void __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_uf64(
 }
 inline ::generics::MultiGenericStruct<bool, double>
 instantiate_multi_generic_at_bool_f64() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_uf64);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_uf64>();
 }
 
 namespace __crubit_internal {
@@ -1658,9 +1658,9 @@ extern "C" void __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_ui32(
 }
 inline ::generics::MultiGenericStruct<bool, ::std::int32_t>
 instantiate_multi_generic_at_bool_i32() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_ui32);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_instantiate_umulti_ugeneric_uat_ubool_ui32>();
 }
 
 namespace __crubit_internal {
@@ -1668,8 +1668,8 @@ extern "C" void __crubit_thunk_instantiate_uping(
     ::generics::Ping<::std::int32_t>* __ret_ptr);
 }
 inline ::generics::Ping<::std::int32_t> instantiate_ping() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_uping);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_instantiate_uping>();
 }
 
 namespace __crubit_internal {
@@ -1678,9 +1678,9 @@ extern "C" void __crubit_thunk_instantiate_uself_ureferential_uphantom(
 }
 inline ::generics::SelfReferentialViaPhantom
 instantiate_self_referential_phantom() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_instantiate_uself_ureferential_uphantom);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_instantiate_uself_ureferential_uphantom>();
 }
 
 namespace __crubit_internal {
@@ -1688,8 +1688,8 @@ extern "C" void __crubit_thunk_instantiate_usub_ugeneric(
     ::generics::RenamedSubGeneric<::std::int32_t>* __ret_ptr);
 }
 inline ::generics::RenamedSubGeneric<::std::int32_t> instantiate_sub_generic() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_usub_ugeneric);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_instantiate_usub_ugeneric>();
 }
 
 namespace __crubit_internal {
@@ -1698,8 +1698,8 @@ extern "C" void __crubit_thunk_instantiate_uwith_uarray(
 }
 inline ::generics::GenericStruct<::std::array<::std::int32_t, 4>>
 instantiate_with_array() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_instantiate_uwith_uarray);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_instantiate_uwith_uarray>();
 }
 
 template <typename T>
@@ -1721,8 +1721,8 @@ extern "C" void __crubit_thunk_use_ualiased_ugeneric(
 }
 inline ::generics::GenericStruct<::std::int64_t> use_aliased_generic(
     ::generics::GenericStruct<::std::int64_t> x) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_use_ualiased_ugeneric, &x);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_use_ualiased_ugeneric>(&x);
 }
 
 }
@@ -1859,8 +1859,8 @@ extern "C" void __crubit_thunk_Value_ui32(
 inline ::generics::GenericEnum<::std::int32_t>(
     ::generics::GenericEnum<::std::int32_t>::MakeValue)(
     ::std::int32_t __param_0) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_Value_ui32,
-                             __param_0);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_Value_ui32>(
+      __param_0);
 }
 static_assert(::std::is_trivially_destructible_v<
               ::generics::GenericEnum<::std::int32_t>>);
@@ -1914,9 +1914,9 @@ __crubit_thunk_new_u_x0000005bi32_x0000003b_x000000204_x0000005d(
 inline ::generics::GenericStruct<::std::array<::std::int32_t, 4>>(
     ::generics::GenericStruct<::std::array<::std::int32_t, 4>>::new_)(
     ::std::array<::std::int32_t, 4> value) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_new_u_x0000005bi32_x0000003b_x000000204_x0000005d,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_new_u_x0000005bi32_x0000003b_x000000204_x0000005d>(
       &value);
 }
 
@@ -1957,9 +1957,10 @@ inline ::std::array<::std::int32_t, 4>(
     ::generics::GenericStruct<
         ::std::array<::std::int32_t, 4>>::into_inner)() && {
   auto&& self = *this;
-  return ::crubit::ReturnVia<::std::array<::std::int32_t, 4>>(
-      &__crubit_internal::
-          __crubit_thunk_into_uinner_u_x0000005bi32_x0000003b_x000000204_x0000005d,
+  return ::crubit::ReturnVia<
+      ::std::array<::std::int32_t, 4>,
+      __crubit_internal::
+          __crubit_thunk_into_uinner_u_x0000005bi32_x0000003b_x000000204_x0000005d>(
       &self);
 }
 
@@ -2013,9 +2014,9 @@ inline ::generics::MultiGenericStruct<::std::array<::std::int32_t, 4>,
     ::generics::GenericStruct<::std::array<::std::int32_t, 4>>::into_multi)()
     const {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_into_umulti_u_x0000005bi32_x0000003b_x000000204_x0000005d,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_into_umulti_u_x0000005bi32_x0000003b_x000000204_x0000005d>(
       self);
 }
 inline void ::generics::GenericStruct<
@@ -2060,9 +2061,9 @@ __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu
 inline ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>(
     ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>::
         new_)(::generics::GenericStruct<::std::uint32_t> value) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e>(
       &value);
 }
 
@@ -2106,9 +2107,9 @@ inline ::generics::GenericStruct<::std::uint32_t>(
     ::generics::GenericStruct<
         ::generics::GenericStruct<::std::uint32_t>>::into_inner)() && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e>(
       &self);
 }
 
@@ -2152,9 +2153,9 @@ inline ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>(
     ::generics::GenericStruct<::generics::GenericStruct<::std::uint32_t>>
         rhs) && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cu32_x0000003e>(
       &self, &rhs);
 }
 extern "C" void
@@ -2198,9 +2199,9 @@ __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault(
 inline ::generics::GenericStruct<::generics::NotPartialEqOrDefault>(
     ::generics::GenericStruct<::generics::NotPartialEqOrDefault>::new_)(
     ::generics::NotPartialEqOrDefault value) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault>(
       &value);
 }
 
@@ -2242,9 +2243,9 @@ inline ::generics::NotPartialEqOrDefault(
     ::generics::GenericStruct<
         ::generics::NotPartialEqOrDefault>::into_inner)() && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault>(
       &self);
 }
 
@@ -2307,9 +2308,9 @@ __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault(
 inline ::generics::GenericStruct<::generics::PartialEqAndDefault>(
     ::generics::GenericStruct<::generics::PartialEqAndDefault>::new_)(
     ::generics::PartialEqAndDefault value) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_new_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault>(
       &value);
 }
 
@@ -2351,9 +2352,9 @@ inline ::generics::PartialEqAndDefault(
     ::generics::GenericStruct<
         ::generics::PartialEqAndDefault>::into_inner)() && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_into_uinner_ugenerics_ugolden_x0000003a_x0000003aPartialEqAndDefault>(
       &self);
 }
 
@@ -2441,8 +2442,7 @@ extern "C" void __crubit_thunk_new_ui32(
 }
 inline ::generics::GenericStruct<::std::int32_t>(
     ::generics::GenericStruct<::std::int32_t>::new_)(::std::int32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new_ui32,
-                             value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new_ui32>(value);
 }
 
 namespace __crubit_internal {
@@ -2534,8 +2534,8 @@ extern "C" void __crubit_thunk_into_umulti_ui32(
 inline ::generics::MultiGenericStruct<::std::int32_t, ::std::int32_t>(
     ::generics::GenericStruct<::std::int32_t>::into_multi)() const {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_into_umulti_ui32, self);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_into_umulti_ui32>(self);
 }
 
 namespace __crubit_internal {
@@ -2549,9 +2549,9 @@ inline ::generics::GenericStruct<::std::int32_t>(
     ::generics::GenericStruct<::std::int32_t>::operator+)(
     ::generics::GenericStruct<::std::int32_t> rhs) && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui32,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui32>(
       &self, &rhs);
 }
 extern "C" void
@@ -2590,8 +2590,7 @@ extern "C" void __crubit_thunk_new_ui64(
 }
 inline ::generics::GenericStruct<::std::int64_t>(
     ::generics::GenericStruct<::std::int64_t>::new_)(::std::int64_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new_ui64,
-                             value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new_ui64>(value);
 }
 
 namespace __crubit_internal {
@@ -2671,8 +2670,8 @@ extern "C" void __crubit_thunk_into_umulti_ui64(
 inline ::generics::MultiGenericStruct<::std::int64_t, ::std::int64_t>(
     ::generics::GenericStruct<::std::int64_t>::into_multi)() const {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_into_umulti_ui64, self);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_into_umulti_ui64>(self);
 }
 
 namespace __crubit_internal {
@@ -2686,9 +2685,9 @@ inline ::generics::GenericStruct<::std::int64_t>(
     ::generics::GenericStruct<::std::int64_t>::operator+)(
     ::generics::GenericStruct<::std::int64_t> rhs) && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui64,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ui64>(
       &self, &rhs);
 }
 extern "C" void
@@ -2727,8 +2726,7 @@ extern "C" void __crubit_thunk_new_uu32(
 }
 inline ::generics::GenericStruct<::std::uint32_t>(
     ::generics::GenericStruct<::std::uint32_t>::new_)(::std::uint32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new_uu32,
-                             value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new_uu32>(value);
 }
 
 namespace __crubit_internal {
@@ -2801,8 +2799,8 @@ extern "C" void __crubit_thunk_into_umulti_uu32(
 inline ::generics::MultiGenericStruct<::std::uint32_t, ::std::uint32_t>(
     ::generics::GenericStruct<::std::uint32_t>::into_multi)() const {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_into_umulti_uu32, self);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_into_umulti_uu32>(self);
 }
 
 namespace __crubit_internal {
@@ -2816,9 +2814,9 @@ inline ::generics::GenericStruct<::std::uint32_t>(
     ::generics::GenericStruct<::std::uint32_t>::operator+)(
     ::generics::GenericStruct<::std::uint32_t> rhs) && {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_uu32,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_Add_uadd_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericStruct_x0000003cT_x0000003e_uu32>(
       &self, &rhs);
 }
 extern "C" void
@@ -2970,9 +2968,9 @@ inline ::generics::GenericWithDrop<
     ::std::int32_t>::operator ::generics::Wrapper<::std::int32_t>() {
   auto&& self = *this;
   crubit::Slot self_slot((::std::move(self)));
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e>(
       self_slot.Get());
 }
 namespace __crubit_internal {
@@ -3153,8 +3151,8 @@ extern "C" void __crubit_thunk_to_upong_ui32(
 inline ::generics::Pong<::generics::Wrapper<::std::int32_t>>(
     ::generics::Ping<::std::int32_t>::to_pong)() const {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_to_upong_ui32,
-                             self);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_to_upong_ui32>(
+      self);
 }
 inline void ::generics::Ping<
     ::std::int32_t>::__crubit_field_offset_assertions() {
@@ -3365,9 +3363,9 @@ __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003c
 inline ::generics::Wrapper<::generics::NotPartialEqOrDefault>::operator ::
     generics::GenericWithDrop<::generics::NotPartialEqOrDefault>() {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003cgenerics_ugolden_x0000003a_x0000003aNotPartialEqOrDefault_x0000003e>(
       &self);
 }
 inline void ::generics::Wrapper<
@@ -3406,9 +3404,9 @@ __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003c
 inline ::generics::Wrapper<
     ::std::int32_t>::operator ::generics::GenericWithDrop<::std::int32_t>() {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_Into_uinto_ugenerics_ugolden_x0000003a_x0000003aWrapper_x0000003ci32_x0000003e_ugenerics_ugolden_x0000003a_x0000003aGenericWithDrop_x0000003ci32_x0000003e>(
       &self);
 }
 inline void ::generics::Wrapper<

@@ -528,8 +528,8 @@ extern "C" void __crubit_thunk_static_ulifetime(
     ::leaf_rs_lib::LeafRsLifetime* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsLifetime static_lifetime() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_static_ulifetime);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_static_ulifetime>();
 }
 
 namespace __crubit_internal {
@@ -584,7 +584,7 @@ extern "C" void __crubit_thunk_wrap(::std::uint8_t,
                                     ::leaf_rs_lib::LeafRsType* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsType wrap(::std::uint8_t x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_wrap, x);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_wrap>(x);
 }
 
 namespace __crubit_internal {
@@ -596,8 +596,8 @@ extern "C" void __crubit_thunk_wrap_ubounded(
 inline ::leaf_rs_lib::LeafRsBounded wrap_bounded(
     ::std::uint8_t const* $a crubit_nonnull x,
     ::std::uint8_t const* $c crubit_nonnull _z) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_wrap_ubounded,
-                             x, _z);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_wrap_ubounded>(
+      x, _z);
 }
 
 namespace __crubit_internal {
@@ -605,7 +605,7 @@ extern "C" void __crubit_thunk_wrap_uenum(::std::uint8_t,
                                           ::leaf_rs_lib::LeafRsEnum* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsEnum wrap_enum(::std::uint8_t x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_wrap_uenum, x);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_wrap_uenum>(x);
 }
 
 namespace __crubit_internal {
@@ -615,8 +615,8 @@ extern "C" void __crubit_thunk_wrap_ulifetime(
 }
 inline ::leaf_rs_lib::LeafRsLifetime wrap_lifetime(
     ::std::uint8_t const* $a crubit_nonnull x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_wrap_ulifetime,
-                             x);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_wrap_ulifetime>(
+      x);
 }
 
 namespace __crubit_internal {
@@ -626,7 +626,7 @@ extern "C" void __crubit_thunk_wrap_usolo(::std::uint8_t const* $(solo)
 }
 inline ::leaf_rs_lib::LeafRsSolo wrap_solo(::std::uint8_t const* $(solo)
                                                crubit_nonnull x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_wrap_usolo, x);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_wrap_usolo>(x);
 }
 
 namespace __crubit_internal {
@@ -636,8 +636,8 @@ extern "C" void __crubit_thunk_wrap_ustatic_ubound(
 }
 inline ::leaf_rs_lib::LeafRsStaticBound wrap_static_bound(
     ::std::uint8_t const* $static crubit_nonnull x) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_wrap_ustatic_ubound, x);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_wrap_ustatic_ubound>(x);
 }
 
 namespace __crubit_internal {
@@ -645,7 +645,7 @@ extern "C" void __crubit_thunk_wrap_ustr(::rs::StrRef*,
                                          ::leaf_rs_lib::LeafRsStr* __ret_ptr);
 }
 inline ::leaf_rs_lib::LeafRsStr wrap_str(::rs::StrRef s) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_wrap_ustr, &s);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_wrap_ustr>(&s);
 }
 
 }

@@ -48,8 +48,8 @@ clone_shared_ptr(::std::shared_ptr<::std::int32_t> crubit_nonnull const& val) {
           alignof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 4,
       "Verify that C++ layout-equivalent type has the same size and alignment "
       "as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_clone_ushared_uptr, val);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_clone_ushared_uptr>(val);
 }
 
 namespace __crubit_internal {
@@ -86,9 +86,8 @@ roundtrip_shared_ptr(::std::shared_ptr<::std::int32_t> crubit_nonnull val) {
           alignof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 4,
       "Verify that C++ layout-equivalent type has the same size and alignment "
       "as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_roundtrip_ushared_uptr,
-      val_slot.Get());
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_roundtrip_ushared_uptr>(val_slot.Get());
 }
 
 }

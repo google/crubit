@@ -105,8 +105,8 @@ TEST(ReturnViaTest, RelocatableType) {
   auto tracker = std::make_shared<int>(0);
   {
     NonCppMovableRelocatable result =
-        crubit::ReturnVia<NonCppMovableRelocatable>(&WriteRelocatable, 42,
-                                                    tracker);
+        crubit::ReturnVia<NonCppMovableRelocatable, WriteRelocatable>(42,
+                                                                      tracker);
     EXPECT_EQ(result.value, 42);
     EXPECT_EQ(tracker.use_count(), 2);
   }
@@ -117,8 +117,8 @@ TEST(ReturnViaTest, CppMovableNonRelocatableType) {
   std::vector<int> destroyed_values;
   {
     CppMovableNonRelocatable result =
-        crubit::ReturnVia<CppMovableNonRelocatable>(&WriteCppMovable, 7,
-                                                    &destroyed_values);
+        crubit::ReturnVia<CppMovableNonRelocatable, WriteCppMovable>(
+            7, &destroyed_values);
     EXPECT_EQ(result.value, 7);
     // ReturnVia's temporary storage is moved-from and destroyed before
     // ReturnVia returns.
@@ -134,9 +134,8 @@ TEST(ReturnViaTest, ForwardsReferenceAndByValueArguments) {
   auto by_val_arg = std::make_unique<int>(5);
   {
     NonCppMovableRelocatable result =
-        crubit::ReturnVia<NonCppMovableRelocatable>(
-            &WriteRelocatableWithRefs, mut_arg, const_arg,
-            std::move(by_val_arg), tracker);
+        crubit::ReturnVia<NonCppMovableRelocatable, WriteRelocatableWithRefs>(
+            mut_arg, const_arg, std::move(by_val_arg), tracker);
     EXPECT_EQ(mut_arg, 35);
     EXPECT_EQ(result.value, 35);
     EXPECT_EQ(by_val_arg, nullptr);
@@ -149,8 +148,8 @@ TEST(ReturnViaTest, RelocatableArray) {
   auto tracker = std::make_shared<int>(0);
   {
     std::array<NonCppMovableRelocatable, 2> result =
-        crubit::ReturnVia<std::array<NonCppMovableRelocatable, 2>>(
-            &WriteRelocatableArray, 3, 4, tracker);
+        crubit::ReturnVia<std::array<NonCppMovableRelocatable, 2>,
+                          WriteRelocatableArray>(3, 4, tracker);
     EXPECT_EQ(result[0].value, 3);
     EXPECT_EQ(result[1].value, 4);
     EXPECT_EQ(tracker.use_count(), 3);
@@ -162,13 +161,13 @@ TEST(ReturnViaTest, DeducesReturnTypeFromThunk) {
   auto tracker = std::make_shared<int>(0);
   {
     NonCppMovableRelocatable result =
-        crubit::ReturnVia(&WriteRelocatable, 11, tracker);
+        crubit::ReturnVia<WriteRelocatable>(11, tracker);
     EXPECT_EQ(result.value, 11);
     EXPECT_EQ(tracker.use_count(), 2);
   }
   {
     NonCppMovableRelocatable result =
-        crubit::ReturnVia(&WriteRelocatableNoexcept, 22, tracker);
+        crubit::ReturnVia<WriteRelocatableNoexcept>(22, tracker);
     EXPECT_EQ(result.value, 22);
     EXPECT_EQ(tracker.use_count(), 2);
   }
@@ -201,32 +200,32 @@ TEST(ReturnViaTest, NoescapeOutPointer) {
   auto tracker = std::make_shared<int>(0);
   {
     NonCppMovableRelocatable result =
-        crubit::ReturnVia(&WriteRelocatableNoescape, 11, tracker);
+        crubit::ReturnVia<WriteRelocatableNoescape>(11, tracker);
     EXPECT_EQ(result.value, 11);
     EXPECT_EQ(tracker.use_count(), 2);
   }
   {
     NonCppMovableRelocatable result =
-        crubit::ReturnVia(&WriteSingleArgNoescape);
+        crubit::ReturnVia<WriteSingleArgNoescape>();
     EXPECT_EQ(result.value, 55);
   }
   {
     NonCppMovableRelocatable result =
-        crubit::ReturnVia(&WriteRelocatableNoescapeNoexcept, 33, tracker);
+        crubit::ReturnVia<WriteRelocatableNoescapeNoexcept>(33, tracker);
     EXPECT_EQ(result.value, 33);
     EXPECT_EQ(tracker.use_count(), 2);
   }
   {
     std::array<NonCppMovableRelocatable, 2> result =
-        crubit::ReturnVia<std::array<NonCppMovableRelocatable, 2>>(
-            &WriteRelocatableArrayNoescape, 3, 4, tracker);
+        crubit::ReturnVia<std::array<NonCppMovableRelocatable, 2>,
+                          WriteRelocatableArrayNoescape>(3, 4, tracker);
     EXPECT_EQ(result[0].value, 3);
     EXPECT_EQ(result[1].value, 4);
     EXPECT_EQ(tracker.use_count(), 3);
   }
   {
     auto m =
-        crubit::ReturnVia<rs::Movable>(&WriteRelocatableNoescape, 77, tracker);
+        crubit::ReturnVia<rs::Movable, WriteRelocatableNoescape>(77, tracker);
     EXPECT_EQ((*m).value, 77);
     EXPECT_EQ(tracker.use_count(), 2);
   }

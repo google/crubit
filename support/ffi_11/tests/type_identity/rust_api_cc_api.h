@@ -70,28 +70,28 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uchar(decltype(char(0))* __ret_ptr);
 }
 inline decltype(char(0)) c_char() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uchar);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_c_uchar>();
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uchar16_ut(decltype(char16_t(0))* __ret_ptr);
 }
 inline decltype(char16_t(0)) c_char16_t() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uchar16_ut);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_c_uchar16_ut>();
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uchar32_ut(decltype(char32_t(0))* __ret_ptr);
 }
 inline decltype(char32_t(0)) c_char32_t() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uchar32_ut);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_c_uchar32_ut>();
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uchar8_ut(decltype(char8_t(0))* __ret_ptr);
 }
 inline decltype(char8_t(0)) c_char8_t() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uchar8_ut);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_c_uchar8_ut>();
 }
 
 namespace __crubit_internal {
@@ -124,14 +124,14 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_ulonglong(long long* __ret_ptr);
 }
 inline long long c_longlong() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_ulonglong);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_c_ulonglong>();
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_unullptr_ut(decltype(nullptr)* __ret_ptr);
 }
 inline decltype(nullptr) c_nullptr_t() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_unullptr_ut);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_c_unullptr_ut>();
 }
 
 namespace __crubit_internal {
@@ -173,7 +173,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_c_uulonglong(unsigned long long* __ret_ptr);
 }
 inline unsigned long long c_ulonglong() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_c_uulonglong);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_c_uulonglong>();
 }
 
 namespace __crubit_internal {

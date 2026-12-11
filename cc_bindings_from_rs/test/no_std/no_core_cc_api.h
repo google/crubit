@@ -52,7 +52,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::no_core::Test* __ret_ptr);
 }
 inline ::no_core::Test(Test::new_)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>();
 }
 
 namespace __crubit_internal {
@@ -61,7 +61,7 @@ extern "C" void __crubit_thunk_s(::no_core::Test const&,
 }
 inline ::rs::StrRef(Test::s)() const& $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_s, self);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_s>(self);
 }
 inline void ::no_core::Test::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::no_core::Test;

@@ -15,6 +15,7 @@
 #include "support/unsafe_relocate_tag.h"
 
 namespace crubit::return_via_internal {
+template <auto& Thunk>
 struct MovableReturnViaTag {};
 }  // namespace crubit::return_via_internal
 
@@ -227,14 +228,14 @@ class Movable {
     valueless_after_move_ = false;
   }
 
-  template <typename F, typename... Args>
+  template <auto& Thunk, typename... Args>
   CRUBIT_INTERNAL_ALWAYS_INLINE
       CRUBIT_INTERNAL_NO_SANITIZE_NULL explicit Movable(
-          ::crubit::return_via_internal::MovableReturnViaTag, F* thunk,
+          ::crubit::return_via_internal::MovableReturnViaTag<Thunk>,
           Args&&... args) {
-    thunk(::std::forward<Args>(args)..., &value_);
-    // Write `valueless_after_move_` after `thunk` (and leave it without a
-    // default member initializer) so LLVM knows `thunk(&value_)` did not
+    Thunk(::std::forward<Args>(args)..., &value_);
+    // Write `valueless_after_move_` after `Thunk` (and leave it without a
+    // default member initializer) so LLVM knows `Thunk(..., &value_)` did not
     // clobber it when optimizing downstream checks.
     valueless_after_move_ = false;
   }
@@ -255,11 +256,11 @@ namespace crubit::return_via_internal {
 // `MovableReturnViaTag` constructor.
 template <typename T>
 struct ReturnViaImpl<::rs::Movable<T>> {
-  template <typename F, typename... Args>
+  template <auto& Thunk, typename... Args>
   CRUBIT_INTERNAL_ALWAYS_INLINE
       CRUBIT_INTERNAL_NO_SANITIZE_NULL static ::rs::Movable<T>
-      Call(F* thunk, Args&&... args) {
-    return ::rs::Movable<T>(MovableReturnViaTag{}, thunk,
+      Call(Args&&... args) {
+    return ::rs::Movable<T>(MovableReturnViaTag<Thunk>{},
                             ::std::forward<Args>(args)...);
   }
 };

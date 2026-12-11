@@ -49,8 +49,8 @@ extern "C" void __crubit_thunk_make_uvalue(::std::int32_t,
                                            ::cc_ns::CcType* __ret_ptr);
 }
 inline ::cc_ns::CcType make_value(::std::int32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_make_uvalue,
-                             value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_make_uvalue>(
+      value);
 }
 
 }

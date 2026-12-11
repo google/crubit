@@ -58,8 +58,8 @@ extern "C" void __crubit_thunk_direct_uto_utransitive(
 }
 inline ::direct::Transitive direct_to_transitive(
     ::direct::Direct const& direct) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_direct_uto_utransitive, direct);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_direct_uto_utransitive>(direct);
 }
 
 namespace __crubit_internal {
@@ -68,8 +68,8 @@ extern "C" void __crubit_thunk_direct_uto_utransitive_uglob_ua(
 }
 inline ::direct::TransitiveGlobA direct_to_transitive_glob_a(
     ::direct::Direct const& direct) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_direct_uto_utransitive_uglob_ua,
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_direct_uto_utransitive_uglob_ua>(
       direct);
 }
 
@@ -79,10 +79,9 @@ extern "C" void __crubit_thunk_direct_uto_utransitive_uprivate_utype_ualias(
 }
 inline ::direct::Transitive direct_to_transitive_private_type_alias(
     ::direct::Direct const& direct) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_direct_uto_utransitive_uprivate_utype_ualias,
-      direct);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_direct_uto_utransitive_uprivate_utype_ualias>(direct);
 }
 
 namespace __crubit_internal {
@@ -91,8 +90,8 @@ extern "C" void __crubit_thunk_direct_uto_utransitive_uuse_ualias(
 }
 inline ::direct::Transitive direct_to_transitive_use_alias(
     ::direct::Direct const& direct) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_direct_uto_utransitive_uuse_ualias,
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_direct_uto_utransitive_uuse_ualias>(
       direct);
 }
 
@@ -102,8 +101,8 @@ extern "C" void __crubit_thunk_direct_uto_utransittive_utype_ualias(
 }
 inline ::direct::Transitive direct_to_transittive_type_alias(
     ::direct::Direct const& direct) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_direct_uto_utransittive_utype_ualias,
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_direct_uto_utransittive_utype_ualias>(
       direct);
 }
 

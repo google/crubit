@@ -80,7 +80,7 @@ extern "C" void __crubit_thunk_AFunction(
     ::cpp_enums::forward_declared_enum::B* __ret_ptr);
 }
 inline ::cpp_enums::forward_declared_enum::B AFunction() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_AFunction);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_AFunction>();
 }
 
 }

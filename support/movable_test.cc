@@ -340,7 +340,7 @@ TEST(MovableTest, ReturnViaRustMovableInPlace) {
   RustMovable::relocate_calls = 0;
   RustMovable::destructor_calls = 0;
   {
-    auto m = crubit::ReturnVia<rs::Movable<RustMovable>>(&WriteRustMovable, 42);
+    auto m = crubit::ReturnVia<rs::Movable<RustMovable>, WriteRustMovable>(42);
     EXPECT_FALSE(m.valueless_after_move());
     EXPECT_TRUE(m);
     EXPECT_EQ(m->value, 42);
@@ -356,7 +356,7 @@ TEST(MovableTest, ReturnViaRustMovableUnwrapped) {
   RustMovable::destructor_calls = 0;
   {
     RustMovable v =
-        crubit::ReturnVia<rs::Movable<RustMovable>>(&WriteRustMovable, 99);
+        crubit::ReturnVia<rs::Movable<RustMovable>, WriteRustMovable>(99);
     EXPECT_EQ(v.value, 99);
     // Unwrapping the returned Movable into `v` relocates once; ReturnVia
     // itself did not relocate.
@@ -368,7 +368,7 @@ TEST(MovableTest, ReturnViaRustMovableUnwrapped) {
 
 TEST(MovableTest, ReturnViaCppMovableAndForwardsArgs) {
   {
-    auto m = crubit::ReturnVia<rs::Movable<CppMovable>>(&WriteCppMovable, 17);
+    auto m = crubit::ReturnVia<rs::Movable<CppMovable>, WriteCppMovable>(17);
     EXPECT_FALSE(m.valueless_after_move());
     EXPECT_EQ(m->value, 17);
   }
@@ -379,8 +379,9 @@ TEST(MovableTest, ReturnViaCppMovableAndForwardsArgs) {
   const NonCopyableInt const_arg(20);
   auto by_val_arg = std::make_unique<int>(5);
   {
-    auto m = crubit::ReturnVia<rs::Movable<RustMovable>>(
-        &WriteRustMovableWithArgs, mut_arg, const_arg, std::move(by_val_arg));
+    auto m =
+        crubit::ReturnVia<rs::Movable<RustMovable>, WriteRustMovableWithArgs>(
+            mut_arg, const_arg, std::move(by_val_arg));
     EXPECT_EQ(mut_arg, 35);
     EXPECT_EQ(m->value, 35);
     EXPECT_EQ(by_val_arg, nullptr);
@@ -391,7 +392,7 @@ TEST(MovableTest, ReturnViaCppMovableAndForwardsArgs) {
   RustMovable::relocate_calls = 0;
   RustMovable::destructor_calls = 0;
   {
-    auto m = crubit::ReturnVia<rs::Movable>(&WriteRustMovable, 77);
+    auto m = crubit::ReturnVia<rs::Movable, WriteRustMovable>(77);
     EXPECT_FALSE(m.valueless_after_move());
     EXPECT_EQ(m->value, 77);
     EXPECT_EQ(RustMovable::relocate_calls, 0);

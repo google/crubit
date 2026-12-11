@@ -2052,7 +2052,7 @@ extern "C" void __crubit_thunk_new(::std::uint8_t,
 }
 inline ::result::CloneNoDefaultResult(CloneNoDefaultResult::new_)(
     ::std::uint8_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(val);
 }
 inline void ::result::CloneNoDefaultResult::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::result::CloneNoDefaultResult;
@@ -2099,7 +2099,7 @@ extern "C" void __crubit_thunk_new(::std::uint8_t,
 }
 inline ::result::CopyNoDefaultResult(CopyNoDefaultResult::new_)(
     ::std::uint8_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(val);
 }
 inline void ::result::CopyNoDefaultResult::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::result::CopyNoDefaultResult;
@@ -2149,7 +2149,7 @@ extern "C" void __crubit_thunk_new(::std::uint32_t,
                                    ::result::GetsResult* __ret_ptr);
 }
 inline ::result::GetsResult(GetsResult::new_)(::std::uint32_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(val);
 }
 inline void ::result::GetsResult::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::result::GetsResult;
@@ -2167,7 +2167,7 @@ extern "C" void __crubit_thunk_new(::rs::StrRef*,
                                    ::result::HasDefault* __ret_ptr);
 }
 inline ::result::HasDefault(HasDefault::new_)(::rs::StrRef val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, &val);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(&val);
 }
 
 namespace __crubit_internal {
@@ -2176,7 +2176,7 @@ extern "C" void __crubit_thunk_val(::result::HasDefault const&,
 }
 inline ::rs::StrRef(HasDefault::val)() const& $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_val, self);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_val>(self);
 }
 inline void ::result::HasDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::result::HasDefault;
@@ -2209,8 +2209,8 @@ extern "C" void __crubit_thunk_new(::rs::StrRef*,
 }
 inline ::rs::Movable<::result::HasDefaultResult>(HasDefaultResult::new_)(
     ::rs::StrRef val) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_new, &val);
+  return ::crubit::ReturnVia<::rs::Movable,
+                             __crubit_internal::__crubit_thunk_new>(&val);
 }
 inline void ::result::HasDefaultResult::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::result::HasDefaultResult;
@@ -2231,7 +2231,7 @@ extern "C" void __crubit_thunk_val(::result::HasNoDefault const&,
 inline ::rs::StrRef(HasNoDefault::val)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_val, self);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_val>(self);
 }
 inline void ::result::HasNoDefault::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::result::HasNoDefault;
@@ -2264,8 +2264,8 @@ extern "C" void __crubit_thunk_new(::rs::StrRef*,
 }
 inline ::rs::Movable<::result::HasNoDefaultResult>(HasNoDefaultResult::new_)(
     ::rs::StrRef val) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_new, &val);
+  return ::crubit::ReturnVia<::rs::Movable,
+                             __crubit_internal::__crubit_thunk_new>(&val);
 }
 inline void ::result::HasNoDefaultResult::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::result::HasNoDefaultResult;
@@ -2291,7 +2291,7 @@ extern "C" void __crubit_thunk_new(::std::uint32_t,
                                    ::result::NestedResult* __ret_ptr);
 }
 inline ::result::NestedResult(NestedResult::new_)(::std::uint32_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(val);
 }
 inline void ::result::NestedResult::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::result::NestedResult;
@@ -2343,8 +2343,8 @@ extern "C" void __crubit_thunk_return_uresult_uby_uvalue(
     ::rs::Result<::std::uint8_t, ::std::uint8_t>* __ret_ptr);
 }
 inline ::rs::Result<::std::uint8_t, ::std::uint8_t> return_result_by_value() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_uresult_uby_uvalue);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_uresult_uby_uvalue>();
 }
 
 namespace __crubit_internal {
@@ -2371,8 +2371,8 @@ extern "C" void __crubit_thunk_return_uresult_uunit_uerr(
 }
 inline ::rs::Result<::std::uint8_t, ::rs::unit_t> return_result_unit_err(
     bool has_err) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_uresult_uunit_uerr, has_err);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_uresult_uunit_uerr>(has_err);
 }
 
 namespace __crubit_internal {
@@ -2381,8 +2381,8 @@ extern "C" void __crubit_thunk_return_uresult_uunit_uok(
 }
 inline ::rs::Result<::rs::unit_t, ::std::uint8_t> return_result_unit_ok(
     bool has_val) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_uresult_uunit_uok, has_val);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_uresult_uunit_uok>(has_val);
 }
 
 namespace __crubit_internal {
@@ -2464,8 +2464,8 @@ extern "C" void __crubit_thunk_take_uresult_uhas_udefault(
 inline ::rs::StrRef take_result_has_default(
     ::rs::Result<::result::HasDefault, ::std::uint8_t> const* $(__anon1)
         crubit_nonnull r CRUBIT_LIFETIME_BOUND) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_take_uresult_uhas_udefault, r);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_take_uresult_uhas_udefault>(r);
 }
 
 namespace __crubit_internal {

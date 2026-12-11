@@ -75,7 +75,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::trait_impl::MyStruct* __ret_ptr);
 }
 inline ::trait_impl::MyStruct(MyStruct::new_)(::std::int32_t x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, x);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(x);
 }
 inline void ::trait_impl::MyStruct::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::trait_impl::MyStruct;

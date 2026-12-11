@@ -115,7 +115,7 @@ extern "C" void __crubit_thunk_use_us(
     ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t> use_s() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_use_us);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_use_us>();
 }
 
 namespace __crubit_internal {
@@ -123,7 +123,7 @@ extern "C" void __crubit_thunk_use_us_ualias(
     ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t> use_s_alias() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_use_us_ualias);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_use_us_ualias>();
 }
 
 }

@@ -1903,7 +1903,7 @@ fn test_format_item_fn_rust_abi_returning_struct_by_value() {
                 }
                 ...
                 inline ::rust_out::S create(::std::int32_t i) {
-                    return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, i);
+                    return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_create>(i);
                 }
             }
         );
@@ -2391,7 +2391,7 @@ fn test_imported_cpp_type_return_by_value_movable() {
             snippet.cc_details.tokens,
             quote! {
                 inline ::SomeCppType return_by_value() {
-                    return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_return_uby_uvalue);
+                    return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_return_uby_uvalue>();
                 }
             }
         );
@@ -2431,7 +2431,7 @@ fn test_cpp_layout_equivalent_return_by_value_uses_return_via() {
                     static_assert(
                         sizeof(SomeCppType) == 4 && alignof(SomeCppType) == 4,
                         "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
-                    return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_return_uby_uvalue);
+                    return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_return_uby_uvalue>();
                 }
             }
         );
@@ -2471,8 +2471,9 @@ fn test_unmovable_return_value_uses_movable_return_via() {
                 result.cc_details.tokens,
                 quote! {
                     inline ::rs::Movable<::rust_out::Unmovable> make_unmovable(::std::int32_t x) {
-                        return ::crubit::ReturnVia<::rs::Movable>(
-                            &__crubit_internal::__crubit_thunk_make_uunmovable, x);
+                        return ::crubit::ReturnVia<
+                            ::rs::Movable,
+                            __crubit_internal::__crubit_thunk_make_uunmovable>(x);
                     }
                 }
             );

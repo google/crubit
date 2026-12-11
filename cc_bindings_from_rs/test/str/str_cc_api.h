@@ -73,7 +73,7 @@ extern "C" void __crubit_thunk_create(::rs::StrRef*,
                                       ::str::TypeWithStr* __ret_ptr);
 }
 inline ::str::TypeWithStr(TypeWithStr::create)(::rs::StrRef s) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create, &s);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_create>(&s);
 }
 
 namespace __crubit_internal {
@@ -102,7 +102,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_foo_uas_ustr(::rs::StrRef* __ret_ptr);
 }
 inline ::rs::StrRef foo_as_str() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_foo_uas_ustr);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_foo_uas_ustr>();
 }
 
 namespace __crubit_internal {

@@ -1547,9 +1547,9 @@ fn test_format_item_struct_with_custom_drop_and_no_default_and_clone(test_src: &
                 extern "C" void ...(::rust_out::TypeUnderTest* __ret_ptr);
                 }
                 inline ::rust_out::TypeUnderTest (TypeUnderTest::pass_by_value)() {
-                    return ::crubit::ReturnVia(
-                        &__crubit_internal::__crubit_thunk_pass_uby_uvalue
-                    );
+                    return ::crubit::ReturnVia<
+                        __crubit_internal::__crubit_thunk_pass_uby_uvalue
+                    >();
                 }
                 ...
             }
@@ -4052,10 +4052,9 @@ fn test_into_operator_wraps_unmovable_target_under_movable_return_values() {
                 ...
                 inline ::rust_out::Src::operator ::rust_out::UnmovableDst() {
                     auto&& self = *this;
-                    return ::crubit::ReturnVia(
-                        &__crubit_internal::__crubit_thunk_Into_uinto_uSrc_uUnmovableDst,
-                        &self
-                    );
+                    return ::crubit::ReturnVia<
+                        __crubit_internal::__crubit_thunk_Into_uinto_uSrc_uUnmovableDst
+                    >(&self);
                 }
                 ...
             }
@@ -4082,10 +4081,10 @@ fn test_into_operator_wraps_unmovable_target_under_movable_return_values() {
                 ...
                 inline ::rust_out::Src::operator ::rs::Movable<::rust_out::UnmovableDst>() {
                     auto&& self = *this;
-                    return ::crubit::ReturnVia<::rs::Movable>(
-                        &__crubit_internal::__crubit_thunk_Into_uinto_uSrc_uUnmovableDst,
-                        &self
-                    );
+                    return ::crubit::ReturnVia<
+                        ::rs::Movable,
+                        __crubit_internal::__crubit_thunk_Into_uinto_uSrc_uUnmovableDst
+                    >(&self);
                 }
                 ...
             }

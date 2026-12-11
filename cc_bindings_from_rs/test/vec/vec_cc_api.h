@@ -401,7 +401,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::vec::MoveOnly* __ret_ptr);
 }
 inline ::vec::MoveOnly(MoveOnly::new_)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>();
 }
 
 namespace __crubit_internal {
@@ -466,7 +466,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::vec::NonDefault* __ret_ptr);
 }
 inline ::vec::NonDefault(NonDefault::new_)(::std::int32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(value);
 }
 
 namespace __crubit_internal {
@@ -524,7 +524,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::vec::RustVecOwner* __ret_ptr);
 }
 inline ::vec::RustVecOwner(RustVecOwner::new_)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>();
 }
 
 namespace __crubit_internal {
@@ -577,7 +577,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::vec::StructWithVec* __ret_ptr);
 }
 inline ::vec::StructWithVec(StructWithVec::new_)(::std::int32_t val) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, val);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(val);
 }
 inline void ::vec::StructWithVec::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::vec::StructWithVec;
@@ -647,7 +647,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::vec::Tracked* __ret_ptr);
 }
 inline ::vec::Tracked(Tracked::new_)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>();
 }
 
 namespace __crubit_internal {
@@ -674,8 +674,8 @@ extern "C" void __crubit_thunk_return_ugrown_uvec(
     ::rs::Vec<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Vec<::std::int32_t> return_grown_vec() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_ugrown_uvec);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_ugrown_uvec>();
 }
 
 namespace __crubit_internal {
@@ -683,8 +683,8 @@ extern "C" void __crubit_thunk_return_uu8_uvec(
     ::rs::Vec<::std::uint8_t>* __ret_ptr);
 }
 inline ::rs::Vec<::std::uint8_t> return_u8_vec() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_uu8_uvec);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_uu8_uvec>();
 }
 
 namespace __crubit_internal {
@@ -692,7 +692,7 @@ extern "C" void __crubit_thunk_return_uvec(
     ::rs::Vec<::std::int32_t>* __ret_ptr);
 }
 inline ::rs::Vec<::std::int32_t> return_vec() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_return_uvec);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_return_uvec>();
 }
 
 namespace __crubit_internal {

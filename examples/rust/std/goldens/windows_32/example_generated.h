@@ -174,8 +174,8 @@ extern "C" void __crubit_thunk_returns_uresult(
 }
 inline ::rs::Result<::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>
 returns_result(bool is_ok) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_returns_uresult,
-                             is_ok);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_returns_uresult>(
+      is_ok);
 }
 
 }

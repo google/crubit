@@ -184,14 +184,14 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_create(::uses_reexport::Foo* __ret_ptr);
 }
 inline ::uses_reexport::Foo(Foo::create)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_create);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_create>();
 }
 
 namespace __crubit_internal {
 extern "C" void __crubit_thunk_bar(::uses_reexport::Bar* __ret_ptr);
 }
 inline ::uses_reexport::Bar(Foo::bar)() {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_bar);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_bar>();
 }
 inline void ::uses_reexport::Foo::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::uses_reexport::Foo;

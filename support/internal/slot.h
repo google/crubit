@@ -262,8 +262,10 @@ struct LastParam<First, Rest...> : LastParam<Rest...> {};
 // `void (*)(First, Rest...)`. Unlike partial specialization on `void(...)`,
 // Clang's function-pointer conversion strips parameter-level function-type
 // attributes such as `[[clang::noescape]]` (as well as `noexcept`) when
-// matching `DeduceLastParam`, while `ReturnVia` itself keeps the original `F*`
-// so those attributes remain intact on the indirect call inside `Call`.
+// matching `DeduceLastParam`, while `ReturnVia` itself keeps the original
+// function-reference template parameter `auto& Thunk` so those attributes
+// remain intact and `Thunk(...)` lowers as a direct call without CFI
+// indirect-call checks.
 template <typename First, typename... Rest>
 ::std::type_identity<typename LastParam<First, Rest...>::type> DeduceLastParam(
     void (*)(First, Rest...));
@@ -289,7 +291,7 @@ struct DeducedReturnType<
 // Only Crubit support headers may specialize this template.
 template <typename R>
 struct ReturnViaImpl {
-  // Calls `thunk(args..., out)`, where `out` points to uninitialized storage
+  // Calls `Thunk(args..., out)`, where `out` points to uninitialized storage
   // for an `R` that the thunk initializes, and returns the resulting value.
   //
   // We use a `union` member rather than `reinterpret_cast<R*>` of an
@@ -300,10 +302,10 @@ struct ReturnViaImpl {
   // does). The local union is marked `[[clang::uninitialized]]` so
   // `-ftrivial-auto-var-init` does not fill storage the thunk always
   // overwrites, and `Call` is exempt from UBSan's null check on `this` so the
-  // optimizer can let `thunk` write straight into the caller's return object.
-  template <typename F, typename... Args>
+  // optimizer can let `Thunk` write straight into the caller's return object.
+  template <auto& Thunk, typename... Args>
   CRUBIT_INTERNAL_ALWAYS_INLINE CRUBIT_INTERNAL_NO_SANITIZE_NULL static R Call(
-      F* thunk, Args&&... args) {
+      Args&&... args) {
     union Storage {
       Storage() {}
       ~Storage() {}
@@ -311,47 +313,50 @@ struct ReturnViaImpl {
     };
     CRUBIT_INTERNAL_UNINITIALIZED Storage storage;
     R* out = &storage.value;
-    thunk(::std::forward<Args>(args)..., out);
+    Thunk(::std::forward<Args>(args)..., out);
     return UnsafeTakeValue(out);
   }
 };
 
 }  // namespace return_via_internal
 
-// Calls `thunk(args..., out)`, where `out` points to uninitialized storage for
+// Calls `Thunk(args..., out)`, where `out` points to uninitialized storage for
 // the result that the thunk initializes, and returns the resulting `R` value.
 //
-// This is how generated bindings call a Rust thunk that returns its result
-// through an out-pointer.
+// Passing `Thunk` as a function-reference non-type template parameter (`auto&`)
+// ensures Clang lowers the call as a direct call rather than an indirect call
+// through a function pointer, avoiding `-fsanitize=cfi-icall` mismatches across
+// the C++/Rust FFI boundary.
 //
-// SAFETY REQUIREMENTS: `thunk` must initialize `*out` before returning.
-template <typename R, typename F, typename... Args>
+// SAFETY REQUIREMENTS: `Thunk` must initialize `*out` before returning.
+template <typename R, auto& Thunk, typename... Args>
 CRUBIT_INTERNAL_ALWAYS_INLINE CRUBIT_INTERNAL_NO_SANITIZE_NULL inline R
-ReturnVia(F* thunk, Args&&... args) {
-  return return_via_internal::ReturnViaImpl<R>::Call(
-      thunk, ::std::forward<Args>(args)...);
+ReturnVia(Args&&... args) {
+  return return_via_internal::ReturnViaImpl<R>::template Call<Thunk>(
+      ::std::forward<Args>(args)...);
 }
 
 // Overload that deduces `R` from the out-pointer parameter (last parameter) of
-// `thunk`, for `void thunk(params..., R*)`.
-template <typename F, typename... Args,
-          typename R = typename return_via_internal::DeducedReturnType<F>::type>
+// `Thunk`, for `void Thunk(params..., R*)`.
+template <auto& Thunk, typename... Args,
+          typename R = typename return_via_internal::DeducedReturnType<
+              ::std::remove_reference_t<decltype(Thunk)>>::type>
 CRUBIT_INTERNAL_ALWAYS_INLINE CRUBIT_INTERNAL_NO_SANITIZE_NULL inline R
-ReturnVia(F* thunk, Args&&... args) {
-  return return_via_internal::ReturnViaImpl<R>::Call(
-      thunk, ::std::forward<Args>(args)...);
+ReturnVia(Args&&... args) {
+  return return_via_internal::ReturnViaImpl<R>::template Call<Thunk>(
+      ::std::forward<Args>(args)...);
 }
 
-// Overload that deduces `Inner` from `thunk`'s last `Inner*` parameter and
+// Overload that deduces `Inner` from `Thunk`'s last `Inner*` parameter and
 // returns `Wrapper<Inner>` via `ReturnViaImpl<Wrapper<Inner>>`.
-template <
-    template <typename> class Wrapper, typename F, typename... Args,
-    typename Inner = typename return_via_internal::DeducedReturnType<F>::type>
+template <template <typename> class Wrapper, auto& Thunk, typename... Args,
+          typename Inner = typename return_via_internal::DeducedReturnType<
+              ::std::remove_reference_t<decltype(Thunk)>>::type>
 CRUBIT_INTERNAL_ALWAYS_INLINE
     CRUBIT_INTERNAL_NO_SANITIZE_NULL inline Wrapper<Inner>
-    ReturnVia(F* thunk, Args&&... args) {
-  return return_via_internal::ReturnViaImpl<Wrapper<Inner>>::Call(
-      thunk, ::std::forward<Args>(args)...);
+    ReturnVia(Args&&... args) {
+  return return_via_internal::ReturnViaImpl<Wrapper<Inner>>::template Call<
+      Thunk>(::std::forward<Args>(args)...);
 }
 
 }  // namespace crubit

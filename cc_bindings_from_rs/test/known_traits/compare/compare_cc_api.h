@@ -304,9 +304,9 @@ __crubit_thunk_Ord_ucmp_ucompare_ugolden_x0000003a_x0000003aMyOrd(
 inline ::rs::core::cmp::Ordering(
     ::rs::impl<::compare::MyOrd, ::rs::core::cmp::Ord>::cmp)(
     ::compare::MyOrd const& self, ::compare::MyOrd const& other) {
-  return ::crubit::ReturnVia(
-      &compare::__crubit_internal::
-          __crubit_thunk_Ord_ucmp_ucompare_ugolden_x0000003a_x0000003aMyOrd,
+  return ::crubit::ReturnVia<
+      compare::__crubit_internal::
+          __crubit_thunk_Ord_ucmp_ucompare_ugolden_x0000003a_x0000003aMyOrd>(
       self, other);
 }
 

@@ -778,9 +778,9 @@ inline ::into_iterator_rust::MyContainerIntoIter(
     ::into_iterator_rust::MyContainer::into_iter)() && {
   MyContainer&& self_ = ::std::move(*this);
   auto call_into_iter = [&]() -> decltype(auto) {
-    return ::crubit::ReturnVia(
-        &__crubit_internal::
-            __crubit_thunk_IntoIterator_uinto_uiter_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer,
+    return ::crubit::ReturnVia<
+        __crubit_internal::
+            __crubit_thunk_IntoIterator_uinto_uiter_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer>(
         &self_);
   };
   return call_into_iter();
@@ -796,9 +796,9 @@ inline ::rs::IteratorAdapter<::into_iterator_rust::MyContainerIter>(
     ::into_iterator_rust::MyContainer::begin)() const& {
   const MyContainer& self_ = *this;
   auto call_into_iter = [&]() -> decltype(auto) {
-    return ::crubit::ReturnVia(
-        &__crubit_internal::
-            __crubit_thunk_IntoIterator_uinto_uiter_u_x00000026into_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer,
+    return ::crubit::ReturnVia<
+        __crubit_internal::
+            __crubit_thunk_IntoIterator_uinto_uiter_u_x00000026into_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer>(
         self_);
   };
   return ::rs::IteratorAdapter<::into_iterator_rust::MyContainerIter>(
@@ -819,9 +819,9 @@ inline ::rs::IteratorAdapter<::into_iterator_rust::MyContainerIterMut>(
     ::into_iterator_rust::MyContainer::begin)() & {
   MyContainer& self_ = *this;
   auto call_into_iter = [&]() -> decltype(auto) {
-    return ::crubit::ReturnVia(
-        &__crubit_internal::
-            __crubit_thunk_IntoIterator_uinto_uiter_u_x00000026mut_x00000020into_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer,
+    return ::crubit::ReturnVia<
+        __crubit_internal::
+            __crubit_thunk_IntoIterator_uinto_uiter_u_x00000026mut_x00000020into_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer>(
         self_);
   };
   return ::rs::IteratorAdapter<::into_iterator_rust::MyContainerIterMut>(
@@ -942,8 +942,8 @@ extern "C" void __crubit_thunk_make_ucontainer(
 inline ::into_iterator_rust::MyContainer make_container(::std::int32_t a,
                                                         ::std::int32_t b,
                                                         ::std::int32_t c) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_make_ucontainer,
-                             a, b, c);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_make_ucontainer>(
+      a, b, c);
 }
 
 namespace __crubit_internal {
@@ -952,8 +952,8 @@ extern "C" void __crubit_thunk_make_uinherent_ucontainer(
 }
 inline ::into_iterator_rust::ContainerWithInherentBegin
 make_inherent_container() {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_make_uinherent_ucontainer);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_make_uinherent_ucontainer>();
 }
 
 namespace __crubit_internal {
@@ -961,8 +961,8 @@ extern "C" void __crubit_thunk_make_uiterator(
     ::std::int32_t, ::into_iterator_rust::MyIterator* __ret_ptr);
 }
 inline ::into_iterator_rust::MyIterator make_iterator(::std::int32_t value) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_make_uiterator,
-                             value);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_make_uiterator>(
+      value);
 }
 
 namespace __crubit_internal {
@@ -972,9 +972,8 @@ extern "C" void __crubit_thunk_make_umove_uonly_uiterator(
 }
 inline ::into_iterator_rust::MoveOnlyIterator make_move_only_iterator(
     ::std::int32_t val, ::std::int32_t count) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_make_umove_uonly_uiterator, val,
-      count);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_make_umove_uonly_uiterator>(val, count);
 }
 
 namespace __crubit_internal {
@@ -984,8 +983,8 @@ extern "C" void __crubit_thunk_make_uref_ucontainer(
 }
 inline ::into_iterator_rust::ContainerWithRefIntoIter make_ref_container(
     ::into_iterator_rust::MyIterator* $a crubit_nonnull iter) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_make_uref_ucontainer, iter);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_make_uref_ucontainer>(iter);
 }
 
 }
@@ -1002,9 +1001,9 @@ inline ::into_iterator_rust::SimpleIntoIter(
     ::rs::impl<::into_iterator_rust::ContainerWithInherentBegin,
                ::rs::core::iter::IntoIterator>::into_iter)(
     ::into_iterator_rust::ContainerWithInherentBegin self) {
-  return ::crubit::ReturnVia(
-      &into_iterator_rust::__crubit_internal::
-          __crubit_thunk_IntoIterator_uinto_uiter_uinto_uiterator_urust_ugolden_x0000003a_x0000003aContainerWithInherentBegin,
+  return ::crubit::ReturnVia<
+      into_iterator_rust::__crubit_internal::
+          __crubit_thunk_IntoIterator_uinto_uiter_uinto_uiterator_urust_ugolden_x0000003a_x0000003aContainerWithInherentBegin>(
       &self);
 }
 
@@ -1036,9 +1035,9 @@ inline ::rs::Option<::into_iterator_rust::MoveOnlyPayload>(
     ::rs::impl<::into_iterator_rust::MoveOnlyIterator,
                ::rs::core::iter::Iterator>::next)(
     ::into_iterator_rust::MoveOnlyIterator& self) {
-  return ::crubit::ReturnVia(
-      &into_iterator_rust::__crubit_internal::
-          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMoveOnlyIterator,
+  return ::crubit::ReturnVia<
+      into_iterator_rust::__crubit_internal::
+          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMoveOnlyIterator>(
       self);
 }
 
@@ -1054,9 +1053,9 @@ inline ::into_iterator_rust::MyContainerIntoIter(
     ::rs::impl<::into_iterator_rust::MyContainer,
                ::rs::core::iter::IntoIterator>::into_iter)(
     ::into_iterator_rust::MyContainer self) {
-  return ::crubit::ReturnVia(
-      &into_iterator_rust::__crubit_internal::
-          __crubit_thunk_IntoIterator_uinto_uiter_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer,
+  return ::crubit::ReturnVia<
+      into_iterator_rust::__crubit_internal::
+          __crubit_thunk_IntoIterator_uinto_uiter_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainer>(
       &self);
 }
 
@@ -1072,9 +1071,9 @@ inline ::rs::Option<::std::int32_t>(
     ::rs::impl<::into_iterator_rust::MyContainerIntoIter,
                ::rs::core::iter::Iterator>::next)(
     ::into_iterator_rust::MyContainerIntoIter& self) {
-  return ::crubit::ReturnVia(
-      &into_iterator_rust::__crubit_internal::
-          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainerIntoIter,
+  return ::crubit::ReturnVia<
+      into_iterator_rust::__crubit_internal::
+          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainerIntoIter>(
       self);
 }
 
@@ -1090,9 +1089,9 @@ inline ::rs::Option<::std::int32_t const * $static crubit_nonnull>(
     ::rs::impl<::into_iterator_rust::MyContainerIter,
                ::rs::core::iter::Iterator>::next)(
     ::into_iterator_rust::MyContainerIter& self) {
-  return ::crubit::ReturnVia(
-      &into_iterator_rust::__crubit_internal::
-          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainerIter_x0000003c_x00000027a_x0000003e_u_x00000027a,
+  return ::crubit::ReturnVia<
+      into_iterator_rust::__crubit_internal::
+          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainerIter_x0000003c_x00000027a_x0000003e_u_x00000027a>(
       self);
 }
 
@@ -1108,9 +1107,9 @@ inline ::rs::Option<::std::int32_t* $static crubit_nonnull>(
     ::rs::impl<::into_iterator_rust::MyContainerIterMut,
                ::rs::core::iter::Iterator>::next)(
     ::into_iterator_rust::MyContainerIterMut& self) {
-  return ::crubit::ReturnVia(
-      &into_iterator_rust::__crubit_internal::
-          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainerIterMut_x0000003c_x00000027a_x0000003e_u_x00000027a,
+  return ::crubit::ReturnVia<
+      into_iterator_rust::__crubit_internal::
+          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyContainerIterMut_x0000003c_x00000027a_x0000003e_u_x00000027a>(
       self);
 }
 
@@ -1125,9 +1124,9 @@ inline ::rs::Option<::std::int32_t>(
     ::rs::impl<::into_iterator_rust::MyIterator,
                ::rs::core::iter::Iterator>::next)(
     ::into_iterator_rust::MyIterator& self) {
-  return ::crubit::ReturnVia(
-      &into_iterator_rust::__crubit_internal::
-          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyIterator,
+  return ::crubit::ReturnVia<
+      into_iterator_rust::__crubit_internal::
+          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aMyIterator>(
       self);
 }
 
@@ -1143,9 +1142,9 @@ inline ::rs::Option<::std::int32_t>(
     ::rs::impl<::into_iterator_rust::SimpleIntoIter,
                ::rs::core::iter::Iterator>::next)(
     ::into_iterator_rust::SimpleIntoIter& self) {
-  return ::crubit::ReturnVia(
-      &into_iterator_rust::__crubit_internal::
-          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aSimpleIntoIter,
+  return ::crubit::ReturnVia<
+      into_iterator_rust::__crubit_internal::
+          __crubit_thunk_Iterator_unext_uinto_uiterator_urust_ugolden_x0000003a_x0000003aSimpleIntoIter>(
       self);
 }
 

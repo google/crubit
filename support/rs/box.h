@@ -245,12 +245,12 @@ class Movable<Box<T>> {
                         ::std::move(*slot.Get()));
   }
 
-  template <typename F, typename... Args>
+  template <auto& Thunk, typename... Args>
   CRUBIT_INTERNAL_ALWAYS_INLINE
       CRUBIT_INTERNAL_NO_SANITIZE_NULL explicit Movable(
-          ::crubit::return_via_internal::MovableReturnViaTag,
-          F* crubit_nonnull thunk, Args&&... args) {
-    thunk(::std::forward<Args>(args)..., &value_);
+          ::crubit::return_via_internal::MovableReturnViaTag<Thunk>,
+          Args&&... args) {
+    Thunk(::std::forward<Args>(args)..., &value_);
   }
 
   void SetValueless() noexcept { ::std::construct_at(&storage_); }

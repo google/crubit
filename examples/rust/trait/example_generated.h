@@ -109,7 +109,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::example_crate::MyStruct* __ret_ptr);
 }
 inline ::example_crate::MyStruct(MyStruct::new_)(::std::int32_t x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, x);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(x);
 }
 inline void ::example_crate::MyStruct::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::example_crate::MyStruct;
@@ -142,9 +142,9 @@ __crubit_thunk_MyTrait_udescribe_uexample_ucrate_ugolden_x0000003a_x0000003aMySt
 inline ::rs::StrRef(
     ::rs::impl<::example_crate::MyStruct, ::example_crate::MyTrait>::describe)(
     ::example_crate::MyStruct const& self) {
-  return ::crubit::ReturnVia(
-      &example_crate::__crubit_internal::
-          __crubit_thunk_MyTrait_udescribe_uexample_ucrate_ugolden_x0000003a_x0000003aMyStruct,
+  return ::crubit::ReturnVia<
+      example_crate::__crubit_internal::
+          __crubit_thunk_MyTrait_udescribe_uexample_ucrate_ugolden_x0000003a_x0000003aMyStruct>(
       self);
 }
 

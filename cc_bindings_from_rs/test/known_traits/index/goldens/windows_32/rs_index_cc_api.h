@@ -148,7 +148,7 @@ extern "C" void __crubit_thunk_new(::std::uintptr_t,
                                    ::rs_index::CustomIndex* __ret_ptr);
 }
 inline ::rs_index::CustomIndex(CustomIndex::new_)(::std::uintptr_t index) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, index);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(index);
 }
 inline void ::rs_index::CustomIndex::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::rs_index::CustomIndex;
@@ -167,7 +167,7 @@ namespace __crubit_internal {
 extern "C" void __crubit_thunk_new(::std::int32_t, ::rs_index::Id* __ret_ptr);
 }
 inline ::rs_index::Id(Id::new_)(::std::int32_t id) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, id);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(id);
 }
 inline void ::rs_index::Id::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::rs_index::Id;
@@ -187,7 +187,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t, ::std::int32_t,
                                    ::rs_index::IntPair* __ret_ptr);
 }
 inline ::rs_index::IntPair(IntPair::new_)(::std::int32_t x, ::std::int32_t y) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, x, y);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(x, y);
 }
 
 namespace __crubit_internal {
@@ -272,8 +272,9 @@ extern "C" void __crubit_thunk_new(::std::uintptr_t, ::std::uintptr_t,
 }
 inline ::rs::Movable<::rs_index::Map>(Map::new_)(::std::uintptr_t row_size,
                                                  ::std::uintptr_t col_size) {
-  return ::crubit::ReturnVia<::rs::Movable>(
-      &__crubit_internal::__crubit_thunk_new, row_size, col_size);
+  return ::crubit::ReturnVia<::rs::Movable,
+                             __crubit_internal::__crubit_thunk_new>(row_size,
+                                                                    col_size);
 }
 
 namespace __crubit_internal {
@@ -291,9 +292,9 @@ inline ::rs::StrRef(Map::operator[])(
   auto&& index_1 = ::std::get<1>(index);
   auto&& index_cabi_1 = index_1;
   void* index_cabi[] = {&index_cabi_0, &index_cabi_1};
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Index_uindex_urs_uindex_ugolden_x0000003a_x0000003aMap_u_x00000028usize_x0000002c_x00000020usize_x00000029,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_Index_uindex_urs_uindex_ugolden_x0000003a_x0000003aMap_u_x00000028usize_x0000002c_x00000020usize_x00000029>(
       self, index_cabi);
 }
 
@@ -307,9 +308,9 @@ inline ::rs::StrRef(Map::operator[])(
     ::rs_index::Id const* $(__anon2) crubit_nonnull _index
         CRUBIT_LIFETIME_BOUND) const& $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(
-      &__crubit_internal::
-          __crubit_thunk_Index_uindex_urs_uindex_ugolden_x0000003a_x0000003aMap_u_x00000026rs_uindex_ugolden_x0000003a_x0000003aId_u_x00000027_u,
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_Index_uindex_urs_uindex_ugolden_x0000003a_x0000003aMap_u_x00000026rs_uindex_ugolden_x0000003a_x0000003aId_u_x00000027_u>(
       self, _index);
 }
 inline void ::rs_index::Map::__crubit_field_offset_assertions() {

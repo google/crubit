@@ -411,8 +411,8 @@ void WriteTrackedPinBox(::std::shared_ptr<int> tracker, PinBox<Tracked>* out) {
 TEST(BoxTest, MovableReturnVia) {
   auto tracker = ::std::make_shared<int>(42);
   {
-    auto m = ::crubit::ReturnVia<::rs::Movable<Box<Tracked>>>(&WriteTrackedBox,
-                                                              tracker);
+    auto m = ::crubit::ReturnVia<::rs::Movable<Box<Tracked>>, WriteTrackedBox>(
+        tracker);
     EXPECT_FALSE(m.valueless_after_move());
     EXPECT_TRUE(m);
     EXPECT_EQ(m->tracker, tracker);
@@ -429,8 +429,9 @@ TEST(BoxTest, MovableReturnVia) {
 TEST(PinBoxTest, MovableReturnVia) {
   auto tracker = ::std::make_shared<int>(42);
   {
-    auto m = ::crubit::ReturnVia<::rs::Movable<PinBox<Tracked>>>(
-        &WriteTrackedPinBox, tracker);
+    auto m =
+        ::crubit::ReturnVia<::rs::Movable<PinBox<Tracked>>, WriteTrackedPinBox>(
+            tracker);
     EXPECT_FALSE(m.valueless_after_move());
     EXPECT_TRUE(m);
     EXPECT_EQ(m->tracker, tracker);

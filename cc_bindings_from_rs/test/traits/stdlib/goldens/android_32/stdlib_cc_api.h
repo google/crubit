@@ -432,7 +432,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
                                    ::stdlib::MyStruct* __ret_ptr);
 }
 inline ::stdlib::MyStruct(MyStruct::new_)(::std::int32_t x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, x);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(x);
 }
 namespace __crubit_internal {
 extern "C" void
@@ -466,7 +466,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t,
 }
 inline ::stdlib::NonCloneableIterator(NonCloneableIterator::new_)(
     ::std::int32_t x) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, x);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(x);
 }
 inline void ::stdlib::NonCloneableIterator::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::stdlib::NonCloneableIterator;
@@ -502,8 +502,8 @@ extern "C" void __crubit_thunk_new_u_x00000027a(
 }
 inline ::stdlib::RefIterator(RefIterator::new_)(
     ::rs::SliceRef<const ::std::int32_t> slice) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_new_u_x00000027a, &slice);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_new_u_x00000027a>(&slice);
 }
 inline void ::stdlib::RefIterator::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::stdlib::RefIterator;
@@ -524,9 +524,9 @@ __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
 inline ::rs::Option<::std::int32_t>(
     ::rs::impl<::stdlib::MyStruct, ::rs::core::iter::Iterator>::next)(
     ::stdlib::MyStruct& self) {
-  return ::crubit::ReturnVia(
-      &stdlib::__crubit_internal::
-          __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aMyStruct,
+  return ::crubit::ReturnVia<
+      stdlib::__crubit_internal::
+          __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aMyStruct>(
       self);
 }
 
@@ -540,9 +540,9 @@ __crubit_thunk_ToString_uto_ustring_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
 inline ::rs::alloc::string::String(
     ::rs::impl<::stdlib::MyStruct, ::rs::alloc::string::ToString>::to_string)(
     ::stdlib::MyStruct const& self) {
-  return ::crubit::ReturnVia(
-      &stdlib::__crubit_internal::
-          __crubit_thunk_ToString_uto_ustring_ustdlib_ugolden_x0000003a_x0000003aMyStruct,
+  return ::crubit::ReturnVia<
+      stdlib::__crubit_internal::
+          __crubit_thunk_ToString_uto_ustring_ustdlib_ugolden_x0000003a_x0000003aMyStruct>(
       self);
 }
 
@@ -558,9 +558,9 @@ inline ::rs::Option<::stdlib::NonCloneableValue>(
     ::rs::impl<::stdlib::NonCloneableIterator,
                ::rs::core::iter::Iterator>::next)(
     ::stdlib::NonCloneableIterator& self) {
-  return ::crubit::ReturnVia(
-      &stdlib::__crubit_internal::
-          __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aNonCloneableIterator,
+  return ::crubit::ReturnVia<
+      stdlib::__crubit_internal::
+          __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aNonCloneableIterator>(
       self);
 }
 
@@ -575,9 +575,9 @@ __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aRefIterator_x00
 inline ::rs::Option<::std::int32_t const * $static crubit_nonnull>(
     ::rs::impl<::stdlib::RefIterator, ::rs::core::iter::Iterator>::next)(
     ::stdlib::RefIterator& self) {
-  return ::crubit::ReturnVia(
-      &stdlib::__crubit_internal::
-          __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aRefIterator_x0000003c_x00000027a_x0000003e_u_x00000027a,
+  return ::crubit::ReturnVia<
+      stdlib::__crubit_internal::
+          __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aRefIterator_x0000003c_x00000027a_x0000003e_u_x00000027a>(
       self);
 }
 

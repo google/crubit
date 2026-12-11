@@ -194,8 +194,8 @@ inline crubit::test::MyPair<bool, bool> create_bool_bool_pair() {
                     alignof(crubit::test::MyPair<bool, bool>) == 1,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_create_ubool_ubool_upair);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_create_ubool_ubool_upair>();
 }
 
 namespace __crubit_internal {
@@ -207,8 +207,8 @@ inline crubit::test::MyIntBoolPair create_int_bool_pair() {
                     alignof(crubit::test::MyIntBoolPair) == 4,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_create_uint_ubool_upair);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_create_uint_ubool_upair>();
 }
 
 namespace __crubit_internal {
@@ -220,8 +220,9 @@ inline crubit::test::MyStatusOr<int32_t> create_status_with_private_secret() {
                     alignof(crubit::test::MyStatusOr<int32_t>) == 4,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_create_ustatus_uwith_uprivate_usecret);
+  return ::crubit::ReturnVia<
+      __crubit_internal::
+          __crubit_thunk_create_ustatus_uwith_uprivate_usecret>();
 }
 
 namespace __crubit_internal {
@@ -233,8 +234,8 @@ inline crubit::test::MyStatusOr<int32_t> create_status_with_secret() {
                     alignof(crubit::test::MyStatusOr<int32_t>) == 4,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_create_ustatus_uwith_usecret);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_create_ustatus_uwith_usecret>();
 }
 
 namespace __crubit_internal {
@@ -246,8 +247,8 @@ inline crubit::test::MyStatusOr<int32_t> create_status_with_secret_alias() {
                     alignof(crubit::test::MyStatusOr<int32_t>) == 4,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_create_ustatus_uwith_usecret_ualias);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_create_ustatus_uwith_usecret_ualias>();
 }
 
 namespace __crubit_internal {
@@ -272,8 +273,8 @@ inline crubit::test::MyOptional<::std::int32_t> return_optional_by_value(
                     alignof(crubit::test::MyOptional<::std::int32_t>) == 4,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_uoptional_uby_uvalue, x);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_uoptional_uby_uvalue>(x);
 }
 
 namespace __crubit_internal {
@@ -286,8 +287,8 @@ inline crubit::test::MyOptional<::std::intptr_t> return_optional_isize(
                     alignof(crubit::test::MyOptional<::std::intptr_t>) == 4,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_uoptional_uisize, x);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_uoptional_uisize>(x);
 }
 
 namespace __crubit_internal {
@@ -300,8 +301,8 @@ inline crubit::test::MyOptional<::std::uintptr_t> return_optional_usize(
                     alignof(crubit::test::MyOptional<::std::uintptr_t>) == 4,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_uoptional_uusize, x);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_uoptional_uusize>(x);
 }
 
 namespace __crubit_internal {
@@ -313,7 +314,8 @@ inline crubit::test::MyStatus return_status() {
                     alignof(crubit::test::MyStatus) == 1,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_return_ustatus);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_ustatus>();
 }
 
 namespace __crubit_internal {
@@ -325,8 +327,8 @@ inline crubit::test::MyStatus return_status_alias() {
                     alignof(crubit::test::MyStatus) == 1,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_ustatus_ualias);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_ustatus_ualias>();
 }
 
 namespace __crubit_internal {
@@ -344,8 +346,8 @@ inline crubit::test::MyStatusOr<::std::uint64_t> return_status_non_unit(
                     alignof(crubit::test::MyStatusOr<::std::uint64_t>) == 8,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_ustatus_unon_uunit, &status);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_ustatus_unon_uunit>(&status);
 }
 
 namespace __crubit_internal {
@@ -357,8 +359,8 @@ inline crubit::test::MyStatus return_status_or_unit() {
                     alignof(crubit::test::MyStatus) == 1,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_ustatus_uor_uunit);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_ustatus_uor_uunit>();
 }
 
 namespace __crubit_internal {
@@ -370,8 +372,8 @@ inline crubit::test::MyStatus return_status_or_unit_alias() {
                     alignof(crubit::test::MyStatus) == 1,
                 "Verify that C++ layout-equivalent type has the same size and "
                 "alignment as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_return_ustatus_uor_uunit_ualias);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_return_ustatus_uor_uunit_ualias>();
 }
 
 }

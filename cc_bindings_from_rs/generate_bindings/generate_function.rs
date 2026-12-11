@@ -546,12 +546,12 @@ fn cc_return_value_from_c_abi<'tcx>(
     }
 }
 
-/// Generates the C++ statements that invoke `qualifier::thunk_name` via `return_via_callee` for a
+/// Generates the C++ statements that invoke `qualifier::thunk_name` via `::crubit::ReturnVia` for a
 /// thunk returning `ty` through a single out-pointer (`ValueAbi::Array` or `ValueAbi::ByPointer`).
 fn generate_return_via_call<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
-    return_via_callee: CcSnippet<'tcx>,
+    leading_template_arg: CcSnippet<'tcx>,
     qualifier: &TokenStream,
     thunk_name: &Ident,
     thunk_args: &[TokenStream],
@@ -563,9 +563,17 @@ fn generate_return_via_call<'tcx>(
         tokens.extend(snippet.into_tokens(&mut prereqs));
     }
     prereqs.includes.insert(db.support_header("internal/slot.h"));
-    let return_via_callee = return_via_callee.into_tokens(&mut prereqs);
+    let leading_arg = leading_template_arg.into_tokens(&mut prereqs);
+    let leading_arg = if leading_arg.is_empty() {
+        quote! {}
+    } else {
+        quote! { #leading_arg, }
+    };
+    // Pass the thunk as a function-reference non-type template argument (`auto&`) rather than a
+    // function pointer parameter so Clang emits a direct call without `-fsanitize=cfi-icall`
+    // checks across the C++/Rust FFI boundary.
     tokens.extend(quote! {
-        return #return_via_callee(&#qualifier::#thunk_name #(, #thunk_args )*);
+        return ::crubit::ReturnVia<#leading_arg #qualifier::#thunk_name>(#( #thunk_args ),*);
     });
     Ok(CcSnippet { prereqs, tokens })
 }
@@ -849,22 +857,23 @@ pub fn generate_thunk_call<'tcx>(
                 }
             }
             ValueAbi::ByPointer => {
-                // Omit the explicit `<R>` template argument (or pass only `<::rs::Movable>` when
-                // wrapped) so `ReturnVia` deduces `R` from the thunk's out-pointer parameter. That
-                // avoids repeating potentially huge C++ return types at every call site and keeps
-                // `clang-format` fast on large generated headers.
-                let callee = if should_wrap_in_movable(db, rs_return_type, TypeLocation::FnReturn) {
-                    CcSnippet::with_include(
-                        quote! { ::crubit::ReturnVia<::rs::Movable> },
-                        db.support_header("movable.h"),
-                    )
-                } else {
-                    CcSnippet::new(quote! { ::crubit::ReturnVia })
-                };
+                // Omit the explicit `<R>` template argument (or pass only `<::rs::Movable, ...>`
+                // when wrapped) so `ReturnVia` deduces `R` from the thunk's out-pointer
+                // parameter. That avoids repeating potentially huge C++ return types at every
+                // call site and keeps `clang-format` fast on large generated headers.
+                let leading_template_arg =
+                    if should_wrap_in_movable(db, rs_return_type, TypeLocation::FnReturn) {
+                        CcSnippet::with_include(
+                            quote! { ::rs::Movable },
+                            db.support_header("movable.h"),
+                        )
+                    } else {
+                        CcSnippet::default()
+                    };
                 generate_return_via_call(
                     db,
                     rs_return_type,
-                    callee,
+                    leading_template_arg,
                     &qualifier,
                     &thunk_name,
                     &thunk_args,
@@ -872,13 +881,12 @@ pub fn generate_thunk_call<'tcx>(
                 .into_tokens(&mut prereqs)
             }
             ValueAbi::Array => {
-                let callee = db
-                    .format_ty_for_cc(rs_return_type, TypeLocation::FnReturn)?
-                    .map_snippets(|ret_type| quote! { ::crubit::ReturnVia<#ret_type> });
+                let leading_template_arg =
+                    db.format_ty_for_cc(rs_return_type, TypeLocation::FnReturn)?.clone();
                 generate_return_via_call(
                     db,
                     rs_return_type,
-                    callee,
+                    leading_template_arg,
                     &qualifier,
                     &thunk_name,
                     &thunk_args,

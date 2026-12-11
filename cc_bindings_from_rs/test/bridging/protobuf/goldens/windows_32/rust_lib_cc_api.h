@@ -334,8 +334,8 @@ create_proto_status_or(::std::int32_t num) {
               4,
       "Verify that C++ layout-equivalent type has the same size and alignment "
       "as the Rust type");
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_create_uproto_ustatus_uor, num);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_create_uproto_ustatus_uor>(num);
 }
 
 namespace __crubit_internal {
@@ -345,8 +345,8 @@ extern "C" void __crubit_thunk_create_uproto_uvec(
 }
 inline ::rs::Vec<::proto::Rust<::foo_service::FooRequestStats>>
 create_proto_vec(::std::int32_t num) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_create_uproto_uvec, num);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_create_uproto_uvec>(num);
 }
 
 namespace __crubit_internal {
@@ -355,8 +355,8 @@ extern "C" void __crubit_thunk_create_ustruct_uwith_uproto(
 }
 inline ::rust_lib::StructWithProto create_struct_with_proto(
     ::std::int32_t num) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_create_ustruct_uwith_uproto, num);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_create_ustruct_uwith_uproto>(num);
 }
 
 namespace __crubit_internal {

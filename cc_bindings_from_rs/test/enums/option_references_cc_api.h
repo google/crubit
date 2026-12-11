@@ -411,7 +411,7 @@ extern "C" void __crubit_thunk_new(::std::int32_t, ::std::int32_t,
 inline ::option_references::Values(Values::new_)(::std::int32_t a,
                                                  ::std::int32_t b,
                                                  ::std::int32_t c) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_new, a, b, c);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_new>(a, b, c);
 }
 
 namespace __crubit_internal {
@@ -422,8 +422,8 @@ extern "C" void __crubit_thunk_get(
 inline ::rs::Option<::std::int32_t const & $static>(Values::get)(
     ::std::uintptr_t index) const& $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_get, self,
-                             index);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_get>(self,
+                                                                    index);
 }
 
 namespace __crubit_internal {
@@ -435,8 +435,8 @@ inline ::rs::Option<::std::int32_t& $static>(Values::get_mut)(
     ::std::uintptr_t index) &
     $(__anon1) CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_get_umut, self,
-                             index);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_get_umut>(self,
+                                                                         index);
 }
 
 namespace __crubit_internal {
@@ -446,7 +446,7 @@ extern "C" void __crubit_thunk_iter(::option_references::Values const&,
 inline ::option_references::ValuesIter(Values::iter)() const& $(__anon1)
     CRUBIT_LIFETIME_BOUND {
   auto&& self = *this;
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_iter, self);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_iter>(self);
 }
 inline void ::option_references::Values::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::option_references::Values;
@@ -481,7 +481,7 @@ extern "C" void __crubit_thunk_as_uptr(
 }
 inline ::rs::Option<::option_references::Value const * crubit_nullable> as_ptr(
     ::option_references::Value const& v) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_as_uptr, v);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_as_uptr>(v);
 }
 
 namespace __crubit_internal {
@@ -492,8 +492,7 @@ extern "C" void __crubit_thunk_if_upositive(
 inline ::rs::Option<::option_references::Value const & $static> if_positive(
     ::option_references::Value const* $(__anon1)
         crubit_nonnull v CRUBIT_LIFETIME_BOUND) {
-  return ::crubit::ReturnVia(&__crubit_internal::__crubit_thunk_if_upositive,
-                             v);
+  return ::crubit::ReturnVia<__crubit_internal::__crubit_thunk_if_upositive>(v);
 }
 
 namespace __crubit_internal {
@@ -504,8 +503,8 @@ extern "C" void __crubit_thunk_if_upositive_umut(
 inline ::rs::Option<::option_references::Value & $static> if_positive_mut(
     ::option_references::Value* $(__anon1)
         crubit_nonnull v CRUBIT_LIFETIME_BOUND) {
-  return ::crubit::ReturnVia(
-      &__crubit_internal::__crubit_thunk_if_upositive_umut, v);
+  return ::crubit::ReturnVia<
+      __crubit_internal::__crubit_thunk_if_upositive_umut>(v);
 }
 
 namespace __crubit_internal {
@@ -551,9 +550,9 @@ inline ::rs::Option<::std::int32_t const & $static>(
     ::rs::impl<::option_references::ValuesIter,
                ::rs::core::iter::Iterator>::next)(
     ::option_references::ValuesIter& self) {
-  return ::crubit::ReturnVia(
-      &option_references::__crubit_internal::
-          __crubit_thunk_Iterator_unext_uoption_ureferences_ugolden_x0000003a_x0000003aValuesIter_x0000003c_x00000027a_x0000003e_u_x00000027a,
+  return ::crubit::ReturnVia<
+      option_references::__crubit_internal::
+          __crubit_thunk_Iterator_unext_uoption_ureferences_ugolden_x0000003a_x0000003aValuesIter_x0000003c_x00000027a_x0000003e_u_x00000027a>(
       self);
 }
 
