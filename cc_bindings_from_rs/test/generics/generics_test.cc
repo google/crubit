@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "gtest/gtest.h"
+#include "support/rs_std/enum.h"
 
 namespace {
 
@@ -167,8 +168,9 @@ TEST(GenericsTest, TransitiveSpecializationsAndAliases) {
 
   // Generic `enum`, `union`, and lifetime + type generic struct.
   auto e = generics::instantiate_generic_enum();
-  EXPECT_EQ(e.tag, generics::GenericEnum<int32_t>::Tag::Value);
-  EXPECT_EQ(e.Value.__field0, 99);
+  const auto* value = rs::get_if<generics::GenericEnum<int32_t>::Value>(&e);
+  ASSERT_NE(value, nullptr);
+  EXPECT_EQ(value->__field0, 99);
 
   auto u = generics::instantiate_generic_union();
   EXPECT_EQ(u.val, 123u);

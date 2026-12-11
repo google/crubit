@@ -19,6 +19,7 @@ SUPPORTED_FEATURES = [
     "strong_ordering_traits",
     "absl_hash_value",
     "ctor_plain_values",
+    "repr_c_enum_api_v2",
 ]
 
 # Default Crubit features enabled on targets processed by `rs_bindings_from_cc`

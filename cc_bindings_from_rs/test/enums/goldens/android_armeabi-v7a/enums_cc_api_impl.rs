@@ -260,36 +260,6 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_A(
-    __param_0: i32,
-    __ret_ptr: *mut ::enums_golden::repr_c_clone_active_variant::CloneActiveVariant,
-) -> () {
-    unsafe {
-        __ret_ptr
-            .write(::enums_golden::repr_c_clone_active_variant::CloneActiveVariant::A(__param_0));
-    }
-}
-#[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_B(
-    __param_0: i32,
-    __ret_ptr: *mut ::enums_golden::repr_c_clone_active_variant::CloneActiveVariant,
-) -> () {
-    unsafe {
-        __ret_ptr
-            .write(::enums_golden::repr_c_clone_active_variant::CloneActiveVariant::B(__param_0));
-    }
-}
-#[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_C(
-    __param_0: i32,
-    __ret_ptr: *mut ::enums_golden::repr_c_clone_active_variant::CloneActiveVariant,
-) -> () {
-    unsafe {
-        __ret_ptr
-            .write(::enums_golden::repr_c_clone_active_variant::CloneActiveVariant::C(__param_0));
-    }
-}
-#[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_uenums_ugolden_x0000003a_x0000003arepr_uc_uclone_uactive_uvariant_x0000003a_x0000003aCloneActiveVariant(
     __self: &'static ::enums_golden::repr_c_clone_active_variant::CloneActiveVariant,
     __ret_ptr: *mut ::enums_golden::repr_c_clone_active_variant::CloneActiveVariant,
@@ -376,24 +346,6 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_A(
-    __param_0: i32,
-    __ret_ptr: *mut ::enums_golden::repr_c_drop::DropMe,
-) -> () {
-    unsafe {
-        __ret_ptr.write(::enums_golden::repr_c_drop::DropMe::A(__param_0));
-    }
-}
-#[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_B(
-    __param_0: i64,
-    __ret_ptr: *mut ::enums_golden::repr_c_drop::DropMe,
-) -> () {
-    unsafe {
-        __ret_ptr.write(::enums_golden::repr_c_drop::DropMe::B(__param_0));
-    }
-}
-#[unsafe(no_mangle)]
 extern "C" fn __crubit_thunk_Drop_udrop_uenums_ugolden_x0000003a_x0000003arepr_uc_udrop_x0000003a_x0000003aDropMe(
     __self: *mut ::enums_golden::repr_c_drop::DropMe,
 ) {
@@ -408,28 +360,6 @@ const _: () = assert!(
         == 16
 );
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_A(
-    __param_0: i32,
-    __ret_ptr: *mut ::enums_golden::repr_c_variant_alignment::OverAlignedNarrowPayload,
-) -> () {
-    unsafe {
-        __ret_ptr.write(::enums_golden::repr_c_variant_alignment::OverAlignedNarrowPayload::A(
-            __param_0,
-        ));
-    }
-}
-#[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_B(
-    __param_0: u8,
-    __ret_ptr: *mut ::enums_golden::repr_c_variant_alignment::OverAlignedNarrowPayload,
-) -> () {
-    unsafe {
-        __ret_ptr.write(::enums_golden::repr_c_variant_alignment::OverAlignedNarrowPayload::B(
-            __param_0,
-        ));
-    }
-}
-#[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_value(
     __self: &'static ::enums_golden::repr_c_variant_alignment::OverAlignedNarrowPayload,
 ) -> i32 {
@@ -443,26 +373,6 @@ const _: () = assert!(
     ::core::mem::align_of::<::enums_golden::repr_c_variant_alignment::OverAlignedWidePayload>()
         == 16
 );
-#[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_A(
-    __param_0: u64,
-    __ret_ptr: *mut ::enums_golden::repr_c_variant_alignment::OverAlignedWidePayload,
-) -> () {
-    unsafe {
-        __ret_ptr
-            .write(::enums_golden::repr_c_variant_alignment::OverAlignedWidePayload::A(__param_0));
-    }
-}
-#[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_B(
-    __param_0: u8,
-    __ret_ptr: *mut ::enums_golden::repr_c_variant_alignment::OverAlignedWidePayload,
-) -> () {
-    unsafe {
-        __ret_ptr
-            .write(::enums_golden::repr_c_variant_alignment::OverAlignedWidePayload::B(__param_0));
-    }
-}
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_value(
     __self: &'static ::enums_golden::repr_c_variant_alignment::OverAlignedWidePayload,
@@ -511,28 +421,6 @@ const _: () = assert!(
     ::core::mem::align_of::<::enums_golden::repr_c_variant_alignment::WideTagNarrowAlignment>()
         == 8
 );
-#[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_A(
-    __param_0: i32,
-    __param_1: i64,
-    __ret_ptr: *mut ::enums_golden::repr_c_variant_alignment::WideTagNarrowAlignment,
-) -> () {
-    unsafe {
-        __ret_ptr.write(::enums_golden::repr_c_variant_alignment::WideTagNarrowAlignment::A(
-            __param_0, __param_1,
-        ));
-    }
-}
-#[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_B(
-    __param_0: u8,
-    __ret_ptr: *mut ::enums_golden::repr_c_variant_alignment::WideTagNarrowAlignment,
-) -> () {
-    unsafe {
-        __ret_ptr
-            .write(::enums_golden::repr_c_variant_alignment::WideTagNarrowAlignment::B(__param_0));
-    }
-}
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_sum(
     __self: &'static ::enums_golden::repr_c_variant_alignment::WideTagNarrowAlignment,
