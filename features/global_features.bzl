@@ -6,6 +6,10 @@
 
 visibility(["//..."])
 
+# Globally enabled features of other Crubit clients can be found below:
+# * Chromium: build/rust/crubit/features/features.gni
+#   https://source.chromium.org/chromium/chromium/src/+/main:build/rust/crubit/features/features.gni
+# * Android: TODO(chiw): Add Android's list.
 SUPPORTED_FEATURES = [
     "supported",
     "assume_lifetimes",
