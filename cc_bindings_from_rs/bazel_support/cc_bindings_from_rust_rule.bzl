@@ -587,7 +587,11 @@ def _compile_rs_out_file(ctx, attr, rs_out_file, crate_name, deps, aliases = {},
 def _cc_bindings_from_rust_aspect_impl(target, ctx):
     basename = target.label.name
 
-    if CrateInfo not in target:
+    # Non-library Rust targets (`rust_test`, `rust_binary`, `rust_proc_macro`)
+    # provide `CrateInfo` without `CcInfo` and cannot be linked from C++.
+    if CrateInfo not in target or CcInfo not in target or DepInfo not in target:
+        return []
+    if getattr(target[CrateInfo], "is_test", False):
         return []
     if CcBindingsFromRustInfo in target:
         return []

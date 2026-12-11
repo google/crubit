@@ -20,7 +20,10 @@ ActionsInfo = provider(
 )
 
 def _attach_aspect_impl(ctx):
-    return [ctx.attr.dep[CcBindingsFromRustInfo], ActionsInfo(actions = ctx.attr.dep.actions)]
+    providers = [ActionsInfo(actions = ctx.attr.dep.actions)]
+    if CcBindingsFromRustInfo in ctx.attr.dep:
+        providers.append(ctx.attr.dep[CcBindingsFromRustInfo])
+    return providers
 
 attach_aspect = rule(
     implementation = _attach_aspect_impl,

@@ -6,7 +6,10 @@
 
 load(
     "@rules_rust//rust:defs.bzl",
+    "rust_binary",
     "rust_library",
+    "rust_proc_macro",
+    "rust_test",
 )
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load(
@@ -228,6 +231,25 @@ def _path_mapping_test_impl(ctx):
 
 path_mapping_test = crubit_make_analysis_test(_path_mapping_test_impl)
 
+def _skips_non_library_target_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target_under_test = analysistest.target_under_test(env)
+
+    asserts.false(
+        env,
+        CcBindingsFromRustInfo in target_under_test,
+        "Expected cc_bindings_from_rust_aspect not to produce CcBindingsFromRustInfo for non-library Rust targets.",
+    )
+    asserts.equals(
+        env,
+        [],
+        _find_actions_by_mnemonic(env, "CcBindingsFromRust"),
+    )
+
+    return analysistest.end(env)
+
+skips_non_library_target_test = crubit_make_analysis_test(_skips_non_library_target_test_impl)
+
 def _tests():
     rust_library(
         name = "rusty_lib",
@@ -241,6 +263,51 @@ def _tests():
         srcs = ["empty.rs"],
     )
     attach_aspect(name = "rusty_lib_bindings", dep = ":rusty_lib")
+
+    rust_test(
+        name = "rusty_test",
+        srcs = ["empty.rs"],
+        aspect_hints = ["//features:supported"],
+        deps = [":rusty_lib"],
+        tags = ["manual"],
+    )
+    attach_aspect(
+        name = "rusty_test_bindings",
+        testonly = True,
+        dep = ":rusty_test",
+    )
+
+    rust_test(
+        name = "rusty_crate_test",
+        crate = ":rusty_lib",
+        tags = ["manual"],
+    )
+    attach_aspect(
+        name = "rusty_crate_test_bindings",
+        testonly = True,
+        dep = ":rusty_crate_test",
+    )
+
+    rust_binary(
+        name = "rusty_bin",
+        srcs = ["empty_bin.rs"],
+        deps = [":rusty_lib"],
+        tags = ["manual"],
+    )
+    attach_aspect(
+        name = "rusty_bin_bindings",
+        dep = ":rusty_bin",
+    )
+
+    rust_proc_macro(
+        name = "rusty_proc_macro",
+        srcs = ["empty.rs"],
+        tags = ["manual"],
+    )
+    attach_aspect(
+        name = "rusty_proc_macro_bindings",
+        dep = ":rusty_proc_macro",
+    )
 
     header_generation_test(
         name = "header_generation_test",
@@ -257,6 +324,26 @@ def _tests():
         target_under_test = ":rusty_lib_bindings",
     )
 
+    skips_non_library_target_test(
+        name = "skips_rust_test_test",
+        target_under_test = ":rusty_test_bindings",
+    )
+
+    skips_non_library_target_test(
+        name = "skips_rust_crate_test_test",
+        target_under_test = ":rusty_crate_test_bindings",
+    )
+
+    skips_non_library_target_test(
+        name = "skips_rust_binary_test",
+        target_under_test = ":rusty_bin_bindings",
+    )
+
+    skips_non_library_target_test(
+        name = "skips_rust_proc_macro_test",
+        target_under_test = ":rusty_proc_macro_bindings",
+    )
+
 def generating_files_test(name):
     """Sets up generating_files_test test suite.
 
@@ -270,5 +357,9 @@ def generating_files_test(name):
             ":header_generation_test",
             ":cmdline_flags_test",
             ":path_mapping_test",
+            ":skips_rust_test_test",
+            ":skips_rust_crate_test_test",
+            ":skips_rust_binary_test",
+            ":skips_rust_proc_macro_test",
         ],
     )
