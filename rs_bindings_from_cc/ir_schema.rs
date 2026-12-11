@@ -585,6 +585,11 @@ pub(crate) fn schema() -> Schema {
             overloads_operator_delete: Bool,
             has_private_or_deleted_operator_delete: Bool,
             lifetime_inputs: Vec(Str),
+            // Whether `generate_struct_and_union` should emit a generated `impl core::fmt::Debug`
+            // when binding this `Record` to a concrete Rust struct. Ignored when bound to a
+            // `UniformReprTemplateType`, `BridgeType`, or `raw_string_view`, whose `Debug` impl is
+            // provided by the target Rust type. Callers testing whether a Rust type implements
+            // `Debug` must query `RsTypeKind::implements_debug`, not this field directly.
             impl_debug: Bool,
             has_private_pointer_or_reference_fields: Bool,
             field_explicit_lifetimes: Vec(Str),
@@ -760,6 +765,9 @@ pub(crate) fn schema() -> Schema {
             is_same_abi: Bool,
             id: ItemId,
             must_bind: Bool,
+            // Whether the pre-existing Rust type's declaration implements `core::fmt::Debug`. For
+            // generic types, full `Debug` availability also depends on the type arguments; query
+            // `RsTypeKind::implements_debug`.
             impl_debug: Bool,
             #[optional]
             label_hint: Str,

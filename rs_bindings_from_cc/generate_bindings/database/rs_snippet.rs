@@ -588,6 +588,23 @@ impl UniformReprTemplateType {
         )
     }
 
+    /// Returns whether the handwritten Rust type represented by `self` implements
+    /// `core::fmt::Debug`.
+    pub fn implements_debug(&self) -> bool {
+        match self {
+            Self::StdVector { element_type }
+            | Self::StdOptional { element_type }
+            | Self::StdUniquePtr { element_type, .. }
+            | Self::StdSharedPtr { element_type, .. }
+            | Self::StdAtomic { element_type, .. } => element_type.implements_debug(),
+            Self::StdVariant { element_types } => {
+                element_types.iter().all(RsTypeKind::implements_debug)
+            }
+            Self::StdStringView { .. } => true,
+            // `::span::absl::{Span, SpanMut, RawSpan, RawSpanMut}` do not implement `Debug`.
+            Self::AbslSpan { .. } => false,
+        }
+    }
     fn std_atomic_type(
         element_type: &RsTypeKind,
         db: &BindingsGenerator<'_>,
@@ -2811,6 +2828,48 @@ impl RsTypeKind {
                 existing_rust_type.is_trivially_copyable()
             }
             RsTypeKind::Box { .. } => false,
+        }
+    }
+
+    /// Returns whether the type represented by `self` implements `core::fmt::Debug`.
+    pub fn implements_debug(&self) -> bool {
+        match self {
+            RsTypeKind::Error { .. } => false,
+            RsTypeKind::Primitive(_) => true,
+            RsTypeKind::CArray { element_type, .. } => element_type.implements_debug(),
+            RsTypeKind::Pointer { .. } => true,
+            RsTypeKind::FuncPtr { .. } => true,
+            RsTypeKind::Reference { referent, is_cref, .. } => {
+                !is_cref && referent.implements_debug()
+            }
+            RsTypeKind::RvalueReference { .. } => false,
+            RsTypeKind::IncompleteRecord { .. } => false,
+            RsTypeKind::Record { record, uniform_repr_template_type, .. } => {
+                if let Some(uniform_repr_template_type) = uniform_repr_template_type {
+                    uniform_repr_template_type.implements_debug()
+                } else {
+                    record.impl_debug() || record.is_raw_string_view()
+                }
+            }
+            RsTypeKind::Enum { .. } => true,
+            RsTypeKind::TypeAlias { underlying_type, .. } => underlying_type.implements_debug(),
+            RsTypeKind::BridgeType { bridge_type, .. } => match bridge_type {
+                // We cannot know whether an arbitrary bridged Rust type implements `Debug`.
+                BridgeRsTypeKind::Bridge { .. }
+                | BridgeRsTypeKind::Callable(_)
+                | BridgeRsTypeKind::C9Co { .. } => false,
+                BridgeRsTypeKind::StdOptional(t) => t.implements_debug(),
+                BridgeRsTypeKind::StdPair(t1, t2) => t1.implements_debug() && t2.implements_debug(),
+                BridgeRsTypeKind::ProtoMessageBridge { .. }
+                | BridgeRsTypeKind::StdString { .. } => true,
+            },
+            RsTypeKind::Box { pointee, .. } => {
+                pointee.as_ref().is_none_or(|p| p.implements_debug())
+            }
+            RsTypeKind::ExistingRustType { existing_rust_type, type_args, .. } => {
+                existing_rust_type.impl_debug()
+                    && type_args.iter().all(RsTypeKind::implements_debug)
+            }
         }
     }
 
