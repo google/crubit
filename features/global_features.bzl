@@ -14,7 +14,6 @@ SUPPORTED_FEATURES = [
     "always_specialize_generics_in_cpp_api_from_rust",
     "forward_declare",
     "iterator_item_references",
-    "nonnull_smart_pointers",
     "constant_arrays",
     "param_name_insensitive_operator_lookup",
     "strong_ordering_traits",
