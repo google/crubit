@@ -4,13 +4,26 @@
 
 """A wrapper rule to enable tests with --fission."""
 
-def _enable_fission_transition_impl(_settings, _attr):
-    return {"//command_line_option:fission": "yes"}
+def _enable_fission_transition_impl(settings, _attr):
+    return {
+        "//command_line_option:fission": "yes",
+        # CI passes `-c opt` and `--copt=-g0 --cxxopt=-g0`, which suppresses `.dwo` output
+        # when `--fission=yes` is enabled on Clang.
+        "//command_line_option:copt": [f for f in settings["//command_line_option:copt"] if f != "-g0"] + ["-g"],
+        "//command_line_option:cxxopt": [f for f in settings["//command_line_option:cxxopt"] if f != "-g0"],
+    }
 
 _enable_fission_transition = transition(
     implementation = _enable_fission_transition_impl,
-    inputs = [],
-    outputs = ["//command_line_option:fission"],
+    inputs = [
+        "//command_line_option:copt",
+        "//command_line_option:cxxopt",
+    ],
+    outputs = [
+        "//command_line_option:fission",
+        "//command_line_option:copt",
+        "//command_line_option:cxxopt",
+    ],
 )
 
 def _enable_fission_test_impl(ctx):

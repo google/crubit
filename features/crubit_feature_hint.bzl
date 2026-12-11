@@ -124,17 +124,23 @@ def find_denied_crubit_features(target, aspect_ctx):
     return _denied_features(target.label, aspect_ctx.rule.attr.aspect_hints, aspect_ctx.attr._crubit_feature_denylists[CrubitFeatureDenylistsInfo].denylists)
 
 def _resolve_features(explicit_features, default_features, globally_enabled_features, denied_features):
-    features = list(explicit_features)
-    if not features:
+    if explicit_features == None:
+        features = []
         for feature in default_features:
             if feature not in features:
                 features.append(feature)
+    else:
+        features = list(explicit_features)
     for feature in globally_enabled_features:
-        # Negative (`no_*`) global features disable sub-features on targets that already enable
-        # Crubit, rather than enabling Crubit on targets without Crubit hints.
-        if (not feature.startswith("no_") or features) and feature not in features:
+        if not feature.startswith("no_") and feature not in features:
             features.append(feature)
     features = [f for f in features if f not in denied_features]
+    if features:
+        # Negative (`no_*`) global features disable sub-features on targets that already enable
+        # Crubit, rather than enabling Crubit on targets without Crubit hints.
+        for feature in globally_enabled_features:
+            if feature.startswith("no_") and feature not in denied_features and feature not in features:
+                features.append(feature)
     return sorted(features)
 
 resolve_features_for_test = _resolve_features
@@ -146,17 +152,20 @@ def find_crubit_features(target, aspect_ctx, default_features = []):
         target: The target, as seen in aspect_hint.
         aspect_ctx: The ctx from an aspect_hint.
         default_features: Features to enable when neither `target` nor its
-            `aspect_hints` specify any Crubit features.
+            `aspect_hints` provide `CrubitFeaturesInfo`.
 
     Returns:
         A list of feature strings.
     """
+    has_explicit_hint = CrubitFeaturesInfo in target
     explicit_features = []
     _add_features(explicit_features, target)
     for hint in aspect_ctx.rule.attr.aspect_hints:
+        if CrubitFeaturesInfo in hint:
+            has_explicit_hint = True
         _add_features(explicit_features, hint)
     return _resolve_features(
-        explicit_features = explicit_features,
+        explicit_features = explicit_features if has_explicit_hint else None,
         default_features = default_features,
         globally_enabled_features = aspect_ctx.attr._globally_enabled_features[BuildSettingInfo].value,
         denied_features = find_denied_crubit_features(target, aspect_ctx),

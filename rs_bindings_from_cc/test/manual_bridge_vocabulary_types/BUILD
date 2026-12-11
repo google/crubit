@@ -27,6 +27,7 @@ rust_api_from_cpp(
 cc_library(
     name = "crubit_disabled",
     hdrs = ["crubit_disabled.h"],
+    aspect_hints = ["//features:disabled"],
 )
 
 cc_library(

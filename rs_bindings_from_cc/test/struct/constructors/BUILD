@@ -23,19 +23,6 @@ rust_api_from_cpp(
     cpp_target = ":constructors",
 )
 
-crubit_test_cc_library(
-    name = "span_constructors",
-    hdrs = ["span_constructors.h"],
-    # operator lifetime inference and ctor
-    aspect_hints = ["//features:supported"],
-    deps = ["@abseil-cpp//absl/types:span"],
-)
-
-rust_api_from_cpp(
-    name = "span_constructors_rust",
-    cpp_target = ":span_constructors",
-)
-
 golden_test(
     name = "constructors_golden_test",
     basename = "constructors",
@@ -49,7 +36,6 @@ crubit_rust_test(
     srcs = ["test.rs"],
     deps = [
         ":constructors_rust",
-        ":span_constructors_rust",
         "//support:ctor",
         "@crate_index//:googletest",
         "@crate_index//:static_assertions",  # v1

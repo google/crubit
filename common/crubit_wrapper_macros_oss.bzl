@@ -72,3 +72,5 @@ def crubit_ios_device_test(**_kwargs):
 # built with debug assertions.  OSS builds neither enable nor test for debug
 # assertions, so here it adds no attributes.
 ENABLE_CRUBIT_ASSERTIONS_ATTR = {}
+
+LLVM_UNSTABLE_ONLY = []

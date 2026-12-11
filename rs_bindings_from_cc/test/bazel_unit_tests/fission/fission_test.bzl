@@ -15,7 +15,11 @@ load(
 def _remove_trailing_hash(s):
     "Strips the trailing output hash from names like rust_library_fission234234"
     if s.endswith(".a"):
-        return s.removesuffix(".a").rstrip("-0123456789") + ".a"
+        stem = s.removesuffix(".a")
+        stripped = stem.rstrip("-0123456789")
+        if stripped != stem:
+            return stripped + "-<hash>.a"
+        return s
     return s.rstrip("-0123456789")
 
 def _fission_test_impl(ctx):
@@ -69,8 +73,10 @@ def _fission_test_impl(ctx):
     linker_inputs_should_not_exist = [
         "has_no_public_headers_rust_api_impl.pic.o",
         "disabled_crubit_rust_api_impl.pic.o",
-        "libhas_no_public_headers.a",
-        "libdisabled_crubit.a",
+        "libhas_no_public_headers_rust_api_impl.cc.a",
+        "libdisabled_crubit_rust_api_impl.cc.a",
+        "libhas_no_public_headers-<hash>.a",
+        "libdisabled_crubit-<hash>.a",
     ]
     all_linker_inputs = []
     for linker_input in target_under_test[CcInfo].linking_context.linker_inputs.to_list():
@@ -107,7 +113,7 @@ def _test_fission():
     cc_library(name = "has_no_public_headers", tags = ["manual"], srcs = ["has_no_public_headers.cc"], aspect_hints = ["//features:supported"])
 
     # Has public headers, but does not have Crubit enabled.
-    cc_library(name = "disabled_crubit", tags = ["manual"], hdrs = ["disabled_crubit.h"])
+    cc_library(name = "disabled_crubit", tags = ["manual"], hdrs = ["disabled_crubit.h"], aspect_hints = ["//features:disabled"])
 
     # Has public headers, and enables Crubit.
     cc_library(name = "enabled_crubit_has_public_headers", tags = ["manual"], srcs = ["enabled_crubit_has_public_headers.cc"], hdrs = ["enabled_crubit_has_public_headers.h"], deps = [":has_no_public_headers", ":disabled_crubit"], aspect_hints = [":enabled_crubit_has_public_headers_rust.hint"])

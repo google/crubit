@@ -25,6 +25,10 @@ load(
     "//common:crubit_wrapper_macros_oss.bzl",
     "crubit_make_analysis_test",
 )
+load(
+    "//rs_bindings_from_cc/bazel_support:encode_raw_string_as_crate_name.bzl",
+    "encode_raw_string_as_crate_name",
+)
 
 def _find_actions_by_mnemonic(env, expected_mnemonic):
     """Searches `target_actions` for all actions with `expected_mnemonic`.
@@ -187,15 +191,32 @@ def _cmdline_flags_test_impl(ctx):
     bindings_action = _find_action_by_mnemonic(env, "CcBindingsFromRust")
     cmdline = bindings_action.argv
 
+    rusty_lib_crate_name = encode_raw_string_as_crate_name(str(Label(":rusty_lib")))
+    emptylib_crate_name = encode_raw_string_as_crate_name(str(Label(":emptylib")))
+
     asserts.true(
         env,
-        _has_arg_with_suffix(cmdline, "rusty_lib"),
-        "Expected to find `--source-crate-name=rusty_lib` on the command line, got {}.".format(cmdline),
+        rusty_lib_crate_name in cmdline,
+        "Expected to find label-encoded --source-crate-name {} on the command line, got {}.".format(
+            rusty_lib_crate_name,
+            cmdline,
+        ),
     )
     asserts.true(
         env,
-        _has_arg_with_prefix(cmdline, "--extern=rusty_lib="),
-        "Expected to find `--extern=rusty_lib=` on the command line, got {}.".format(cmdline),
+        _has_arg_with_prefix(cmdline, "--extern=" + rusty_lib_crate_name + "="),
+        "Expected to find label-encoded --extern={} on the command line, got {}.".format(
+            rusty_lib_crate_name,
+            cmdline,
+        ),
+    )
+    asserts.true(
+        env,
+        _has_arg_with_prefix(cmdline, "--extern=" + emptylib_crate_name + "="),
+        "Expected to find label-encoded --extern={} on the command line, got {}.".format(
+            emptylib_crate_name,
+            cmdline,
+        ),
     )
 
     return analysistest.end(env)

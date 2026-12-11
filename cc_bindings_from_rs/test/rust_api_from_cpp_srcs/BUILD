@@ -27,6 +27,7 @@ package(default_applicable_licenses = ["//:license"])
 
 cc_library(
     name = "cc_type",
+    testonly = 1,
     hdrs = ["cc_type.h"],
     aspect_hints = [":cc_type_rust.hint"],
 )

@@ -233,12 +233,14 @@ bzl_library(
 cc_library(
     name = "not_crubit_exposed",
     hdrs = ["not_crubit_exposed.h"],
+    aspect_hints = ["//features:disabled"],
 )
 
 # A cc_library without Crubit that defines operators for other types as hidden friends.
 cc_library(
     name = "operator_mixins",
     hdrs = ["operator_mixins.h"],
+    aspect_hints = ["//features:disabled"],
 )
 
 # A cc_library that defines MyTemplate<T>
@@ -254,4 +256,5 @@ cc_library(
 cc_library(
     name = "template_fwd_without_crubit",
     hdrs = ["template_fwd_without_crubit.h"],
+    aspect_hints = ["//features:disabled"],
 )

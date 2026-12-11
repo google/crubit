@@ -7,7 +7,7 @@ package(default_applicable_licenses = ["//:license"])
 crubit_test_cc_library(
     name = "definition_disabled",
     hdrs = ["definition_disabled.h"],
-    aspect_hints = [],  # deliberately disable Crubit.
+    aspect_hints = ["//features:disabled"],  # deliberately disable Crubit.
 )
 
 crubit_test_cc_library(
@@ -34,7 +34,7 @@ rust_api_from_cpp(
 crubit_test_cc_library(
     name = "alias_disabled",
     hdrs = ["alias_disabled.h"],
-    aspect_hints = [],  # deliberately disable Crubit.
+    aspect_hints = ["//features:disabled"],  # deliberately disable Crubit.
     deps = [":definition_enabled"],
 )
 

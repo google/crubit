@@ -268,6 +268,7 @@ cc_library(
     name = "non_crubit_str_ref_bridge",
     srcs = ["non_crubit_str_ref_bridge.cc"],
     hdrs = ["non_crubit_str_ref_bridge.h"],
+    aspect_hints = ["//features:disabled"],
     deps = ["//support/rs_std:str_ref"],
 )
 

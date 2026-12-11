@@ -19,7 +19,7 @@ crubit_test_cc_library(
     name = "original_namespace",
     hdrs = ["original_namespace.h"],
     # disable Crubit
-    aspect_hints = [],
+    aspect_hints = ["//features:disabled"],
 )
 
 crubit_rust_test(

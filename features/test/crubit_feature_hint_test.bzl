@@ -148,23 +148,36 @@ def _resolve_features_test_impl(ctx):
         env,
         [],
         resolve_features_for_test(
-            explicit_features = [],
+            explicit_features = None,
             default_features = [],
             globally_enabled_features = ["no_impl_cxx_extern_type"],
             denied_features = set(),
         ),
     )
 
-    # Default features apply when no explicit features are present, and negative global flags
+    # Default features apply when no explicit hint is present, and negative global flags
     # still attach on top.
     asserts.equals(
         env,
         ["no_impl_cxx_extern_type", "supported"],
         resolve_features_for_test(
-            explicit_features = [],
+            explicit_features = None,
             default_features = ["supported", "denied_feature"],
             globally_enabled_features = ["no_impl_cxx_extern_type"],
             denied_features = set(["denied_feature"]),
+        ),
+    )
+
+    # An explicit empty hint (`//features:disabled`) suppresses default features and does not
+    # pick up negative global flags.
+    asserts.equals(
+        env,
+        [],
+        resolve_features_for_test(
+            explicit_features = [],
+            default_features = ["supported"],
+            globally_enabled_features = ["no_impl_cxx_extern_type"],
+            denied_features = set(),
         ),
     )
 

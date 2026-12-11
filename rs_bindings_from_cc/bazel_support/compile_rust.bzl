@@ -105,7 +105,7 @@ def compile_rust(
       include_coverage: (bool) Whether or not coverage information should be generated.
       allow_lto: (bool, optional) Whether to allow LTO
       aliases: (dict, optional) A dict of aliases to be passed to the rustc_compile_action.
-      remap_path_prefix: (dict, optional) A dict of {symlink_path: source_path} to be remapped by rustc.
+      remap_path_prefix: (dict, optional) A dict of {symlink_file: source_path} to be remapped by rustc.
       extra_named_deps: (depset[AliasableDepInfo], optional) Extra dependencies with custom crate names used for the compilation of the generated bindings.
       compile_data: (list[File], optional) Additional files needed at compile time (e.g. for `include_str!`).
       compile_data_targets: (list[Target], optional) Targets from `compile_data` for `$(execpath ...)` expansion.
@@ -158,15 +158,18 @@ def compile_rust(
     else:
         srcs = depset([src] + extra_srcs)
 
+    # Pass `(format_string, File)` tuples so `rules_rust` routes the symlink path through
+    # `Args.add_all` and Bazel's path mapping (`--experimental_output_paths=strip`) rewrites
+    # `bazel-out/<cfg>/bin/...` to `bazel-out/cfg/bin/...` to match the path passed to `rustc`.
     remapped_flags = []
     for symlink, source in remap_path_prefix.items():
-        remapped_flags.append("--remap-path-prefix={}={}".format(symlink, source))
+        remapped_flags.append(("--remap-path-prefix=%s=" + source.replace("%", "%%"), symlink))
 
     # Named after `src`, which is unique per target (unlike `crate_name`).
     remap_paths_file = ctx.actions.declare_file(src.basename.removesuffix("." + src.extension) + ".remap_paths")
     ctx.actions.write(
         output = remap_paths_file,
-        content = "\n".join(["{}={}".format(k, v) for k, v in remap_path_prefix.items()]),
+        content = "\n".join(["{}={}".format(k.path, v) for k, v in remap_path_prefix.items()]),
     )
 
     providers = rustc_compile_action(

@@ -17,6 +17,15 @@ _EXPERIMENTAL_CLIENTS = [
     "//:__subpackages__",
 ]
 
+# Explicitly disables Crubit bindings for a target, even when
+# `DEFAULT_RS_BINDINGS_FROM_CC_FEATURES` is non-empty (e.g. in OSS builds).
+crubit_feature_hint(
+    name = "disabled",
+    compatible_with = ["//buildenv/target:non_prod"],
+    crubit_features = [],
+    visibility = ["//visibility:public"],
+)
+
 # A feature set containing all supported Crubit features.
 #
 # See crubit.rs-features#supported

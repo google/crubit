@@ -15,58 +15,6 @@
 # a conflicting user-defined `span` crate is present in the dependencies,
 # provided that crate renaming is enabled.
 
-load("@bazel_skylib//rules:build_test.bzl", "build_test")
-load("@rules_cc//cc:cc_library.bzl", "cc_library")
-load("@rules_rust//rust:defs.bzl", "rust_library")
-load("//bazel:rust_api_from_cpp.bzl", "rust_api_from_cpp")
-load(
-    "//rs_bindings_from_cc/bazel_support:additional_rust_srcs_for_crubit_bindings_aspect_hint.bzl",
-    "additional_rust_srcs_for_crubit_bindings",
-)
-
 package(
     default_testonly = 1,
-)
-
-rust_library(
-    name = "span",
-    srcs = ["rust_span.rs"],
-    edition = "2024",
-)
-
-additional_rust_srcs_for_crubit_bindings(
-    name = "extra_srcs",
-    srcs = ["extra.rs"],
-    deps = [":span"],
-)
-
-cc_library(
-    name = "span_usage_cc",
-    hdrs = ["span_usage.h"],
-    aspect_hints = [
-        ":extra_srcs",
-        "//features:supported",
-    ],
-    deps = [
-        "@abseil-cpp//absl/types:span",
-    ],
-)
-
-rust_api_from_cpp(
-    name = "span_usage_cc_rust",
-    cpp_target = ":span_usage_cc",
-)
-
-rust_library(
-    name = "span_usage_rust",
-    srcs = ["span_usage.rs"],
-    edition = "2024",
-    deps = [":span_usage_cc_rust"],
-)
-
-build_test(
-    name = "build_test",
-    targets = [
-        ":span_usage_rust",
-    ],
 )

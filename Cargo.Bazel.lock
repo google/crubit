@@ -1,5 +1,5 @@
 {
-  "checksum": "fad64c29ce5d96145b593482fda03d944e8f8c325618c613b016da1df7e66bdc",
+  "checksum": "fb9b07738ec0f3f695e8d7c3a888e8aa0bb17bb8609386e90921c2b9f0c6b374",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -424,7 +424,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -818,28 +818,6 @@
     },
     "cc_bindings_from_rs_avoid_colliding_types 0.0.0": {
       "common_attrs": {
-        "deps": [
-          {
-            "id": "flagset 0.4.7",
-            "target": "flagset"
-          },
-          {
-            "id": "itertools 0.13.0",
-            "target": "itertools"
-          },
-          {
-            "id": "proc-macro2 1.0.107",
-            "target": "proc_macro2"
-          },
-          {
-            "id": "quote 1.0.47",
-            "target": "quote"
-          },
-          {
-            "id": "syn 2.0.119",
-            "target": "syn"
-          }
-        ],
         "edition": "2024"
       },
       "library_target_name": "cc_bindings_from_rs_avoid_colliding_types",
@@ -914,7 +892,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -1005,10 +983,6 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "flagset 0.4.7",
-            "target": "flagset"
-          },
-          {
             "id": "itertools 0.13.0",
             "target": "itertools"
           },
@@ -1060,15 +1034,11 @@
           {
             "id": "quote 1.0.47",
             "target": "quote"
-          },
-          {
-            "id": "syn 2.0.119",
-            "target": "syn"
           }
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -1093,10 +1063,6 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "flagset 0.4.7",
-            "target": "flagset"
-          },
-          {
             "id": "itertools 0.13.0",
             "target": "itertools"
           },
@@ -1107,10 +1073,6 @@
           {
             "id": "quote 1.0.47",
             "target": "quote"
-          },
-          {
-            "id": "syn 2.0.119",
-            "target": "syn"
           }
         ],
         "edition": "2024"
@@ -1134,10 +1096,6 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "flagset 0.4.7",
-            "target": "flagset"
-          },
-          {
             "id": "itertools 0.13.0",
             "target": "itertools"
           },
@@ -1148,10 +1106,6 @@
           {
             "id": "quote 1.0.47",
             "target": "quote"
-          },
-          {
-            "id": "syn 2.0.119",
-            "target": "syn"
           }
         ],
         "edition": "2024"
@@ -1175,20 +1129,12 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "itertools 0.13.0",
-            "target": "itertools"
-          },
-          {
             "id": "proc-macro2 1.0.107",
             "target": "proc_macro2"
           },
           {
             "id": "quote 1.0.47",
             "target": "quote"
-          },
-          {
-            "id": "syn 2.0.119",
-            "target": "syn"
           }
         ],
         "edition": "2024"
@@ -1212,10 +1158,6 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "flagset 0.4.7",
-            "target": "flagset"
-          },
-          {
             "id": "itertools 0.13.0",
             "target": "itertools"
           },
@@ -1226,10 +1168,12 @@
           {
             "id": "quote 1.0.47",
             "target": "quote"
-          },
+          }
+        ],
+        "deps_dev": [
           {
-            "id": "syn 2.0.119",
-            "target": "syn"
+            "id": "flagset 0.4.7",
+            "target": "flagset"
           }
         ],
         "edition": "2024"
@@ -1253,10 +1197,6 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "flagset 0.4.7",
-            "target": "flagset"
-          },
-          {
             "id": "itertools 0.13.0",
             "target": "itertools"
           },
@@ -1267,10 +1207,6 @@
           {
             "id": "quote 1.0.47",
             "target": "quote"
-          },
-          {
-            "id": "syn 2.0.119",
-            "target": "syn"
           }
         ],
         "edition": "2024"
@@ -1294,10 +1230,6 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "flagset 0.4.7",
-            "target": "flagset"
-          },
-          {
             "id": "itertools 0.13.0",
             "target": "itertools"
           },
@@ -1308,10 +1240,12 @@
           {
             "id": "quote 1.0.47",
             "target": "quote"
-          },
+          }
+        ],
+        "deps_dev": [
           {
-            "id": "syn 2.0.119",
-            "target": "syn"
+            "id": "flagset 0.4.7",
+            "target": "flagset"
           }
         ],
         "edition": "2024"
@@ -1335,10 +1269,6 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "flagset 0.4.7",
-            "target": "flagset"
-          },
-          {
             "id": "itertools 0.13.0",
             "target": "itertools"
           },
@@ -1349,10 +1279,6 @@
           {
             "id": "quote 1.0.47",
             "target": "quote"
-          },
-          {
-            "id": "syn 2.0.119",
-            "target": "syn"
           }
         ],
         "edition": "2024"
@@ -1376,24 +1302,8 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "flagset 0.4.7",
-            "target": "flagset"
-          },
-          {
-            "id": "itertools 0.13.0",
-            "target": "itertools"
-          },
-          {
-            "id": "proc-macro2 1.0.107",
-            "target": "proc_macro2"
-          },
-          {
             "id": "quote 1.0.47",
             "target": "quote"
-          },
-          {
-            "id": "syn 2.0.119",
-            "target": "syn"
           }
         ],
         "edition": "2024"
@@ -1415,28 +1325,6 @@
     },
     "cc_bindings_from_rs_get_generic_args 0.0.0": {
       "common_attrs": {
-        "deps": [
-          {
-            "id": "flagset 0.4.7",
-            "target": "flagset"
-          },
-          {
-            "id": "itertools 0.13.0",
-            "target": "itertools"
-          },
-          {
-            "id": "proc-macro2 1.0.107",
-            "target": "proc_macro2"
-          },
-          {
-            "id": "quote 1.0.47",
-            "target": "quote"
-          },
-          {
-            "id": "syn 2.0.119",
-            "target": "syn"
-          }
-        ],
         "edition": "2024"
       },
       "library_target_name": "cc_bindings_from_rs_get_generic_args",
@@ -1582,7 +1470,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -1968,7 +1856,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -2055,7 +1943,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -2113,7 +2001,7 @@
       "common_attrs": {
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -2175,7 +2063,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -2204,7 +2092,7 @@
       "common_attrs": {
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -2229,7 +2117,7 @@
       "common_attrs": {
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -2295,7 +2183,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -2372,7 +2260,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -2510,7 +2398,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -2541,7 +2429,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -2648,7 +2536,7 @@
       "common_attrs": {
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -3456,7 +3344,7 @@
       ],
       "version": "0.4.3"
     },
-    "googletest 0.14.3": {
+    "googletest 0.14.4": {
       "common_attrs": {
         "deps": [
           {
@@ -3471,7 +3359,7 @@
         "edition": "2021",
         "proc_macro_deps": [
           {
-            "id": "googletest_macro 0.14.3",
+            "id": "googletest_macro 0.14.4",
             "target": "googletest_macro"
           },
           {
@@ -3490,8 +3378,8 @@
       "package_url": "https://github.com/google/googletest-rust",
       "repository": {
         "Http": {
-          "sha256": "f6b5e2f2b556b7b90297a5a35c8267dd43a537923d2b329beefdba2b4ec19d94",
-          "url": "https://static.crates.io/crates/googletest/0.14.3/download"
+          "sha256": "07de445a934242060307c2570b9f2dc4788b02ff3637de2f42268756a3eaad4c",
+          "url": "https://static.crates.io/crates/googletest/0.14.4/download"
         }
       },
       "targets": [
@@ -3502,9 +3390,9 @@
           }
         }
       ],
-      "version": "0.14.3"
+      "version": "0.14.4"
     },
-    "googletest_macro 0.14.3": {
+    "googletest_macro 0.14.4": {
       "common_attrs": {
         "deps": [
           {
@@ -3532,8 +3420,8 @@
       "package_url": "https://github.com/google/googletest-rust",
       "repository": {
         "Http": {
-          "sha256": "2ae6abc96141edd26bf5aeec0f119c129c44de3ced09e5073711a02cb74725d0",
-          "url": "https://static.crates.io/crates/googletest_macro/0.14.3/download"
+          "sha256": "088fcbe402e99d60ed6611e1b5105ab556b8a984a6a420977850d806c2aba882",
+          "url": "https://static.crates.io/crates/googletest_macro/0.14.4/download"
         }
       },
       "targets": [
@@ -3544,7 +3432,7 @@
           }
         }
       ],
-      "version": "0.14.3"
+      "version": "0.14.4"
     },
     "heck 0.5.0": {
       "common_attrs": {
@@ -3820,7 +3708,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -4056,7 +3944,7 @@
       "common_attrs": {
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -4115,7 +4003,7 @@
       "common_attrs": {
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -4335,7 +4223,7 @@
       "common_attrs": {
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -5478,7 +5366,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -5595,7 +5483,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -5853,7 +5741,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -5925,7 +5813,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -5968,7 +5856,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -6015,7 +5903,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -6107,7 +5995,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -6241,7 +6129,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -6363,7 +6251,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -6398,7 +6286,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -6449,7 +6337,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           }
         ],
@@ -6905,6 +6793,37 @@
         }
       ],
       "version": "0.16.0"
+    },
+    "run_subprocess 0.0.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "anyhow 1.0.104",
+            "target": "anyhow"
+          }
+        ],
+        "deps_dev": [
+          {
+            "id": "googletest 0.14.4",
+            "target": "googletest"
+          }
+        ],
+        "edition": "2024"
+      },
+      "library_target_name": "run_subprocess",
+      "license_file": "../../../LICENSE",
+      "name": "run_subprocess",
+      "package_url": "https://github.com/google/crubit",
+      "repository": null,
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "run_subprocess",
+            "crate_root": "../../../common/run_subprocess.rs"
+          }
+        }
+      ],
+      "version": "0.0.0"
     },
     "rustc-stable-hash 0.1.2": {
       "common_attrs": {
@@ -7998,7 +7917,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -8066,7 +7985,7 @@
         ],
         "deps_dev": [
           {
-            "id": "googletest 0.14.3",
+            "id": "googletest 0.14.4",
             "target": "googletest"
           },
           {
@@ -8359,7 +8278,7 @@
     "unicode-ident 1.0.27"
   ],
   "direct_dev_deps": [
-    "googletest 0.14.3",
+    "googletest 0.14.4",
     "open-enum 0.5.3",
     "rstest 0.16.0",
     "static_assertions 1.1.0"
@@ -8480,6 +8399,7 @@
     "rs_bindings_from_cc_type_alias_sys 0.0.0": "cargo/rs_bindings_from_cc/importers/type_alias_sys",
     "rs_bindings_from_cc_type_map_sys 0.0.0": "cargo/rs_bindings_from_cc/type_map_sys",
     "rs_bindings_from_cc_var_sys 0.0.0": "cargo/rs_bindings_from_cc/importers/var_sys",
+    "run_subprocess 0.0.0": "cargo/common/run_subprocess",
     "status_sys 0.0.0": "cargo/common/status_sys",
     "token_stream_matchers 0.0.0": "cargo/common/token_stream_matchers",
     "token_stream_matchers_fastpath 0.0.0": "cargo/common/token_stream_matchers_fastpath",

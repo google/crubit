@@ -467,10 +467,14 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
     # These are only used to map headers to `target`, not to produce bindings.
     public_hdr_aliases = []
 
+    # OSS Abseil (`@abseil-cpp` / `@com_google_absl`) lacks Crubit's handwritten Abseil bridges
+    # and triggers Crubit codegen/cc_std gaps across its transitive internals (e.g. `absl/numeric:bits`,
+    # `absl/types:source_location`, `absl/synchronization`, `absl/log/internal`), so do not
+    # default-enable Crubit on external Abseil targets unless explicitly opted in.
     crubit_features = find_crubit_features(
         target,
         ctx,
-        default_features = DEFAULT_RS_BINDINGS_FROM_CC_FEATURES,
+        default_features = [] if _is_external_absl(target.label) else DEFAULT_RS_BINDINGS_FROM_CC_FEATURES,
     )
 
     extra_cpp_srcs = _get_additional_cpp_srcs(ctx)
@@ -713,14 +717,26 @@ def _propagation_predicate(ctx):
         "rust_cc_proto_library",
     )
 
+_DISABLED_HINT_LABEL = Label("//features:disabled")
+
+def _is_external_absl(label):
+    return label.repo_name.startswith("abseil-cpp") or label.repo_name == "com_google_absl"
+
 def _attr_predicate(ctx):
-    if not DEFAULT_RS_BINDINGS_FROM_CC_FEATURES and ctx.rule.qualified_kind.rule_name == "cc_library":
-        # When default features are empty, a cc_library only generates Crubit bindings if it has
-        # Crubit aspect_hints. Only propagate through non-Crubit cc_library targets if they have no
-        # compiled source files in `srcs` (e.g. header-only forwarding/umbrella targets) or if they
-        # delegate header ownership to a dependency via `public_headers_to_remove`.
-        if (
+    if ctx.rule.qualified_kind.rule_name == "cc_library":
+        # A non-Crubit cc_library (either explicitly opted out via `//features:disabled`,
+        # an external Abseil target without hints, or a target without hints when default
+        # features are empty) does not generate Crubit bindings. Only propagate through it
+        # if it has no compiled source files in `srcs` (e.g. header-only forwarding/umbrella
+        # targets) or if it delegates header ownership to a dependency via
+        # `public_headers_to_remove`.
+        has_disabled_hint = _DISABLED_HINT_LABEL in ctx.rule.attr.aspect_hints.value
+        is_non_crubit = has_disabled_hint or (
             not ctx.rule.attr.aspect_hints.value and
+            (not DEFAULT_RS_BINDINGS_FROM_CC_FEATURES or _is_external_absl(ctx.rule.label))
+        )
+        if (
+            is_non_crubit and
             ctx.rule.label not in public_headers_to_remove and
             any([
                 not src.name.endswith((".h", ".hh", ".hpp", ".hxx", ".inc"))
