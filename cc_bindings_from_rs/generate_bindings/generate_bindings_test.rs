@@ -3334,6 +3334,12 @@ fn test_is_cpp_constexpr_move_constructible() {
             B(AggregateStruct),
         }
 
+        #[repr(C)]
+        pub enum TrivialReprCEnum {
+            A(i32),
+            B,
+        }
+
         pub enum EnumWithDrop {
             None,
             Some(StructWithDrop),
@@ -3364,6 +3370,7 @@ fn test_is_cpp_constexpr_move_constructible() {
         assert!(!db.is_cpp_constexpr_move_constructible(find_ty("TupleStructWithDrop")));
         assert!(!db.is_cpp_constexpr_move_constructible(find_ty("StructWithDrop")));
         assert!(db.is_cpp_constexpr_move_constructible(find_ty("TrivialEnum")));
+        assert!(db.is_cpp_constexpr_move_constructible(find_ty("TrivialReprCEnum")));
         assert!(!db.is_cpp_constexpr_move_constructible(find_ty("EnumWithDrop")));
     });
 }
