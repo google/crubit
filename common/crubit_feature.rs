@@ -138,6 +138,12 @@ flagset::flags! {
         /// Implement `Hash` for C++ types that provide `AbslHashValue` (b/566184826). Only affects
         /// rust_api_from_cpp.
         AbslHashValue,
+
+        /// Apply `assume_lifetimes` to callable parameter types using explicit higher-ranked
+        /// lifetimes (`for<'__a, ...>`), binding non-`CRUBIT_THREAD_SAFE` lvalue references as
+        /// `CRef`/`CMut` and `CRUBIT_THREAD_SAFE` lvalue references as `&T`. Only affects
+        /// rust_api_from_cpp.
+        AssumeCallableLifetimes,
     }
 }
 
@@ -184,6 +190,7 @@ impl CrubitFeature {
             Self::ParamNameInsensitiveOperatorLookup => "param_name_insensitive_operator_lookup",
             Self::OptionReferences => "option_references",
             Self::AbslHashValue => "absl_hash_value",
+            Self::AssumeCallableLifetimes => "assume_callable_lifetimes",
         }
     }
 
@@ -239,6 +246,9 @@ impl CrubitFeature {
             }
             Self::OptionReferences => "//features:option_references",
             Self::AbslHashValue => "//features:absl_hash_value",
+            Self::AssumeCallableLifetimes => {
+                "//features:assume_callable_lifetimes"
+            }
         }
     }
 }
@@ -274,6 +284,9 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
                 // Out of `all` until manual `Hash` impls that conflict with the generated ones are
                 // migrated (e.g. b/581374616).
                 - CrubitFeature::AbslHashValue
+                // Out of `all` until callers expecting raw pointers / `raw_string_view` in
+                // callbacks are migrated.
+                - CrubitFeature::AssumeCallableLifetimes
         }
         // `supported` automatically implies `types` and `impl_cxx_extern_type`.
         b"supported" => {
@@ -315,6 +328,7 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
         }
         b"option_references" => CrubitFeature::OptionReferences.into(),
         b"absl_hash_value" => CrubitFeature::AbslHashValue.into(),
+        b"assume_callable_lifetimes" => CrubitFeature::AssumeCallableLifetimes.into(),
         _ => return None,
         // importer.cc: make sure the logic for the "all" feature still makes sense: b/530193579
         // LINT.ThenChange(
@@ -517,6 +531,13 @@ mod tests {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"option_references\"").unwrap();
         assert_eq!(features, CrubitFeature::OptionReferences);
+    }
+
+    #[gtest]
+    fn test_serialized_crubit_feature_assume_callable_lifetimes() {
+        let SerializedCrubitFeature(features) =
+            serde_json::from_str("\"assume_callable_lifetimes\"").unwrap();
+        assert_eq!(features, CrubitFeature::AssumeCallableLifetimes);
     }
 
     #[gtest]

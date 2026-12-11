@@ -334,6 +334,17 @@ crubit_feature_hint(
     visibility = ["//visibility:public"],
 )
 
+# A feature set enabling assumed higher-ranked lifetimes on callable parameters
+# (`absl::FunctionRef`, `absl::AnyInvocable`, etc.). Only impacts rust_api_from_cpp users.
+#
+# See b/552753509
+crubit_feature_hint(
+    name = "assume_callable_lifetimes",
+    compatible_with = ["//buildenv/target:non_prod"],
+    crubit_features = SUPPORTED_FEATURES + ["assume_callable_lifetimes"],
+    visibility = ["//visibility:public"],
+)
+
 # Implementation details follow.
 
 bzl_library(

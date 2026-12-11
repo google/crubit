@@ -1025,11 +1025,32 @@ pub struct Callable {
     pub is_noexcept: bool,
     pub return_type: Rc<RsTypeKind>,
     pub param_types: Rc<[RsTypeKind]>,
+    /// Parallel to `param_types`: true when the C++ callable parameter is a non-const lvalue
+    /// reference to a `CRUBIT_THREAD_SAFE` type (which binds as `&'__a T` in Rust, so its
+    /// `RsTypeKind::Reference` has `Mutability::Const`, while the C++ callable signature must
+    /// still spell `T&`).
+    pub param_is_mut_thread_safe_ref: Rc<[bool]>,
     pub invoker_ident: Ident,
     pub manager_ident: Option<Ident>,
 }
 
 impl Callable {
+    /// Returns the `RsTypeKind` of parameter `i` with its original C++ mutability restored for
+    /// formatting C++ callable signatures and invoker declarations.
+    pub fn cpp_param_type(&self, i: usize) -> RsTypeKind {
+        let param_ty = &self.param_types[i];
+        if self.param_is_mut_thread_safe_ref.get(i).copied().unwrap_or(false)
+            && let RsTypeKind::Reference { referent, lifetime, is_cref, .. } = param_ty
+        {
+            return RsTypeKind::Reference {
+                referent: referent.clone(),
+                mutability: Mutability::Mut,
+                lifetime: lifetime.clone(),
+                is_cref: *is_cref,
+            };
+        }
+        param_ty.clone()
+    }
     pub fn is_borrowed(&self) -> bool {
         matches!(
             self.backing_type,
@@ -1081,14 +1102,97 @@ impl Callable {
         }
     }
 
+    fn hrtb_depth(&self) -> usize {
+        fn nested_depth(ty: &RsTypeKind) -> Option<usize> {
+            match ty {
+                RsTypeKind::BridgeType { bridge_type: BridgeRsTypeKind::Callable(c), .. } => {
+                    Some(c.hrtb_depth())
+                }
+                RsTypeKind::Pointer { pointee: t, .. }
+                | RsTypeKind::Reference { referent: t, .. }
+                | RsTypeKind::RvalueReference { referent: t, .. }
+                | RsTypeKind::CArray { element_type: t, .. }
+                | RsTypeKind::TypeAlias { underlying_type: t, .. } => nested_depth(t),
+                RsTypeKind::Box { pointee, .. } => pointee.as_deref().and_then(nested_depth),
+                RsTypeKind::Record { uniform_repr_template_type: Some(template), .. } => {
+                    match template.as_ref() {
+                        UniformReprTemplateType::StdVector { element_type }
+                        | UniformReprTemplateType::StdOptional { element_type }
+                        | UniformReprTemplateType::StdUniquePtr { element_type, .. }
+                        | UniformReprTemplateType::StdAtomic { element_type, .. }
+                        | UniformReprTemplateType::StdSharedPtr { element_type, .. }
+                        | UniformReprTemplateType::AbslSpan { element_type, .. } => {
+                            nested_depth(element_type)
+                        }
+                        UniformReprTemplateType::StdVariant { element_types } => {
+                            element_types.iter().filter_map(nested_depth).max()
+                        }
+                        UniformReprTemplateType::StdStringView { .. } => None,
+                    }
+                }
+                RsTypeKind::BridgeType { bridge_type, .. } => match bridge_type {
+                    BridgeRsTypeKind::Bridge { generic_types, .. } => {
+                        generic_types.iter().filter_map(nested_depth).max()
+                    }
+                    BridgeRsTypeKind::StdOptional(t)
+                    | BridgeRsTypeKind::C9Co { result_type: t, .. } => nested_depth(t),
+                    BridgeRsTypeKind::StdPair(t1, t2) => {
+                        nested_depth(t1).into_iter().chain(nested_depth(t2)).max()
+                    }
+                    BridgeRsTypeKind::StdString { .. }
+                    | BridgeRsTypeKind::ProtoMessageBridge { .. } => None,
+                    BridgeRsTypeKind::Callable(_) => unreachable!(),
+                },
+                RsTypeKind::ExistingRustType { type_args, .. } => {
+                    type_args.iter().filter_map(nested_depth).max()
+                }
+                RsTypeKind::FuncPtr { return_type, param_types, .. } => param_types
+                    .iter()
+                    .chain(std::iter::once(return_type.as_ref()))
+                    .filter_map(nested_depth)
+                    .max(),
+                RsTypeKind::Record { uniform_repr_template_type: None, .. }
+                | RsTypeKind::Error { .. }
+                | RsTypeKind::IncompleteRecord { .. }
+                | RsTypeKind::Enum { .. }
+                | RsTypeKind::Primitive(..) => None,
+            }
+        }
+
+        self.param_types
+            .iter()
+            .chain(std::iter::once(self.return_type.as_ref()))
+            .filter_map(nested_depth)
+            .max()
+            .map_or(0, |d| d + 1)
+    }
+
     fn dyn_fn_spelling_with_borrowed_lifetime(
         &self,
         db: &BindingsGenerator<'_>,
         borrowed_lifetime: &Lifetime,
     ) -> TokenStream {
+        let depth = self.hrtb_depth();
+        let mut hrtb_lifetimes: Vec<Lifetime> = Vec::new();
+        let mut next_lifetime = || {
+            let idx = hrtb_lifetimes.len();
+            let lt = Lifetime::new(&hrtb_lifetime_name(depth, idx));
+            hrtb_lifetimes.push(lt.clone());
+            lt
+        };
         let rust_return_type_fragment = self.rust_return_type_fragment(db);
-        let param_type_tokens =
-            self.param_types.iter().map(|param_ty| param_ty.to_token_stream(db));
+        let param_type_tokens: Vec<TokenStream> = self
+            .param_types
+            .iter()
+            .map(|param_ty| {
+                replace_elided_lifetimes_for_hrtb(param_ty, &mut next_lifetime).to_token_stream(db)
+            })
+            .collect();
+        let for_binder = if hrtb_lifetimes.is_empty() {
+            quote! {}
+        } else {
+            quote! { for<#(#hrtb_lifetimes),*> }
+        };
         let fn_trait = self.rust_fn_trait;
         match &self.backing_type {
             // `absl::FunctionRef` and `std::function_ref` callees may invoke the callback
@@ -1096,12 +1200,12 @@ impl Callable {
             // trait object requires `Sync` (`Send` is unnecessary because the closure is only
             // shared by reference, never moved, and `&F: Send` iff `F: Sync`).
             BackingType::FunctionRef { .. } | BackingType::StdFunctionRef { .. } => quote! {
-                dyn #fn_trait(#(#param_type_tokens),*) #rust_return_type_fragment + ::core::marker::Sync + #borrowed_lifetime
+                dyn #for_binder #fn_trait(#(#param_type_tokens),*) #rust_return_type_fragment + ::core::marker::Sync + #borrowed_lifetime
             },
             // `rs::FnRef` is Crubit's C++ form of Rust's `&dyn Fn` and must only be invoked on the
             // calling thread, so it omits `Sync` to accept closures capturing `!Sync` state.
             BackingType::FnRef { .. } => quote! {
-                dyn #fn_trait(#(#param_type_tokens),*) #rust_return_type_fragment + #borrowed_lifetime
+                dyn #for_binder #fn_trait(#(#param_type_tokens),*) #rust_return_type_fragment + #borrowed_lifetime
             },
             BackingType::DynCallable | BackingType::AnyInvocable { .. } => {
                 let sync_bound = match self.rust_fn_trait {
@@ -1109,7 +1213,7 @@ impl Callable {
                     FnTrait::FnOnce => None,
                 };
                 quote! {
-                    dyn #fn_trait(#(#param_type_tokens),*) #rust_return_type_fragment + ::core::marker::Send #sync_bound + 'static
+                    dyn #for_binder #fn_trait(#(#param_type_tokens),*) #rust_return_type_fragment + ::core::marker::Send #sync_bound + 'static
                 }
             }
         }
@@ -1122,6 +1226,275 @@ impl Callable {
     pub fn is_c_abi_compatible(&self) -> bool {
         self.param_types.iter().all(|param_type| param_type.is_c_abi_compatible_by_value())
             && self.return_type.is_c_abi_compatible_by_value()
+    }
+}
+
+fn cc_type_is_thread_safe_record(db: &BindingsGenerator<'_>, ty: &CcType) -> bool {
+    match ty.variant() {
+        CcTypeVariant::Decl(id) => match db.find_untyped_decl(*id) {
+            Item::Record(record) => record.is_thread_safe(),
+            Item::TypeAlias(alias) => cc_type_is_thread_safe_record(db, alias.underlying_type()),
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+/// Formats a higher-ranked lifetime name for a callable at nesting `depth` and slot `idx`.
+///
+/// Uses a `__` prefix to avoid shadowing outer function parameter lifetimes (such as `'a`),
+/// and includes `depth` when nested inside another callable so inner and outer `for<...>`
+/// binders never shadow each other (rustc E0496).
+fn hrtb_lifetime_name(depth: usize, idx: usize) -> String {
+    let suffix =
+        if idx < 26 { ((b'a' + idx as u8) as char).to_string() } else { format!("a{}", idx - 26) };
+    if depth == 0 {
+        format!("__{suffix}")
+    } else {
+        format!("__{depth}_{suffix}")
+    }
+}
+
+/// Replaces elided lifetimes (`'_`) in a callable parameter type with fresh named HRTB lifetimes
+/// for emission under an explicit `for<...>` binder. Does not descend into nested callables or
+/// function pointers, which introduce their own HRTB binders.
+fn replace_elided_lifetimes_for_hrtb(
+    ty: &RsTypeKind,
+    next_lifetime: &mut impl FnMut() -> Lifetime,
+) -> RsTypeKind {
+    let replace_lt = |lt: &Lifetime, next: &mut dyn FnMut() -> Lifetime| -> Lifetime {
+        if lt.is_elided() {
+            next()
+        } else {
+            lt.clone()
+        }
+    };
+    match ty {
+        RsTypeKind::Reference { referent, mutability, lifetime, is_cref } => {
+            let lifetime = replace_lt(lifetime, next_lifetime);
+            let referent = Rc::new(replace_elided_lifetimes_for_hrtb(referent, next_lifetime));
+            RsTypeKind::Reference { referent, mutability: *mutability, lifetime, is_cref: *is_cref }
+        }
+        RsTypeKind::RvalueReference { referent, mutability, lifetime } => {
+            let lifetime = replace_lt(lifetime, next_lifetime);
+            let referent = Rc::new(replace_elided_lifetimes_for_hrtb(referent, next_lifetime));
+            RsTypeKind::RvalueReference { referent, mutability: *mutability, lifetime }
+        }
+        RsTypeKind::Pointer { pointee, kind, mutability } => RsTypeKind::Pointer {
+            pointee: Rc::new(replace_elided_lifetimes_for_hrtb(pointee, next_lifetime)),
+            kind: *kind,
+            mutability: *mutability,
+        },
+        RsTypeKind::CArray { element_type, num_elements } => RsTypeKind::CArray {
+            element_type: Rc::new(replace_elided_lifetimes_for_hrtb(element_type, next_lifetime)),
+            num_elements: *num_elements,
+        },
+        RsTypeKind::Box { kind, pointee, existing_rust_type } => RsTypeKind::Box {
+            kind: *kind,
+            pointee: pointee
+                .as_ref()
+                .map(|p| Rc::new(replace_elided_lifetimes_for_hrtb(p, next_lifetime))),
+            existing_rust_type: existing_rust_type.clone(),
+        },
+        RsTypeKind::Record {
+            record,
+            crate_path,
+            uniform_repr_template_type,
+            owned_ptr_type,
+            lifetimes,
+            customize_methods,
+        } => {
+            let uniform_repr_template_type = uniform_repr_template_type.as_ref().map(|template| {
+                Rc::new(match template.as_ref() {
+                    UniformReprTemplateType::StdStringView { in_cc_std, lifetime } => {
+                        UniformReprTemplateType::StdStringView {
+                            in_cc_std: *in_cc_std,
+                            lifetime: replace_lt(lifetime, next_lifetime),
+                        }
+                    }
+                    UniformReprTemplateType::AbslSpan {
+                        is_const,
+                        include_lifetime,
+                        element_type,
+                        lifetime,
+                    } => {
+                        let lifetime = if *include_lifetime {
+                            match lifetime {
+                                Some(lt) if !lt.is_elided() => Some(lt.clone()),
+                                _ => Some(next_lifetime()),
+                            }
+                        } else {
+                            lifetime.clone()
+                        };
+                        let element_type =
+                            replace_elided_lifetimes_for_hrtb(element_type, next_lifetime);
+                        UniformReprTemplateType::AbslSpan {
+                            is_const: *is_const,
+                            include_lifetime: *include_lifetime,
+                            element_type,
+                            lifetime,
+                        }
+                    }
+                    UniformReprTemplateType::StdVector { element_type } => {
+                        UniformReprTemplateType::StdVector {
+                            element_type: replace_elided_lifetimes_for_hrtb(
+                                element_type,
+                                next_lifetime,
+                            ),
+                        }
+                    }
+                    UniformReprTemplateType::StdOptional { element_type } => {
+                        UniformReprTemplateType::StdOptional {
+                            element_type: replace_elided_lifetimes_for_hrtb(
+                                element_type,
+                                next_lifetime,
+                            ),
+                        }
+                    }
+                    UniformReprTemplateType::StdUniquePtr { element_type, is_nullable } => {
+                        UniformReprTemplateType::StdUniquePtr {
+                            element_type: replace_elided_lifetimes_for_hrtb(
+                                element_type,
+                                next_lifetime,
+                            ),
+                            is_nullable: *is_nullable,
+                        }
+                    }
+                    UniformReprTemplateType::StdAtomic { in_cc_std, element_type } => {
+                        UniformReprTemplateType::StdAtomic {
+                            in_cc_std: *in_cc_std,
+                            element_type: replace_elided_lifetimes_for_hrtb(
+                                element_type,
+                                next_lifetime,
+                            ),
+                        }
+                    }
+                    UniformReprTemplateType::StdSharedPtr { element_type, is_nullable } => {
+                        UniformReprTemplateType::StdSharedPtr {
+                            element_type: replace_elided_lifetimes_for_hrtb(
+                                element_type,
+                                next_lifetime,
+                            ),
+                            is_nullable: *is_nullable,
+                        }
+                    }
+                    UniformReprTemplateType::StdVariant { element_types } => {
+                        UniformReprTemplateType::StdVariant {
+                            element_types: element_types
+                                .iter()
+                                .map(|t| replace_elided_lifetimes_for_hrtb(t, next_lifetime))
+                                .collect(),
+                        }
+                    }
+                })
+            });
+            // When `uniform_repr_template_type` is `Some`, formatting uses it rather than
+            // `lifetimes`, so avoid minting duplicate HRTB lifetimes for `lifetimes`.
+            let lifetimes = if uniform_repr_template_type.is_some() {
+                lifetimes.clone()
+            } else {
+                lifetimes.iter().map(|lt| replace_lt(lt, next_lifetime)).collect()
+            };
+            RsTypeKind::Record {
+                record: record.clone(),
+                crate_path: crate_path.clone(),
+                uniform_repr_template_type,
+                owned_ptr_type: owned_ptr_type.clone(),
+                lifetimes,
+                customize_methods: customize_methods.clone(),
+            }
+        }
+        RsTypeKind::TypeAlias { type_alias, crate_path, underlying_type, lifetimes } => {
+            let lifetimes = lifetimes.iter().map(|lt| replace_lt(lt, next_lifetime)).collect();
+            RsTypeKind::TypeAlias {
+                type_alias: type_alias.clone(),
+                crate_path: crate_path.clone(),
+                underlying_type: underlying_type.clone(),
+                lifetimes,
+            }
+        }
+        RsTypeKind::ExistingRustType {
+            existing_rust_type,
+            uninterpolated_rust_type,
+            type_args,
+            lifetimes,
+            lifetime_kind,
+            is_complete,
+        } => {
+            let lifetimes = lifetimes.iter().map(|lt| replace_lt(lt, next_lifetime)).collect();
+            let type_args = type_args
+                .iter()
+                .map(|t| replace_elided_lifetimes_for_hrtb(t, next_lifetime))
+                .collect();
+            RsTypeKind::ExistingRustType {
+                existing_rust_type: existing_rust_type.clone(),
+                uninterpolated_rust_type: uninterpolated_rust_type.clone(),
+                type_args,
+                lifetimes,
+                lifetime_kind: *lifetime_kind,
+                is_complete: *is_complete,
+            }
+        }
+        RsTypeKind::BridgeType { bridge_type, original_type } => {
+            let bridge_type = match bridge_type {
+                BridgeRsTypeKind::Bridge {
+                    rust_name,
+                    abi_rust,
+                    abi_cpp,
+                    generic_types,
+                    label_hint,
+                } => BridgeRsTypeKind::Bridge {
+                    rust_name: rust_name.clone(),
+                    abi_rust: abi_rust.clone(),
+                    abi_cpp: abi_cpp.clone(),
+                    generic_types: generic_types
+                        .iter()
+                        .map(|t| replace_elided_lifetimes_for_hrtb(t, next_lifetime))
+                        .collect(),
+                    label_hint: label_hint.clone(),
+                },
+                BridgeRsTypeKind::ProtoMessageBridge { rust_name, kind } => {
+                    BridgeRsTypeKind::ProtoMessageBridge {
+                        rust_name: rust_name.clone(),
+                        kind: match kind {
+                            ProtoBridgeKind::Owned => ProtoBridgeKind::Owned,
+                            ProtoBridgeKind::View(lt) => {
+                                ProtoBridgeKind::View(replace_lt(lt, next_lifetime))
+                            }
+                            ProtoBridgeKind::Mut(lt) => {
+                                ProtoBridgeKind::Mut(replace_lt(lt, next_lifetime))
+                            }
+                        },
+                    }
+                }
+                BridgeRsTypeKind::StdOptional(t) => BridgeRsTypeKind::StdOptional(Rc::new(
+                    replace_elided_lifetimes_for_hrtb(t, next_lifetime),
+                )),
+                BridgeRsTypeKind::StdPair(t1, t2) => BridgeRsTypeKind::StdPair(
+                    Rc::new(replace_elided_lifetimes_for_hrtb(t1, next_lifetime)),
+                    Rc::new(replace_elided_lifetimes_for_hrtb(t2, next_lifetime)),
+                ),
+                BridgeRsTypeKind::C9Co { has_reference_param, result_type, lifetime } => {
+                    let lifetime = lifetime.as_ref().map(|lt| replace_lt(lt, next_lifetime));
+                    let result_type =
+                        Rc::new(replace_elided_lifetimes_for_hrtb(result_type, next_lifetime));
+                    BridgeRsTypeKind::C9Co {
+                        has_reference_param: *has_reference_param,
+                        result_type,
+                        lifetime,
+                    }
+                }
+                BridgeRsTypeKind::StdString { .. } | BridgeRsTypeKind::Callable(_) => {
+                    bridge_type.clone()
+                }
+            };
+            RsTypeKind::BridgeType { bridge_type, original_type: original_type.clone() }
+        }
+        RsTypeKind::FuncPtr { .. }
+        | RsTypeKind::Error { .. }
+        | RsTypeKind::IncompleteRecord { .. }
+        | RsTypeKind::Enum { .. }
+        | RsTypeKind::Primitive(..) => ty.clone(),
     }
 }
 
@@ -1250,7 +1623,20 @@ impl BridgeRsTypeKind {
                 };
                 let generic_types = template_args
                     .iter()
-                    .map(|template_arg| db.rs_type_kind(template_arg.clone()))
+                    .map(|template_arg| {
+                        if options.is_callable_param && options.assume_lifetimes {
+                            db.rs_type_kind_with_lifetime_elision(
+                                template_arg.clone(),
+                                LifetimeOptions {
+                                    is_return_type: false,
+                                    is_param: false,
+                                    ..*options
+                                },
+                            )
+                        } else {
+                            db.rs_type_kind(template_arg.clone())
+                        }
+                    })
                     .collect::<Result<Rc<[RsTypeKind]>>>()?;
                 if let Some(c_array) = generic_types.iter().find_map(RsTypeKind::contains_c_array) {
                     bail!(
@@ -1347,13 +1733,40 @@ impl BridgeRsTypeKind {
                         }
                         _ => (c.return_type(), c.param_types(), false),
                     };
+                let target_features = db.ir().target_crubit_features(record.owning_target());
+                let assume_callable_lifetimes = target_features
+                    .contains(CrubitFeature::AssumeLifetimes)
+                    && target_features.contains(CrubitFeature::AssumeCallableLifetimes);
                 let return_type = Rc::new(db.rs_type_kind(return_cc_type.clone())?);
+                let mut param_is_mut_thread_safe_ref = Vec::with_capacity(param_cc_types.len());
                 let param_types: Rc<[RsTypeKind]> = param_cc_types
                     .iter()
                     .map(|param_type| {
+                        let mut param_type = param_type.clone();
+                        let mut is_mut_thread_safe_ref = false;
+                        if assume_callable_lifetimes
+                            && let CcTypeVariant::Pointer(ptr) = param_type.variant_mut()
+                            && ptr.kind() == ir::PointerTypeKind::LValueRef
+                            && !ptr.pointee_type().is_const()
+                            && cc_type_is_thread_safe_record(db, ptr.pointee_type())
+                        {
+                            let mut new_pointee = ptr.pointee_type().clone();
+                            new_pointee.set_is_const(true);
+                            *ptr = ir::PointerType::new(
+                                ir::PointerTypeKind::LValueRef,
+                                ptr.lifetime(),
+                                FfiRc::new(new_pointee),
+                            );
+                            is_mut_thread_safe_ref = true;
+                        }
+                        param_is_mut_thread_safe_ref.push(is_mut_thread_safe_ref);
                         db.rs_type_kind_with_lifetime_elision(
-                            param_type.clone(),
-                            LifetimeOptions { is_callable_param: true, ..Default::default() },
+                            param_type,
+                            LifetimeOptions {
+                                is_callable_param: true,
+                                assume_lifetimes: assume_callable_lifetimes,
+                                ..Default::default()
+                            },
                         )
                     })
                     .collect::<Result<_>>()?;
@@ -1450,6 +1863,7 @@ impl BridgeRsTypeKind {
                     rust_fn_trait,
                     return_type,
                     param_types,
+                    param_is_mut_thread_safe_ref: param_is_mut_thread_safe_ref.into(),
                     invoker_ident: format_ident!(
                         "__crubit_invoker_{}{target_identifier}{disambiguator}",
                         record.rs_name().as_str(),
@@ -2548,7 +2962,7 @@ impl RsTypeKind {
                 }
                 RsTypeKind::Reference { .. } | RsTypeKind::RvalueReference { .. } => {
                     require_any_feature(
-                        <flagset::FlagSet<CrubitFeature>>::from(CrubitFeature::Experimental),
+                        CrubitFeature::Experimental | CrubitFeature::AssumeLifetimes,
                         &|| error_report::anyhow!("references are not yet supported"),
                     );
                 }
@@ -2977,14 +3391,14 @@ impl RsTypeKind {
     /// Iterates over `self` and all the nested types (e.g. pointees, generic
     /// type args, etc.) in DFS order.
     pub fn dfs_iter(&self) -> impl Iterator<Item = &RsTypeKind> + use<'_> {
-        RsTypeKindIter::new(self, false)
+        RsTypeKindIter::new(self, false, false)
     }
 
-    /// Iterates over all `Lifetime`s in `self` and in all the nested types.
+    /// Iterates over all free `Lifetime`s in `self` and in all the nested types.
     /// Note that the results might contain duplicate Lifetime values (e.g.
     /// if the same Lifetime is used in two `type_args`).
     pub fn lifetimes(&self) -> impl Iterator<Item = Lifetime> + use<'_> {
-        RsTypeKindIter::new(self, true).flat_map(|ty| -> Vec<Lifetime> {
+        RsTypeKindIter::new(self, true, true).flat_map(|ty| -> Vec<Lifetime> {
             match ty {
                 Self::ExistingRustType { lifetimes, type_args, .. } => lifetimes
                     .iter()
@@ -3505,8 +3919,12 @@ fn all_static_lifetimes_internal(
                         *lifetime = Lifetime::new("static");
                     }
                     new_c.return_type = Rc::new(recurse(&k.return_type).as_ref().clone());
-                    new_c.param_types =
-                        k.param_types.iter().map(|pt| recurse(pt).as_ref().clone()).collect();
+                    // Lifetimes in `param_types` are bound by `dyn Fn(...)`'s HRTB (`for<'a>`),
+                    // not free lifetimes, so preserve them when only erasing free lifetimes.
+                    if strip_aliases || canonicalize_primitives {
+                        new_c.param_types =
+                            k.param_types.iter().map(|pt| recurse(pt).as_ref().clone()).collect();
+                    }
                     BridgeRsTypeKind::Callable(Rc::new(new_c))
                 }
                 BridgeRsTypeKind::C9Co { has_reference_param, result_type, lifetime } => {
@@ -3819,7 +4237,6 @@ impl RsTypeKind {
                 }
             }
             RsTypeKind::Reference { referent, mutability, lifetime, is_cref } => {
-                let lifetime = lifetime.format_for_reference();
                 let referent_tokens = referent.to_token_stream(db);
                 let mut tokens = if *is_cref {
                     match mutability {
@@ -3827,6 +4244,7 @@ impl RsTypeKind {
                         Mutability::Const => quote! { ::cref::CRef<#lifetime, #referent_tokens> },
                     }
                 } else {
+                    let lifetime = lifetime.format_for_reference();
                     let mut_ = mutability.format_for_reference();
                     quote! {& #lifetime #mut_ #referent_tokens}
                 };
@@ -4002,8 +4420,7 @@ impl RsTypeKind {
                                 ir::Item::Record(original_type.clone()),
                                 &view_name,
                             );
-                            let lt = lifetime.format_for_reference();
-                            quote! { #type_tokens < #lt > }
+                            quote! { #type_tokens < #lifetime > }
                         }
                         ProtoBridgeKind::Mut(lifetime) => {
                             let mut_name = format!("{rust_name}Mut");
@@ -4012,8 +4429,7 @@ impl RsTypeKind {
                                 ir::Item::Record(original_type.clone()),
                                 &mut_name,
                             );
-                            let lt = lifetime.format_for_reference();
-                            quote! { #type_tokens < #lt > }
+                            quote! { #type_tokens < #lifetime > }
                         }
                     },
                     BridgeRsTypeKind::StdOptional(inner) => {
@@ -4290,11 +4706,18 @@ struct RsTypeKindIter<'ty> {
     todo: Vec<&'ty RsTypeKind>,
     /// If true, traversal stops at type aliases and will not inspect their `underlying_type`.
     ignore_type_alias_underlying: bool,
+    /// If true, traversal does not descend into a callable's parameter or return types, whose
+    /// elided lifetimes are bound by `dyn Fn(...)`'s HRTB rather than free in the enclosing type.
+    ignore_callable_signature: bool,
 }
 
 impl<'ty> RsTypeKindIter<'ty> {
-    pub fn new(ty: &'ty RsTypeKind, ignore_type_alias_underlying: bool) -> Self {
-        Self { todo: vec![ty], ignore_type_alias_underlying }
+    pub fn new(
+        ty: &'ty RsTypeKind,
+        ignore_type_alias_underlying: bool,
+        ignore_callable_signature: bool,
+    ) -> Self {
+        Self { todo: vec![ty], ignore_type_alias_underlying, ignore_callable_signature }
     }
 }
 
@@ -4334,8 +4757,10 @@ impl<'ty> Iterator for RsTypeKindIter<'ty> {
                         }
                         BridgeRsTypeKind::StdString { .. } => {}
                         BridgeRsTypeKind::Callable(callable) => {
-                            self.todo.push(&callable.return_type);
-                            self.todo.extend(callable.param_types.iter().rev());
+                            if !self.ignore_callable_signature {
+                                self.todo.push(&callable.return_type);
+                                self.todo.extend(callable.param_types.iter().rev());
+                            }
                         }
                         BridgeRsTypeKind::C9Co { result_type, .. } => {
                             self.todo.push(result_type);
