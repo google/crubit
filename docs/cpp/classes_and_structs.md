@@ -266,42 +266,26 @@ More examples of generated constructor bindings are tested in
 
 Rust has no inheritance, so a derived class and its base classes become
 unrelated Rust structs. The base class subobject is an [opaque
-blob](#opaque_fields), so base class fields aren't accessible through the
-derived struct. With `oo_casting`, Rust code can [upcast](#inherited_methods) to
-the base class and read the fields there.
+blob](#opaque_fields), so base class fields aren't accessible directly on the
+derived struct; instead, Rust code can [upcast](#inherited_methods) to the base
+class and read the fields there.
 
-### Inherited methods {#inherited_methods}
+### Inherited methods and upcasting {#inherited_methods}
 
-By default, methods that a class inherits from its base classes are **not** part
-of the derived class's bindings, and no comment is emitted about them. They
-still exist on the base class's bindings.
-
-```c++
-struct Base {
-  bool IsValid() const;
-};
-struct Derived : Base {};
-```
-
-Here, `Base::IsValid()` has bindings, but `Derived` has no `IsValid()` method in
-Rust.
-
-To get inherited methods, add `//features:oo_casting` to the
-`aspect_hints` of the `cc_library` that defines the derived class. This is an
-[experimental](../overview/status.md) feature. With it:
+For public inheritance:
 
 *   The derived struct gets the public methods, including static methods, of its
     public base classes, so `derived.IsValid()` works in Rust. This only covers
     base classes defined in the same `cc_library` as the derived class, and
     leaves out methods whose name comes from more than one base class.
 
-*   The derived struct implements `oops::Inherits<Base>` for each public base
-    class, including base classes from other `cc_library` targets. Rust code can
-    then use the `oops::Upcast` trait to convert a `&Derived` to the base class
-    type. If the base class is not Rust-movable, it can also convert a
-    `Pin<&mut Derived>`. To convert a `*const Derived` or `*mut Derived`, use
-    `oops::RawUpcast`. For example, to call a method of a base class in another
-    `cc_library`, upcast first:
+*   The derived struct implements `oops::Inherits<Base>` for each public
+    non-virtual base class, including base classes from other `cc_library`
+    targets. Rust code can then use the `oops::Upcast` trait to convert a
+    `&Derived` to `&Base`. If the base class is not Rust-movable, it can also
+    convert a `Pin<&mut Derived>` to `Pin<&mut Base>`. To convert a
+    `*const Derived` or `*mut Derived`, use `oops::RawUpcast`. For example, to
+    call a method of a base class in another `cc_library`, upcast first:
 
     ```rust
     use oops::Upcast as _;
@@ -329,13 +313,9 @@ The tests in
 `rs_bindings_from_cc/test/struct/inheritance/` show
 both.
 
-Without `oo_casting`, add a method to the derived class in C++ that forwards to
-the base class method, or a function that returns the object as a pointer to its
-base class.
-
 `using Base::Method;` declarations in the derived class don't get bindings, and
-produce a "Function aliases are not yet supported" error comment. With
-`oo_casting`, the method is usually inherited anyway. It's missing only if the
+produce a "Function aliases are not yet supported" error comment. Public
+inherited methods are usually bound anyway; a method is missing only if the
 `using` declaration makes a method of a non-public base class accessible, or
 brings back a base class method that a derived class method of the same name
 hides.
