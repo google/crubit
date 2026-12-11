@@ -8,6 +8,7 @@
 #![feature(negative_impls)]
 
 use googletest::gtest;
+use googletest::prelude::expect_eq;
 
 #[gtest]
 fn test_derive_default_unit_struct() {
@@ -20,6 +21,24 @@ fn test_derive_default_unit_struct() {
     impl !Unpin for Struct {}
 
     let _p = renamed_ctor::emplace!(<Struct as renamed_ctor::CtorNew<()>>::ctor_new(()));
+}
+
+#[gtest]
+fn test_derive_default_struct() {
+    #[derive(renamed_ctor::CtorFrom_Default)]
+    #[ctor(crate = renamed_ctor)]
+    struct Struct {
+        x: i32,
+        y: f32,
+    }
+    unsafe impl renamed_ctor::RecursivelyPinned for Struct {
+        type CtorInitializedFields = Self;
+    }
+    impl !Unpin for Struct {}
+
+    let p = renamed_ctor::emplace!(<Struct as renamed_ctor::CtorNew<()>>::ctor_new(()));
+    expect_eq!(p.x, 0);
+    expect_eq!(p.y, 0.0);
 }
 
 #[gtest]

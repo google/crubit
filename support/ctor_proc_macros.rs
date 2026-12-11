@@ -76,7 +76,7 @@ fn derive_default_impl(input: syn::DeriveInput) -> syn::Result<proc_macro2::Toke
 
                     let field_type = &field.ty;
                     Some(quote_spanned! {field.span() =>
-                        #field_name: <#field_type as ::ctor::CtorNew<()>>::ctor_new(())
+                        #field_name: <#field_type as ::#ctor::CtorNew<()>>::ctor_new(())
                     })
                 });
                 quote! {{ #(#filled_fields),* }}
