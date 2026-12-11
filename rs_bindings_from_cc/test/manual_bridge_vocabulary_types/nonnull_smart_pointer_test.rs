@@ -2,8 +2,8 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-//! Tests `nonnull_smart_pointers` (crubit.rs-nullable): a smart pointer known to be non-null is a
-//! bare Rust `Ptr`, and any other is `Nullable<Ptr>`.
+//! Tests nullability-aware smart pointer bridging (crubit.rs-nullable): a smart pointer known to be
+//! non-null is a bare Rust `Ptr`, and any other is `Nullable<Ptr>`.
 
 use cc_std::std::{shared_ptr, unique_ptr, vector, virtual_unique_ptr, Nullable, OptionLike};
 use common::OverloadedDelete;
