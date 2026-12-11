@@ -16,6 +16,7 @@ def _rs_bindings_from_cc_toolchain_impl(ctx):
                 binary = ctx.file.binary,
                 builtin_headers = ctx.files.builtin_headers,
                 stl_headers = ctx.files.stl_headers,
+                supports_public_header_includes = ctx.attr.supports_public_header_includes,
             ),
         ),
     ]
@@ -30,5 +31,9 @@ rs_bindings_from_cc_toolchain = rule(
         ),
         "builtin_headers": attr.label_list(allow_files = True),
         "stl_headers": attr.label_list(allow_files = True),
+        "supports_public_header_includes": attr.bool(
+            default = False,
+            doc = "Whether the rs_bindings_from_cc binary accepts --public_header_includes.",
+        ),
     },
 )

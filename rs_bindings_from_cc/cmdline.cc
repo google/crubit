@@ -247,11 +247,19 @@ struct CmdlineFlags {
       "public_headers",
       llvm::cl::desc(
           "public headers of the cc_library this tool should generate bindings "
-          "for, in a format suitable for usage in a quote "
-          "include (#include \"\"). Note that these can be a subset of headers "
-          "attributed to the target via target_args. For example, "
-          "unparseable headers may be removed frp, public_headers, but kept "
-          "attributed to that target in target_args."),
+          "for, used to open each header and match it against target_args. "
+          "These are also emitted in generated `#include \"\"` directives "
+          "unless overridden with `--public_header_includes`. Note that these "
+          "can be a subset of headers attributed to the target via "
+          "target_args. For example, unparseable headers may be removed frp, "
+          "public_headers, but kept attributed to that target in target_args."),
+      llvm::cl::cat(rs_bindings_from_cc_category)};
+  StringListFlag public_header_includes{
+      "public_header_includes",
+      llvm::cl::desc(
+          "(optional) Quote-include spellings (for `#include \"\"`) to emit "
+          "into generated C++, aligned 1:1 with `--public_headers`. When "
+          "omitted or empty, the entries from `--public_headers` are used."),
       llvm::cl::cat(rs_bindings_from_cc_category)};
   llvm::cl::opt<std::string> target{
       "target", llvm::cl::init(""),
@@ -456,6 +464,10 @@ llvm::Expected<Cmdline> Cmdline::FromArgv(int argc, const char* const* argv) {
   for (const std::string& header : ListFlagValue(flags.public_headers)) {
     args.public_headers.push_back(HeaderName(header));
   }
+  for (const std::string& include :
+       ListFlagValue(flags.public_header_includes)) {
+    args.public_header_includes.push_back(HeaderName(include));
+  }
   if (flags.do_not_bind_allowlist.getNumOccurrences() > 0) {
     args.do_not_bind_allowlist = ListFlagValue(flags.do_not_bind_allowlist);
   }
@@ -497,6 +509,21 @@ llvm::Expected<Cmdline> Cmdline::Create(CmdlineArgs args) {
   }
   if (args.public_headers.empty()) {
     error += "please specify --public_headers\n";
+  } else if (!args.public_header_includes.empty()) {
+    if (args.public_header_includes.size() != args.public_headers.size()) {
+      error +=
+          "expected --public_header_includes to have the same number of "
+          "entries as --public_headers (got " +
+          std::to_string(args.public_header_includes.size()) + " vs " +
+          std::to_string(args.public_headers.size()) + ")\n";
+    }
+    for (const HeaderName& include : args.public_header_includes) {
+      if (include.IncludePath().empty()) {
+        error +=
+            "entries of --public_header_includes must be non-empty strings\n";
+        break;
+      }
+    }
   }
 
   if (args.crubit_support_path_format.empty()) {

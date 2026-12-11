@@ -160,6 +160,7 @@ TEST(CmdlineTest, DefaultValues) {
   EXPECT_EQ(args.skip_dependency_function_bodies, true);
   EXPECT_EQ(args.carcinize_mode, CarcinizeMode::kOff);
   EXPECT_EQ(args.do_not_bind_allowlist, std::nullopt);
+  EXPECT_THAT(args.public_header_includes, IsEmpty());
   EXPECT_THAT(args.extra_rs_srcs, IsEmpty());
   EXPECT_THAT(args.clang_args, IsEmpty());
 }
@@ -387,6 +388,56 @@ TEST(CmdlineTest, PublicHeadersEmpty) {
   ASSERT_THAT(TestCmdlineArgs({}, kTargetsAndHeaders),
               StatusIs(crubit::StatusCode::kInvalidArgument,
                        HasSubstr("please specify --public_headers")));
+}
+
+TEST(CmdlineTest, PublicHeaderIncludesValid) {
+  const std::vector<const char*> argv = {
+      "rs_bindings_from_cc",
+      "--rs_out=rs_out",
+      "--cc_out=cc_out",
+      "--public_headers=external/repo/a.h,external/repo/b.h",
+      "--public_header_includes=a.h,b.h",
+      "--crubit_support_path_format=<crubit/support/path/{header}>",
+      "--target=//:t1",
+      R"(--target_args=[{"t": "//:t1", "h": ["external/repo/a.h", "external/repo/b.h"]}])",
+  };
+  ASSERT_OK_AND_ASSIGN(Cmdline cmdline,
+                       Cmdline::FromArgv(argv.size(), argv.data()));
+  EXPECT_THAT(cmdline.args().public_headers,
+              ElementsAre(HeaderName("external/repo/a.h"),
+                          HeaderName("external/repo/b.h")));
+  EXPECT_THAT(cmdline.args().public_header_includes,
+              ElementsAre(HeaderName("a.h"), HeaderName("b.h")));
+}
+
+TEST(CmdlineTest, PublicHeaderIncludesEmptyFlagUsesDefault) {
+  ASSERT_OK_AND_ASSIGN(CmdlineArgs args,
+                       ParseArgv({"--public_header_includes="}));
+  EXPECT_THAT(args.public_header_includes, IsEmpty());
+}
+
+TEST(CmdlineTest, PublicHeaderIncludesLengthMismatch) {
+  EXPECT_THAT(
+      ParseArgv({"--public_header_includes=a.h,b.h"}),
+      StatusIs(crubit::StatusCode::kInvalidArgument,
+               HasSubstr("same number of entries as --public_headers")));
+}
+
+TEST(CmdlineTest, PublicHeaderIncludesEmptyEntry) {
+  const std::vector<const char*> argv = {
+      "rs_bindings_from_cc",
+      "--rs_out=rs_out",
+      "--cc_out=cc_out",
+      "--public_headers=external/repo/a.h,external/repo/b.h",
+      "--public_header_includes=a.h,",
+      "--crubit_support_path_format=<crubit/support/path/{header}>",
+      "--target=//:t1",
+      R"(--target_args=[{"t": "//:t1", "h": ["external/repo/a.h", "external/repo/b.h"]}])",
+  };
+  EXPECT_THAT(
+      Cmdline::FromArgv(argv.size(), argv.data()),
+      StatusIs(crubit::StatusCode::kInvalidArgument,
+               HasSubstr("--public_header_includes must be non-empty")));
 }
 
 TEST(CmdlineTest, PublicHeadersWhereFirstHeaderMissingInMap) {
