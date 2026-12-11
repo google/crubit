@@ -71,3 +71,9 @@ fn test_recursively_pinned_unit_struct() {
     let _ = ::renamed_ctor::emplace!(::renamed_ctor::ctor!(S)).as_mut().project_pin();
     assert_eq!(std::mem::size_of::<renamed_ctor::project_pin_type!(S)>(), 0);
 }
+
+#[gtest]
+fn test_move_ctor_renamed_crate() {
+    let pinned = renamed_ctor::emplace!(renamed_ctor::move_ctor!(42_u32));
+    googletest::expect_eq!(*pinned, 42);
+}

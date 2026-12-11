@@ -1028,6 +1028,110 @@ unsafe impl<T, E> Ctor for RustMoveCtor<T, E> {
     }
 }
 
+/// A pointer-sized `Ctor` that moves a `T` out of a caller-owned `MaybeUninit<T>` slot.
+///
+/// Unlike `RustMoveCtor`, which stores `T` by value, `RustMoveRefCtor` keeps `T` in the caller's
+/// stack frame to avoid extra by-value stack copies when moving through wrapper `Ctor`s.
+///
+/// If dropped without being emplaced, it drops `T` in place. Prefer `move_ctor!` over calling
+/// `RustMoveRefCtor::new` directly.
+#[must_use = must_use_ctor!()]
+pub struct RustMoveRefCtor<'a, T> {
+    // Invariant: `*slot` holds an initialized, unpinned (unless `T: Unpin`) `T` owned by `self`.
+    slot: &'a mut MaybeUninit<T>,
+}
+
+impl<T> !SelfCtor for RustMoveRefCtor<'_, T> {}
+
+impl<'a, T> RustMoveRefCtor<'a, T> {
+    /// Takes ownership of the initialized `T` in `slot`. Prefer `move_ctor!` unless managing the
+    /// backing `MaybeUninit<T>` manually.
+    ///
+    /// # Safety
+    ///
+    /// * `*slot` must hold an initialized, valid `T`.
+    /// * Neither `*slot` nor the `T` in it may be pinned (unless `T: Unpin`), since `T` may be
+    ///   moved out or leaked.
+    /// * Ownership of `T` transfers to the returned value: after `'a` ends (whether emplaced,
+    ///   dropped, or forgotten), the caller must treat `*slot` as uninitialized and not read or
+    ///   drop the prior `T` without reinitializing it.
+    #[inline]
+    pub unsafe fn new(slot: &'a mut MaybeUninit<T>) -> Self {
+        Self { slot }
+    }
+}
+
+impl<T> Drop for RustMoveRefCtor<'_, T> {
+    #[inline]
+    fn drop(&mut self) {
+        // SAFETY: By `RustMoveRefCtor`'s invariant, `*self.slot` holds an initialized `T` owned
+        // exclusively by `self` (`Ctor::ctor` skips `Drop` via `ManuallyDrop`).
+        unsafe {
+            self.slot.assume_init_drop();
+        }
+    }
+}
+
+// SAFETY: unconditionally initializes `dest` and suppresses `Drop` via `ManuallyDrop`.
+unsafe impl<T> Ctor for RustMoveRefCtor<'_, T> {
+    type Output = T;
+    type Error = Infallible;
+
+    #[inline]
+    unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), Self::Error> {
+        let this = ManuallyDrop::new(self);
+        // Use copy_nonoverlapping instead of assume_init_read + write to avoid an extra -O0 copy.
+        // SAFETY: By `RustMoveRefCtor`'s invariant, `this.slot` is valid, aligned, and uniquely
+        // borrowed, holding an initialized, unpinned (unless `T: Unpin`) `T`, so moving it out is
+        // sound and cannot overlap `dest`. `dest` is valid, aligned, and uninitialized per
+        // `Ctor::ctor`'s contract, and `ManuallyDrop` prevents `Drop` from double-dropping `T`.
+        unsafe {
+            core::ptr::copy_nonoverlapping(this.slot.as_ptr(), dest, 1);
+        }
+        Ok(())
+    }
+}
+
+/// Creates a pointer-sized `RustMoveRefCtor` referencing a value stored in the caller's stack
+/// frame.
+///
+/// Like `RustMoveCtor::new`, except the value stays in the caller's scope instead of being moved
+/// by value into enclosing `Ctor` wrappers.
+///
+/// Usage:
+///
+/// ```
+/// let boxed = Box::emplace(move_ctor!([0u8; 4096]));
+/// ```
+///
+/// Limitations: the backing slot is scoped to the enclosing statement or `let` binding, so these
+/// forms fail to borrow-check:
+///
+/// * Inline inside `ctor!`: `ctor!(S { f: move_ctor!(x) })` fails because `ctor!` opens a block.
+///   Bind it first: `let f = move_ctor!(x); ctor!(S { f: f })`.
+/// * Borrowing a temporary in a `let`: `let c = move_ctor!(&temp());` fails. Pass it directly in a
+///   single statement, or bind `temp()` in its own `let` first.
+/// * Method chaining in a `let`: `let c = move_ctor!(x).ctor_make_fallible();` fails. Pass it
+///   directly to a call, or split into `let c = move_ctor!(x); let c = c.ctor_make_fallible();`.
+#[macro_export]
+#[allow_internal_unstable(super_let)]
+// `super` gets removed by older rustfmt versions; keep `#[rustfmt::skip]` matching `emplace!`.
+#[rustfmt::skip]
+macro_rules! move_ctor {
+    ($expr:expr $(,)?) => {
+        {
+            super let mut slot: $crate::macro_internal::MaybeUninit<_> =
+                $crate::macro_internal::MaybeUninit::new($expr);
+            // SAFETY: `slot` is initialized with `$expr` above (outside this `unsafe` block) and
+            // explicitly typed `MaybeUninit<_>` to prevent `DerefMut` coercions
+            // (https://github.com/rust-lang/rust/issues/153438). It is an unpinned `super let`
+            // local unreachable outside this macro, so it is never pinned, read, or dropped again
+            // after ownership transfers to `RustMoveRefCtor`.
+            unsafe { $crate::RustMoveRefCtor::new(&mut slot) }
+        }
+    };
+}
+
 /// A `Ctor` which represents unreachable control flow.
 ///
 /// This can be used instead of `!`, when an `impl Ctor` is needed:
