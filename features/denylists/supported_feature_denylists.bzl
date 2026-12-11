@@ -49,7 +49,6 @@ SUPPORTED_FEATURE_DENYLISTS = {
         "//cc_bindings_from_rs/test/bridging/composable:composable_bridging",
     ],
     "repr_c_enum_api_v2": [
-        "//cc_bindings_from_rs/test/enums:enums",
     ],
     # Some denylists are stored as one file per entry instead, in `internal/<feature>/`.
     # See `denylist_dir.bzl`.
