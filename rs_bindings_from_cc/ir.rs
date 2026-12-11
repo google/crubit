@@ -541,6 +541,25 @@ impl CcType {
     pub fn is_unit_type(&self) -> bool {
         matches!(&self.variant, CcTypeVariant::Primitive(Primitive::Void))
     }
+
+    /// Visits `self` and every nested `CcType` (pointees, function pointer parameters/returns,
+    /// constant array elements, and as-written `template_args`) in pre-order.
+    pub fn visit(&self, f: &mut impl FnMut(&CcType)) {
+        f(self);
+        match self.variant() {
+            CcTypeVariant::Pointer(p) => p.pointee_type().visit(f),
+            CcTypeVariant::FuncPointer(fp) => {
+                for t in fp.param_and_return_types() {
+                    t.visit(f);
+                }
+            }
+            CcTypeVariant::ConstantArray(arr) => arr.element_type().visit(f),
+            CcTypeVariant::Primitive(_) | CcTypeVariant::Decl(_) | CcTypeVariant::Error(_) => {}
+        }
+        for arg in self.template_args() {
+            arg.visit(f);
+        }
+    }
 }
 
 impl From<&Record> for CcType {

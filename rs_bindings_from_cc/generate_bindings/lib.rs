@@ -37,7 +37,7 @@ use kythe_metadata::rs_embed_provenance_map;
 
 use proc_macro2::{Ident, Literal, TokenStream};
 use quote::{format_ident, quote, ToTokens};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ffi::OsStr;
 use std::fmt::Write;
 use std::path::Path;
@@ -609,19 +609,10 @@ pub fn generate_bindings_tokens(
         let mut deferred_cpp_api = TokenStream::new();
 
         let mut has_owned_callables = false;
-        let (mut cpp_api, rust_api): (TokenStream, TokenStream) = ir
-            .records()
-            .filter_map(|record| {
-                // We assume !has_reference_param: it doesn't matter since we're just checking for
-                // presence of DynCallable.
-
-                // Find records that are template instantiations of `rs::DynCallable` or
-                // `absl::AnyInvocable`.
-                let Ok(Some(BridgeRsTypeKind::Callable(callable))) =
-                    BridgeRsTypeKind::new(record, &LifetimeOptions::default(), &None, db, &[])
-                else {
-                    return None;
-                };
+        let callables = collect_callables(db);
+        let (mut cpp_api, rust_api): (TokenStream, TokenStream) = callables
+            .into_iter()
+            .filter_map(|callable| {
                 if !callable.is_borrowed() {
                     has_owned_callables = true;
                 }
@@ -1859,6 +1850,55 @@ pub fn crubit_abi_type(db: &BindingsGenerator, rs_type_kind: RsTypeKind) -> Resu
         }
         _ => bail!("Unsupported RsTypeKind: {}", rs_type_kind.display(db)),
     }
+}
+
+/// Collects all distinct `Callable` signatures that need invoker/manager thunks in this target,
+/// in deterministic order: first each canonical callable `Record`, then any per-use callable
+/// signature (e.g. carrying `absl_nonnull` on smart pointer parameters or return types) whose
+/// `invoker_ident` differs from the canonical record's.
+fn collect_callables(db: &BindingsGenerator<'_>) -> Vec<Rc<Callable>> {
+    let ir = db.ir();
+    let mut seen = HashSet::new();
+    let mut callables = Vec::new();
+    let mut push_callable = |record: &Record, template_args: &Option<Rc<[CcType]>>| {
+        if let Ok(Some(BridgeRsTypeKind::Callable(callable))) =
+            BridgeRsTypeKind::new(record, &LifetimeOptions::default(), template_args, db, &[])
+        {
+            if seen.insert(callable.invoker_ident.clone()) {
+                callables.push(callable);
+            }
+        }
+    };
+
+    for record in ir.records() {
+        push_callable(record, &None);
+    }
+
+    let mut visit_cc_type = |ty: &CcType| {
+        ty.visit(&mut |t| {
+            if let (CcTypeVariant::Decl(id), Some(args)) = (t.variant(), t.decl_template_args()) {
+                if let Some(Item::Record(record)) = ir.get_decl(*id) {
+                    push_callable(record, &Some(Rc::from(args)));
+                }
+            }
+        });
+    };
+    for item in ir.items() {
+        match item {
+            Item::Func(func) => {
+                visit_cc_type(func.return_type());
+                func.params().iter().for_each(|p| visit_cc_type(p.type_()));
+            }
+            Item::Record(record) => {
+                record.fields().iter().for_each(|f| visit_cc_type(f.type_()));
+            }
+            Item::TypeAlias(alias) => visit_cc_type(alias.underlying_type()),
+            Item::GlobalVar(var) => visit_cc_type(var.type_()),
+            _ => {}
+        }
+    }
+
+    callables
 }
 
 /// Generates a unique C++ declaration of an extern "C" function.

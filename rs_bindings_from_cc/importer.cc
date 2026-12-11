@@ -3787,6 +3787,9 @@ CcType Importer::WithAsWrittenTemplateArgs(
 
   llvm::ArrayRef<clang::TemplateArgument> args =
       specialization_type->template_arguments();
+  if (args.size() == 1 && args[0].getKind() == clang::TemplateArgument::Pack) {
+    args = args[0].getPackAsArray();
+  }
   if (args.empty()) return converted;
   for (const clang::TemplateArgument& arg : args) {
     if (arg.getKind() != clang::TemplateArgument::Type) return converted;
@@ -3807,6 +3810,41 @@ CcType Importer::WithAsWrittenTemplateArgs(
         return ContainsKnownNullability(arg.getAsType());
       });
   if (!has_explicit_lifetimes && !has_known_nullability) return converted;
+
+  // Callables (`absl::AnyInvocable<R(P...)>`, `rs::DynCallable<R(P...)>`,
+  // `absl::FunctionRef<R(P...)>`, etc.) take a single `FunctionProtoType`
+  // template argument, which `ConvertQualType` does not handle directly.
+  // Unpack it into `[R, P...]` so `BridgeType::Callable` can prefer the
+  // as-written return and parameter types (preserving per-use nullability).
+  if (args.size() == 1) {
+    if (const auto* fn_type =
+            args[0].getAsType()->getAs<clang::FunctionProtoType>()) {
+      std::vector<CcType> converted_args;
+      converted_args.reserve(1 + fn_type->getNumParams());
+      auto convert_component = [&](clang::QualType component) -> bool {
+        CcType converted_arg =
+            ConvertQualType(component, /*lifetimes=*/nullptr,
+                            /*nullable=*/true, assume_lifetimes);
+        if (converted_arg.variant().has_error()) {
+          return false;
+        }
+        converted_args.push_back(std::move(converted_arg));
+        return true;
+      };
+      if (!convert_component(fn_type->getReturnType())) {
+        return converted;
+      }
+      for (unsigned i = 0; i < fn_type->getNumParams(); ++i) {
+        if (!convert_component(fn_type->getParamType(i))) {
+          return converted;
+        }
+      }
+      for (CcType& converted_arg : converted_args) {
+        *converted.add_template_args() = std::move(converted_arg);
+      }
+      return converted;
+    }
+  }
 
   std::vector<CcType> converted_args;
   converted_args.reserve(args.size());

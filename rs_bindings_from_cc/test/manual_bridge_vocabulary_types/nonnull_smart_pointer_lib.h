@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "absl/base/nullability.h"
+#include "absl/functional/any_invocable.h"
 #include "rs_bindings_from_cc/test/manual_bridge_vocabulary_types/common.h"
 
 inline absl_nonnull std::unique_ptr<int> MakeNonnullUniquePtr(int value) {
@@ -63,6 +64,43 @@ inline std::vector<absl_nullable std::unique_ptr<int>> MakeVectorOfNullable(
   v.push_back(std::make_unique<int>(value));
   v.push_back(nullptr);
   return v;
+}
+
+// Nullability on callable parameter and return types is preserved per use,
+// even when both non-null and nullable variants share the same canonical
+// `absl::AnyInvocable` specialization.
+inline int CallWithNonnullUniquePtr(
+    absl::AnyInvocable<int(absl_nonnull std::unique_ptr<int>) const> f,
+    int value) {
+  return f(std::make_unique<int>(value));
+}
+
+inline int CallWithNullableUniquePtr(
+    absl::AnyInvocable<int(absl_nullable std::unique_ptr<int>) const> f,
+    bool pass_null, int value) {
+  return f(pass_null ? nullptr : std::make_unique<int>(value));
+}
+
+using NonnullCallbackAlias =
+    absl::AnyInvocable<int(absl_nonnull std::unique_ptr<int>) const>;
+
+inline int CallViaNonnullCallbackAlias(NonnullCallbackAlias f, int value) {
+  return f(std::make_unique<int>(value));
+}
+
+inline int CallReturningNonnullUniquePtr(
+    absl::AnyInvocable<absl_nonnull std::unique_ptr<int>(int) const> f,
+    int value) {
+  return *f(value);
+}
+
+inline absl::AnyInvocable<
+    absl_nonnull std::unique_ptr<int>(absl_nonnull std::unique_ptr<int>) const>
+MakeNonnullTransformCallable() {
+  return [](absl_nonnull std::unique_ptr<int> p) ->
+         absl_nonnull std::unique_ptr<int> {
+           return std::make_unique<int>(*p + 1);
+         };
 }
 
 #endif  // THIRD_PARTY_CRUBIT_RS_BINDINGS_FROM_CC_TEST_MANUAL_BRIDGE_VOCABULARY_TYPES_NONNULL_SMART_POINTER_LIB_H_
