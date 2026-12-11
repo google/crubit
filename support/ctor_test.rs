@@ -12,10 +12,12 @@ use ctor::{
     Slot, UnreachableCtor,
 };
 use googletest::matchers::contains_substring;
-use googletest::{expect_death, gtest};
+use googletest::{expect_death, expect_eq, gtest};
 use std::cell::{Cell, RefCell};
 use std::convert::Infallible;
+use std::marker::PhantomPinned;
 use std::mem::ManuallyDrop;
+use std::ops::Deref;
 use std::panic::AssertUnwindSafe;
 use std::pin::Pin;
 use std::rc::Rc;
@@ -159,6 +161,144 @@ fn test_emplace_trait() {
 
     let x: Pin<Arc<u32>> = Arc::emplace(u32::ctor_new(()));
     assert_eq!(*x, 0);
+}
+
+/// Verifies that `P::try_emplace` does not drop an unbuilt value when the `Ctor` returns `Err`.
+fn assert_try_emplace_no_drop_on_err<'a, P: Emplace<DropCounter<'a>>>(drops: &'a Cell<usize>) {
+    struct InitThenErrCtor<'a>(DropCounter<'a>);
+    impl !SelfCtor for InitThenErrCtor<'_> {}
+    // SAFETY: Always returns `Err`. Leaving the written `DropCounter` un-dropped is sound because
+    // it is `Unpin`. Writing `dest` lets the test see whether `try_emplace` wrongly drops `*dest`.
+    unsafe impl<'a> Ctor for InitThenErrCtor<'a> {
+        type Output = DropCounter<'a>;
+        type Error = i32;
+        unsafe fn ctor(self, dest: *mut Self::Output) -> Result<(), i32> {
+            // SAFETY: `dest` meets `Ctor::ctor`'s `# Safety` preconditions, and `DropCounter` is
+            // `Unpin`.
+            let Ok(()) = unsafe { self.0.ctor(dest) };
+            Err(17)
+        }
+    }
+
+    expect_eq!(P::try_emplace(InitThenErrCtor(DropCounter(drops))).err(), Some(17));
+    expect_eq!(drops.get(), 0);
+}
+
+#[gtest]
+fn test_box_try_emplace_no_drop_on_err() {
+    assert_try_emplace_no_drop_on_err::<Box<_>>(&Cell::new(0));
+}
+
+#[gtest]
+fn test_rc_try_emplace_no_drop_on_err() {
+    assert_try_emplace_no_drop_on_err::<Rc<_>>(&Cell::new(0));
+}
+
+#[gtest]
+fn test_arc_try_emplace_no_drop_on_err() {
+    assert_try_emplace_no_drop_on_err::<Arc<_>>(&Cell::new(0));
+}
+
+/// Verifies that `P::try_emplace` does not drop an unbuilt value when the `Ctor` panics.
+fn assert_try_emplace_no_drop_on_panic<'a, P: Emplace<DropNotify<'a>>>(dropped: &'a Mutex<bool>) {
+    struct VerifyNotDroppedOnUnwind<'a>(&'a Mutex<bool>);
+    impl Drop for VerifyNotDroppedOnUnwind<'_> {
+        fn drop(&mut self) {
+            if std::thread::panicking() {
+                // Must use `assert!`, not `expect_false!`: under `#[gtest]` + `#[should_panic]`,
+                // unwinding skips `TestOutcome::close_current_test_outcome`, so a non-fatal
+                // failure would let the test pass. Panicking during unwind aborts the test binary.
+                assert!(
+                    !*self.0.lock().expect("dropped mutex should not be poisoned"),
+                    "value dropped during try_emplace unwind"
+                );
+            }
+        }
+    }
+
+    let _guard = VerifyNotDroppedOnUnwind(dropped);
+    let _ = P::try_emplace(PanicCtor(DropNotify(dropped)));
+}
+
+#[gtest]
+#[should_panic]
+fn test_box_try_emplace_no_drop_on_panic() {
+    assert_try_emplace_no_drop_on_panic::<Box<_>>(&Mutex::new(false));
+}
+
+#[gtest]
+#[should_panic]
+fn test_rc_try_emplace_no_drop_on_panic() {
+    assert_try_emplace_no_drop_on_panic::<Rc<_>>(&Mutex::new(false));
+}
+
+#[gtest]
+#[should_panic]
+fn test_arc_try_emplace_no_drop_on_panic() {
+    assert_try_emplace_no_drop_on_panic::<Arc<_>>(&Mutex::new(false));
+}
+
+#[repr(align(64))]
+struct AlignedZst64;
+
+#[repr(align(64))]
+struct AlignedVal64(u32);
+
+struct PinnedVal {
+    value: u32,
+    _pin: PhantomPinned,
+}
+
+/// Verifies that `emplace` builds `align(64)` values (including a ZST) at an aligned address.
+fn assert_emplace_aligned<PZst, PVal>()
+where
+    PZst: Emplace<AlignedZst64> + Deref<Target = AlignedZst64>,
+    PVal: Emplace<AlignedVal64> + Deref<Target = AlignedVal64>,
+{
+    const { assert!(std::mem::size_of::<AlignedZst64>() == 0) };
+    const { assert!(std::mem::align_of::<AlignedZst64>() == 64) };
+    const { assert!(std::mem::align_of::<AlignedVal64>() == 64) };
+
+    let zst = PZst::emplace(AlignedZst64);
+    expect_eq!(std::ptr::from_ref(&*zst) as usize % 64, 0);
+    let val = PVal::emplace(AlignedVal64(41));
+    expect_eq!(std::ptr::from_ref(&*val) as usize % 64, 0);
+    expect_eq!(val.0, 41);
+}
+
+/// Verifies that `emplace` builds a `!Unpin` value in place at its final address.
+fn assert_emplace_in_place<P>()
+where
+    P: Emplace<PinnedVal> + Deref<Target = PinnedVal>,
+{
+    let addr = Cell::new(0);
+    let init = |dest: *mut PinnedVal| {
+        addr.set(dest as usize);
+        // SAFETY: `dest` is valid for writes and uninitialized per `FnCtor::new`.
+        unsafe { dest.write(PinnedVal { value: 101, _pin: PhantomPinned }) };
+    };
+    // SAFETY: `init` unconditionally initializes `dest`.
+    let pinned = P::emplace(unsafe { FnCtor::new(init) });
+    expect_eq!(pinned.value, 101);
+    expect_eq!(std::ptr::from_ref(&*pinned) as usize, addr.get());
+}
+
+#[gtest]
+fn test_box_emplace_in_place_and_aligned() {
+    assert_emplace_aligned::<Box<_>, Box<_>>();
+    assert_emplace_in_place::<Box<_>>();
+}
+
+#[gtest]
+fn test_rc_emplace_in_place_and_aligned() {
+    assert_emplace_aligned::<Rc<_>, Rc<_>>();
+    assert_emplace_in_place::<Rc<_>>();
+}
+
+#[gtest]
+fn test_arc_emplace_in_place_and_aligned() {
+    assert_emplace_aligned::<Arc<_>, Arc<_>>();
+    assert_emplace_in_place::<Arc<_>>();
 }
 
 #[gtest]
