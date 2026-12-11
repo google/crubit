@@ -135,6 +135,7 @@ cc_library(
         ":common",
         "//support:annotations",
         "@abseil-cpp//absl/base:nullability",
+        "@abseil-cpp//absl/functional:any_invocable",
     ],
 )
 

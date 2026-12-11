@@ -9,10 +9,12 @@ use cc_std::std::{shared_ptr, unique_ptr, vector, virtual_unique_ptr, Nullable, 
 use common::OverloadedDelete;
 use googletest::prelude::*;
 use nonnull_smart_pointer_lib::{
-    MakeDefaultNonnullUniquePtr, MakeExplicitlyNullableUniquePtr, MakeNonnullSharedPtr,
-    MakeNonnullUniquePtr, MakeNonnullVirtualUniquePtr, MakeSharedPtr, MakeUniquePtr,
-    MakeVectorOfNonnull, MakeVectorOfNullable, UseNonnullSharedPtrByValue,
-    UseNonnullUniquePtrByValue, UseUniquePtrByValue,
+    CallReturningNonnullUniquePtr, CallViaNonnullCallbackAlias, CallWithNonnullUniquePtr,
+    CallWithNullableUniquePtr, MakeDefaultNonnullUniquePtr, MakeExplicitlyNullableUniquePtr,
+    MakeNonnullSharedPtr, MakeNonnullTransformCallable, MakeNonnullUniquePtr,
+    MakeNonnullVirtualUniquePtr, MakeSharedPtr, MakeUniquePtr, MakeVectorOfNonnull,
+    MakeVectorOfNullable, UseNonnullSharedPtrByValue, UseNonnullUniquePtrByValue,
+    UseUniquePtrByValue,
 };
 
 #[gtest]
@@ -79,4 +81,43 @@ fn test_vector_of_nullable_unique_ptr() {
     expect_eq!(v.len(), 2);
     expect_eq!(v[0].as_option().map(|p| **p), Some(7));
     expect_true!(v[1].as_option().is_none());
+}
+
+#[gtest]
+fn test_any_invocable_nonnull_and_nullable_params() {
+    let nonnull_result = CallWithNonnullUniquePtr(Box::new(|p: unique_ptr<i32>| *p * 2), 21);
+    expect_eq!(nonnull_result, 42);
+
+    let alias_result = CallViaNonnullCallbackAlias(Box::new(|p: unique_ptr<i32>| *p + 10), 5);
+    expect_eq!(alias_result, 15);
+
+    let nullable_some = CallWithNullableUniquePtr(
+        Box::new(|p: Nullable<unique_ptr<i32>>| p.as_option().map(|p| **p).unwrap_or(-1)),
+        false,
+        9,
+    );
+    expect_eq!(nullable_some, 9);
+
+    let nullable_none = CallWithNullableUniquePtr(
+        Box::new(|p: Nullable<unique_ptr<i32>>| p.as_option().map(|p| **p).unwrap_or(-1)),
+        true,
+        9,
+    );
+    expect_eq!(nullable_none, -1);
+}
+
+#[gtest]
+fn test_any_invocable_nonnull_return() {
+    let result = CallReturningNonnullUniquePtr(
+        Box::new(|v: i32| -> unique_ptr<i32> { MakeNonnullUniquePtr(v + 3) }),
+        4,
+    );
+    expect_eq!(result, 7);
+}
+
+#[gtest]
+fn test_any_invocable_returned_from_cpp_with_nonnull_signature() {
+    let f = MakeNonnullTransformCallable();
+    let out: unique_ptr<i32> = f(MakeNonnullUniquePtr(41));
+    expect_eq!(*out, 42);
 }
