@@ -1269,6 +1269,32 @@ fn test_conflicting_unsafe_annotation() {
 }
 
 #[gtest]
+fn test_function_with_conflicting_safety_annotations() {
+    let proto = ir_proto_from_cc(
+        r#"
+        [[clang::unsafe_buffer_usage]]
+        [[clang::annotate("crubit_override_unsafe", false)]]
+        void Fill(int* p, int n);
+        "#,
+    )
+    .unwrap();
+
+    let ir = ir_testing::make_test_ir(&proto).unwrap();
+
+    assert_ir_not_matches!(ir, quote! { Func { ... "Fill" ... } });
+    assert_ir_matches!(
+        ir,
+        quote! { UnsupportedItem {
+            name: "Fill", ...
+            errors: [FormattedError {
+                ... message: "Function is annotated with both `unsafe_buffer_usage` and `CRUBIT_OVERRIDE_UNSAFE(false)`", ...
+            }], ...
+            must_bind: true, ...
+        }}
+    );
+}
+
+#[gtest]
 fn test_struct_with_thread_safe_annotation() {
     let proto = ir_proto_from_cc(
         r#"

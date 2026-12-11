@@ -1281,6 +1281,18 @@ std::unique_ptr<crubit::ffi::Item> FunctionDeclImporter::Import(
     }
   }
 
+  Errors safety_errors;
+  SafetyAnnotation safety_annotation =
+      GetSafetyAnnotation(*function_decl, safety_errors);
+  if (!safety_errors.error_set.empty()) {
+    // Misuse of a Crubit annotation fails bindings generation.
+    return ictx_.ImportUnsupportedItem(
+        *function_decl, translated_name->cc_identifier, *enclosing_item_id,
+        std::vector(safety_errors.error_set.begin(),
+                    safety_errors.error_set.end()),
+        /*is_hard_error=*/true);
+  }
+
   if (!errors.error_set.empty()) {
     return ictx_.ImportUnsupportedItem(
         *function_decl, translated_name->cc_identifier, *enclosing_item_id,
@@ -1294,9 +1306,6 @@ std::unique_ptr<crubit::ffi::Item> FunctionDeclImporter::Import(
 
   bool is_member_or_descendant_of_class_template =
       IsFullClassTemplateSpecializationOrChild(function_decl);
-
-  SafetyAnnotation safety_annotation =
-      GetSafetyAnnotation(*function_decl, errors);
 
   std::optional<std::string> doc_comment = ictx_.GetComment(*function_decl);
   if (!doc_comment.has_value() && is_member_or_descendant_of_class_template) {
