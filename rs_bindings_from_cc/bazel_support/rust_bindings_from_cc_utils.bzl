@@ -106,7 +106,7 @@ def _may_use_header_modules(ctx, attr, compilation_context, compile_textually, p
     # The header modules of `@abseil-cpp//absl/status` are built without `CRUBIT_OLD_STATUS`, so
     # they map `absl::Status` and `absl::StatusOr` to the new Rust types even if the target defines
     # `CRUBIT_OLD_STATUS`. Parse the headers from source instead, so that the define takes effect.
-    # TODO(b/573160048): Remove this once no target defines `CRUBIT_OLD_STATUS`.
+    # TODO(b/490215742): Remove this once no target defines `CRUBIT_OLD_STATUS`.
     for d in getattr(attr, "local_defines", []):
         if d == "CRUBIT_OLD_STATUS" or d.startswith("CRUBIT_OLD_STATUS="):
             return False
