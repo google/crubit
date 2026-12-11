@@ -1609,7 +1609,7 @@ fn test_union_with_constructors() -> Result<()> {
 
 #[gtest]
 fn test_unambiguous_public_bases() -> Result<()> {
-    let rs_api = generate_bindings_tokens_from_cc_dependency(
+    let bindings = generate_bindings_tokens_from_cc_dependency(
         "
         struct VirtualBase {};
         struct PrivateBase {};
@@ -1620,7 +1620,19 @@ fn test_unambiguous_public_bases() -> Result<()> {
         struct Derived : private PrivateBase, protected ProtectedBase, MultipleInheritance, AmbiguousPublicBase, virtual VirtualBase {};
     ",
         "",
-    )?.rs_api;
+    )?;
+    let rs_api = bindings.rs_api;
+    assert_cc_matches!(
+        bindings.rs_api_impl,
+        quote! {
+            extern "C" const struct VirtualBase*
+            __crubit_dynamic_upcast__7Derived__to__11VirtualBase___2f_2ftest_3atesting_5ftarget(
+                const struct Derived* from
+            ) {
+                return from;
+            }
+        }
+    );
     assert_rs_matches!(
         rs_api,
         quote! {

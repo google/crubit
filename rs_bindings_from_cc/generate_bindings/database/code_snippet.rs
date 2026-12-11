@@ -1996,7 +1996,7 @@ impl ToTokens for ThunkImpl {
         match self {
             ThunkImpl::Upcast { base_cc_name, cast_fn_name, derived_cc_name } => {
                 quote! {
-                    extern "C" const #base_cc_name& #cast_fn_name(const #derived_cc_name& from) {
+                    extern "C" const #base_cc_name* #cast_fn_name(const #derived_cc_name* from) {
                         return from;
                     }
                 }
