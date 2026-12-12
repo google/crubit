@@ -246,8 +246,7 @@ clang::Expr* _Nullable ParseConstantExpression(
   // until it is destroyed. Macros in them were already expanded by
   // `ExpandObjectLikeMacro`.
   sema.getPreprocessor().EnterTokenStream(std::move(stream), num_tokens,
-                                          /*DisableMacroExpansion=*/true,
-                                          /*IsReinject=*/true);
+                                          clang::TokenStreamMode::Reinject);
   parser.ConsumeAnyToken();  // Reads the first token of the macro.
   // Anything that parses reaches `Sema`, even if the macro is rejected later
   // (e.g. because of its type). This can have side effects on the AST: e.g. a
