@@ -56,6 +56,15 @@ def compile_cc(
     if "linux" in cc_toolchain.target_gnu_system_name:
         user_copts.extend(["-ffunction-sections", "-fdata-sections"])
 
+    # `rs_bindings_from_cc` emits execroot-relative `#include "external/..."` directives for
+    # headers in external repositories, which Bazel's default external-repo `-iquote` root
+    # (`external/<repo>`) does not resolve on its own.
+    if ctx.label.repo_name:
+        if cc_toolchain.compiler == "msvc-cl":
+            user_copts.append("/I.")
+        else:
+            user_copts.extend(["-iquote", "."])
+
     (compilation_context, compilation_outputs) = cc_common.compile(
         name = src.basename,
         actions = ctx.actions,
