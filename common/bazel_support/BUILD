@@ -67,6 +67,25 @@ string_list_flag(
     visibility = ["//:__subpackages__"],
 )
 
+filegroup(
+    name = "no_formatter",
+    visibility = ["//visibility:public"],
+)
+
+# Formatter executables for generated bindings. Point to `:no_formatter` (or any empty target)
+# to skip formatting without fetching the default formatter toolchains.
+label_flag(
+    name = "clang_format",
+    build_setting_default = "@llvm_toolchain//:clang-format",
+    visibility = ["//visibility:public"],
+)
+
+label_flag(
+    name = "rustfmt",
+    build_setting_default = "@rules_rust//tools/upstream_wrapper:rustfmt",
+    visibility = ["//visibility:public"],
+)
+
 # TOOLCHAINS
 # ==========
 #

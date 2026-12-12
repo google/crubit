@@ -314,6 +314,22 @@ def _additional_rust_srcs(dep):
         return getattr(dep[CcBindingsFromRustInfo], "additional_rust_srcs", None) or depset()
     return depset()
 
+def _optional_executable(target):
+    """Returns the executable File for a formatter target, or None if empty."""
+    files_to_run = target[DefaultInfo].files_to_run
+    if files_to_run.executable != None:
+        return files_to_run.executable
+    files = target[DefaultInfo].files.to_list()
+    return files[0] if files else None
+
+def _optional_tool(target):
+    """Returns a tool entry for ctx.actions.run, or None if the target is empty."""
+    files_to_run = target[DefaultInfo].files_to_run
+    if files_to_run.executable != None:
+        return files_to_run
+    files = target[DefaultInfo].files.to_list()
+    return files[0] if files else None
+
 def _generate_bindings(ctx, dep_bindings_infos, config, label, features, cli_flags, crate_name, basename, inputs, args, rustc_env, proto_crate_renames, self_rmeta, dep_extra_named_deps = depset(), use_label_encoded_names_for_deps = False, is_golden_test_override = None, target_denied_features = [], ignore_symbols_from_files = []):
     """Invokes the `cc_bindings_from_rs` tool to generate C++ bindings for a Rust crate.
 
@@ -356,10 +372,13 @@ def _generate_bindings(ctx, dep_bindings_infos, config, label, features, cli_fla
 
     crubit_args.add("--crubit-support-path-format", "\"support/{header}\"")
 
-    if ctx.executable._clang_format:
-        crubit_args.add("--clang-format-exe-path", ctx.executable._clang_format)
-    crubit_args.add("--rustfmt-exe-path", ctx.file._rustfmt)
-    crubit_args.add("--rustfmt-config-path", ctx.file._rustfmt_cfg)
+    clang_format = _optional_executable(ctx.attr._clang_format)
+    rustfmt = _optional_executable(ctx.attr._rustfmt)
+    if clang_format != None:
+        crubit_args.add("--clang-format-exe-path", clang_format)
+    if rustfmt != None:
+        crubit_args.add("--rustfmt-exe-path", rustfmt)
+        crubit_args.add("--rustfmt-config-path", ctx.file._rustfmt_cfg)
 
     for dep_bindings_info in dep_bindings_infos:
         dep_key = _dep_crate_key(dep_bindings_info, use_label_encoded_names_for_deps)
@@ -458,14 +477,21 @@ def _generate_bindings(ctx, dep_bindings_infos, config, label, features, cli_fla
         ctx.actions.run(
             outputs = outputs,
             inputs = depset(
-                [f for f in [ctx.file._rustfmt_cfg, self_rmeta] if f != None] + [
+                [f for f in [ctx.file._rustfmt_cfg if rustfmt != None else None, self_rmeta] if f != None] + [
                     _aliasable_dep_to_file(d)
                     for d in dep_extra_named_deps.to_list()
                 ],
                 transitive = [inputs],
             ),
             env = action_env,
-            tools = [toolchain.binary, ctx.executable._rustfmt, ctx.executable._clang_format],
+            tools = [toolchain.binary] + [
+                t
+                for t in [
+                    _optional_tool(ctx.attr._rustfmt),
+                    _optional_tool(ctx.attr._clang_format),
+                ]
+                if t != None
+            ],
             executable = ctx.executable._process_wrapper,
             mnemonic = "CcBindingsFromRust",
             progress_message = "Generating C++ bindings from Rust: %s" % h_out_file,
@@ -844,9 +870,8 @@ def _cc_bindings_from_rust_aspect_impl(target, ctx):
 # These are shared between cc_bindings_from_rust_aspect and cpp_api_from_rust_toolchain_bindings.
 private_common_attrs = {
     "_clang_format": attr.label(
-        default = Label("@llvm_toolchain//:clang-format"),
-        executable = True,
-        allow_single_file = True,
+        default = Label("//common/bazel_support:clang_format"),
+        allow_files = True,
         cfg = "exec",
     ),
     "_cc_deps_for_bindings": attr.label_list(
@@ -895,9 +920,8 @@ private_common_attrs = {
         ],
     ),
     "_rustfmt": attr.label(
-        default = Label("@rules_rust//tools/upstream_wrapper:rustfmt"),
-        executable = True,
-        allow_single_file = True,
+        default = Label("//common/bazel_support:rustfmt"),
+        allow_files = True,
         cfg = "exec",
     ),
     "_rustfmt_cfg": attr.label(
