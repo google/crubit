@@ -673,6 +673,7 @@ pub fn generated_items_to_tokens<'db>(
                     delete,
                     owned_ptr_config,
                     member_methods,
+                    trait_impls,
                     free_functions,
                     lifetime_params,
                     invariant_lifetime_params,
@@ -896,6 +897,8 @@ pub fn generated_items_to_tokens<'db>(
                     #associated_consts_impl
 
                     #member_methods_impl
+
+                    #( #trait_impls )*
 
                     #owned_type_def
 
@@ -1317,6 +1320,7 @@ pub struct Record {
     /// CRUBIT_OWNED_POINTEE.
     pub owned_ptr_config: Option<OwnedPtrConfig>,
     pub member_methods: Vec<TokenStream>,
+    pub trait_impls: Vec<TokenStream>,
     pub free_functions: Vec<TokenStream>,
     pub lifetime_params: Vec<syn::Lifetime>,
     /// The lifetime parameters that must be invariant (b/589368736): C++ can write a value that
