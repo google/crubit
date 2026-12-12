@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #![feature(rustc_private)]
 
+extern crate rustc_abi;
 extern crate rustc_driver;
 extern crate rustc_middle;
 
@@ -51,5 +52,36 @@ pub fn ty_kind<'tcx>(ty: rustc_middle::ty::Ty<'tcx>) -> rustc_middle::ty::TyKind
     rustversion::select! {
         before(2026-12-09) => *ty.kind(),
         _ => ty.kind(),
+    }
+}
+
+// rust-lang/rust#167137 changed how `rustc_abi` represents the signedness of an integer (in
+// `Primitive::Int`, `IntegerType`, and `IntegerExt::to_ty`) from `bool` (`true` for signed) to
+// `rustc_abi::Signedness`.
+rustversion::select! {
+    before(2026-12-11) => {
+        pub type Signedness = bool;
+    }
+    _ => {
+        pub type Signedness = rustc_abi::Signedness;
+    }
+}
+
+/// Converts `signed` to the [`Signedness`] of the current Rust toolchain.
+pub fn to_signedness(signed: bool) -> Signedness {
+    rustversion::select! {
+        before(2026-12-11) => signed,
+        _ => match signed {
+            true => rustc_abi::Signedness::Signed,
+            false => rustc_abi::Signedness::Unsigned,
+        },
+    }
+}
+
+/// Returns whether `signedness` is signed. This is the inverse of [`to_signedness`].
+pub fn is_signed(signedness: Signedness) -> bool {
+    rustversion::select! {
+        before(2026-12-11) => signedness,
+        _ => signedness.is_signed(),
     }
 }

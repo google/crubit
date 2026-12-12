@@ -25,8 +25,8 @@ use database::code_snippet::{
     TemplateSpecialization,
 };
 use database::{
-    rename_c_stdlib_functions, rename_clang_builtin_macros, ty_kind, AdtCategory, BoxKind,
-    CtorWrapperKind, SpecializableKind, TyCategory, TypeLocation,
+    is_signed, rename_c_stdlib_functions, rename_clang_builtin_macros, to_signedness, ty_kind,
+    AdtCategory, BoxKind, CtorWrapperKind, SpecializableKind, TyCategory, TypeLocation,
 };
 use database::{BindingsGenerator, GenericArgs};
 use error_report::{anyhow, bail, ensure};
@@ -552,8 +552,10 @@ fn format_int_ty_for_cc<'tcx>(
         ty::IntTy::I64 => Ok(cstdint(quote! { ::std::int64_t })),
         ty::IntTy::Isize => {
             if matches!(location, TypeLocation::TemplateArg | TypeLocation::OptionArg) {
-                let fixed_ty =
-                    tcx.data_layout.ptr_sized_integer().to_ty(tcx, /* signed= */ true);
+                let fixed_ty = tcx
+                    .data_layout
+                    .ptr_sized_integer()
+                    .to_ty(tcx, to_signedness(/* signed= */ true));
                 let ty::TyKind::Int(fixed_int) = ty_kind(fixed_ty) else { unreachable!() };
                 format_int_ty_for_cc(tcx, fixed_int, location)
             } else {
@@ -584,8 +586,10 @@ fn format_uint_ty_for_cc<'tcx>(
         ty::UintTy::U64 => Ok(cstdint(quote! { ::std::uint64_t })),
         ty::UintTy::Usize => {
             if matches!(location, TypeLocation::TemplateArg | TypeLocation::OptionArg) {
-                let fixed_ty =
-                    tcx.data_layout.ptr_sized_integer().to_ty(tcx, /* signed= */ false);
+                let fixed_ty = tcx
+                    .data_layout
+                    .ptr_sized_integer()
+                    .to_ty(tcx, to_signedness(/* signed= */ false));
                 let ty::TyKind::Uint(fixed_uint) = ty_kind(fixed_ty) else { unreachable!() };
                 format_uint_ty_for_cc(tcx, fixed_uint, location)
             } else {
@@ -2709,21 +2713,21 @@ fn has_slice_layout_representation(backend_repr: BackendRepr) -> bool {
             BackendRepr::ScalarPair(
                 Scalar::Initialized { value: Primitive::Pointer(AddressSpace(_)), .. },
                 Scalar::Initialized {
-                    value: Primitive::Int(Integer::I32 | Integer::I64, /* signedness = */ false),
+                    value: Primitive::Int(Integer::I32 | Integer::I64, signedness),
                     ..
                 }
-            )
+            ) if !is_signed(signedness)
         ),
         _ => matches!(
             backend_repr,
             BackendRepr::ScalarPair {
                 a: Scalar::Initialized { value: Primitive::Pointer(AddressSpace(_)), .. },
                 b: Scalar::Initialized {
-                    value: Primitive::Int(Integer::I32 | Integer::I64, /* signedness = */ false),
+                    value: Primitive::Int(Integer::I32 | Integer::I64, signedness),
                     ..
                 },
                 ..
-            }
+            } if !is_signed(signedness)
         ),
     }
 }

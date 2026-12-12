@@ -21,7 +21,10 @@ extern crate rustc_span;
 use arc_anyhow::{Context, Result};
 use code_gen_utils::CcInclude;
 use database::code_snippet::{ApiSnippets, CcPrerequisites, CcSnippet, CcSnippets};
-use database::{ty_kind, AdtCoreBindings, BindingsGenerator, GenericArgs, TypeLocation};
+use database::{
+    is_signed, to_signedness, ty_kind, AdtCoreBindings, BindingsGenerator, GenericArgs,
+    TypeLocation,
+};
 use error_report::{anyhow, bail, ensure};
 use format_type::format_cc_ident;
 use generate_comment::{generate_deprecated_tag, generate_doc_comment};
@@ -72,7 +75,7 @@ impl DiscriminantTy {
             return Self::new(Integer::I8, /* signed= */ false);
         }
         match tag.primitive() {
-            Primitive::Int(integer, signed) => Self::new(integer, signed),
+            Primitive::Int(integer, signedness) => Self::new(integer, is_signed(signedness)),
             Primitive::Pointer(_) => {
                 Self::new(tcx.data_layout.ptr_sized_integer(), /* signed= */ false)
             }
@@ -83,8 +86,10 @@ impl DiscriminantTy {
     /// The enum's declared discriminant type (`isize` unless `#[repr]` says otherwise).
     fn declared(tcx: TyCtxt, adt_def: ty::AdtDef) -> Result<Self> {
         match adt_def.repr().discr_type() {
-            IntegerType::Fixed(integer, signed) => Self::new(integer, signed),
-            IntegerType::Pointer(signed) => Self::new(tcx.data_layout.ptr_sized_integer(), signed),
+            IntegerType::Fixed(integer, signedness) => Self::new(integer, is_signed(signedness)),
+            IntegerType::Pointer(signedness) => {
+                Self::new(tcx.data_layout.ptr_sized_integer(), is_signed(signedness))
+            }
         }
     }
 
@@ -104,12 +109,12 @@ impl DiscriminantTy {
 
     /// Formats `value` as a C++ literal of this type, truncating it to this type's width.
     fn literal_from_uint(self, tcx: TyCtxt, value: u128) -> Result<TokenStream> {
-        int_literal_of_ty(tcx, value, self.integer.to_ty(tcx, self.signed))
+        int_literal_of_ty(tcx, value, self.integer.to_ty(tcx, to_signedness(self.signed)))
     }
 
     /// Formats `value` as a C++ literal of this type.
     fn literal(self, tcx: TyCtxt, value: ty::ScalarInt) -> Result<TokenStream> {
-        let ty = self.integer.to_ty(tcx, self.signed);
+        let ty = self.integer.to_ty(tcx, to_signedness(self.signed));
         scalar_value_to_tokens(tcx, Scalar::Int(value), ty_kind(ty))
             .map_err(|err| anyhow!("Invalid discriminant literal: {err}"))
     }
@@ -121,8 +126,7 @@ pub fn int_literal_of_ty<'tcx>(
     val: u128,
     ty: ty::Ty<'tcx>,
 ) -> Result<TokenStream> {
-    let (size, _) = ty.int_size_and_signed(tcx);
-    let (scalar_int, _) = ty::ScalarInt::truncate_from_uint(val, size);
+    let (scalar_int, _) = ty::ScalarInt::truncate_from_uint(val, ty.primitive_size(tcx));
     scalar_value_to_tokens(tcx, Scalar::Int(scalar_int), ty_kind(ty))
         .map_err(|err| anyhow!("Invalid discriminant literal: {err}"))
 }
