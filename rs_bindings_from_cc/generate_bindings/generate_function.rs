@@ -16,7 +16,7 @@ use database::rs_snippet::{
     borrowed_callable_return_type_error, cc_type_contains_borrowed_callable, format_generic_params,
     format_generic_params_replacing_by_self, record_contains_borrowed_callable,
     should_derive_clone, unique_lifetimes, BridgeRsTypeKind, CratePath, Lifetime, LifetimeOptions,
-    Mutability, PassingConvention, RsTypeKind, RustPtrKind, UniformReprTemplateType,
+    Mutability, PassingConvention, RsTypeKind, RustPtrKind,
 };
 use database::{intern, BindingsGenerator};
 use error_report::{anyhow, bail, ErrorList};
@@ -1232,7 +1232,6 @@ fn api_func_shape_for_identifier(
                 || params_with_types(func, param_types)
                     .any(|(param, ty)| param_has_unknown_lifetime(db, func, param, ty))
                 || db.unknown_lifetime_safety(return_type.clone()).is_some()
-                || result_borrows_thread_safe_object(param_types, return_type)
                 || result_has_unknown_lifetime(db, func, return_type)
         }
         SafetyAnnotation::Unsafe => true,
@@ -1668,22 +1667,6 @@ fn api_func_shape(
     };
 
     if is_friend_of_record_not_visible_by_adl(db, func, param_types) {
-        return None;
-    }
-
-    // Functions bound as plain functions become `unsafe` instead (see
-    // `api_func_shape_for_identifier`). Operators can't be `unsafe`, so they aren't bound.
-    // Constructors and destructors don't return a borrow.
-    if matches!(
-        func.rs_name(),
-        UnqualifiedIdentifier::Operator(_) | UnqualifiedIdentifier::ConversionOperator
-    ) && func.safety_annotation() != SafetyAnnotation::DisableUnsafe
-        && result_borrows_thread_safe_object(param_types, return_type)
-    {
-        errors.add(anyhow!(
-            "The result borrows a `CRUBIT_THREAD_SAFE` object, which its other methods can mutate \
-            through `&self`, and operators can't be `unsafe`"
-        ));
         return None;
     }
 
@@ -2380,122 +2363,6 @@ fn has_mutable_receiver(func: &Func) -> bool {
         })
 }
 
-/// Whether `ty` is a `CRUBIT_THREAD_SAFE` record.
-fn is_thread_safe_record_type(ty: &RsTypeKind) -> bool {
-    matches!(ty.unalias(), RsTypeKind::Record { record, .. } if record.is_thread_safe())
-}
-
-/// Whether `record`'s lifetime parameters, if any, are inferred rather than written with
-/// `LIFETIME_PARAMS` (or taken from a template argument).
-fn ts_record_has_inferred_lifetimes(record: &Record) -> bool {
-    !record.has_template_argument_lifetime()
-        && record
-            .lifetime_inputs()
-            .iter()
-            .all(|name| lifetime_defaults_transform::is_reserved_lifetime_name(name.as_str()))
-}
-
-/// Whether the result of a function borrows a `CRUBIT_THREAD_SAFE` object in a way that safe Rust
-/// can read.
-///
-/// Every method of a thread-safe record, including a mutating one, takes `&self`, and `T&`
-/// parameters of such a record become `&T` (see `rs_type_kinds_for_func`). So a shared borrow of
-/// the object does not keep it from being mutated: a view into its state, such as a
-/// `string_view` of a member string, can dangle after a call to another method, all from safe
-/// Rust. The borrowed object is a `&T` parameter, including the receiver.
-///
-/// If the record's lifetimes are inferred, they count as borrows of the object too: such a record
-/// may own what they stand for in some of its states. Lifetimes written with `LIFETIME_PARAMS`
-/// don't count, as a mutator can only store data that lives at least as long in the object.
-fn result_borrows_thread_safe_object(param_types: &[RsTypeKind], return_type: &RsTypeKind) -> bool {
-    let mut thread_safe_lifetimes: Vec<Lifetime> = vec![];
-    for param in param_types {
-        let RsTypeKind::Reference { referent, mutability: Mutability::Const, lifetime, .. } =
-            param.unalias()
-        else {
-            continue;
-        };
-        let RsTypeKind::Record { record, lifetimes, .. } = referent.unalias() else {
-            continue;
-        };
-        if !record.is_thread_safe() {
-            continue;
-        }
-        thread_safe_lifetimes.push(lifetime.clone());
-        if ts_record_has_inferred_lifetimes(record) {
-            thread_safe_lifetimes.extend(lifetimes.iter().cloned());
-        }
-    }
-    if thread_safe_lifetimes.is_empty() {
-        return false;
-    }
-    let mut result_lifetimes = vec![];
-    safe_read_lifetimes(return_type, &mut result_lifetimes);
-    result_lifetimes
-        .iter()
-        .any(|lifetime| lifetime.is_elided() || thread_safe_lifetimes.contains(lifetime))
-}
-
-/// Collects the lifetimes of `ty` that let safe Rust read borrowed data.
-///
-/// A raw pointer or `CRef` is already `unsafe` to read, so their lifetimes are skipped. A
-/// reference to a thread-safe record itself is skipped too, as it only allows calling the record's
-/// methods, which this check covers in turn.
-fn safe_read_lifetimes(ty: &RsTypeKind, out: &mut Vec<Lifetime>) {
-    match ty {
-        RsTypeKind::Pointer { .. }
-        | RsTypeKind::Reference { is_cref: true, .. }
-        | RsTypeKind::FuncPtr { .. } => {}
-        RsTypeKind::Reference { referent, .. } | RsTypeKind::RvalueReference { referent, .. }
-            if is_thread_safe_record_type(referent) => {}
-        RsTypeKind::Reference { referent, lifetime, .. }
-        | RsTypeKind::RvalueReference { referent, lifetime, .. } => {
-            out.push(lifetime.clone());
-            safe_read_lifetimes(referent, out);
-        }
-        RsTypeKind::TypeAlias { underlying_type, lifetimes, .. } => {
-            out.extend(lifetimes.iter().cloned());
-            safe_read_lifetimes(underlying_type, out);
-        }
-        // `ty.lifetimes()` gives only the wrapper's own lifetime (a span's, a string_view's), but a
-        // view held by the wrapper, as in `std::optional<std::string_view>`, is readable through it
-        // too.
-        RsTypeKind::Record { uniform_repr_template_type: Some(template), .. } => {
-            out.extend(template.lifetime());
-            match &**template {
-                UniformReprTemplateType::StdVector { element_type }
-                | UniformReprTemplateType::StdOptional { element_type }
-                | UniformReprTemplateType::StdUniquePtr { element_type, .. }
-                | UniformReprTemplateType::StdAtomic { element_type, .. }
-                | UniformReprTemplateType::StdSharedPtr { element_type, .. }
-                | UniformReprTemplateType::AbslSpan { element_type, .. } => {
-                    safe_read_lifetimes(element_type, out)
-                }
-                UniformReprTemplateType::StdVariant { element_types } => {
-                    for element_type in element_types.iter() {
-                        safe_read_lifetimes(element_type, out);
-                    }
-                }
-                UniformReprTemplateType::StdStringView { .. } => {}
-            }
-        }
-        RsTypeKind::BridgeType { bridge_type, .. } => match bridge_type {
-            BridgeRsTypeKind::StdOptional(t) => safe_read_lifetimes(t, out),
-            BridgeRsTypeKind::StdPair(t1, t2) => {
-                safe_read_lifetimes(t1, out);
-                safe_read_lifetimes(t2, out);
-            }
-            // Safe Rust can only await a `Co`, not read through it: awaiting runs the C++
-            // coroutine, whose accesses to the borrowed object are the object's own (like a later
-            // call of one of its methods). So the `Co`'s own lifetime isn't a readable borrow; only
-            // the awaited value can be one.
-            BridgeRsTypeKind::C9Co { result_type, .. } => safe_read_lifetimes(result_type, out),
-            _ => out.extend(ty.lifetimes()),
-        },
-        _ => out.extend(ty.lifetimes()),
-    }
-}
-
 fn rs_type_kinds_for_func(
     db: &BindingsGenerator,
     func: ir::FfiRc<ir::Func>,
@@ -2813,14 +2680,6 @@ fn generate_func_safety_doc(
                 doc += "\n";
             }
             doc += "The returned callable's results have a lifetime that cannot be written in C++ (lifetimes cannot appear inside a callable signature), so they are bound as `'static`. They may borrow from the callable itself or from other data; the caller must ensure that each result does not outlive what it borrows from.\n";
-        }
-        if let SafetyAnnotation::Unannotated = func.safety_annotation()
-            && result_borrows_thread_safe_object(param_types, return_type)
-        {
-            if !doc.is_empty() {
-                doc += "\n";
-            }
-            doc += "The return value borrows a `CRUBIT_THREAD_SAFE` object, whose methods take `&self` even when they mutate it. The caller must ensure that no call mutates the object in a way that invalidates the return value while the return value is in use. (If no method mutates what the result borrows, mark the C++ function `CRUBIT_UNSAFE_MARK_SAFE`. Write `$static` on the result only if it really borrows static data.)\n";
         }
         // Verify that we didn't generate an empty safety doc.
         assert!(!doc.is_empty());

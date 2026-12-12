@@ -452,13 +452,27 @@
 // `const` object, by marking all mutated fields as `mutable`.
 //
 // Since every method takes `&self` (and every `T&` parameter becomes `&T`), a
-// borrow of the object does not keep other methods from mutating it. So a
-// result that views the object's state, such as a `std::string_view` of a
-// member string, can dangle after another call. Crubit binds a function whose
-// result borrows a thread-safe object as `unsafe`. If no method mutates the
-// state that the result views, mark that function `CRUBIT_UNSAFE_MARK_SAFE` to
-// keep it safe. Write `$static` on the result only if the data it views really
-// is static, never for a result that borrows the object.
+// borrow of the object does not keep other functions from mutating it. So the
+// annotation also asserts this contract, as Rust does for interior
+// mutability: every function declared alongside the type (its members and
+// friends, and free functions in its own headers) is safe to call through a
+// shared reference while results of other such functions are in use. In
+// particular, no such function returns a reference or view (such as a
+// `std::string_view` of a member string) into state that another one can
+// invalidate, and none of them requires exclusive access to the object (such
+// as a `Reset()` or `Clear()` documented as "call when idle"). Crubit binds
+// these functions as safe and relies on the contract. A type that breaks it is
+// thread-compatible, not thread-safe: either mark the returning function or
+// the invalidating one `CRUBIT_UNSAFE`, or don't use `CRUBIT_THREAD_SAFE`.
+//
+// The contract can't cover functions declared elsewhere, such as a free
+// function in another header that returns a view of a public member. Crubit
+// binds those as safe too, so if such a view can be invalidated, mark that
+// function `CRUBIT_UNSAFE`.
+//
+// Also forbidden, and not checked by the bindings: a constructor that keeps a
+// `const T&` of a thread-safe object, and a type with `LIFETIME_PARAMS` whose
+// mutator makes a view with those lifetimes point into storage it owns.
 //
 // Example:
 //

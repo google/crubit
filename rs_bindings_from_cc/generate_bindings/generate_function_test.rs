@@ -7852,12 +7852,12 @@ fn test_operator_call_name_collision_with_inherited_base_method() -> Result<()> 
     Ok(())
 }
 
-/// A thread-safe record binds every method with `&self`, even a mutating one, so a view of its
-/// state that safe Rust could read can dangle after another `&self` call (here `Grow` frees the
-/// buffer `Name` views). Such a method is `unsafe`; the mutator, results without a safe read and
-/// `$static` results stay safe.
+/// `CRUBIT_THREAD_SAFE` asserts that no function returns a view into state that another function
+/// can invalidate (see `annotations.h`), so a view of a thread-safe record's state binds as safe,
+/// like one of any other record. The mutator, results without a safe read and `$static` results
+/// are unchanged.
 #[gtest]
-fn test_thread_safe_record_view_of_self_is_unsafe() -> Result<()> {
+fn test_thread_safe_record_view_of_self_is_safe() -> Result<()> {
     let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
         r#"
         struct LIFETIME_PARAMS("a") View final { const char* data; };
@@ -7872,57 +7872,54 @@ fn test_thread_safe_record_view_of_self_is_unsafe() -> Result<()> {
         "#,
     )?
     .rs_api;
-    assert_rs_matches!(rs_api, quote! { pub unsafe fn Name<'__this>(&'__this self) });
+    assert_rs_matches!(
+        rs_api,
+        quote! { pub fn Name<'__this>(&'__this self) -> crate::View<'__this> }
+    );
+    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Name });
     assert_rs_matches!(rs_api, quote! { pub fn Grow<'__this>(&'__this self) });
     assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Grow });
-    // A `CRef` result is already `unsafe` to read.
     assert_rs_matches!(rs_api, quote! { pub fn Front<'__this>(&'__this self) -> ::cref::CRef });
     assert_rs_matches!(rs_api, quote! { pub fn Size<'__this>(&'__this self) -> ::ffi_11::c_int });
-    // A `$static` result borrows nothing from the object.
     assert_rs_matches!(
         rs_api,
         quote! { pub fn Static<'__this>(&'__this self) -> crate::View<'static> }
     );
     assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Static });
-    expect_that!(
-        rs_api.to_string(),
-        contains_substring("The return value borrows a `CRUBIT_THREAD_SAFE` object")
-    );
+    expect_that!(rs_api.to_string(), not(contains_substring("CRUBIT_THREAD_SAFE")));
     Ok(())
 }
 
-/// `CRUBIT_UNSAFE_MARK_SAFE` on a view of a thread-safe record keeps it safe, with no Safety
-/// section: it asserts that no method mutates what the result borrows.
+/// A thread-safe record whose function does return a view that another function can invalidate
+/// breaks the `CRUBIT_THREAD_SAFE` contract unless that function is marked `CRUBIT_UNSAFE`, which
+/// binds it as `unsafe fn`. Its mutator stays safe.
 #[gtest]
-fn test_thread_safe_record_view_marked_safe_is_safe() -> Result<()> {
+fn test_thread_safe_record_view_marked_unsafe_is_unsafe() -> Result<()> {
     let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
         r#"
         struct LIFETIME_PARAMS("a") View final { const char* data; };
-        struct [[clang::annotate("crubit_thread_safe")]] TsFrozen final {
-            [[clang::annotate("crubit_override_unsafe", false)]]
+        struct [[clang::annotate("crubit_thread_safe")]] TsBuf final {
+            ~TsBuf();  // Not Unpin.
+            [[clang::annotate("crubit_override_unsafe", true)]]
             View Name() const [[clang::lifetimebound]];
-            void Touch();
+            void Grow();
         };
         "#,
     )?
     .rs_api;
     assert_rs_matches!(
         rs_api,
-        quote! { pub fn Name<'__this>(&'__this self) -> crate::View<'__this> }
+        quote! { pub unsafe fn Name<'__this>(&'__this self) -> crate::View<'__this> }
     );
-    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Name });
-    expect_that!(
-        rs_api.to_string(),
-        not(contains_substring("The return value borrows a `CRUBIT_THREAD_SAFE` object"))
-    );
+    assert_rs_matches!(rs_api, quote! { pub fn Grow<'__this>(&'__this self) });
+    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Grow });
     Ok(())
 }
 
-/// A thread-safe record with inferred lifetimes (from a lifetimebound constructor) may own what
-/// they stand for, so a result with them counts as a view of the object, as does one with the
-/// `&self` lifetime.
+/// The same holds for a thread-safe record with inferred lifetimes (from a lifetimebound
+/// constructor): a result with them binds as safe.
 #[gtest]
-fn test_thread_safe_inferred_record_view_of_self_is_unsafe() -> Result<()> {
+fn test_thread_safe_inferred_record_view_of_self_is_safe() -> Result<()> {
     let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
         r#"
         struct LIFETIME_PARAMS("a") View final { const char* data; };
@@ -7936,34 +7933,107 @@ fn test_thread_safe_inferred_record_view_of_self_is_unsafe() -> Result<()> {
         "#,
     )?
     .rs_api;
-    assert_rs_matches!(rs_api, quote! { pub unsafe fn Name });
+    assert_rs_matches!(rs_api, quote! { pub fn Name });
+    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Name });
     assert_rs_matches!(rs_api, quote! { pub fn Reown });
     assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Reown });
     Ok(())
 }
 
-/// Only a borrow of the thread-safe object counts: a result with the record's own
-/// `LIFETIME_PARAMS` lifetime stays safe.
+/// `T&` parameters of a thread-safe record become `&T`, and a free function's view of such a
+/// parameter binds as safe too.
 #[gtest]
-fn test_thread_safe_record_own_lifetime_result_is_safe() -> Result<()> {
+fn test_thread_safe_record_view_of_param_is_safe() -> Result<()> {
     let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
         r#"
         struct LIFETIME_PARAMS("a") View final { const char* data; };
-        struct [[clang::annotate("crubit_thread_safe")]] LIFETIME_PARAMS("a") TsRef final {
-            View $a Get() const;
-          private:
-            const char* $a data;
+        struct [[clang::annotate("crubit_thread_safe")]] TsBuf final {};
+        View ViewOf(const TsBuf& b [[clang::lifetimebound]]);
+        void GrowIt(TsBuf& b);
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { pub fn ViewOf });
+    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn ViewOf });
+    assert_rs_matches!(rs_api, quote! { pub fn GrowIt });
+    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn GrowIt });
+    Ok(())
+}
+
+/// A conversion operator of a thread-safe record that returns a view of it is bound (as a `From`
+/// impl), like one of any other record.
+#[gtest]
+fn test_thread_safe_record_operator_view_of_self_is_bound() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("a") View final { const char* data; };
+        struct [[clang::annotate("crubit_thread_safe")]] TsBuf final {
+            ~TsBuf();  // Not Unpin.
+            explicit operator View() const [[clang::lifetimebound]];
         };
         "#,
     )?
     .rs_api;
-    assert_rs_matches!(rs_api, quote! { pub fn Get });
-    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Get });
+    assert_rs_matches!(
+        rs_api,
+        quote! { impl<'__this> From<&'__this crate::TsBuf> for crate::View<'__this> }
+    );
+    expect_that!(rs_api.to_string(), not(contains_substring("operators can't be `unsafe`")));
+    Ok(())
+}
+
+/// An `operator[]` of a thread-safe record that returns a reference into it is bound (as a
+/// `CcIndex` impl), like one of any other record: no operator path of the removed rule is left.
+#[gtest]
+fn test_thread_safe_record_index_operator_view_of_self_is_bound() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("a") View final { const char* data; };
+        struct [[clang::annotate("crubit_thread_safe")]] TsBuf final {
+            ~TsBuf();  // Not Unpin.
+            const int& operator[](int i) const [[clang::lifetimebound]];
+        };
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { impl ::operator::CcIndex<::ffi_11::c_int> for TsBuf });
+    expect_that!(rs_api.to_string(), not(contains_substring("operators can't be `unsafe`")));
+    expect_that!(rs_api.to_string(), not(contains_substring("CRUBIT_THREAD_SAFE")));
+    Ok(())
+}
+
+/// `CRUBIT_UNSAFE_MARK_SAFE` on a thread-safe record's view getter changes nothing: the getter
+/// binds as safe with or without it.
+#[gtest]
+fn test_thread_safe_record_view_marked_safe_is_safe() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("a") View final { const char* data; };
+        struct [[clang::annotate("crubit_thread_safe")]] TsBuf final {
+            ~TsBuf();  // Not Unpin.
+            [[clang::annotate("crubit_override_unsafe", false)]]
+            View Marked() const [[clang::lifetimebound]];
+            View Unmarked() const [[clang::lifetimebound]];
+            void Grow();
+        };
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! { pub fn Marked<'__this>(&'__this self) -> crate::View<'__this> }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! { pub fn Unmarked<'__this>(&'__this self) -> crate::View<'__this> }
+    );
+    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Marked });
+    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Unmarked });
     Ok(())
 }
 
 /// Without `crubit_thread_safe`, `Grow` takes `&mut self`, so the borrow checker keeps it from
-/// running while the view is alive, and `Name` stays safe.
+/// running while the view is alive, and `Name` is safe (the control for the tests above).
 #[gtest]
 fn test_non_thread_safe_record_view_of_self_is_safe() -> Result<()> {
     let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
@@ -7978,95 +8048,59 @@ fn test_non_thread_safe_record_view_of_self_is_safe() -> Result<()> {
     .rs_api;
     assert_rs_matches!(rs_api, quote! { pub fn Name<'__this>(&'__this self) });
     assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Name });
-    expect_that!(rs_api.to_string(), not(contains_substring("CRUBIT_THREAD_SAFE")));
+    assert_rs_matches!(rs_api, quote! { pub fn Grow<'__this>(&'__this mut self) });
     Ok(())
 }
 
-/// `T&` parameters of a thread-safe record become `&T` too, so a free function's view of such a
-/// parameter is `unsafe` in the same way.
+/// A public data member of a thread-safe record gets no Rust field: the body is an opaque
+/// `UnsafeCell`, so safe Rust can't hold a reference to a member across a `&self` mutator.
 #[gtest]
-fn test_thread_safe_record_view_of_param_is_unsafe() -> Result<()> {
+fn test_thread_safe_record_public_field_has_no_rust_field() -> Result<()> {
     let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
         r#"
         struct LIFETIME_PARAMS("a") View final { const char* data; };
-        struct [[clang::annotate("crubit_thread_safe")]] TsBuf final {};
-        View ViewOf(const TsBuf& b [[clang::lifetimebound]]);
-        void GrowIt(TsBuf& b);
-        View ViewOfInt(const int& i [[clang::lifetimebound]], const TsBuf& b);
-        "#,
-    )?
-    .rs_api;
-    assert_rs_matches!(rs_api, quote! { pub unsafe fn ViewOf });
-    assert_rs_matches!(rs_api, quote! { pub fn GrowIt });
-    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn GrowIt });
-    // The result borrows `i`, not the thread-safe record.
-    assert_rs_matches!(rs_api, quote! { pub fn ViewOfInt });
-    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn ViewOfInt });
-    Ok(())
-}
-
-/// Safe Rust can only await a `c9::Co`, not read through it, so a coroutine that borrows a
-/// thread-safe object stays safe unless the value it produces is itself a view of the object.
-#[gtest]
-fn test_thread_safe_record_coroutine_is_unsafe_only_for_view_result() -> Result<()> {
-    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
-        r#"
-        namespace c9 {
-        template <typename T>
-        struct Co {};
-        }  // namespace c9
-        struct LIFETIME_PARAMS("a") View final { const char* data; };
-        struct Status final { int code; };
-        struct [[clang::annotate("crubit_thread_safe")]] TsTask final {
-            ~TsTask();  // Not Unpin.
-            c9::Co<Status> Run();
-            c9::Co<void> Wait();
-            c9::Co<View> Name() [[clang::lifetimebound]];
+        struct [[clang::annotate("crubit_thread_safe")]] TsPublic final {
+            View name;
+            int count;
+            void Grow();
         };
-        c9::Co<Status> RunWith(const TsTask& task, int n);
-        c9::Co<View> NameOf(const TsTask& task [[clang::lifetimebound]]);
         "#,
     )?
     .rs_api;
-    assert_rs_matches!(rs_api, quote! { pub fn Run });
-    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Run });
-    assert_rs_matches!(rs_api, quote! { pub fn Wait });
-    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Wait });
-    assert_rs_matches!(rs_api, quote! { pub fn RunWith });
-    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn RunWith });
-    // The awaited value views the object.
-    assert_rs_matches!(rs_api, quote! { pub unsafe fn Name });
-    assert_rs_matches!(rs_api, quote! { pub unsafe fn NameOf });
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub struct TsPublic {
+                __opaque: ::core::cell::UnsafeCell<[::core::mem::MaybeUninit<u8>; ...]>,
+            }
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { pub name });
+    assert_rs_not_matches!(rs_api, quote! { pub count });
     Ok(())
 }
 
-/// A view held by a wrapper, such as `std::vector<View>`, is readable through it too, so a result
-/// wrapping a view of a thread-safe object is `unsafe`; an `std::optional<int>` is not a view.
+/// A view held by a wrapper (`std::vector<View>`) of a thread-safe record's state binds as safe
+/// too: no wrapper path of the removed rule is left.
 #[gtest]
-fn test_thread_safe_record_wrapped_view_of_self_is_unsafe() -> Result<()> {
+fn test_thread_safe_record_wrapped_view_of_self_is_safe() -> Result<()> {
     let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
         r#"
         namespace std {
-        template <typename T> class optional { T t; bool b; };
         template <typename T> struct allocator {};
         template <typename T, typename A = allocator<T>> class vector { T* b; T* e; T* c; };
         }  // namespace std
         struct LIFETIME_PARAMS("a") View final { const char* data; };
         struct [[clang::annotate("crubit_thread_safe")]] TsBuf final {
             ~TsBuf();  // Not Unpin.
-            // A view in `std::optional` gets its element lifetime from a template-argument fix later
-            // in the stack (at head it comes out `'static`), so it is checked on the combined tree.
             std::vector<View> Names() const [[clang::lifetimebound]];
-            std::optional<int> MaybeSize() const;
             void Grow();
         };
         "#,
     )?
     .rs_api;
-    assert_rs_matches!(rs_api, quote! { pub unsafe fn Names });
-    // A vector is a uniform-repr record, not a bridged type: its element view must be seen.
     assert_rs_matches!(rs_api, quote! { -> ::cc_std::std::vector::<crate::View<'__this>> });
-    assert_rs_matches!(rs_api, quote! { pub fn MaybeSize });
-    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn MaybeSize });
+    assert_rs_matches!(rs_api, quote! { pub fn Names });
+    assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Names });
     Ok(())
 }
