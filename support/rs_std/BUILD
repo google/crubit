@@ -2,6 +2,7 @@
 
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("@rules_rust//rust:defs.bzl", "rust_library")
+load("//bazel:bazel_features.bzl", "scoped_label_flag")
 load(
     "//cc_bindings_from_rs/bazel_support:cc_bindings_from_rust_rule.bzl",
     "cpp_api_from_rust_toolchain_bindings",
@@ -621,7 +622,7 @@ alias(
 
 # Target-scoped so `crubit_stdlib_cc_test` transitions (`:rs_alloc`, `:rs_core`)
 # do not propagate into the `exec` configuration and duplicate host tool builds.
-label_flag(
+scoped_label_flag(
     name = "stdlib",
     build_setting_default = ":default_stdlib",
     scope = "target",
