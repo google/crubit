@@ -36,7 +36,10 @@ load(
 _RUST_TAG_ATTRS = {
     "rust_version": attr.string(doc = "The version of Rust to install."),
     "edition": attr.string(doc = "The rust edition to be used by default.", default = "2024"),
-    "dev_components": attr.bool(doc = "Whether to download the rustc-dev components.", default = True),
+    "dev_components": attr.bool(
+        doc = "Whether to download the rustc-dev components (required when building cc_bindings_from_rs from source).",
+        default = True,
+    ),
     "extra_rustc_flags": attr.string_list(doc = "Extra flags to pass to rustc in non-exec configuration."),
     "extra_exec_rustc_flags": attr.string_list(doc = "Extra flags to pass to rustc in exec configuration."),
     "rustfmt_version": attr.string(doc = "The version of rustfmt."),
@@ -67,9 +70,17 @@ _LLVM_TAG_ATTRS = {
         default = "",
         doc = "LLVM commit SHA to fetch when building `rs_bindings_from_cc` from source.",
     ),
+    "llvm_dev_date": attr.string(
+        default = "",
+        doc = "Optional YYYYmmDD UTC dev date for `llvm_source_commit` (avoids requiring host python3 during fetch).",
+    ),
     "use_crubit_llvm": attr.bool(
         default = True,
         doc = "Whether to fetch Crubit's LLVM source tree for building `rs_bindings_from_cc` from source.",
+    ),
+    "use_llvm_toolchain": attr.bool(
+        default = True,
+        doc = "Whether to download and register Crubit's prebuilt LLVM toolchain repository.",
     ),
 }
 
@@ -142,6 +153,29 @@ _crubit_llvm_toolchain_config = repository_rule(
     implementation = _crubit_llvm_config_impl,
 )
 
+def _stub_llvm_toolchain_impl(rctx):
+    rctx.file(
+        "BUILD.bazel",
+        """package(default_visibility = ["//visibility:public"])
+
+filegroup(name = "include")
+
+filegroup(name = "clang-format")
+""",
+    )
+
+_stub_llvm_toolchain = repository_rule(
+    implementation = _stub_llvm_toolchain_impl,
+)
+
+def _stub_llvm_version_check_impl(rctx):
+    rctx.file("BUILD.bazel", "# LLVM version check skipped (use_llvm_toolchain = False).\n")
+    rctx.file("defs.bzl", "PASSED = True\n")
+
+_stub_llvm_version_check = repository_rule(
+    implementation = _stub_llvm_version_check_impl,
+)
+
 def _crubit_llvm_toolchain(name, **kwargs):
     if kwargs.get("llvm_version") and kwargs.get("llvm_versions"):
         fail("Exactly one of llvm_version or llvm_versions must be set")
@@ -195,35 +229,42 @@ def _crubit_toolchains_impl(ctx):
         fail("Please specify a Rust version with the `rust_version` attribute.")
 
     # 2. Define LLVM repository
-    final_llvm_version = (
-        getattr(config, "llvm_version", "") or
-        getattr(crubit_cfg, "llvm_version", "")
-    )
-    final_urls = getattr(config, "llvm_urls", None)
-    final_sha256 = getattr(config, "llvm_sha256", None)
-    final_strip_prefix = getattr(config, "llvm_strip_prefix", None)
-
-    # Perform LLVM version check against system rustc
-    llvm_version_check(
-        name = "llvm_version_check",
-        llvm_version = final_llvm_version,
-    )
-
-    if not final_urls and not final_llvm_version:
-        fail("Please specify an LLVM version or a custom LLVM via llvm_urls, llvm_sha256, and llvm_strip_prefix.")
-    elif final_urls:
-        _crubit_llvm_toolchain(
-            name = "llvm_toolchain",
-            llvm_version = final_llvm_version,
-            urls = {"": final_urls},
-            sha256 = {"": final_sha256},
-            strip_prefix = {"": final_strip_prefix},
-        )
+    use_llvm_toolchain = getattr(config, "use_llvm_toolchain", True)
+    if not use_llvm_toolchain:
+        # Stub out @llvm_toolchain and @llvm_version_check so downstream projects
+        # bringing their own C++ toolchain avoid downloading Crubit's prebuilt LLVM.
+        _stub_llvm_toolchain(name = "llvm_toolchain")
+        _stub_llvm_version_check(name = "llvm_version_check")
     else:
-        _crubit_llvm_toolchain(
-            name = "llvm_toolchain",
+        final_llvm_version = (
+            getattr(config, "llvm_version", "") or
+            getattr(crubit_cfg, "llvm_version", "")
+        )
+        final_urls = getattr(config, "llvm_urls", None)
+        final_sha256 = getattr(config, "llvm_sha256", None)
+        final_strip_prefix = getattr(config, "llvm_strip_prefix", None)
+
+        # Perform LLVM version check against system rustc
+        llvm_version_check(
+            name = "llvm_version_check",
             llvm_version = final_llvm_version,
         )
+
+        if not final_urls and not final_llvm_version:
+            fail("Please specify an LLVM version or a custom LLVM via llvm_urls, llvm_sha256, and llvm_strip_prefix.")
+        elif final_urls:
+            _crubit_llvm_toolchain(
+                name = "llvm_toolchain",
+                llvm_version = final_llvm_version,
+                urls = {"": final_urls},
+                sha256 = {"": final_sha256},
+                strip_prefix = {"": final_strip_prefix},
+            )
+        else:
+            _crubit_llvm_toolchain(
+                name = "llvm_toolchain",
+                llvm_version = final_llvm_version,
+            )
 
     # 3. Define Rust repository (delegated to rules_rust)
     rust_kwargs = {}
@@ -233,14 +274,12 @@ def _crubit_toolchains_impl(ctx):
         # Defaults if no configure tag is present
         rust_kwargs = {
             "allocator_library": Label("@rules_rust//ffi/rs:empty"),
+            "dev_components": True,
             "edition": "2024",
             "extra_target_triples": DEFAULT_EXTRA_TARGET_TRIPLES,
             "global_allocator_library": Label("@rules_rust//ffi/rs:empty"),
             "urls": DEFAULT_STATIC_RUST_URL_TEMPLATES,
         }
-
-    # We need to always include dev components because Crubit needs them internally.
-    rust_kwargs["dev_components"] = True
 
     # Stringify labels as required by the underlying repository rules
     if rust_kwargs.get("allocator_library"):
@@ -266,13 +305,15 @@ def _crubit_toolchains_impl(ctx):
         # avoid downloading the full source archive unnecessarily.
         stub_llvm_raw(name = "llvm-raw")
     else:
-        commit = (
-            root_cfg.llvm_source_commit or
-            getattr(crubit_cfg, "llvm_source_commit", "")
-        )
+        if root_cfg.llvm_source_commit:
+            commit = root_cfg.llvm_source_commit
+            dev_date = root_cfg.llvm_dev_date
+        else:
+            commit = getattr(crubit_cfg, "llvm_source_commit", "")
+            dev_date = root_cfg.llvm_dev_date or getattr(crubit_cfg, "llvm_dev_date", "")
         if not commit:
             fail("Please configure LLVM commit via crubit_toolchains.configure(llvm_source_commit = ...)")
-        llvm_source_fetch(name = "llvm-raw", commit = commit)
+        llvm_source_fetch(name = "llvm-raw", commit = commit, dev_date = dev_date)
 
     return ctx.extension_metadata(reproducible = True)
 

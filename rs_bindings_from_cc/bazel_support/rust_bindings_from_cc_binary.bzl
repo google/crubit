@@ -24,9 +24,9 @@ def _rust_bindings_from_cc_binary_impl(ctx):
             runfiles = ctx.runfiles(
                 files = [
                     ctx.file.binary,
-                    ctx.executable._clang_format,
-                    ctx.executable._rustfmt,
-                ] + ctx.files._rustfmt_cfg,
+                ] + ctx.files._clang_format + ctx.files._rustfmt + (
+                    ctx.files._rustfmt_cfg if ctx.files._rustfmt else []
+                ),
             ),
         ),
     ]
@@ -41,15 +41,13 @@ rust_bindings_from_cc_binary = rule(
                    "C++ code."),
         ),
         "_clang_format": attr.label(
-            default = Label("@llvm_toolchain//:clang-format"),
-            executable = True,
-            allow_single_file = True,
+            default = Label("//common/bazel_support:clang_format"),
+            allow_files = True,
             cfg = "exec",
         ),
         "_rustfmt": attr.label(
-            default = Label("@rules_rust//tools/upstream_wrapper:rustfmt"),
-            executable = True,
-            allow_single_file = True,
+            default = Label("//common/bazel_support:rustfmt"),
+            allow_files = True,
             cfg = "exec",
         ),
         "_rustfmt_cfg": attr.label(

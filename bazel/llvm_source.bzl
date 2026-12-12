@@ -101,7 +101,8 @@ def _disable_llvm_optional_third_party_deps(repository_ctx):
     repository_ctx.file(build_path, content, executable = False)
 
 def _llvm_source_fetch_impl(repository_ctx):
-    commit = repository_ctx.os.environ.get("CRUBIT_LLVM_COMMIT") or repository_ctx.attr.commit
+    env_commit = repository_ctx.os.environ.get("CRUBIT_LLVM_COMMIT", "").strip()
+    commit = env_commit or repository_ctx.attr.commit
 
     gcs_archive = "llvm-project.tar.zst"
     gcs_res = repository_ctx.download(
@@ -124,18 +125,25 @@ def _llvm_source_fetch_impl(repository_ctx):
     _patch_overlay(repository_ctx)
     _disable_llvm_optional_third_party_deps(repository_ctx)
 
-    # Extract the LLVM commit date (YYYYmmDD UTC) from the archive's mtime (or Gitiles fallback).
-    python = repository_ctx.which("python3")
-    if not python:
-        python = repository_ctx.which("python")
-    if not python:
-        fail("Neither python3 nor python found in PATH")
+    env_date = repository_ctx.os.environ.get("CRUBIT_LLVM_DEV_DATE", "").strip()
+    attr_date = "" if (env_commit and env_commit != repository_ctx.attr.commit) else repository_ctx.attr.dev_date.strip()
+    dev_date = env_date or attr_date
+    if dev_date:
+        if len(dev_date) != 8 or not dev_date.isdigit():
+            fail("Invalid LLVM dev date %r: expected YYYYmmDD" % dev_date)
+    else:
+        # Extract the LLVM commit date (YYYYmmDD UTC) from the archive's mtime (or Gitiles fallback).
+        python = repository_ctx.which("python3")
+        if not python:
+            python = repository_ctx.which("python")
+        if not python:
+            fail("Neither python3 nor python found in PATH; set llvm_dev_date or CRUBIT_LLVM_DEV_DATE")
 
-    script = repository_ctx.path(repository_ctx.attr._get_llvm_commit_date)
-    res = repository_ctx.execute([python, str(script), commit])
-    if res.return_code != 0:
-        fail("Failed to get LLVM commit date for commit %s: %s" % (commit, res.stderr))
-    dev_date = res.stdout.strip()
+        script = repository_ctx.path(repository_ctx.attr._get_llvm_commit_date)
+        res = repository_ctx.execute([python, str(script), commit])
+        if res.return_code != 0:
+            fail("Failed to get LLVM commit date for commit %s: %s" % (commit, res.stderr))
+        dev_date = res.stdout.strip()
 
     # Create a `BUILD` to expose the date of the LLVM/Clang commit.
     repository_ctx.file("BUILD.bazel", """load("@rules_cc//cc:cc_library.bzl", "cc_library")
@@ -151,6 +159,7 @@ llvm_source_fetch = repository_rule(
     implementation = _llvm_source_fetch_impl,
     attrs = {
         "commit": attr.string(mandatory = True),
+        "dev_date": attr.string(default = ""),
         "_get_llvm_commit_date": attr.label(
             default = Label("//cargo/build:get_llvm_commit_date.py"),
             allow_single_file = True,

@@ -507,15 +507,13 @@ bindings_attrs = {
         default = Label("//rs_bindings_from_cc/bazel_support:deps_for_bindings"),
     ),
     "_clang_format": attr.label(
-        default = Label("@llvm_toolchain//:clang-format"),
-        executable = True,
-        allow_single_file = True,
+        default = Label("//common/bazel_support:clang_format"),
+        allow_files = True,
         cfg = "exec",
     ),
     "_rustfmt": attr.label(
-        default = Label("@rules_rust//tools/upstream_wrapper:rustfmt"),
-        executable = True,
-        allow_single_file = True,
+        default = Label("//common/bazel_support:rustfmt"),
+        allow_files = True,
         cfg = "exec",
     ),
     "_rustfmt_cfg": attr.label(
