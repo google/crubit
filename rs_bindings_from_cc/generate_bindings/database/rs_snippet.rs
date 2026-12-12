@@ -2176,7 +2176,11 @@ impl RsTypeKind {
     /// If `strip_aliases` is `true`, all [`RsTypeKind::TypeAlias`] variants
     /// are recursively replaced with their `underlying_type`.
     pub fn all_static_lifetimes(&self, strip_aliases: bool) -> Rc<RsTypeKind> {
+        // `lifetimes` does not see every nested lifetime (for example, the elided lifetime of an
+        // `absl::Span` element of a `std::vector`), so an elided lifetime is checked for
+        // separately.
         if self.lifetimes().all(|l| l.0.as_ref() == "static")
+            && !self.has_elided_lifetime()
             && (!strip_aliases
                 || !self.dfs_iter().any(|k| matches!(k, RsTypeKind::TypeAlias { .. })))
         {
@@ -3360,7 +3364,10 @@ fn all_static_lifetimes_internal(
                         is_const: *is_const,
                         include_lifetime: *include_lifetime,
                         element_type: recurse(element_type).as_ref().clone(),
-                        lifetime: lifetime.as_ref().map(|_| Lifetime::new("static")),
+                        // An elided lifetime (`include_lifetime` without an explicit `lifetime`)
+                        // is spelled `'_`, so it must become `'static` too.
+                        lifetime: (*include_lifetime || lifetime.is_some())
+                            .then(|| Lifetime::new("static")),
                     },
                     UniformReprTemplateType::StdStringView { in_cc_std, lifetime: _ } => {
                         UniformReprTemplateType::StdStringView {
