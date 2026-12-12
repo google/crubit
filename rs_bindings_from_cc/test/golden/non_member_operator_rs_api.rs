@@ -46,10 +46,12 @@ pub mod ns {
 impl PartialEq for crate::ns::X {
     #[inline(always)]
     fn eq(&self, b: &Self) -> bool {
+        let __crubit_cloned_arg_0 = ::core::clone::Clone::clone(self);
+        let __crubit_cloned_arg_1 = ::core::clone::Clone::clone(b);
         unsafe {
             crate::detail::__rust_thunk___ZeqN2ns1XES0_(
-                ::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(),
-                ::core::mem::MaybeUninit::new(b.clone()).as_mut_ptr(),
+                ::core::mem::MaybeUninit::new(__crubit_cloned_arg_0).as_mut_ptr(),
+                ::core::mem::MaybeUninit::new(__crubit_cloned_arg_1).as_mut_ptr(),
             )
         }
     }

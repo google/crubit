@@ -1091,7 +1091,14 @@ fn test_impl_eq_for_free_function_with_lifetime_params() -> Result<()> {
             impl<'a, 'rhs> PartialEq<crate::ns::SomeView<'rhs>> for crate::ns::SomeView<'a> {
                 #[inline(always)]
                 fn eq<'lhs>(&self, rhs: &crate::ns::SomeView<'rhs>) -> bool {
-                    unsafe { crate::detail::...(::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(), ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()) }
+                    let __crubit_cloned_arg_0 = ::core::clone::Clone::clone(self);
+                    let __crubit_cloned_arg_1 = ::core::clone::Clone::clone(rhs);
+                    unsafe {
+                        crate::detail::...(
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_0).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_1).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
@@ -1314,7 +1321,14 @@ fn test_impl_eq_for_free_function_by_value() -> Result<()> {
             impl PartialEq for crate::SomeStruct {
                 #[inline(always)]
                 fn eq(&self, rhs: &Self) -> bool {
-                    unsafe { crate::detail::...(::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(), ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()) }
+                    let __crubit_cloned_arg_0 = ::core::clone::Clone::clone(self);
+                    let __crubit_cloned_arg_1 = ::core::clone::Clone::clone(rhs);
+                    unsafe {
+                        crate::detail::...(
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_0).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_1).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
@@ -1363,7 +1377,14 @@ fn test_impl_ne_for_free_function_by_value() -> Result<()> {
             impl PartialEq for crate::SomeStruct {
                 #[inline(always)]
                 fn eq(&self, rhs: &Self) -> bool {
-                    unsafe { !crate::detail::...(::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(), ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()) }
+                    let __crubit_cloned_arg_0 = ::core::clone::Clone::clone(self);
+                    let __crubit_cloned_arg_1 = ::core::clone::Clone::clone(rhs);
+                    unsafe {
+                        !crate::detail::...(
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_0).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_1).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
@@ -1418,7 +1439,14 @@ fn test_impl_eq_ne_for_free_function_by_value() -> Result<()> {
             impl PartialEq for crate::SomeStruct {
                 #[inline(always)]
                 fn eq(&self, rhs: &Self) -> bool {
-                    unsafe { crate::detail::...(::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(), ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()) }
+                    let __crubit_cloned_arg_0 = ::core::clone::Clone::clone(self);
+                    let __crubit_cloned_arg_1 = ::core::clone::Clone::clone(rhs);
+                    unsafe {
+                        crate::detail::...(
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_0).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_1).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
@@ -1549,7 +1577,14 @@ fn test_impl_lt_for_free_function_by_value() -> Result<()> {
                 }
                 #[inline(always)]
                 fn lt(& self, rhs: &Self) -> bool {
-                    unsafe { crate::detail::...(::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(), ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()) }
+                    let __crubit_cloned_arg_0 = ::core::clone::Clone::clone(self);
+                    let __crubit_cloned_arg_1 = ::core::clone::Clone::clone(rhs);
+                    unsafe {
+                        crate::detail::...(
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_0).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_1).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
@@ -2371,8 +2406,13 @@ fn test_impl_spaceship_operator_free_function_with_records_of_different_types_by
             impl PartialOrd<crate::Other> for crate::SomeStruct {
                 #[inline(always)]
                 fn partial_cmp(&self, rhs: &crate::Other) -> Option<core::cmp::Ordering> {
+                    let __crubit_cloned_arg_0 = ::core::clone::Clone::clone(self);
+                    let __crubit_cloned_arg_1 = ::core::clone::Clone::clone(rhs);
                     unsafe {
-                        match crate::detail::...(::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(), ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()) {
+                        match crate::detail::...(
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_0).as_mut_ptr(),
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_1).as_mut_ptr()
+                        ) {
                             -1 => Some(core::cmp::Ordering::Less),
                             0 => Some(core::cmp::Ordering::Equal),
                             1 => Some(core::cmp::Ordering::Greater),
@@ -2969,7 +3009,13 @@ fn test_impl_eq_with_record_and_primitive_by_value() -> Result<()> {
             impl PartialEq<::ffi_11::c_int> for crate::SomeStruct {
                 #[inline(always)]
                 fn eq ... -> bool {
-                    unsafe { crate::detail::...(::core::mem::MaybeUninit::new(self.clone()).as_mut_ptr(), *rhs) }
+                    let __crubit_cloned_arg_0 = ::core::clone::Clone::clone(self);
+                    unsafe {
+                        crate::detail::...(
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_0).as_mut_ptr(),
+                            *rhs
+                        )
+                    }
                 }
             }
         }
@@ -2991,7 +3037,13 @@ fn test_impl_eq_with_primitive_and_record_by_value() -> Result<()> {
             impl PartialEq<crate::SomeStruct> for ::ffi_11::c_int {
                 #[inline(always)]
                 fn eq ... -> bool {
-                    unsafe { crate::detail::...(*self, ::core::mem::MaybeUninit::new(rhs.clone()).as_mut_ptr()) }
+                    let __crubit_cloned_arg_1 = ::core::clone::Clone::clone(rhs);
+                    unsafe {
+                        crate::detail::...(
+                            *self,
+                            ::core::mem::MaybeUninit::new(__crubit_cloned_arg_1).as_mut_ptr()
+                        )
+                    }
                 }
             }
         }
