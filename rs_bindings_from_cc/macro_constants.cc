@@ -245,8 +245,16 @@ clang::Expr* _Nullable ParseConstantExpression(
   // The preprocessor takes ownership of the tokens, which stay on its stack
   // until it is destroyed. Macros in them were already expanded by
   // `ExpandObjectLikeMacro`.
+#if LLVM_DEV_DATE_GE(20261211)
+  // The two `bool` parameters were replaced with `TokenStreamMode` in
+  // https://github.com/llvm/llvm-project/commit/c0c5de384912802bf89c4d2505b91372c39bda5c
   sema.getPreprocessor().EnterTokenStream(std::move(stream), num_tokens,
                                           clang::TokenStreamMode::Reinject);
+#else
+  sema.getPreprocessor().EnterTokenStream(std::move(stream), num_tokens,
+                                          /*DisableMacroExpansion=*/true,
+                                          /*IsReinject=*/true);
+#endif
   parser.ConsumeAnyToken();  // Reads the first token of the macro.
   // Anything that parses reaches `Sema`, even if the macro is rejected later
   // (e.g. because of its type). This can have side effects on the AST: e.g. a
