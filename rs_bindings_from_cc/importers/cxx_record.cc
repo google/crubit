@@ -775,6 +775,23 @@ llvm::Error PopulateTemplateSpecializationKind(
                                ictx.AreAssumedLifetimesEnabledForTarget(
                                    ictx.GetOwningTarget(*specialization_decl)));
       return llvm::Error::success();
+    } else if (templated_decl->getName() == "pair") {
+      if (specialization_decl->getTemplateArgs().size() != 2) {
+        return crubit::InvalidArgumentError(
+            "std::pair must have exactly two template arguments");
+      }
+      clang::QualType first =
+          specialization_decl->getTemplateArgs()[0].getAsType();
+      clang::QualType second =
+          specialization_decl->getTemplateArgs()[1].getAsType();
+      bool assume_lifetimes = ictx.AreAssumedLifetimesEnabledForTarget(
+          ictx.GetOwningTarget(*specialization_decl));
+      auto* std_pair = kind.mutable_std_pair();
+      *std_pair->mutable_first_type() = ictx.ConvertQualType(
+          first, /*lifetimes=*/nullptr, /*nullable=*/true, assume_lifetimes);
+      *std_pair->mutable_second_type() = ictx.ConvertQualType(
+          second, /*lifetimes=*/nullptr, /*nullable=*/true, assume_lifetimes);
+      return llvm::Error::success();
     } else if (templated_decl->getName() == "variant") {
       if (specialization_decl->getTemplateArgs().size() != 1) {
         return crubit::InvalidArgumentError(

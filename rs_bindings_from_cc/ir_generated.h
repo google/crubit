@@ -64,6 +64,7 @@ namespace constant { struct CRUBIT_FFI_TRIVIAL_ABI Kind; }
 struct CRUBIT_FFI_TRIVIAL_ABI Constant;
 namespace template_specialization { struct CRUBIT_FFI_TRIVIAL_ABI StdVector; }
 namespace template_specialization { struct CRUBIT_FFI_TRIVIAL_ABI StdOptional; }
+namespace template_specialization { struct CRUBIT_FFI_TRIVIAL_ABI StdPair; }
 namespace template_specialization { struct CRUBIT_FFI_TRIVIAL_ABI StdSharedPtr; }
 namespace template_specialization { struct CRUBIT_FFI_TRIVIAL_ABI StdUniquePtr; }
 namespace template_specialization { struct CRUBIT_FFI_TRIVIAL_ABI StdVariant; }
@@ -1982,6 +1983,18 @@ struct CRUBIT_FFI_TRIVIAL_ABI StdOptional {
 }  // namespace template_specialization
 
 namespace template_specialization {
+struct CRUBIT_FFI_TRIVIAL_ABI StdPair {
+  const ::crubit::ffi::CcType& first_type() const { return first_type_; }
+  ::crubit::ffi::CcType* mutable_first_type() { return &first_type_; }
+  const ::crubit::ffi::CcType& second_type() const { return second_type_; }
+  ::crubit::ffi::CcType* mutable_second_type() { return &second_type_; }
+  friend bool operator==(const StdPair&, const StdPair&) = default;
+  ::crubit::ffi::CcType first_type_{};
+  ::crubit::ffi::CcType second_type_{};
+};
+}  // namespace template_specialization
+
+namespace template_specialization {
 struct CRUBIT_FFI_TRIVIAL_ABI StdSharedPtr {
   StdSharedPtr() = default;
   explicit StdSharedPtr(::crubit::ffi::CcType element_type) { *mutable_element_type() = std::move(element_type); }
@@ -2077,15 +2090,16 @@ struct CRUBIT_FFI_TRIVIAL_ABI Kind {
     kStdWStringView = 1,
     kStdVector = 2,
     kStdOptional = 3,
-    kStdSharedPtr = 4,
-    kStdUniquePtr = 5,
-    kStdVariant = 6,
-    kAbslSpan = 7,
-    kAbslFlatHashMap = 8,
-    kAbslFlatHashSet = 9,
-    kC9Co = 10,
-    kStdAtomic = 11,
-    kNonSpecial = 12,
+    kStdPair = 4,
+    kStdSharedPtr = 5,
+    kStdUniquePtr = 6,
+    kStdVariant = 7,
+    kAbslSpan = 8,
+    kAbslFlatHashMap = 9,
+    kAbslFlatHashSet = 10,
+    kC9Co = 11,
+    kStdAtomic = 12,
+    kNonSpecial = 13,
   };
   Kind() : tag_(kStdStringView), payload_() {}
   Kind(const Kind& other) : tag_(kStdStringView), payload_() { CopyFrom(other); }
@@ -2105,6 +2119,8 @@ struct CRUBIT_FFI_TRIVIAL_ABI Kind {
   Kind(::crubit::ffi::template_specialization::StdVector value) : tag_(kStdVector), payload_(kStdVector) { new (&payload_.std_vector_) ::crubit::ffi::template_specialization::StdVector(std::move(value)); }
   // NOLINTNEXTLINE(google-explicit-constructor)
   Kind(::crubit::ffi::template_specialization::StdOptional value) : tag_(kStdOptional), payload_(kStdOptional) { new (&payload_.std_optional_) ::crubit::ffi::template_specialization::StdOptional(std::move(value)); }
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  Kind(::crubit::ffi::template_specialization::StdPair value) : tag_(kStdPair), payload_(kStdPair) { new (&payload_.std_pair_) ::crubit::ffi::template_specialization::StdPair(std::move(value)); }
   // NOLINTNEXTLINE(google-explicit-constructor)
   Kind(::crubit::ffi::template_specialization::StdSharedPtr value) : tag_(kStdSharedPtr), payload_(kStdSharedPtr) { new (&payload_.std_shared_ptr_) ::crubit::ffi::template_specialization::StdSharedPtr(std::move(value)); }
   // NOLINTNEXTLINE(google-explicit-constructor)
@@ -2150,6 +2166,16 @@ struct CRUBIT_FFI_TRIVIAL_ABI Kind {
       new (&payload_.std_optional_) ::crubit::ffi::template_specialization::StdOptional();
     }
     return &payload_.std_optional_;
+  }
+  bool has_std_pair() const { return tag_ == kStdPair; }
+  const ::crubit::ffi::template_specialization::StdPair& std_pair() const { return has_std_pair() ? payload_.std_pair_ : DefaultValue<::crubit::ffi::template_specialization::StdPair>(); }
+  ::crubit::ffi::template_specialization::StdPair* mutable_std_pair() {
+    if (!has_std_pair()) {
+      Destroy();
+      tag_ = kStdPair;
+      new (&payload_.std_pair_) ::crubit::ffi::template_specialization::StdPair();
+    }
+    return &payload_.std_pair_;
   }
   bool has_std_shared_ptr() const { return tag_ == kStdSharedPtr; }
   const ::crubit::ffi::template_specialization::StdSharedPtr& std_shared_ptr() const { return has_std_shared_ptr() ? payload_.std_shared_ptr_ : DefaultValue<::crubit::ffi::template_specialization::StdSharedPtr>(); }
@@ -2240,6 +2266,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Kind {
       case kStdWStringView: return true;
       case kStdVector: return lhs.payload_.std_vector_ == rhs.payload_.std_vector_;
       case kStdOptional: return lhs.payload_.std_optional_ == rhs.payload_.std_optional_;
+      case kStdPair: return lhs.payload_.std_pair_ == rhs.payload_.std_pair_;
       case kStdSharedPtr: return lhs.payload_.std_shared_ptr_ == rhs.payload_.std_shared_ptr_;
       case kStdUniquePtr: return lhs.payload_.std_unique_ptr_ == rhs.payload_.std_unique_ptr_;
       case kStdVariant: return lhs.payload_.std_variant_ == rhs.payload_.std_variant_;
@@ -2260,6 +2287,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Kind {
       case kStdWStringView: break;
       case kStdVector: std::destroy_at(&payload_.std_vector_); break;
       case kStdOptional: std::destroy_at(&payload_.std_optional_); break;
+      case kStdPair: std::destroy_at(&payload_.std_pair_); break;
       case kStdSharedPtr: std::destroy_at(&payload_.std_shared_ptr_); break;
       case kStdUniquePtr: std::destroy_at(&payload_.std_unique_ptr_); break;
       case kStdVariant: std::destroy_at(&payload_.std_variant_); break;
@@ -2280,6 +2308,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Kind {
       case kStdWStringView: break;
       case kStdVector: new (&payload_.std_vector_) ::crubit::ffi::template_specialization::StdVector(other.payload_.std_vector_); break;
       case kStdOptional: new (&payload_.std_optional_) ::crubit::ffi::template_specialization::StdOptional(other.payload_.std_optional_); break;
+      case kStdPair: new (&payload_.std_pair_) ::crubit::ffi::template_specialization::StdPair(other.payload_.std_pair_); break;
       case kStdSharedPtr: new (&payload_.std_shared_ptr_) ::crubit::ffi::template_specialization::StdSharedPtr(other.payload_.std_shared_ptr_); break;
       case kStdUniquePtr: new (&payload_.std_unique_ptr_) ::crubit::ffi::template_specialization::StdUniquePtr(other.payload_.std_unique_ptr_); break;
       case kStdVariant: new (&payload_.std_variant_) ::crubit::ffi::template_specialization::StdVariant(other.payload_.std_variant_); break;
@@ -2300,6 +2329,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Kind {
       case kStdWStringView: break;
       case kStdVector: new (&payload_.std_vector_) ::crubit::ffi::template_specialization::StdVector(std::move(other.payload_.std_vector_)); break;
       case kStdOptional: new (&payload_.std_optional_) ::crubit::ffi::template_specialization::StdOptional(std::move(other.payload_.std_optional_)); break;
+      case kStdPair: new (&payload_.std_pair_) ::crubit::ffi::template_specialization::StdPair(std::move(other.payload_.std_pair_)); break;
       case kStdSharedPtr: new (&payload_.std_shared_ptr_) ::crubit::ffi::template_specialization::StdSharedPtr(std::move(other.payload_.std_shared_ptr_)); break;
       case kStdUniquePtr: new (&payload_.std_unique_ptr_) ::crubit::ffi::template_specialization::StdUniquePtr(std::move(other.payload_.std_unique_ptr_)); break;
       case kStdVariant: new (&payload_.std_variant_) ::crubit::ffi::template_specialization::StdVariant(std::move(other.payload_.std_variant_)); break;
@@ -2323,6 +2353,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Kind {
     char empty_;
     ::crubit::ffi::template_specialization::StdVector std_vector_;
     ::crubit::ffi::template_specialization::StdOptional std_optional_;
+    ::crubit::ffi::template_specialization::StdPair std_pair_;
     ::crubit::ffi::template_specialization::StdSharedPtr std_shared_ptr_;
     ::crubit::ffi::template_specialization::StdUniquePtr std_unique_ptr_;
     ::crubit::ffi::template_specialization::StdVariant std_variant_;
@@ -2338,6 +2369,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Kind {
 struct CRUBIT_FFI_TRIVIAL_ABI TemplateSpecialization {
   using StdVector = ::crubit::ffi::template_specialization::StdVector;
   using StdOptional = ::crubit::ffi::template_specialization::StdOptional;
+  using StdPair = ::crubit::ffi::template_specialization::StdPair;
   using StdSharedPtr = ::crubit::ffi::template_specialization::StdSharedPtr;
   using StdUniquePtr = ::crubit::ffi::template_specialization::StdUniquePtr;
   using StdVariant = ::crubit::ffi::template_specialization::StdVariant;
@@ -4191,6 +4223,19 @@ static_assert(
   sizeof(size_t) != 8 ||
   offsetof(template_specialization::StdOptional, element_type_) ==
     0);
+static_assert(std::is_standard_layout_v<template_specialization::StdPair>);
+static_assert(
+  sizeof(size_t) != 8 ||
+  (sizeof(template_specialization::StdPair) == 272 &&
+    alignof(template_specialization::StdPair) == 8));
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(template_specialization::StdPair, first_type_) ==
+    0);
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(template_specialization::StdPair, second_type_) ==
+    136);
 static_assert(std::is_standard_layout_v<template_specialization::StdSharedPtr>);
 static_assert(
   sizeof(size_t) != 8 ||

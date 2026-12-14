@@ -195,6 +195,7 @@ bool HasMembersWithoutBindings(
     case TemplateSpecialization::Kind::kStdStringView:
     case TemplateSpecialization::Kind::kStdWStringView:
     case TemplateSpecialization::Kind::kStdVector:
+    case TemplateSpecialization::Kind::kStdPair:
     case TemplateSpecialization::Kind::kAbslFlatHashMap:
     case TemplateSpecialization::Kind::kAbslFlatHashSet:
     case TemplateSpecialization::Kind::kStdAtomic:

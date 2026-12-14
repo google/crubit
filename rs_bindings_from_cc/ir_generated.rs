@@ -6529,6 +6529,43 @@ mod __defs {
 
         #[repr(C)]
         #[derive(Debug,Clone, PartialEq, Eq, Hash)]
+        pub struct StdPair {
+            pub first_type: super::CcType,
+            pub second_type: super::CcType,
+        }
+
+        impl super::FfiDefault for StdPair {
+            const EMPTY_REF: &'static Self = &Self::EMPTY;
+        }
+        impl Default for StdPair {
+            fn default() -> Self {
+                Self::EMPTY
+            }
+        }
+
+        impl StdPair {
+            pub const EMPTY: Self = Self {
+                first_type: super::CcType::EMPTY,
+                second_type: super::CcType::EMPTY,
+            };
+            pub fn first_type(&self) -> &super::CcType {
+                &self.first_type
+            }
+            pub fn second_type(&self) -> &super::CcType {
+                &self.second_type
+            }
+            pub fn set_first_type(&mut self, val: super::CcType) -> &mut super::CcType {
+                self.first_type = val;
+                &mut self.first_type
+            }
+            pub fn set_second_type(&mut self, val: super::CcType) -> &mut super::CcType {
+                self.second_type = val;
+                &mut self.second_type
+            }
+        }
+
+        #[repr(C)]
+        #[derive(Debug,Clone, PartialEq, Eq, Hash)]
         pub struct StdSharedPtr {
             pub element_type: super::CcType,
         }
@@ -6766,15 +6803,16 @@ mod __defs {
             StdWStringView = 1,
             StdVector(super::template_specialization::StdVector) = 2,
             StdOptional(super::template_specialization::StdOptional) = 3,
-            StdSharedPtr(super::template_specialization::StdSharedPtr) = 4,
-            StdUniquePtr(super::template_specialization::StdUniquePtr) = 5,
-            StdVariant(super::template_specialization::StdVariant) = 6,
-            AbslSpan(super::template_specialization::AbslSpan) = 7,
-            AbslFlatHashMap(super::template_specialization::AbslFlatHashMap) = 8,
-            AbslFlatHashSet(super::template_specialization::AbslFlatHashSet) = 9,
-            C9Co(super::template_specialization::C9Co) = 10,
-            StdAtomic(super::template_specialization::StdAtomic) = 11,
-            NonSpecial = 12,
+            StdPair(super::template_specialization::StdPair) = 4,
+            StdSharedPtr(super::template_specialization::StdSharedPtr) = 5,
+            StdUniquePtr(super::template_specialization::StdUniquePtr) = 6,
+            StdVariant(super::template_specialization::StdVariant) = 7,
+            AbslSpan(super::template_specialization::AbslSpan) = 8,
+            AbslFlatHashMap(super::template_specialization::AbslFlatHashMap) = 9,
+            AbslFlatHashSet(super::template_specialization::AbslFlatHashSet) = 10,
+            C9Co(super::template_specialization::C9Co) = 11,
+            StdAtomic(super::template_specialization::StdAtomic) = 12,
+            NonSpecial = 13,
         }
 
         impl Default for Kind {
@@ -6804,6 +6842,13 @@ mod __defs {
             pub fn set_std_optional(&mut self, val: super::template_specialization::StdOptional) -> &mut super::template_specialization::StdOptional {
                 *self = Self::StdOptional(val);
                 let Self::StdOptional(ref mut inner) = *self else {
+                    unreachable!()
+                };
+                inner
+            }
+            pub fn set_std_pair(&mut self, val: super::template_specialization::StdPair) -> &mut super::template_specialization::StdPair {
+                *self = Self::StdPair(val);
+                let Self::StdPair(ref mut inner) = *self else {
                     unreachable!()
                 };
                 inner
