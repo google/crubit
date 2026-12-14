@@ -134,6 +134,7 @@ cc_library(
     deps = [
         ":common",
         "//support:annotations",
+        "//support/rs_std:dyn_callable",
         "@abseil-cpp//absl/base:nullability",
     ],
 )

@@ -1337,9 +1337,18 @@ impl BridgeRsTypeKind {
                 } else {
                     cpp_fn_trait
                 };
-                let return_type = Rc::new(db.rs_type_kind(c.return_type().clone())?);
-                let param_types: Rc<[RsTypeKind]> = c
-                    .param_types()
+                // Prefer the return and parameter types as written at the use site (recorded as
+                // `[return_type, param_0, ...]` by `WithAsWrittenTemplateArgs` in `importer.cc`)
+                // so per-use nullability annotations are preserved.
+                let (return_cc_type, param_cc_types, has_written_signature) =
+                    match template_args.as_deref() {
+                        Some([ret, params @ ..]) if params.len() == c.param_types().len() => {
+                            (ret, params, true)
+                        }
+                        _ => (c.return_type(), c.param_types(), false),
+                    };
+                let return_type = Rc::new(db.rs_type_kind(return_cc_type.clone())?);
+                let param_types: Rc<[RsTypeKind]> = param_cc_types
                     .iter()
                     .map(|param_type| {
                         db.rs_type_kind_with_lifetime_elision(
@@ -1365,13 +1374,53 @@ impl BridgeRsTypeKind {
                 {
                     bail!("borrowed callable type cannot be used inside another callable");
                 }
+                // Multiple uses of the same canonical callable specialization can have different
+                // Rust signatures (e.g. `unique_ptr<T>` vs `Nullable<unique_ptr<T>>`). When this
+                // use differs from the canonical record's signature, append a deterministic hash
+                // of its Rust signature so its thunk symbols do not collide with the canonical
+                // record's thunks or with other nullability variants.
+                let disambiguator = if has_written_signature {
+                    let canonical_return = db.rs_type_kind(c.return_type().clone()).ok();
+                    let canonical_params: Option<Vec<RsTypeKind>> = c
+                        .param_types()
+                        .iter()
+                        .map(|param_type| {
+                            db.rs_type_kind_with_lifetime_elision(
+                                param_type.clone(),
+                                LifetimeOptions { is_callable_param: true, ..Default::default() },
+                            )
+                            .ok()
+                        })
+                        .collect();
+                    let differs_from_canonical = canonical_return.as_ref()
+                        != Some(return_type.as_ref())
+                        || canonical_params.as_deref() != Some(param_types.as_ref());
+                    if differs_from_canonical {
+                        // Deterministic 64-bit FNV-1a hash over the Rust signature token streams.
+                        let mut hash: u64 = 0xcbf29ce484222325;
+                        for ty in std::iter::once(return_type.as_ref()).chain(param_types.iter()) {
+                            for byte in ty.to_token_stream_without_lifetimes(db).to_string().bytes()
+                            {
+                                hash ^= u64::from(byte);
+                                hash = hash.wrapping_mul(0x100000001b3);
+                            }
+                            hash ^= 0xff;
+                            hash = hash.wrapping_mul(0x100000001b3);
+                        }
+                        format!("_{hash:016x}")
+                    } else {
+                        String::new()
+                    }
+                } else {
+                    String::new()
+                };
                 BridgeRsTypeKind::Callable(Rc::new(Callable {
                     is_noexcept: c.is_noexcept(),
                     backing_type: match c.backing_type() {
                         ir::BackingType::DynCallable => BackingType::DynCallable,
                         ir::BackingType::AnyInvocable => BackingType::AnyInvocable {
                             invoke_any_invocable_ident: format_ident!(
-                                "__crubit_invoke_any_invocable_{}{target_identifier}",
+                                "__crubit_invoke_any_invocable_{}{target_identifier}{disambiguator}",
                                 record.rs_name().as_str(),
                             ),
                         },
@@ -1402,16 +1451,14 @@ impl BridgeRsTypeKind {
                     return_type,
                     param_types,
                     invoker_ident: format_ident!(
-                        "__crubit_invoker_{}{}",
+                        "__crubit_invoker_{}{target_identifier}{disambiguator}",
                         record.rs_name().as_str(),
-                        target_identifier,
                     ),
                     manager_ident: match c.backing_type() {
                         ir::BackingType::DynCallable | ir::BackingType::AnyInvocable => {
                             Some(format_ident!(
-                                "__crubit_manager_{}{}",
+                                "__crubit_manager_{}{target_identifier}{disambiguator}",
                                 record.rs_name().as_str(),
-                                target_identifier,
                             ))
                         }
                         ir::BackingType::FunctionRef

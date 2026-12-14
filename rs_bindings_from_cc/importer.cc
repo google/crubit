@@ -3808,6 +3808,55 @@ CcType Importer::WithAsWrittenTemplateArgs(
       });
   if (!has_explicit_lifetimes && !has_known_nullability) return converted;
 
+  // Callables (`absl::AnyInvocable<R(P...)>`, `rs::DynCallable<R(P...)>`,
+  // `absl::FunctionRef<R(P...)>`, etc.) take a single `FunctionProtoType`
+  // template argument, which `ConvertQualType` does not handle directly.
+  // When the specialization is an imported callable record and only nullability
+  // (not explicit lifetimes) is present, unpack it into `[R, P...]` so
+  // `BridgeType::Callable` can prefer the as-written return and parameter
+  // types. When `has_explicit_lifetimes` is true, fall through so the
+  // unsupported explicit lifetime surfaces as a `CcTypeError`.
+  if (!has_explicit_lifetimes && args.size() == 1) {
+    auto* specialization_decl =
+        clang::dyn_cast_or_null<clang::ClassTemplateSpecializationDecl>(
+            type.getAsCXXRecordDecl());
+    const crubit::ffi::Item* item = specialization_decl != nullptr
+                                        ? GetDeclItem(specialization_decl)
+                                        : nullptr;
+    const bool is_callable = item != nullptr && item->has_record() &&
+                             item->record().has_bridge_type() &&
+                             item->record().bridge_type().has_callable();
+    if (is_callable) {
+      if (const auto* fn_type =
+              args[0].getAsType()->getAs<clang::FunctionProtoType>()) {
+        std::vector<CcType> converted_args;
+        converted_args.reserve(1 + fn_type->getNumParams());
+        auto convert_component = [&](clang::QualType component) -> bool {
+          CcType converted_arg =
+              ConvertQualType(component, /*lifetimes=*/nullptr,
+                              /*nullable=*/true, /*assume_lifetimes=*/false);
+          if (converted_arg.variant().has_error()) {
+            return false;
+          }
+          converted_args.push_back(std::move(converted_arg));
+          return true;
+        };
+        if (!convert_component(fn_type->getReturnType())) {
+          return converted;
+        }
+        for (unsigned i = 0; i < fn_type->getNumParams(); ++i) {
+          if (!convert_component(fn_type->getParamType(i))) {
+            return converted;
+          }
+        }
+        for (CcType& converted_arg : converted_args) {
+          *converted.add_template_args() = std::move(converted_arg);
+        }
+        return converted;
+      }
+    }
+  }
+
   std::vector<CcType> converted_args;
   converted_args.reserve(args.size());
   for (const clang::TemplateArgument& arg : args) {
@@ -3906,8 +3955,9 @@ std::optional<clang::NullabilityKind> Importer::GetDefaultNullability(
 bool Importer::ContainsKnownNullability(clang::QualType type) const {
   // `RecursiveASTVisitor` walks the type as written: it descends into
   // pointees, template arguments, and function parameter and return types,
-  // but not into the underlying type of a typedef. That is fine, because both
-  // `getNullability` and `GetDefaultNullability` see through typedefs.
+  // but not into the underlying type of a typedef. `VisitTypedefType` desugars
+  // typedefs so compound aliases (e.g. `using Sig = int(absl_nonnull
+  // std::unique_ptr<int>) const; rs::DynCallable<Sig>`) are inspected too.
   struct NullabilityFinder
       : public clang::RecursiveASTVisitor<NullabilityFinder> {
     const Importer& importer;
@@ -3922,6 +3972,9 @@ bool Importer::ContainsKnownNullability(clang::QualType type) const {
         return false;
       }
       return true;
+    }
+    bool VisitTypedefType(clang::TypedefType* type) {
+      return TraverseType(type->desugar());
     }
   };
   NullabilityFinder finder(*this);

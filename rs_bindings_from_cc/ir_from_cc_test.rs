@@ -1723,6 +1723,38 @@ fn test_nonnull_template_argument() {
     );
 }
 
+/// A non-callable template with a function-type argument carrying nullability must not have its
+/// `FunctionProtoType` unpacked into `[return_type, param_0, ...]` in `template_args`.
+#[gtest]
+fn test_non_callable_function_proto_template_argument_not_unpacked() {
+    let proto = ir_proto_from_cc(
+        r#"
+        template <class T> struct Foo { T* field; };
+        void f(Foo<int(int* _Nonnull)> x);
+        "#,
+    )
+    .unwrap();
+
+    let ir = ir_testing::make_test_ir(&proto).unwrap();
+    assert_ir_matches!(
+        ir,
+        quote! {
+            params: [
+                FuncParam {
+                    type_: CcType {
+                        variant: Decl {
+                            ...
+                            template_args: None,
+                        },
+                        ...
+                    },
+                    identifier: "x", ...
+                }
+            ]
+        }
+    );
+}
+
 /// The file default applies to template arguments written in that file.
 #[gtest]
 fn test_nonnull_file_default_pragma_template_argument() {

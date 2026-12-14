@@ -10,6 +10,7 @@
 
 #include "absl/base/nullability.h"
 #include "rs_bindings_from_cc/test/manual_bridge_vocabulary_types/common.h"
+#include "support/rs_std/dyn_callable.h"
 
 inline absl_nonnull std::unique_ptr<int> MakeNonnullUniquePtr(int value) {
   return std::make_unique<int>(value);
@@ -63,6 +64,41 @@ inline std::vector<absl_nullable std::unique_ptr<int>> MakeVectorOfNullable(
   v.push_back(std::make_unique<int>(value));
   v.push_back(nullptr);
   return v;
+}
+
+// Nullability on callable parameter and return types is preserved per use,
+// even when both non-null and nullable variants share the same canonical
+// `rs::DynCallable` specialization.
+inline int CallWithNonnullUniquePtr(
+    rs::DynCallable<int(absl_nonnull std::unique_ptr<int>) const> f,
+    int value) {
+  return f(std::make_unique<int>(value));
+}
+
+inline int CallWithNullableUniquePtr(
+    rs::DynCallable<int(absl_nullable std::unique_ptr<int>) const> f,
+    bool pass_null, int value) {
+  return f(pass_null ? nullptr : std::make_unique<int>(value));
+}
+
+using NonnullCallbackAlias =
+    rs::DynCallable<int(absl_nonnull std::unique_ptr<int>) const>;
+
+inline int CallViaNonnullCallbackAlias(NonnullCallbackAlias f, int value) {
+  return f(std::make_unique<int>(value));
+}
+
+using NonnullSigAlias = int(absl_nonnull std::unique_ptr<int>) const;
+
+inline int CallViaNonnullSigAlias(rs::DynCallable<NonnullSigAlias> f,
+                                  int value) {
+  return f(std::make_unique<int>(value));
+}
+
+inline int CallReturningNonnullUniquePtr(
+    rs::DynCallable<absl_nonnull std::unique_ptr<int>(int) const> f,
+    int value) {
+  return *f(value);
 }
 
 #endif  // THIRD_PARTY_CRUBIT_RS_BINDINGS_FROM_CC_TEST_MANUAL_BRIDGE_VOCABULARY_TYPES_NONNULL_SMART_POINTER_LIB_H_
