@@ -17,6 +17,13 @@
 #pragma clang diagnostic ignored "-Wthread-safety-analysis"
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
 
+extern "C" EnumToRename __rust_thunk___Z17pass_renamed_enum12EnumToRename(
+    EnumToRename e) {
+  return pass_renamed_enum(e);
+}
+
+static_assert((EnumToRename (*)(EnumToRename)) & ::pass_renamed_enum);
+
 static_assert((void (*)(TypedefAnonEnum)) & ::consume_typedef_anon_enum);
 
 static_assert((void (*)(TypedefAnonEnumAlias)) &

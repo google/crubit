@@ -12,6 +12,7 @@ enum Color {
 };
 
 enum [[clang::annotate("crubit_rust_name", "RenamedEnum")]] EnumToRename {};
+inline EnumToRename pass_renamed_enum(EnumToRename e) { return e; }
 enum EnumWithRenamedVariants {
   kFoo [[clang::annotate("crubit_rust_name", "FOO")]],
   kBar [[clang::annotate("crubit_rust_name", "BAR")]],

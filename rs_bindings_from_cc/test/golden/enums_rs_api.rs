@@ -65,6 +65,11 @@ impl From<RenamedEnum> for ::ffi_11::c_uint {
     }
 }
 
+#[inline(always)]
+pub fn pass_renamed_enum(e: crate::RenamedEnum) -> crate::RenamedEnum {
+    unsafe { crate::detail::__rust_thunk___Z17pass_renamed_enum12EnumToRename(e) }
+}
+
 #[repr(transparent)]
 #[derive(Debug, PartialEq, Eq, Copy, Clone, Hash, PartialOrd, Ord)]
 #[cfi_encoding = "23EnumWithRenamedVariants"]
@@ -584,6 +589,9 @@ mod detail {
     #[allow(unused_imports)]
     use super::*;
     unsafe extern "C" {
+        pub(crate) unsafe fn __rust_thunk___Z17pass_renamed_enum12EnumToRename(
+            e: crate::RenamedEnum,
+        ) -> crate::RenamedEnum;
         #[link_name = "_Z25consume_typedef_anon_enum15TypedefAnonEnum"]
         pub(crate) unsafe fn __rust_thunk___Z25consume_typedef_anon_enum15TypedefAnonEnum(
             e: crate::TypedefAnonEnum,
