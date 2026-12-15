@@ -433,47 +433,48 @@
 
 // Marks a type as thread-safe for Rust interop.
 //
-// This is an unsafe operation. Only use this annotation on thread-safe types
-// which are never created as `const`, or else which mark all fields that can
-// be mutated as `mutable`, even if those fields can only be mutated from a
-// non-const method.
+// The Rust binding implements `Send + Sync` and takes `&self` in every method,
+// including non-const ones (the object is wrapped in `UnsafeCell`).
 //
-// Types annotated with `CRUBIT_THREAD_SAFE` will:
+// Crubit can't check that the type really is thread-safe. By adding this
+// annotation, you promise that:
 //
-// * Implement `Send + Sync` in Rust
-// * Have their internal representation wrapped in `UnsafeCell`, allowing
-//   non-const C++ methods to be called via shared references (`&self`)
+// * The type synchronizes access internally (mutexes, atomics, ...).
+// * Objects of the type are never created as top-level `const` objects, or
+//   every field that a method mutates is `mutable`.
+// * A reference or view that a function returns stays valid while other
+//   functions are called on the object. A `std::string_view` of a member that
+//   a setter can reassign breaks this, even if both functions take a lock.
+// * No function needs exclusive access to the object (such as a `Reset()`
+//   documented as "call only when idle").
 //
-// This annotation is appropriate for types that internally synchronize
-// access (e.g., types with mutexes, atomics, or other synchronization
-// primitives). However, it places strong requirements on the type's C++ users
-// and/or the C++ type owner: either the type must never be created as a top
-// level `const` object, or else all mutating operations must be made valid on a
-// `const` object, by marking all mutated fields as `mutable`.
-//
-// Since every method takes `&self` (and every `T&` parameter becomes `&T`), a
-// borrow of the object does not keep other methods from mutating it. So a
-// result that views the object's state, such as a `std::string_view` of a
-// member string, can dangle after another call. Crubit binds a function whose
-// result borrows a thread-safe object as `unsafe`. If no method mutates the
-// state that the result views, mark that function `CRUBIT_UNSAFE_MARK_SAFE` to
-// keep it safe. Write `$static` on the result only if the data it views really
-// is static, never for a result that borrows the object.
+// The last two promises cover the type's member functions, its friends, and
+// the free functions in its headers. If a function breaks one, return a copy
+// instead, or mark the function `CRUBIT_UNSAFE`. (`CRUBIT_UNSAFE` works on
+// named functions and `operator()`. Mark any other operator, conversion
+// operator or constructor `CRUBIT_DO_NOT_BIND`.)
 //
 // Example:
 //
 // ```c++
-// class CRUBIT_THREAD_SAFE ThreadSafeCounter {
-//   public:
-//     void Increment();      // Can be called via mut T*.
-//     int Get() const;       // Can also be called via &self
-//   private:
-//     mutable std::atomic<int> count_;
+// class CRUBIT_THREAD_SAFE Counter {
+//  public:
+//   void Increment();         // Bound as `fn Increment(&self)`.
+//   int Get() const;          // Fine: returns a value.
+//   // `SetLabel` frees the string that this view points to, so Rust callers
+//   // must not call `SetLabel` while they still use the view.
+//   CRUBIT_UNSAFE std::string_view Label() const;
+//   void SetLabel(std::string label);
+//  private:
+//   mutable std::atomic<int> count_;
+//   mutable absl::Mutex mu_;
+//   mutable std::string label_ ABSL_GUARDED_BY(mu_);
 // };
 // ```
 //
-// See crubit.rs/cpp/cookbook#thread_safety
-//
+// See crubit.rs/cpp/cookbook#thread_safe_views for the full rules. They also
+// cover functions declared in other headers, constructors, and types with
+// lifetime parameters.
 #define CRUBIT_THREAD_SAFE CRUBIT_INTERNAL_ANNOTATE("crubit_thread_safe")
 
 // Marks a template or template instance as always instantiated.

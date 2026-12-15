@@ -235,7 +235,8 @@ in a C++ `const`.
 WARNING: This is an unsafe operation. Only use this annotation on thread-safe
 types which are never created as `const`, or else which mark all fields that can
 be mutated as `mutable`, even if those fields can only be mutated from a
-non-const method.
+non-const method. The type's functions must also follow the
+[rules for references and views](#thread_safe_views).
 
 To make a C++ class that internally synchronizes access (e.g., using mutexes or
 atomics) safe to use concurrently in Rust, annotate its definition with
@@ -277,6 +278,86 @@ Rust bindings for `CRUBIT_THREAD_SAFE` types with a Rust-side attribute
 C++ (`MyThreadSafeType&` instead of `const MyThreadSafeType&`). This prevents
 C++ callers from passing immutable `const` objects into Rust functions that
 might internally mutate them through a shared reference.
+
+#### Functions that return references or views {#thread_safe_views}
+
+`CRUBIT_THREAD_SAFE` also makes a promise about what the type's functions
+return.
+
+For an ordinary type, Rust's borrow checker keeps a view valid. A method that
+mutates the object takes `&mut self`, so Rust won't let you call it while a
+result that borrows the object is still in use. For a `CRUBIT_THREAD_SAFE`
+type, every method takes `&self`. So without `CRUBIT_UNSAFE` on `Label()` (as
+in the example below), safe Rust can call a mutating method while it still
+holds a view from an earlier call:
+
+```rust
+let label = counter.Label();  // A view of the label string.
+counter.SetLabel(new_label);  // Compiles: both take `&self`. Frees the string.
+use_label(label);             // Use-after-free.
+```
+
+Locking a mutex in both functions doesn't prevent this. `Label()` releases the
+lock when it returns, but the caller still holds the view.
+
+So, by adding the annotation, you promise that any of the type's functions is
+safe to call through a shared reference while results of earlier calls are
+still in use. The type's functions are its member functions, its friends, and
+the free functions declared in its headers. In particular:
+
+*   No function returns a reference or view into state that another function
+    can free or reassign. A view into state that is set at construction and
+    never changes is fine.
+*   No function requires exclusive access to the object, such as a `Reset()`
+    documented as "call only when idle".
+
+Crubit doesn't check this promise. It binds these functions as safe. Rust's
+own types with interior mutability follow the same rule: a `Mutex<String>`
+hands out a guard, not a bare `&str`.
+
+If a function breaks the promise, do one of these:
+
+*   Return a copy instead of a view (`std::string Label() const`). This is
+    usually the simplest fix.
+*   Mark the function `CRUBIT_UNSAFE`, and say in a comment what Rust callers
+    must ensure. You can mark either the function that returns the view or the
+    function that invalidates it.
+*   Remove `CRUBIT_THREAD_SAFE`. A type whose functions can't be called in any
+    order from any thread is thread-compatible, not thread-safe.
+
+`CRUBIT_UNSAFE` works on named functions and on `operator()`. Crubit can't
+bind other operators, conversion operators or constructors as `unsafe`, so
+mark those `CRUBIT_DO_NOT_BIND`.
+
+```c++
+class CRUBIT_THREAD_SAFE LabeledCounter {
+ public:
+  void Increment();
+  int Get() const;  // Fine: returns a value.
+  // `SetLabel` frees the string that this view points to, so Rust callers
+  // must not call `SetLabel` while they still use the view.
+  CRUBIT_UNSAFE std::string_view Label() const;
+  void SetLabel(std::string label);
+ private:
+  mutable std::atomic<int> count_;
+  mutable absl::Mutex mu_;
+  mutable std::string label_ ABSL_GUARDED_BY(mu_);
+};
+```
+
+Crubit doesn't check these related cases either:
+
+*   **Functions declared in other headers.** The promise can't cover them, but
+    Crubit binds them as safe too. If such a function returns a view into the
+    object's state that can be invalidated, mark it `CRUBIT_UNSAFE`.
+*   **Constructors.** A constructor of any type that takes the object by
+    reference and keeps a view into its state has the same problem as a
+    function that returns that view. Mark it `CRUBIT_DO_NOT_BIND`. Keeping a
+    reference to the object itself is fine.
+*   **Types with lifetime parameters (`$lifetime_param`).** A result annotated
+    with one of the type's lifetimes must point into the outside storage that
+    the lifetime names. It must not point into storage that the object owns
+    and can free.
 
 ### Manual Approach (Legacy) {#manual_thread_safety}
 
