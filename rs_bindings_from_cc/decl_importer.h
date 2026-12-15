@@ -419,8 +419,17 @@ class ImportContext {
   virtual bool IsFeatureEnabledForTarget(const BazelLabel& label,
                                          llvm::StringRef feature) const = 0;
 
-  bool IsFeatureEnabledForCurrentTarget(llvm::StringRef feature) {
+  bool IsFeatureEnabledForCurrentTarget(llvm::StringRef feature) const {
     return IsFeatureEnabledForTarget(invocation_.target_, feature);
+  }
+
+  // Returns whether to import the template base classes (e.g. CRTP bases) of
+  // the structs of the current target, so that the structs can inherit from
+  // them.
+  bool IsOoCastingTemplateBaseEnabledForCurrentTarget() const {
+    return IsFeatureEnabledForCurrentTarget("oo_casting") &&
+           IsFeatureEnabledForCurrentTarget(
+               "oo_casting_crtp_or_other_template");
   }
 
   // Returns whether the given `decl`'s type has a detectable formatter.

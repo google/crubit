@@ -238,9 +238,31 @@ class Importer final : public ImportContext {
   // Returns true if `decl` is a method that isn't imported together with its
   // record. Importing a method of a class template specialization instantiates
   // the method, so this is only done for specializations that ask for it (see
-  // `IsAlwaysInstantiate`). Constructors, destructors and `operator=` are
+  // `IsAlwaysInstantiate`) or that are a base class (see
+  // `ImportTemplateBases`). Constructors, destructors and `operator=` are
   // always imported.
   bool IsMethodImportedOnDemand(const clang::Decl& decl) const;
+
+  // Imports the template base classes (e.g. CRTP bases) of the already imported
+  // records, together with their methods. The bindings generator forwards the
+  // methods onto the derived structs.
+  //
+  // `Import` calls this after the main AST traversal. At that point, no other
+  // import is in progress, so the methods can mention any type.
+  void ImportTemplateBases();
+
+  // Returns whether `ImportTemplateBases` imports the template base classes of
+  // `record`, the item of `record_decl`.
+  //
+  // This is false if `record` has no generated struct in the current target, if
+  // `record_decl` is a special-cased template (e.g. `std::vector`), or if
+  // `record_decl` is a specialization whose own methods are not imported (see
+  // `IsAlwaysInstantiate`). Importing the base classes of such a
+  // specialization might never end: in an expression template library,
+  // `MatrixBase<D>` might mention `Transpose<D>`, which is derived from
+  // `MatrixBase<Transpose<D>>`.
+  bool ShouldImportTemplateBases(const clang::Decl& record_decl,
+                                 const crubit::ffi::Record& record) const;
 
   // Returns true if `file` was loaded from a precompiled header module.
   bool IsFileLoadedFromModule(clang::FileEntryRef file) const;
