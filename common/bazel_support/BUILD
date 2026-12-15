@@ -106,6 +106,7 @@ rs_bindings_from_cc_toolchain(
         "@llvm-project//clang:builtin_headers_gen",
     ],
     stl_headers = ["@llvm_toolchain//:include"],
+    supports_public_header_includes = True,
 )
 
 rs_bindings_from_cc_toolchain(

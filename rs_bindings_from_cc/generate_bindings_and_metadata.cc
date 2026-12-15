@@ -118,6 +118,19 @@ llvm::Expected<BindingsAndMetadata> GenerateBindingsAndMetadata(
                  .skip_dependency_function_bodies =
                      args.skip_dependency_function_bodies}));
 
+  if (!args.public_header_includes.empty()) {
+    // `IrFromCc` requires the raw `--public_headers` file paths for disk
+    // lookup, `-include` deduplication, and `headers_to_targets` ownership
+    // attribution. Replace them once the IR is built so generated C++ emits the
+    // caller-provided include spellings.
+    CRUBIT_CHECK(ir.public_headers().size() ==
+                 args.public_header_includes.size());
+    ir.clear_public_headers();
+    for (const HeaderName& include : args.public_header_includes) {
+      *ir.add_public_headers() = include;
+    }
+  }
+
   if (!args.instantiations_out.empty()) {
     ir.set_crate_root_path("__cc_template_instantiations_rs_api");
   }

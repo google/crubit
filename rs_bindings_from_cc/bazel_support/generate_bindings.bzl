@@ -39,16 +39,64 @@ def escape_cpp_target_name(package_name, crate_name):
     # of both the package name _and_ the target name, which causes "File name too long" error.
     return "".join([char if char.isalnum() else "_" for char in crate_name.elems()])
 
-def _get_hdrs_command_line(hdrs):
-    return ["--public_headers=" + ",".join([x.path for x in hdrs])]
+def _collect_include_roots(label, compilation_context):
+    """Returns the set of include search roots visible when compiling generated C++."""
+    roots = {}
+    if label and label.workspace_root:
+        roots[label.workspace_root] = True
+    for depset_field in (
+        compilation_context.quote_includes,
+        compilation_context.includes,
+        compilation_context.system_includes,
+        getattr(compilation_context, "external_includes", depset()),
+    ):
+        for root in depset_field.to_list():
+            roots[root] = True
+    return roots
+
+def header_include_path(hdr, include_roots):
+    """Returns the `#include "..."` spelling of `hdr` given the active include roots.
+
+    Strips `hdr.root.path` for generated headers, and strips
+    `hdr.owner.workspace_root` only when that external repository root (or its
+    output-root counterpart) is present in `include_roots`.
+
+    Args:
+      hdr: (File) Header file whose `#include` spelling should be computed.
+      include_roots: (dict[str, bool]) Active include search roots visible when
+        compiling generated C++.
+
+    Returns:
+      string: Include path suitable for `#include "..."`.
+    """
+    path = hdr.path
+    if hdr.root.path:
+        path = path.removeprefix(hdr.root.path + "/")
+    workspace_root = hdr.owner.workspace_root if hdr.owner else ""
+    if workspace_root:
+        output_workspace_root = (
+            hdr.root.path + "/" + workspace_root if hdr.root.path else workspace_root
+        )
+        if workspace_root in include_roots or output_workspace_root in include_roots:
+            path = path.removeprefix(workspace_root + "/")
+    return path
+
+def _get_hdrs_command_line(hdrs, pass_public_header_includes, include_roots):
+    flags = ["--public_headers=" + ",".join([x.path for x in hdrs])]
+    if pass_public_header_includes:
+        flags.append(
+            "--public_header_includes=" +
+            ",".join([header_include_path(x, include_roots) for x in hdrs]),
+        )
+    return flags
 
 def _get_extra_rs_srcs_command_line(extra_rs_srcs):
     extra_rs_src_info = []
     for (file, ns_path) in extra_rs_srcs:
+        file_path = file.path
         if ns_path:
-            extra_rs_src_info.append(file.path + "=" + ns_path)
-        else:
-            extra_rs_src_info.append(file.path)
+            file_path = file_path + "=" + ns_path
+        extra_rs_src_info.append(file_path)
     return ["--extra_rs_srcs=" + ",".join(extra_rs_src_info)]
 
 def _get_unstable_rust_features_command_line(unstable_rust_features):
@@ -158,7 +206,17 @@ def generate_bindings(
         )
         return (cc_output, rs_output, error_report_output)
 
-    rs_bindings_from_cc_tool = toolchain.rs_bindings_from_cc_toolchain_info.binary
+    toolchain_info = toolchain.rs_bindings_from_cc_toolchain_info
+    rs_bindings_from_cc_tool = toolchain_info.binary
+    has_external_hdrs = any([x.owner and x.owner.workspace_root for x in public_hdrs])
+    include_roots = (
+        _collect_include_roots(ctx.label, compilation_context) if toolchain_info.supports_public_header_includes and has_external_hdrs else {}
+    )
+    hdrs_flags = _get_hdrs_command_line(
+        public_hdrs,
+        pass_public_header_includes = toolchain_info.supports_public_header_includes,
+        include_roots = include_roots,
+    )
 
     if ctx.attr._template_blocklist_path_regex[BuildSettingInfo].value:
         rs_bindings_from_cc_flags += [
@@ -228,7 +286,7 @@ def generate_bindings(
         ),
         variables_extension = {
             "rs_bindings_from_cc_tool": rs_bindings_from_cc_tool.path,
-            "rs_bindings_from_cc_flags": rs_bindings_from_cc_flags + _get_hdrs_command_line(public_hdrs) + _get_extra_rs_srcs_command_line(extra_rs_srcs) + _get_unstable_rust_features_command_line(unstable_rust_features) + _get_extra_cpp_srcs_command_line(extra_cpp_srcs),
+            "rs_bindings_from_cc_flags": rs_bindings_from_cc_flags + hdrs_flags + _get_extra_rs_srcs_command_line(extra_rs_srcs) + _get_unstable_rust_features_command_line(unstable_rust_features) + _get_extra_cpp_srcs_command_line(extra_cpp_srcs),
             "target_args": target_args,
         },
         **header_module_variables
@@ -240,7 +298,7 @@ def generate_bindings(
     args.set_param_file_format("shell")
     args.add("--driver_path=" + cc_toolchain.compiler_executable)
     args.add_all(target_args, before_each = "--target_to_arg")
-    args.add_all(rs_bindings_from_cc_flags + _get_hdrs_command_line(public_hdrs) + _get_extra_rs_srcs_command_line(extra_rs_srcs) + _get_unstable_rust_features_command_line(unstable_rust_features) + _get_extra_cpp_srcs_command_line(extra_cpp_srcs))
+    args.add_all(rs_bindings_from_cc_flags + hdrs_flags + _get_extra_rs_srcs_command_line(extra_rs_srcs) + _get_unstable_rust_features_command_line(unstable_rust_features) + _get_extra_cpp_srcs_command_line(extra_cpp_srcs))
     args.add("--")
     args.add_all(cc_common.get_memory_inefficient_command_line(
         feature_configuration = feature_configuration,

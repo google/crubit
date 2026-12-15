@@ -303,6 +303,28 @@ llvm::Expected<BindingsAndMetadata> GenerateBindingsWithExtraClangArg(
                                      {{HeaderName("a.h"), "namespace ns {}"}});
 }
 
+TEST(GenerateBindingsAndMetadataTest,
+     PublicHeaderIncludesOverridesEmittedInclude) {
+  CmdlineArgs args = MakeCmdline("external/repo/a.h").args();
+  args.public_header_includes = {HeaderName("a.h")};
+  ASSERT_OK_AND_ASSIGN(Cmdline cmdline, Cmdline::Create(std::move(args)));
+
+  ASSERT_OK_AND_ASSIGN(
+      BindingsAndMetadata result,
+      GenerateBindingsAndMetadata(
+          cmdline, DefaultClangArgs(),
+          /*virtual_headers_contents_for_testing=*/
+          {{HeaderName("external/repo/a.h"), "namespace ns {}"}}));
+
+  ASSERT_EQ(result.ir.public_headers().size(), 1);
+  EXPECT_EQ(result.ir.public_headers()[0].name(), "a.h");
+  auto item = get_items_if<ffi::Namespace>(result.ir).front();
+  EXPECT_EQ(item->owning_target(), "//:target");
+  EXPECT_THAT(result.rs_api_impl, HasSubstr(R"(#include "a.h")"));
+  EXPECT_THAT(result.rs_api_impl,
+              Not(HasSubstr(R"(#include "external/repo/a.h")")));
+}
+
 TEST(GenerateBindingsAndMetadataTest, FailsOnUnknownClangDriverArgument) {
   EXPECT_THAT(GenerateBindingsWithExtraClangArg("-fthis-flag-does-not-exist"),
               StatusIs(crubit::StatusCode::kInvalidArgument));

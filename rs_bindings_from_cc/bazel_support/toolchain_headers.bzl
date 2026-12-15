@@ -49,7 +49,6 @@ def _bindings_for_toolchain_headers_impl(ctx):
         if "/c++/v1/" in hdr.path or "/usr/" in hdr.path
     ] + ctx.files.extra_hdrs)
     stl_cc_headers = [ctx.attr._stl[CcInfo].compilation_context.headers] if hasattr(ctx.attr, "_stl") else []
-    stl_compilation_context = ctx.attr._stl[CcInfo].compilation_context if hasattr(ctx.attr, "_stl") else cc_common.create_compilation_context()
 
     # TODO(b/803417336): depset(...).to_list() is necessary to deduplicate header files.
     std_files = depset(transitive = stl_cc_headers + [stl_headers]).to_list()
@@ -133,6 +132,24 @@ def _bindings_for_toolchain_headers_impl(ctx):
         else:
             extra_rs_srcs.extend([(f, "") for f in target.files.to_list()])
     public_hdrs = public_libc_files + public_libcxx_files + ctx.files.extra_hdrs
+    extra_cc_deps = []
+    if hasattr(ctx.attr, "_stl"):
+        stl_compilation_context = ctx.attr._stl[CcInfo].compilation_context
+    else:
+        # In OSS, `stl_headers` comes from an external toolchain `filegroup`
+        # (such as `@llvm_toolchain//:include`) with no `CcInfo`. Add each
+        # external header's repository root to `quote_includes` for both
+        # binding generation and `compile_cc` so repo-relative `#include`
+        # directives resolve even when `rules_crubit` is an external module.
+        external_hdr_roots = depset([
+            (hdr.root.path + "/" + hdr.owner.workspace_root) if hdr.root.path else hdr.owner.workspace_root
+            for hdr in public_hdrs
+            if hdr.owner and hdr.owner.workspace_root
+        ])
+        stl_compilation_context = cc_common.create_compilation_context(
+            quote_includes = external_hdr_roots,
+        )
+        extra_cc_deps = [CcInfo(compilation_context = stl_compilation_context)]
 
     attr = ctx.attr
 
@@ -151,7 +168,7 @@ def _bindings_for_toolchain_headers_impl(ctx):
         rustc_flags = extra_rustc_flags,
         rustc_env = extra_rustc_env,
         rustc_env_files = collections.uniq(extra_rustc_env_files),
-        deps_for_cc_file = ctx.attr._deps_for_bindings[DepsForBindingsInfo].deps_for_cc_file,
+        deps_for_cc_file = ctx.attr._deps_for_bindings[DepsForBindingsInfo].deps_for_cc_file + extra_cc_deps,
         deps_for_rs_file = depset(extra_rs_deps + ctx.attr._deps_for_bindings[DepsForBindingsInfo].deps_for_rs_file),
         # No `CcInfo` owns the toolchain headers, so the `_rust_api_impl.cc` compile owns them.
         extra_hdrs = public_hdrs,
