@@ -78,13 +78,6 @@ fn test_cpp_std_endian() {
 }
 
 #[gtest]
-fn test_cpp_std_source_location() {
-    let loc = cpp_std::source_location::default();
-    expect_eq!(loc.line(), 0);
-    expect_eq!(loc.column(), 0);
-}
-
-#[gtest]
 fn test_cpp_std_latch() {
     let mut latch = ctor::emplace!(cpp_std::latch::ctor_new(1));
     expect_eq!(latch.try_wait(), false);

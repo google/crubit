@@ -3416,3 +3416,162 @@ fn test_extern_crate_alloc_not_emitted_for_non_alloc_crates() -> Result<()> {
     assert_rs_not_matches!(rs_api, quote! { extern crate alloc; });
     Ok(())
 }
+
+#[gtest]
+fn test_std_source_location_is_suppressed() -> Result<()> {
+    let BindingsTokens { rs_api, rs_api_impl } = generate_bindings_tokens_from_cc(
+        r#"
+        namespace std {
+        inline namespace __u {
+        struct source_location {
+          int line;
+        };
+        }  // namespace __u
+        }  // namespace std
+        void TakesSourceLocation(std::source_location loc);
+        const std::source_location* ReturnsSourceLocationPtr();
+        using MySourceLocation = std::source_location;
+        struct HoldsSourceLocation {
+          std::source_location loc;
+          int x;
+        };
+        "#,
+    )?;
+    assert_rs_not_matches!(rs_api, quote! { pub struct source_location });
+    assert_rs_not_matches!(rs_api, quote! { pub fn TakesSourceLocation });
+    assert_rs_not_matches!(rs_api, quote! { pub fn ReturnsSourceLocationPtr });
+    assert_rs_not_matches!(rs_api, quote! { pub type MySourceLocation });
+    assert_cc_not_matches!(rs_api_impl, quote! { TakesSourceLocation });
+    assert_cc_not_matches!(rs_api_impl, quote! { ReturnsSourceLocationPtr });
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub struct HoldsSourceLocation {
+                ...
+                pub x: ::ffi_11::c_int,
+            }
+        }
+    );
+
+    let rs_api_str = rs_tokens_to_formatted_string_for_tests(rs_api)?;
+    let expected_reason =
+        "`std::source_location` is not supported: `std::source_location::current()` is \
+         `consteval` and cannot capture a Rust call site. Use `absl::SourceLocation` instead.";
+    expect_that!(
+        rs_api_str,
+        contains_substring(format!(
+            "        // error: struct `std::__u::source_location` could not be bound\n{indent}//   {expected_reason}",
+            indent = "        ",
+        ))
+    );
+    expect_that!(
+        rs_api_str,
+        contains_substring(format!(
+            "// error: function `TakesSourceLocation` could not be bound\n\
+             //   Unsupported parameter type `std::__u::source_location loc`:\n\
+             //     {expected_reason}"
+        ))
+    );
+    expect_that!(
+        rs_api_str,
+        contains_substring(format!(
+            "// error: function `ReturnsSourceLocationPtr` could not be bound\n\
+             //   Unsupported return type `const std::__u::source_location*`:\n\
+             //     {expected_reason}"
+        ))
+    );
+    expect_that!(
+        rs_api_str,
+        contains_substring(format!(
+            "// error: type alias `MySourceLocation` could not be bound\n\
+             //   {expected_reason}"
+        ))
+    );
+    expect_that!(
+        rs_api_str,
+        contains_substring(format!(
+            "/// Reason for representing this field as a blob of bytes:\n{indent}/// {expected_reason}",
+            indent = "    ",
+        ))
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_std_source_location_direct_namespace_and_forward_decl_suppressed() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        namespace std {
+        class source_location;
+        }  // namespace std
+        void TakesFwdSourceLocation(const std::source_location* loc);
+        "#,
+    )?
+    .rs_api;
+    assert_rs_not_matches!(rs_api, quote! { pub struct source_location });
+    assert_rs_not_matches!(rs_api, quote! { pub fn TakesFwdSourceLocation });
+
+    let rs_api_str = rs_tokens_to_formatted_string_for_tests(rs_api)?;
+    expect_that!(rs_api_str, contains_substring("Use `absl::SourceLocation` instead."));
+    Ok(())
+}
+
+#[gtest]
+fn test_non_std_source_location_is_still_bound() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct source_location {
+          int x;
+        };
+        namespace my_ns {
+        struct source_location {
+          int x;
+        };
+        }  // namespace my_ns
+        namespace outer {
+        namespace std {
+        struct source_location {
+          int x;
+        };
+        }  // namespace std
+        }  // namespace outer
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub struct source_location {
+                pub x: ::ffi_11::c_int,
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub mod my_ns {
+                ...
+                pub struct source_location {
+                    pub x: ::ffi_11::c_int,
+                }
+                ...
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub mod outer {
+                pub mod std {
+                    ...
+                    pub struct source_location {
+                        pub x: ::ffi_11::c_int,
+                    }
+                    ...
+                }
+                ...
+            }
+        }
+    );
+    Ok(())
+}
