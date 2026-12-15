@@ -1,1 +1,1 @@
-{"schemaVersion": 1, "label": "llvm-23.1.7", "message": "failing", "color": "red"}
+{"schemaVersion": 1, "label": "llvm-23.1.7", "message": "passing", "color": "brightgreen"}
