@@ -5,6 +5,7 @@
 use ctor::CtorNew;
 use googletest::expect_eq;
 use googletest::expect_gt;
+use googletest::expect_true;
 use googletest::gtest;
 
 #[gtest]
@@ -66,4 +67,27 @@ fn test_cpp_std_condition_variable_any() {
     let mut cv = ctor::emplace!(cpp_std::condition_variable_any::ctor_new(()));
     cv.as_mut().notify_one();
     cv.as_mut().notify_all();
+}
+
+#[gtest]
+fn test_cpp_std_endian() {
+    expect_true!(
+        cpp_std::endian::native == cpp_std::endian::little
+            || cpp_std::endian::native == cpp_std::endian::big
+    );
+}
+
+#[gtest]
+fn test_cpp_std_source_location() {
+    let loc = cpp_std::source_location::default();
+    expect_eq!(loc.line(), 0);
+    expect_eq!(loc.column(), 0);
+}
+
+#[gtest]
+fn test_cpp_std_latch() {
+    let mut latch = ctor::emplace!(cpp_std::latch::ctor_new(1));
+    expect_eq!(latch.try_wait(), false);
+    latch.as_mut().count_down(1);
+    expect_eq!(latch.try_wait(), true);
 }
