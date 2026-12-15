@@ -16,7 +16,7 @@ use database::rs_snippet::{
     borrowed_callable_return_type_error, cc_type_contains_borrowed_callable, format_generic_params,
     format_generic_params_replacing_by_self, record_contains_borrowed_callable,
     should_derive_clone, unique_lifetimes, BridgeRsTypeKind, CratePath, Lifetime, LifetimeOptions,
-    Mutability, PassingConvention, RsTypeKind, RustPtrKind,
+    Mutability, PassingConvention, ProtoBridgeKind, RsTypeKind, RustPtrKind,
 };
 use database::{intern, BindingsGenerator};
 use error_report::{anyhow, bail, ErrorList};
@@ -2055,6 +2055,28 @@ fn adjust_thunk_result_if_needed(
     }
 }
 
+/// Returns whether `ty` cannot be a parameter type or a return type of an `inline_cpp!` block.
+///
+/// Proto view and proto mut types are not supported there yet, also when they are nested in a
+/// different type (for example, a parameter of a function pointer). Functions that use them keep
+/// their C++ thunks.
+fn is_unsupported_inline_cpp_type(ty: &RsTypeKind) -> bool {
+    // TODO(b/596972406): `dfs_iter` does not visit template arguments (for example, the element
+    // type of `std::vector`), so this does not find a proto view or proto mut type there.
+    ty.dfs_iter().any(|ty| {
+        matches!(
+            ty,
+            RsTypeKind::BridgeType {
+                bridge_type: BridgeRsTypeKind::ProtoMessageBridge {
+                    kind: ProtoBridgeKind::View(_) | ProtoBridgeKind::Mut(_),
+                    ..
+                },
+                ..
+            }
+        )
+    })
+}
+
 #[allow(clippy::too_many_arguments)]
 fn generate_func_body(
     db: &BindingsGenerator,
@@ -2798,6 +2820,8 @@ pub fn generate_function(
     let inline_cpp_tokens = if thunkless_impl.is_some()
         || func.cc_name().is_constructor()
         || func.cc_name().is_destructor()
+        || param_types.iter().any(is_unsupported_inline_cpp_type)
+        || is_unsupported_inline_cpp_type(&return_type)
     {
         None
     } else {

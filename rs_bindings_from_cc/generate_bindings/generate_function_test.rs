@@ -4,6 +4,7 @@
 
 use arc_anyhow::Result;
 use code_gen_utils::make_rs_ident;
+use crubit_feature::CrubitFeature;
 use database::code_snippet::BindingsTokens;
 use database::rs_snippet::{format_generic_params, Lifetime};
 use generate_function_thunk::{generate_function_thunk_impl, thunk_ident};
@@ -339,6 +340,65 @@ fn test_thunkless_accessor_with_inline_cpp_stays_thunkless() -> Result<()> {
         }
     );
     assert_rs_not_matches!(rs_api, quote! { ::inline_cpp_macro::inline_cpp! });
+    Ok(())
+}
+
+#[gtest]
+fn test_proto_view_param_with_inline_cpp_keeps_thunk() -> Result<()> {
+    let proto = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        "inline void TakesConstRef(const MyMessage& msg) {}",
+        r#"
+        namespace proto2 {
+        struct MessageLite {};
+        struct Message : public MessageLite {};
+        }
+        class MyMessage : public google::protobuf::Message {};
+        "#,
+        Some("assume_lifetimes"),
+        /* kythe_annotations= */ false,
+        /* carcinize= */ true,
+    )?;
+    let mut ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
+    let target = ir.current_target().clone();
+    let features = ir.target_crubit_features(&target);
+    *ir.target_crubit_features_mut(&target) = features | CrubitFeature::ProtoReferences;
+    let BindingsTokens { rs_api, rs_api_impl } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesConstRef<'msg>(msg: ::dependency::MyMessageView<'msg>)
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { ::inline_cpp_macro::inline_cpp! });
+    assert_cc_matches!(rs_api_impl, quote! { TakesConstRef });
+    Ok(())
+}
+
+#[gtest]
+fn test_proto_view_in_func_ptr_param_with_inline_cpp_keeps_thunk() -> Result<()> {
+    let proto = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        "inline void TakesFn(void (*f)(const MyMessage& msg)) {}",
+        r#"
+        namespace proto2 {
+        struct MessageLite {};
+        struct Message : public MessageLite {};
+        }
+        class MyMessage : public google::protobuf::Message {};
+        "#,
+        Some("assume_lifetimes"),
+        /* kythe_annotations= */ false,
+        /* carcinize= */ true,
+    )?;
+    let mut ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
+    let target = ir.current_target().clone();
+    let features = ir.target_crubit_features(&target);
+    *ir.target_crubit_features_mut(&target) = features | CrubitFeature::ProtoReferences;
+    let BindingsTokens { rs_api, rs_api_impl } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(rs_api, quote! { pub fn TakesFn });
+    assert_rs_not_matches!(rs_api, quote! { ::inline_cpp_macro::inline_cpp! });
+    assert_cc_matches!(rs_api_impl, quote! { TakesFn });
     Ok(())
 }
 
