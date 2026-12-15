@@ -4,6 +4,8 @@
 
 // Tests for recovery of nullability type information that is lost in the AST.
 
+#include <memory>
+
 #include "nullability_test.h"
 
 template <typename T>
@@ -106,3 +108,168 @@ TEST void testVariableTemplateExplicitSpecialization() {
 }
 
 }  // namespace variable_template_explicit_specialization
+
+namespace smart_pointer_resugaring {
+
+TEST void testUniquePtrToRawPointer(
+    _Nullable std::unique_ptr<int* _Nonnull> NullableOuterNonnullInner,
+    _Nonnull std::unique_ptr<int* _Nullable> NonnullOuterNullableInner) {
+  type<int* _Nonnull>(*NullableOuterNonnullInner);
+  type<int* _Nonnull*>(NullableOuterNonnullInner.get());
+  type<int* _Nonnull>(*NullableOuterNonnullInner.get());
+  type<int* _Nonnull>(*(&NullableOuterNonnullInner)->get());
+  type<int* _Nonnull>(*NullableOuterNonnullInner.release());
+
+  type<int* _Nullable>(*NonnullOuterNullableInner);
+  type<int* _Nullable*>(NonnullOuterNullableInner.get());
+  type<int* _Nullable>(*NonnullOuterNullableInner.get());
+  type<int* _Nullable>(*(&NonnullOuterNullableInner)->get());
+  type<int* _Nullable>(*NonnullOuterNullableInner.release());
+}
+
+TEST void testSharedPtrToRawPointer(
+    _Nullable std::shared_ptr<int* _Nonnull> NullableOuterNonnullInner,
+    _Nonnull std::shared_ptr<int* _Nullable> NonnullOuterNullableInner) {
+  type<int* _Nonnull>(*NullableOuterNonnullInner);
+  type<int* _Nonnull*>(NullableOuterNonnullInner.get());
+  type<int* _Nonnull>(*NullableOuterNonnullInner.get());
+
+  type<int* _Nullable>(*NonnullOuterNullableInner);
+  type<int* _Nullable*>(NonnullOuterNullableInner.get());
+  type<int* _Nullable>(*NonnullOuterNullableInner.get());
+}
+
+TEST void testUniquePtrToMultiLevelPointer(
+    _Nullable std::unique_ptr<int* _Nullable* _Nonnull> P1,
+    _Nonnull std::unique_ptr<int* _Nonnull* _Nullable> P2) {
+  type<int* _Nullable* _Nonnull>(*P1);
+  type<int* _Nullable>(**P1);
+  type<int* _Nonnull* _Nullable>(*P2);
+  type<int* _Nonnull>(**P2);
+}
+
+TEST void testUniquePtrToWrapper(
+    _Nullable std::unique_ptr<Wrapper<int* _Nonnull>> P1,
+    _Nonnull std::unique_ptr<Wrapper<int* _Nullable>> P2) {
+  type<int* _Nonnull>(P1->Value);
+  type<int* _Nonnull>(P1->get());
+  type<int* _Nonnull>((*P1).Value);
+
+  type<int* _Nullable>(P2->Value);
+  type<int* _Nullable>(P2->get());
+  type<int* _Nullable>((*P2).Value);
+}
+
+TEST void testSmartPointerToSmartPointer(
+    _Nullable std::unique_ptr<_Nonnull std::shared_ptr<int* _Nullable>> P1,
+    _Nonnull std::unique_ptr<_Nullable std::shared_ptr<int* _Nonnull>> P2) {
+  type<_Nonnull std::shared_ptr<int* _Nullable>>(*P1);
+  type<int* _Nullable>(**P1);
+  type<int* _Nullable>(*P1->get());
+
+  type<_Nullable std::shared_ptr<int* _Nonnull>>(*P2);
+  type<int* _Nonnull>(**P2);
+  type<int* _Nonnull>(*P2->get());
+}
+
+template <typename T, typename U = int>
+struct _Nullable CustomSmartPtr {
+  using pointer = T*;
+  static constexpr T StaticT = {};
+  static constexpr U StaticU = {};
+
+  T& operator*() const;
+  pointer get() const;
+  U getSecondArg() const;
+};
+
+TEST void testCustomSmartPtrDeclRefAndSecondArg(
+    _Nullable CustomSmartPtr<int, int* _Nonnull> NonPointerFirstArg,
+    _Nullable CustomSmartPtr<int* _Nonnull, int* _Nullable> TwoPointerArgs1,
+    _Nonnull CustomSmartPtr<int* _Nullable, int* _Nonnull> TwoPointerArgs2) {
+  using NonnullCustomSmartPtr = _Nonnull CustomSmartPtr<int* _Nullable>;
+  type<int* _Nonnull>(CustomSmartPtr<int* _Nonnull>::StaticT);
+  type<int* _Nullable>(NonnullCustomSmartPtr::StaticT);
+  type<int* _Nonnull>(CustomSmartPtr<int, int* _Nonnull>::StaticU);
+  type<int* _Nullable>(CustomSmartPtr<int* _Nonnull, int* _Nullable>::StaticU);
+
+  type<int* _Nonnull>(NonPointerFirstArg.getSecondArg());
+  type<int* _Nonnull>(*TwoPointerArgs1);
+  type<int* _Nullable>(TwoPointerArgs1.getSecondArg());
+  type<int* _Nullable>(*TwoPointerArgs2);
+  type<int* _Nonnull>(TwoPointerArgs2.getSecondArg());
+}
+
+template <typename OuterT>
+struct EnclosingTemplate {
+  template <typename InnerT>
+  struct NestedSmartPtr : public std::unique_ptr<InnerT> {
+    InnerT getInner() const;
+  };
+};
+
+TEST void testSmartPtrNestedInClassTemplate(
+    EnclosingTemplate<int* _Nullable>::NestedSmartPtr<int* _Nonnull> P1,
+    EnclosingTemplate<int* _Nonnull>::NestedSmartPtr<int* _Nullable> P2) {
+  type<int* _Nonnull>(P1.getInner());
+  type<int* _Nonnull>(*P1);
+  type<int* _Nonnull>(*P1.get());
+
+  type<int* _Nullable>(P2.getInner());
+  type<int* _Nullable>(*P2);
+  type<int* _Nullable>(*P2.get());
+}
+
+template <typename T>
+struct _Nullable DerivedFromUniquePtr : public std::unique_ptr<T>{};
+
+template <typename T>
+struct NonSmartBase {
+  T getT() const;
+};
+
+template <typename T>
+struct _Nullable SmartDerivedFromNonSmartBase : public NonSmartBase<T> {
+  using pointer = T*;
+};
+
+TEST void testDerivedSmartPointer(
+    _Nullable DerivedFromUniquePtr<int* _Nonnull> P1,
+    _Nonnull DerivedFromUniquePtr<int* _Nullable> P2,
+    _Nullable SmartDerivedFromNonSmartBase<int* _Nonnull> P3,
+    _Nonnull SmartDerivedFromNonSmartBase<int* _Nullable> P4) {
+  type<int* _Nonnull>(*P1);
+  type<int* _Nonnull>(*P1.get());
+
+  type<int* _Nullable>(*P2);
+  type<int* _Nullable>(*P2.get());
+
+  type<int* _Nonnull>(P3.getT());
+  type<int* _Nullable>(P4.getT());
+}
+
+template <typename T>
+struct PrivatelyDerivedFromUniquePtr : private std::unique_ptr<T> {
+  T getT() const;
+};
+
+struct NonRawPointerDeleter {
+  struct pointer {};
+};
+
+TEST void testUnsupportedSmartPointerLikeTypes(
+    PrivatelyDerivedFromUniquePtr<int* _Nonnull> PrivateNonnull,
+    PrivatelyDerivedFromUniquePtr<int* _Nullable> PrivateNullable,
+    std::unique_ptr<int* _Nonnull, NonRawPointerDeleter> NonRawDeleterNonnull,
+    std::unique_ptr<int* _Nullable, NonRawPointerDeleter>
+        NonRawDeleterNullable) {
+  // Neither type is a supported smart pointer (`isSupportedSmartPointerType` is
+  // false), so its specialization nullability vector has no leading
+  // smart-pointer slot and resugaring starts at slot 0.
+  type<int* _Nonnull>(PrivateNonnull.getT());
+  type<int* _Nullable>(PrivateNullable.getT());
+  type<int* _Nonnull>(*NonRawDeleterNonnull);
+  type<int* _Nullable>(*NonRawDeleterNullable);
+}
+
+}  // namespace smart_pointer_resugaring
