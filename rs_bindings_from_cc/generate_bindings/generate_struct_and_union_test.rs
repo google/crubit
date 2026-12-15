@@ -4054,3 +4054,175 @@ fn test_oo_casting_skips_existing_rust_type_base() -> Result<()> {
     assert_rs_not_matches!(rs_api, quote! { oops::Inherits<...> for crate::DerivedFromTrait });
     Ok(())
 }
+
+/// `uniform_repr_template_type` templates (such as `std::optional` and `absl::Span`) are bound
+/// as generic handwritten Rust types from `cc_std`/`crubit/support` rather than generated
+/// `#[repr(C)]` structs, so generating `oops::Inherits` / `oops::InheritsPinned` to them is
+/// unsound or fails with unbound/elided lifetimes.
+#[gtest]
+fn test_oo_casting_blocks_uniform_repr_template_bases() -> Result<()> {
+    let proto = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        r#"
+        namespace std {
+        template <typename T>
+        class optional {
+          T val;
+          bool engaged;
+        };
+        }  // namespace std
+        namespace absl {
+        template <typename T>
+        class Span {
+          const T* p;
+          unsigned long n;
+        };
+        }  // namespace absl
+        struct NonUnpin {
+          ~NonUnpin() {}
+        };
+        using OptAlias = std::optional<NonUnpin>;
+        using SpanAlias = absl::Span<const int>;
+        struct DerivedFromOpt : public OptAlias {
+          bool flag = true;
+          ~DerivedFromOpt() {}
+        };
+        struct DerivedFromSpan : public SpanAlias {};
+        "#,
+        "// empty header",
+        Some("oo_casting"),
+        /* kythe_annotations= */ false,
+        /* carcinize= */ false,
+    )?;
+    let ir = make_test_ir_dependency(&proto, Some("oo_casting"))?;
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+    assert_rs_matches!(rs_api, quote! { pub struct DerivedFromOpt });
+    assert_rs_matches!(rs_api, quote! { pub struct DerivedFromSpan });
+    assert_rs_not_matches!(rs_api, quote! { oops::Inherits<...> for crate::DerivedFromOpt });
+    assert_rs_not_matches!(rs_api, quote! { oops::InheritsPinned<...> for crate::DerivedFromOpt });
+    assert_rs_not_matches!(rs_api, quote! { oops::Inherits<...> for crate::DerivedFromSpan });
+    assert_rs_not_matches!(rs_api, quote! { oops::InheritsPinned<...> for crate::DerivedFromSpan });
+    let formatted = rs_tokens_to_formatted_string_for_tests(rs_api)?;
+    expect_that!(
+        formatted,
+        contains_substring(
+            "'DerivedFromOpt' cannot be upcasted to 'std::optional<struct NonUnpin>' because \
+             'std::optional<struct NonUnpin>' is bound as a handwritten Rust type."
+        )
+    );
+    expect_that!(
+        formatted,
+        contains_substring(
+            "'DerivedFromSpan' cannot be upcasted to 'absl::Span<const int>' because \
+             'absl::Span<const int>' is bound as a handwritten Rust type."
+        )
+    );
+    Ok(())
+}
+
+/// A `preferred_name` template specialization owned by another target (such as `std::string_view`)
+/// does not emit C++ thunks in the current crate, so `oo_casting` must skip forwarding its methods
+/// onto a local derived struct.
+#[gtest]
+fn test_oo_casting_skips_forwarding_from_alien_preferred_name_base() -> Result<()> {
+    let proto = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        r#"
+        void Use(std::string_view);
+        struct Derived : public std::string_view {};
+        "#,
+        r#"
+        #pragma clang lifetime_elision
+        namespace std {
+        template <typename T>
+        struct char_traits {};
+        template <typename T, typename Traits = char_traits<T>>
+        struct basic_string_view;
+        using string_view = basic_string_view<char>;
+        template <typename T, typename Traits>
+        struct [[clang::preferred_name(string_view)]] basic_string_view {
+          int Public() const { return 2; }
+        };
+        }  // namespace std
+        "#,
+        Some("oo_casting"),
+        /* kythe_annotations= */ false,
+        /* carcinize= */ false,
+    )?;
+    let ir = make_test_ir_dependency(&proto, Some("oo_casting"))?;
+    expect_true!(ir.functions().any(|f| *f.rs_name() == "Public"));
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+    assert_rs_matches!(rs_api, quote! { pub struct Derived });
+    assert_rs_matches!(rs_api, quote! { unsafe impl oops::Inherits<...> for crate::Derived });
+    assert_rs_not_matches!(rs_api, quote! { fn Public });
+    Ok(())
+}
+
+/// `absl::flat_hash_map<K, V>` has `customize_methods: Some(_)`, which suppresses raw C++ inherent
+/// methods in favor of handwritten Rust methods, so `oo_casting` must still allow upcasting
+/// (`oops::Inherits`) while skipping raw C++ method forwarding (`Public`) whose methods/thunks
+/// are not emitted.
+#[gtest]
+fn test_oo_casting_skips_customize_methods_base() -> Result<()> {
+    let proto = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        r#"
+        namespace absl {
+        template <typename K, typename V>
+        struct flat_hash_map {
+          int Public() const { return 1; }
+        };
+        }  // namespace absl
+        using MapAlias = absl::flat_hash_map<int, int>;
+        struct DerivedFromMap : public MapAlias {};
+        "#,
+        "// empty header",
+        Some("oo_casting"),
+        /* kythe_annotations= */ false,
+        /* carcinize= */ false,
+    )?;
+    let ir = make_test_ir_dependency(&proto, Some("oo_casting"))?;
+    expect_true!(ir.functions().any(|f| *f.rs_name() == "Public"));
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+    assert_rs_matches!(rs_api, quote! { pub struct DerivedFromMap });
+    assert_rs_matches!(
+        rs_api,
+        quote! { unsafe impl oops::Inherits<...> for crate::DerivedFromMap }
+    );
+    assert_rs_not_matches!(rs_api, quote! { fn Public });
+    Ok(())
+}
+
+/// Bridged base classes are not represented as C++ structs in Rust, so `oo_casting` must not
+/// generate `oops::Inherits` for them and must emit an explanatory upcast comment instead.
+#[gtest]
+fn test_oo_casting_blocks_bridged_base() -> Result<()> {
+    let proto = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        r#"
+        struct
+            [[clang::annotate("crubit_bridge_rust_name", "MyBridgedBase")]]
+            [[clang::annotate("crubit_bridge_abi_rust", "MyAbi")]]
+            [[clang::annotate("crubit_bridge_abi_cpp", "MyCppAbi")]]
+            BridgedBase {};
+        struct DerivedFromBridge : public BridgedBase {};
+        "#,
+        "// empty header",
+        Some("oo_casting"),
+        /* kythe_annotations= */ false,
+        /* carcinize= */ false,
+    )?;
+    let ir = make_test_ir_dependency(&proto, Some("oo_casting"))?;
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+    assert_rs_matches!(rs_api, quote! { pub struct DerivedFromBridge });
+    assert_rs_not_matches!(rs_api, quote! { oops::Inherits<...> for crate::DerivedFromBridge });
+    let formatted = rs_tokens_to_formatted_string_for_tests(rs_api)?;
+    expect_that!(
+        formatted,
+        contains_substring(
+            "'DerivedFromBridge' cannot be upcasted to 'BridgedBase' because 'BridgedBase' is a \
+             bridged type."
+        )
+    );
+    Ok(())
+}

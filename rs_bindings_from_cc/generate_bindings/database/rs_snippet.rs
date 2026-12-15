@@ -256,6 +256,17 @@ pub fn should_derive_clone(record: &Record) -> bool {
     }
 }
 
+/// Returns whether all raw C++ inherent methods of `record_type` should be suppressed.
+///
+/// Records with `customize_methods: Some(_)` (such as `absl::flat_hash_map`) have all raw C++
+/// inherent methods suppressed in favor of handwritten/customized Rust methods emitted by
+/// `generate_record`, so neither direct inherent-method generation (`generate_function`) nor
+/// inherited-method forwarding (`generate_struct_and_union`) should emit raw C++ inherent methods
+/// for them.
+pub fn should_suppress_all_inherent_methods_of_record(record_type: &RsTypeKind) -> bool {
+    matches!(record_type, RsTypeKind::Record { customize_methods: Some(_), .. })
+}
+
 /// Location where a type is used.
 // TODO: Merge with `TypeLocation` in the other direction.
 #[derive(PartialEq, Eq, Hash, Copy, Clone, Debug)]
