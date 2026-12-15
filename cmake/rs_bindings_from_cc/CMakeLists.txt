@@ -38,7 +38,7 @@ include(FetchContent)
 get_filename_component(CRUBIT_SOURCE_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 
 set(CRUBIT_LLVM_ROOT "" CACHE PATH
-  "Root of an LLVM/Clang install with static libraries, headers and llvm-config. If empty, find_package(LLVM) is tried, then an official LLVM release is downloaded.")
+  "Root of an LLVM/Clang install with static libraries, headers and llvm-config. If empty, find_package(LLVM) is tried, then an official LLVM release is downloaded unless CRUBIT_ALLOW_DOWNLOAD is OFF.")
 set(CRUBIT_LLVM_VERSION "23.1.3" CACHE STRING
   "LLVM version to look for with find_package, or to download.")
 set(CRUBIT_LLVM_URL "" CACHE STRING
@@ -47,8 +47,26 @@ set(CRUBIT_LLVM_URL_HASH "" CACHE STRING
   "Hash of the LLVM archive, as ALGO=value (e.g. SHA256=...). Known for the default LLVM releases.")
 set(CRUBIT_LLVM_DEV_DATE "" CACHE STRING
   "Date (YYYYMMDD) of the LLVM commit, used for Crubit's LLVM compatibility checks. Detected for known LLVM releases.")
+option(CRUBIT_ALLOW_DOWNLOAD
+  "Allow downloading an official LLVM release when no local LLVM install is found." ON)
+option(CRUBIT_USE_LLVM_TOOLCHAIN
+  "Use clang/lld/llvm-ar from the LLVM install when available (required for LTO bitcode releases)." ON)
 set(CRUBIT_CARGO "cargo" CACHE STRING "Cargo executable.")
+set(CRUBIT_RUSTC "" CACHE FILEPATH
+  "Rustc executable passed to Cargo via RUSTC (empty uses Cargo's default).")
 set(CRUBIT_CARGO_PROFILE "release" CACHE STRING "Cargo profile used to build rs_bindings_from_cc.")
+set(CRUBIT_CARGO_FLAGS "" CACHE STRING
+  "Extra semicolon-separated flags passed to `cargo build` (e.g. --offline;--config;/path/to/config.toml). Do not pass target-changing flags such as --target or build.target; the binary is copied from the host target directory.")
+set(CRUBIT_RUST_LINKER "" CACHE FILEPATH
+  "Explicit linker passed to rustc via `-C linker=...` (overrides toolchain auto-detection).")
+set(CRUBIT_RUSTFLAGS "" CACHE STRING
+  "Extra semicolon-separated rustc flags appended to CARGO_ENCODED_RUSTFLAGS.")
+set(CRUBIT_CFLAGS "" CACHE STRING
+  "Extra C compiler flags passed to Cargo build scripts via CFLAGS.")
+set(CRUBIT_CXXFLAGS "" CACHE STRING
+  "Extra C++ compiler flags passed to Cargo build scripts via CXXFLAGS.")
+set(CRUBIT_CXXSTDLIB "" CACHE STRING
+  "Explicit C++ standard library passed to the cc crate via CXXSTDLIB (empty uses the cc crate's default).")
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
@@ -68,10 +86,16 @@ set(cargo_target_dir "${CMAKE_CURRENT_BINARY_DIR}/cargo_target")
 file(MAKE_DIRECTORY "${cargo_lib_dir}")
 
 # ===== Step 1: LLVM and Clang =====
-# Use CRUBIT_LLVM_ROOT or an installed LLVM, or else download a release.
+# Use CRUBIT_LLVM_ROOT or an installed LLVM, or else download a release (when
+# downloading is allowed).
 
 _crubit_find_llvm(llvm_root)
 if(NOT llvm_root)
+  if(NOT CRUBIT_ALLOW_DOWNLOAD OR FETCHCONTENT_FULLY_DISCONNECTED)
+    message(FATAL_ERROR
+      "No usable LLVM install found and downloading is disabled "
+      "(CRUBIT_ALLOW_DOWNLOAD=${CRUBIT_ALLOW_DOWNLOAD}). Set CRUBIT_LLVM_ROOT.")
+  endif()
   _crubit_download_llvm(llvm_root)
 endif()
 _crubit_describe_llvm("${llvm_root}")
@@ -112,13 +136,16 @@ if(CRUBIT_CARGO_PROFILE STREQUAL "dev")
 else()
   set(cargo_profile_dir "${CRUBIT_CARGO_PROFILE}")
 endif()
+set(cargo_cmd "${CRUBIT_CARGO}" build --profile "${CRUBIT_CARGO_PROFILE}" -p rs_bindings_from_cc)
+if(CRUBIT_CARGO_FLAGS)
+  list(APPEND cargo_cmd ${CRUBIT_CARGO_FLAGS})
+endif()
 set(cargo_binary
   "${cargo_target_dir}/${cargo_profile_dir}/rs_bindings_from_cc${CMAKE_EXECUTABLE_SUFFIX}")
 set(binary "${CMAKE_CURRENT_BINARY_DIR}/bin/rs_bindings_from_cc${CMAKE_EXECUTABLE_SUFFIX}")
 
 add_custom_target(rs_bindings_from_cc ALL
-  COMMAND "${CMAKE_COMMAND}" -E env ${cargo_env}
-    "${CRUBIT_CARGO}" build --profile "${CRUBIT_CARGO_PROFILE}" -p rs_bindings_from_cc
+  COMMAND "${CMAKE_COMMAND}" -E env ${cargo_env} ${cargo_cmd}
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${cargo_binary}" "${binary}"
   WORKING_DIRECTORY "${CRUBIT_SOURCE_ROOT}"
   DEPENDS

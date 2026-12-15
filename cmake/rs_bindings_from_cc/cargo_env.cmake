@@ -37,23 +37,40 @@ endfunction()
 # rustc flags that choose the linker.
 #
 # LLVM releases ship their static libraries as LTO bitcode, which only tools
-# from the same LLVM version can read. So if the LLVM install has clang and
-# lld, Cargo uses them:
+# from the same LLVM version can read. So when CRUBIT_USE_LLVM_TOOLCHAIN is ON
+# (and CRUBIT_RUST_LINKER is unset) and the LLVM install has clang and lld,
+# Cargo uses them:
 #   * lld, through clang, to link rs_bindings_from_cc.
 #   * clang (CC) and llvm-ar (AR) for any C compilation and static archiving
 #     performed by Cargo build scripts, matching the linker's LLVM toolchain.
-# Otherwise, Cargo uses this project's C compiler and its default tools.
+# Otherwise, Cargo uses this project's C compiler, archiver, and optional
+# CRUBIT_RUST_LINKER.
 #
-# Reads: llvm_clang, llvm_lld, llvm_ar.
+# Reads: llvm_clang, llvm_lld, llvm_ar, CRUBIT_USE_LLVM_TOOLCHAIN,
+#   CRUBIT_RUST_LINKER, CMAKE_C_COMPILER, CMAKE_AR, CMAKE_SYSROOT_LINK,
+#   CMAKE_SYSROOT.
 function(_crubit_cargo_toolchain out_env out_flags)
-  if(NOT (llvm_clang AND llvm_lld))
-    set(${out_env} "CC=${CMAKE_C_COMPILER}" PARENT_SCOPE)
-    set(${out_flags} "" PARENT_SCOPE)
+  if(NOT (CRUBIT_USE_LLVM_TOOLCHAIN AND llvm_clang AND llvm_lld) OR CRUBIT_RUST_LINKER)
+    set(env "CC=${CMAKE_C_COMPILER}")
+    if(CMAKE_AR)
+      list(APPEND env "AR=${CMAKE_AR}")
+    endif()
+    set(flags "")
+    if(CRUBIT_RUST_LINKER)
+      set(flags "-C" "linker=${CRUBIT_RUST_LINKER}")
+    endif()
+    set(${out_env} "${env}" PARENT_SCOPE)
+    set(${out_flags} "${flags}" PARENT_SCOPE)
     return()
   endif()
 
   set(env "CC=${llvm_clang}" "AR=${llvm_ar}")
   set(flags "-C" "linker=${llvm_clang}" "-C" "link-arg=-fuse-ld=lld")
+  if(CMAKE_SYSROOT_LINK)
+    list(APPEND flags "-C" "link-arg=--sysroot=${CMAKE_SYSROOT_LINK}")
+  elseif(CMAKE_SYSROOT)
+    list(APPEND flags "-C" "link-arg=--sysroot=${CMAKE_SYSROOT}")
+  endif()
   if(CMAKE_HOST_APPLE)
     # The LLVM release's clang doesn't find the macOS SDK on its own.
     execute_process(
@@ -122,17 +139,46 @@ endfunction()
 # Include paths are comma-separated lists.
 #
 # Reads: the variables set by _crubit_describe_llvm(),
-#   and cargo_lib_dir and cargo_target_dir.
+#   cargo_lib_dir, cargo_target_dir, and CRUBIT_* / CMAKE_* toolchain settings.
 function(_crubit_cargo_env out_env)
   _crubit_system_library_flags(system_library_flags)
   _crubit_cargo_toolchain(toolchain_env toolchain_flags)
-  _crubit_encode_rustflags(rustflags ${system_library_flags} ${toolchain_flags})
+  set(all_rustflags ${toolchain_flags} ${CRUBIT_RUSTFLAGS} ${system_library_flags})
+  _crubit_encode_rustflags(rustflags ${all_rustflags})
   _crubit_cargo_lockfile(lockfile)
 
-  set(cxxflags "-DCRUBIT_LLVM_DEV_DATE=${llvm_dev_date}")
-  if(llvm_stdlib_flag)
-    set(cxxflags "${llvm_stdlib_flag} ${cxxflags}")
+  if(CMAKE_SYSROOT_COMPILE)
+    set(sysroot "${CMAKE_SYSROOT_COMPILE}")
+  else()
+    set(sysroot "${CMAKE_SYSROOT}")
   endif()
+
+  # Prepend CMAKE_SYSROOT and llvm_stdlib_flag before CRUBIT_CFLAGS /
+  # CRUBIT_CXXFLAGS so explicit caller flags override them last-flag-wins.
+  # Do not forward CMAKE_C_FLAGS / CMAKE_CXX_FLAGS: a parent project building
+  # its own C++ against libc++ (-stdlib=libc++) may still build
+  # rs_bindings_from_cc against a libstdc++ LLVM install.
+  set(cflags "")
+  if(sysroot)
+    string(APPEND cflags "--sysroot=${sysroot} ")
+  endif()
+  if(CRUBIT_CFLAGS)
+    string(APPEND cflags "${CRUBIT_CFLAGS}")
+  endif()
+  string(STRIP "${cflags}" cflags)
+
+  set(cxxflags "")
+  if(sysroot)
+    string(APPEND cxxflags "--sysroot=${sysroot} ")
+  endif()
+  if(llvm_stdlib_flag)
+    string(APPEND cxxflags "${llvm_stdlib_flag} ")
+  endif()
+  if(CRUBIT_CXXFLAGS)
+    string(APPEND cxxflags "${CRUBIT_CXXFLAGS} ")
+  endif()
+  string(APPEND cxxflags "-DCRUBIT_LLVM_DEV_DATE=${llvm_dev_date}")
+  string(STRIP "${cxxflags}" cxxflags)
 
   set(env
     ${toolchain_env}
@@ -144,6 +190,15 @@ function(_crubit_cargo_env out_env)
     "CARGO_TARGET_DIR=${cargo_target_dir}"
     "CARGO_RESOLVER_LOCKFILE_PATH=${lockfile}"
   )
+  if(cflags)
+    list(APPEND env "CFLAGS=${cflags}")
+  endif()
+  if(NOT CRUBIT_CXXSTDLIB STREQUAL "")
+    list(APPEND env "CXXSTDLIB=${CRUBIT_CXXSTDLIB}")
+  endif()
+  if(CRUBIT_RUSTC)
+    list(APPEND env "RUSTC=${CRUBIT_RUSTC}")
+  endif()
   set(${out_env} "${env}" PARENT_SCOPE)
 endfunction()
 
