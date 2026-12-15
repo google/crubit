@@ -109,6 +109,22 @@ def _get_extra_cpp_srcs_command_line(extra_cpp_srcs):
         return []
     return ["--extra_cpp_srcs=" + ",".join([x.path for x in extra_cpp_srcs])]
 
+def _optional_executable(target):
+    """Returns the executable File for a formatter target, or None if empty."""
+    files_to_run = target[DefaultInfo].files_to_run
+    if files_to_run.executable != None:
+        return files_to_run.executable
+    files = target[DefaultInfo].files.to_list()
+    return files[0] if files else None
+
+def _optional_tool(target):
+    """Returns a tool entry for ctx.actions.run, or None if the target is empty."""
+    files_to_run = target[DefaultInfo].files_to_run
+    if files_to_run.executable != None:
+        return files_to_run
+    files = target[DefaultInfo].files.to_list()
+    return files[0] if files else None
+
 def generate_bindings(
         ctx,
         attr,
@@ -163,6 +179,9 @@ def generate_bindings(
 
     verbose_log_flags = []
 
+    clang_format = _optional_executable(ctx.attr._clang_format)
+    rustfmt = _optional_executable(ctx.attr._rustfmt)
+
     rs_bindings_from_cc_flags = verbose_log_flags + [
         "--target=" + str(ctx.label),
         "--rs_out",
@@ -171,13 +190,19 @@ def generate_bindings(
         cc_output.path,
         "--crubit_support_path_format",
         "\"support/{header}\"",
-        "--clang_format_exe_path",
-        ctx.file._clang_format.path,
-        "--rustfmt_exe_path",
-        ctx.file._rustfmt.path,
-        "--rustfmt_config_path",
-        ctx.file._rustfmt_cfg.path,
     ]
+    if clang_format != None:
+        rs_bindings_from_cc_flags += [
+            "--clang_format_exe_path",
+            clang_format.path,
+        ]
+    if rustfmt != None:
+        rs_bindings_from_cc_flags += [
+            "--rustfmt_exe_path",
+            rustfmt.path,
+            "--rustfmt_config_path",
+            ctx.file._rustfmt_cfg.path,
+        ]
 
     if ctx.attr._lazy_import_alien_decls[BuildSettingInfo].value:
         rs_bindings_from_cc_flags.append("--lazy_import_alien_decls")
@@ -308,7 +333,7 @@ def generate_bindings(
     ctx.actions.run(
         outputs = [x for x in [cc_output, rs_output, error_report_output] if x != None],
         inputs = depset(
-            direct = ctx.files._rustfmt_cfg + extra_cpp_srcs + public_hdrs,
+            direct = (ctx.files._rustfmt_cfg if rustfmt != None else []) + extra_cpp_srcs + public_hdrs,
             transitive = [
                 action_inputs,
                 compilation_context.headers,
@@ -316,8 +341,12 @@ def generate_bindings(
             ],
         ),
         tools = [
-            ctx.attr._clang_format[DefaultInfo].files_to_run,
-            ctx.attr._rustfmt[DefaultInfo].files_to_run,
+            t
+            for t in [
+                _optional_tool(ctx.attr._clang_format),
+                _optional_tool(ctx.attr._rustfmt),
+            ]
+            if t != None
         ],
         executable = rs_bindings_from_cc_tool,
         arguments = [args],

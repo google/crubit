@@ -36,7 +36,10 @@ load(
 _RUST_TAG_ATTRS = {
     "rust_version": attr.string(doc = "The version of Rust to install."),
     "edition": attr.string(doc = "The rust edition to be used by default.", default = "2024"),
-    "dev_components": attr.bool(doc = "Whether to download the rustc-dev components.", default = True),
+    "dev_components": attr.bool(
+        doc = "Whether to download the rustc-dev components (required when building cc_bindings_from_rs from source).",
+        default = True,
+    ),
     "extra_rustc_flags": attr.string_list(doc = "Extra flags to pass to rustc in non-exec configuration."),
     "extra_exec_rustc_flags": attr.string_list(doc = "Extra flags to pass to rustc in exec configuration."),
     "rustfmt_version": attr.string(doc = "The version of rustfmt."),
@@ -66,6 +69,10 @@ _LLVM_TAG_ATTRS = {
     "llvm_source_commit": attr.string(
         default = "",
         doc = "LLVM commit SHA to fetch when building `rs_bindings_from_cc` from source.",
+    ),
+    "llvm_dev_date": attr.string(
+        default = "",
+        doc = "Optional YYYYmmDD UTC dev date for `llvm_source_commit` (avoids requiring host python3 during fetch).",
     ),
     "use_crubit_llvm": attr.bool(
         default = True,
@@ -233,14 +240,12 @@ def _crubit_toolchains_impl(ctx):
         # Defaults if no configure tag is present
         rust_kwargs = {
             "allocator_library": Label("@rules_rust//ffi/rs:empty"),
+            "dev_components": True,
             "edition": "2024",
             "extra_target_triples": DEFAULT_EXTRA_TARGET_TRIPLES,
             "global_allocator_library": Label("@rules_rust//ffi/rs:empty"),
             "urls": DEFAULT_STATIC_RUST_URL_TEMPLATES,
         }
-
-    # We need to always include dev components because Crubit needs them internally.
-    rust_kwargs["dev_components"] = True
 
     # Stringify labels as required by the underlying repository rules
     if rust_kwargs.get("allocator_library"):
@@ -266,13 +271,15 @@ def _crubit_toolchains_impl(ctx):
         # avoid downloading the full source archive unnecessarily.
         stub_llvm_raw(name = "llvm-raw")
     else:
-        commit = (
-            root_cfg.llvm_source_commit or
-            getattr(crubit_cfg, "llvm_source_commit", "")
-        )
+        if root_cfg.llvm_source_commit:
+            commit = root_cfg.llvm_source_commit
+            dev_date = root_cfg.llvm_dev_date
+        else:
+            commit = getattr(crubit_cfg, "llvm_source_commit", "")
+            dev_date = root_cfg.llvm_dev_date or getattr(crubit_cfg, "llvm_dev_date", "")
         if not commit:
             fail("Please configure LLVM commit via crubit_toolchains.configure(llvm_source_commit = ...)")
-        llvm_source_fetch(name = "llvm-raw", commit = commit)
+        llvm_source_fetch(name = "llvm-raw", commit = commit, dev_date = dev_date)
 
     return ctx.extension_metadata(reproducible = True)
 
