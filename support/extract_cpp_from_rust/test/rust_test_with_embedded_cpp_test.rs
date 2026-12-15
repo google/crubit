@@ -13,7 +13,7 @@ use inline_cpp_macro::inline_cpp;
 global_cpp! {
     #include "absl/strings/string_view.h"
 
-    int add_two_ints(int a, int b) { return a + b; }
+    inline int add_two_ints(int a, int b) { return a + b; }
 
     namespace math_utils {
     struct Point {
@@ -21,7 +21,7 @@ global_cpp! {
       int y;
     };
 
-    Point make_point(int x, int y) { return Point{x, y}; }
+    inline Point make_point(int x, int y) { return Point{x, y}; }
     }  // namespace math_utils
 
     struct NonPodStruct {
@@ -31,7 +31,7 @@ global_cpp! {
       NonPodStruct(NonPodStruct&&) = default;
     };
 
-    NonPodStruct make_non_pod(int v) { return NonPodStruct{v}; }
+    inline NonPodStruct make_non_pod(int v) { return NonPodStruct{v}; }
 }
 
 #[gtest]

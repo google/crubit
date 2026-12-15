@@ -347,8 +347,11 @@ cc_library(
         ":importer",
         "//common:check",
         "@llvm-project//clang:ast",
+        "@llvm-project//clang:basic",
         "@llvm-project//clang:frontend",
+        "@llvm-project//clang:lex",
         "@llvm-project//clang:parse",
+        "@llvm-project//llvm:Support",
     ],
 )
 
