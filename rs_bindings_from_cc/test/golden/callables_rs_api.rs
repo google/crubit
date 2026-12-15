@@ -349,6 +349,12 @@ forward_declare::unsafe_define!(
 // error: function `DerivedFromStructWithFnRef::operator=` could not be bound
 //   Return type is not supported: return type `DerivedFromStructWithFnRef&` contains borrowed callable type `rs::FnRef<void ()>`, which cannot be used in a return type
 
+unsafe impl oops::Inherits<crate::StructWithFnRef> for crate::DerivedFromStructWithFnRef {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::StructWithFnRef {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::StructWithFnRef }
+    }
+}
+
 // error: function `make_derived_struct_with_fn_ref` could not be bound
 //   Return type is not supported: return type `DerivedFromStructWithFnRef` contains borrowed callable type `rs::FnRef<void ()>`, which cannot be used in a return type
 

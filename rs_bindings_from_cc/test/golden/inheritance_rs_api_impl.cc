@@ -83,6 +83,12 @@ extern "C" class VirtualBase1* __rust_thunk___ZN12VirtualBase1aSEOS_(
 static_assert((class VirtualBase1 & (::VirtualBase1::*)(class VirtualBase1&&)) &
               ::VirtualBase1::operator=);
 
+extern "C" const class Base1&
+__crubit_dynamic_upcast__12VirtualBase1__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+    const class VirtualBase1& from) {
+  return from;
+}
+
 static_assert(CRUBIT_SIZEOF(class VirtualBase2) == 24);
 static_assert(alignof(class VirtualBase2) == 8);
 
@@ -117,6 +123,12 @@ extern "C" class VirtualBase2* __rust_thunk___ZN12VirtualBase2aSEOS_(
 
 static_assert((class VirtualBase2 & (::VirtualBase2::*)(class VirtualBase2&&)) &
               ::VirtualBase2::operator=);
+
+extern "C" const class Base1&
+__crubit_dynamic_upcast__12VirtualBase2__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+    const class VirtualBase2& from) {
+  return from;
+}
 
 static_assert(CRUBIT_SIZEOF(class VirtualDerived) == 32);
 static_assert(alignof(class VirtualDerived) == 8);
@@ -153,6 +165,24 @@ extern "C" class VirtualDerived* __rust_thunk___ZN14VirtualDerivedaSEOS_(
 static_assert((class VirtualDerived &
                (::VirtualDerived::*)(class VirtualDerived&&)) &
               ::VirtualDerived::operator=);
+
+extern "C" const class VirtualBase1&
+__crubit_dynamic_upcast__14VirtualDerived__to__12VirtualBase1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+    const class VirtualDerived& from) {
+  return from;
+}
+
+extern "C" const class Base1&
+__crubit_dynamic_upcast__14VirtualDerived__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+    const class VirtualDerived& from) {
+  return from;
+}
+
+extern "C" const class VirtualBase2&
+__crubit_dynamic_upcast__14VirtualDerived__to__12VirtualBase2___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+    const class VirtualDerived& from) {
+  return from;
+}
 
 static_assert(CRUBIT_SIZEOF(struct VirtualDerivedWithField) == 32);
 static_assert(alignof(struct VirtualDerivedWithField) == 8);
@@ -198,6 +228,12 @@ static_assert(
     (struct VirtualDerivedWithField &
      (::VirtualDerivedWithField::*)(struct VirtualDerivedWithField&&)) &
     ::VirtualDerivedWithField::operator=);
+
+extern "C" const class Base1&
+__crubit_dynamic_upcast__23VirtualDerivedWithField__to__5Base1___2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3ainheritance_5fcc(
+    const struct VirtualDerivedWithField& from) {
+  return from;
+}
 
 static_assert(CRUBIT_SIZEOF(class MyAbstractClass) == 8);
 static_assert(alignof(class MyAbstractClass) == 8);

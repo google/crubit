@@ -72,7 +72,6 @@ cc_library(
     name = "derived_debuggables",
     hdrs = ["derived_debuggables.h"],
     aspect_hints = [
-        "//features:oo_casting",
         "//features:record_impl_debug",
     ],
     deps = [

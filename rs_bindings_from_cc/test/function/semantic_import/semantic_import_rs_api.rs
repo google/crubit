@@ -118,6 +118,20 @@ impl T {
     pub fn y<'__this>(&'__this self) -> f32 {
         unsafe { self::t::y(self) }
     }
+    #[inline(always)]
+    pub fn get_x<'__this>(&'__this mut self) -> ::ffi_11::c_int {
+        unsafe { self::t::get_x(unsafe { &mut *oops::RawUpcast::<_>::raw_upcast(self as *mut _) }) }
+    }
+    #[inline(always)]
+    pub fn set_x<'__this>(&'__this mut self, x: ::ffi_11::c_int) {
+        unsafe {
+            self::t::set_x(unsafe { &mut *oops::RawUpcast::<_>::raw_upcast(self as *mut _) }, x)
+        }
+    }
+    #[inline(always)]
+    pub fn x<'__this>(&'__this self) -> ::ffi_11::c_int {
+        unsafe { self::t::x(oops::Upcast::<_>::upcast(self)) }
+    }
 }
 
 impl From<(::ffi_11::c_int, f32)> for T {
@@ -140,11 +154,32 @@ impl ::ctor::CtorNew<(::ffi_11::c_int, f32)> for T {
     }
 }
 
+unsafe impl oops::Inherits<crate::S> for crate::T {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::S {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::S }
+    }
+}
+
 pub mod t {
     #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
     #[inline(always)]
     pub fn y<'__this>(__this: &'__this crate::T) -> f32 {
         unsafe { (&raw const *__this).byte_add(4).cast::<f32>().read() }
+    }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn get_x<'__this>(__this: &'__this mut crate::S) -> ::ffi_11::c_int {
+        unsafe { (&raw const *__this).cast::<::ffi_11::c_int>().read() }
+    }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn set_x<'__this>(__this: &'__this mut crate::S, x: ::ffi_11::c_int) {
+        unsafe { (&raw mut *__this).cast::<::ffi_11::c_int>().write(x) }
+    }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn x<'__this>(__this: &'__this crate::S) -> ::ffi_11::c_int {
+        unsafe { (&raw const *__this).cast::<::ffi_11::c_int>().read() }
     }
 }
 
@@ -693,6 +728,23 @@ impl DerivedPointers {
     pub unsafe fn set_p<'__this>(&'__this mut self, p: *const ::ffi_11::c_int) {
         unsafe { self::derived_pointers::set_p(self, p) }
     }
+    #[inline(always)]
+    pub fn base_p<'__this>(&'__this self) -> *const ::ffi_11::c_int {
+        unsafe { self::derived_pointers::base_p(oops::Upcast::<_>::upcast(self)) }
+    }
+    /// # Safety
+    ///
+    /// The caller must ensure that the following unsafe arguments are not misused by the function:
+    /// * `base_p`: raw pointer
+    #[inline(always)]
+    pub unsafe fn set_base_p<'__this>(&'__this mut self, base_p: *const ::ffi_11::c_int) {
+        unsafe {
+            self::derived_pointers::set_base_p(
+                unsafe { &mut *oops::RawUpcast::<_>::raw_upcast(self as *mut _) },
+                base_p,
+            )
+        }
+    }
 }
 
 impl Default for DerivedPointers {
@@ -703,6 +755,18 @@ impl Default for DerivedPointers {
             crate::detail::__rust_thunk___ZN15DerivedPointersC1Ev(&raw mut tmp as *mut _);
             tmp.assume_init()
         }
+    }
+}
+
+unsafe impl oops::Inherits<crate::Padding> for crate::DerivedPointers {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::Padding {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::Padding }
+    }
+}
+
+unsafe impl oops::Inherits<crate::PointerBase> for crate::DerivedPointers {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::PointerBase {
+        unsafe { (derived as *const _ as *const u8).offset(8) as *const crate::PointerBase }
     }
 }
 
@@ -723,6 +787,23 @@ pub mod derived_pointers {
         p: *const ::ffi_11::c_int,
     ) {
         unsafe { crate::detail::__rust_thunk___ZN15DerivedPointers5set_pEPKi(__this, p) }
+    }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn base_p<'__this>(__this: &'__this crate::PointerBase) -> *const ::ffi_11::c_int {
+        unsafe { (&raw const *__this).cast::<*const ::ffi_11::c_int>().read() }
+    }
+    /// # Safety
+    ///
+    /// The caller must ensure that the following unsafe arguments are not misused by the function:
+    /// * `base_p`: raw pointer
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub unsafe fn set_base_p<'__this>(
+        __this: &'__this mut crate::PointerBase,
+        base_p: *const ::ffi_11::c_int,
+    ) {
+        unsafe { (&raw mut *__this).cast::<*const ::ffi_11::c_int>().write(base_p) }
     }
 }
 
