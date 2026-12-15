@@ -13,10 +13,6 @@ package(
     default_visibility = ["//visibility:private"],
 )
 
-_EXPERIMENTAL_CLIENTS = [
-    "//:__subpackages__",
-]
-
 # Explicitly disables Crubit bindings for a target, even when
 # `DEFAULT_RS_BINDINGS_FROM_CC_FEATURES` is non-empty (e.g. in OSS builds).
 crubit_feature_hint(
@@ -45,7 +41,7 @@ crubit_feature_hint(
     name = "forward_declare",
     compatible_with = ["//buildenv/target:non_prod"],
     crubit_features = SUPPORTED_FEATURES + ["forward_declare"],
-    visibility = _EXPERIMENTAL_CLIENTS,
+    visibility = ["//visibility:public"],
 )
 
 # A rust_api_from_cpp feature which only enables bindings for types.
