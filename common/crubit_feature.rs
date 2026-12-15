@@ -332,6 +332,22 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
     Some(features)
 }
 
+/// Parses a single Crubit feature name.
+///
+/// If `name` is not a recognized feature, then returns either:
+/// - `None`
+/// - Or `Some(<empty set>)` if `CRUBIT_IGNORE_UNRECOGNIZED_CRUBIT_FEATURES=1` is set.
+pub fn parse_feature_name(name: &str) -> Option<flagset::FlagSet<CrubitFeature>> {
+    named_features(name.as_bytes()).or_else(|| {
+        if std::env::var_os("CRUBIT_IGNORE_UNRECOGNIZED_CRUBIT_FEATURES").is_some_and(|v| v == "1")
+        {
+            Some(Default::default())
+        } else {
+            None
+        }
+    })
+}
+
 /// A newtype around a single named feature flagset, so that it can be
 /// deserialized from a string instead of an integer.
 #[derive(Debug, Default, PartialEq, Eq, Clone)]

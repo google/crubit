@@ -293,7 +293,7 @@ fn parse_features(s: &str) -> Result<flagset::FlagSet<crubit_feature::CrubitFeat
     }
     let mut features = flagset::FlagSet::<crubit_feature::CrubitFeature>::default();
     for feature in s.split(',') {
-        let Some(feature) = crubit_feature::named_features(feature.as_bytes()) else {
+        let Some(feature) = crubit_feature::parse_feature_name(feature) else {
             bail!("Invalid Crubit feature name: {feature:?}");
         };
         features |= feature;
@@ -313,7 +313,7 @@ fn parse_crate_feature(
     ensure!(!crate_name.is_empty(), "Empty crate names are invalid");
 
     let feature_name = &s[(pos + 1)..];
-    let Some(features) = crubit_feature::named_features(feature_name.as_bytes()) else {
+    let Some(features) = crubit_feature::parse_feature_name(feature_name) else {
         bail!("Invalid Crubit feature name: {feature_name:?}");
     };
 

@@ -13,12 +13,14 @@ fn rs_bindings_from_cc_cmd() -> Command {
     Command::new(env!("RS_BINDINGS_FROM_CC"))
 }
 
-fn target_args_json(headers: &[PathBuf]) -> String {
+fn target_args_json(headers: &[PathBuf], features: &[&str]) -> String {
     let quoted_headers: Vec<String> =
         headers.iter().map(|h| format!("\"{}\"", h.display())).collect();
+    let quoted_features: Vec<String> = features.iter().map(|f| format!("\"{f}\"")).collect();
     format!(
-        r#"[{{"t": "//foo/bar:baz", "h": [{}], "f": ["supported"]}}]"#,
-        quoted_headers.join(", ")
+        r#"[{{"t": "//foo/bar:baz", "h": [{}], "f": [{}]}}]"#,
+        quoted_headers.join(", "),
+        quoted_features.join(", ")
     )
 }
 
@@ -31,8 +33,10 @@ struct TestInvocation {
     rustfmt_exe_path: Option<&'static str>,
     rustfmt_config_path: Option<PathBuf>,
     public_headers: Vec<PathBuf>,
+    features: Vec<&'static str>,
     extra_crubit_args: Vec<String>,
     clang_args: Vec<String>,
+    env_vars: Vec<(&'static str, &'static str)>,
 }
 
 impl TestInvocation {
@@ -49,8 +53,10 @@ impl TestInvocation {
             rustfmt_exe_path: Some(RUSTFMT_EXE_PATH),
             rustfmt_config_path: None,
             public_headers: Vec::new(),
+            features: vec!["supported"],
             extra_crubit_args: Vec::new(),
             clang_args: Vec::new(),
+            env_vars: Vec::new(),
         }
     }
 
@@ -78,8 +84,14 @@ impl TestInvocation {
         }
         let public_headers_arg: Vec<String> =
             self.public_headers.iter().map(|h| h.display().to_string()).collect();
-        cmd.arg(format!("--public_headers={}", public_headers_arg.join(",")))
-            .arg(format!("--target_args={}", target_args_json(&self.public_headers)));
+        cmd.arg(format!("--public_headers={}", public_headers_arg.join(","))).arg(format!(
+            "--target_args={}",
+            target_args_json(&self.public_headers, &self.features)
+        ));
+        cmd.env_remove("CRUBIT_IGNORE_UNRECOGNIZED_CRUBIT_FEATURES");
+        for (k, v) in &self.env_vars {
+            cmd.env(k, v);
+        }
         for arg in &self.extra_crubit_args {
             cmd.arg(arg);
         }
@@ -328,4 +340,41 @@ fn test_clang_depfile_args() {
         contains_substring(included_hdr.display().to_string()),
         "Verify that the depfile includes transitive dependencies"
     );
+}
+
+#[gtest]
+fn test_ignore_unrecognized_crubit_features() {
+    let mut inv = TestInvocation::new();
+    inv.write_header("hello_world.h", "int foo();\n");
+    inv.features = vec!["supported", "no_such_feature"];
+
+    let out = inv.run();
+    expect_false!(out.status.success());
+    expect_that!(
+        String::from_utf8_lossy(&out.stderr),
+        contains_substring("Invalid Crubit feature name")
+    );
+
+    inv.env_vars = vec![("CRUBIT_IGNORE_UNRECOGNIZED_CRUBIT_FEATURES", "0")];
+    expect_false!(inv.run().status.success());
+
+    inv.env_vars = vec![("CRUBIT_IGNORE_UNRECOGNIZED_CRUBIT_FEATURES", "1")];
+    inv.run_and_expect_success();
+    expect_that!(fs::read_to_string(&inv.rs_out).unwrap(), contains_substring("foo"));
+
+    let mut inv_target_to_arg = TestInvocation::new();
+    let hdr = inv_target_to_arg.write_header("hello_world.h", "int foo();\n");
+    inv_target_to_arg.extra_crubit_args.push(format!(
+        r#"--target_to_arg={{"t": "//foo/bar:baz", "h": ["{}"], "f": ["supported", "no_such_feature"]}}"#,
+        hdr.display()
+    ));
+    let target_to_arg_out = inv_target_to_arg.run();
+    expect_false!(target_to_arg_out.status.success());
+    expect_that!(
+        String::from_utf8_lossy(&target_to_arg_out.stderr),
+        contains_substring("Invalid Crubit feature name")
+    );
+    inv_target_to_arg.env_vars.push(("CRUBIT_IGNORE_UNRECOGNIZED_CRUBIT_FEATURES", "1"));
+    inv_target_to_arg.run_and_expect_success();
+    expect_that!(fs::read_to_string(&inv_target_to_arg.rs_out).unwrap(), contains_substring("foo"));
 }

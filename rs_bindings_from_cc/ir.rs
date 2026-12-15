@@ -396,10 +396,10 @@ pub fn proto_to_ir(proto: &ir_generated::IR) -> Result<IR> {
         .map(|(target, feature_set)| {
             let mut features = flagset::FlagSet::<CrubitFeature>::default();
             for feature_name in feature_set.iter() {
-                let feature_flags =
-                    crubit_feature::named_features(feature_name.as_str().as_bytes()).with_context(
-                        || format!("Invalid Crubit feature name: {:?}", feature_name.as_str()),
-                    )?;
+                let feature_flags = crubit_feature::parse_feature_name(feature_name.as_str())
+                    .with_context(|| {
+                        format!("Invalid Crubit feature name: {:?}", feature_name.as_str())
+                    })?;
                 features |= feature_flags;
             }
             Ok::<_, Error>((

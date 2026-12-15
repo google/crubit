@@ -46,16 +46,20 @@ fn new_db<'tcx>(
     let mut crate_name_to_features =
         <HashMap<Rc<str>, flagset::FlagSet<crubit_feature::CrubitFeature>>>::new();
     for (crate_name, features) in &cmdline.crate_features {
-        let accumulated_features = crate_name_to_features
-            .entry(crate_name.as_str().into())
-            .or_insert(cmdline.default_crate_features);
-        *accumulated_features |= *features
+        if !features.is_empty() {
+            let accumulated_features = crate_name_to_features
+                .entry(crate_name.as_str().into())
+                .or_insert(cmdline.default_crate_features);
+            *accumulated_features |= *features
+        }
     }
     for (crate_name, features) in &cmdline.crate_disabled_features {
-        let accumulated_features = crate_name_to_features
-            .entry(crate_name.as_str().into())
-            .or_insert(cmdline.default_crate_features);
-        *accumulated_features -= *features
+        if !features.is_empty() {
+            let accumulated_features = crate_name_to_features
+                .entry(crate_name.as_str().into())
+                .or_insert(cmdline.default_crate_features);
+            *accumulated_features -= *features
+        }
     }
     let include_guard = if let Some(include_guard) = &cmdline.h_out_include_guard {
         IncludeGuard::Guard(include_guard.clone())

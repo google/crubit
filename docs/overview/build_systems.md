@@ -108,3 +108,9 @@ themselves, and the Bazel rules for
 and
 [`rust_api_from_cpp`](https://github.com/google/crubit/tree/main/rs_bindings_from_cc/bazel_support)
 for how they are invoked.
+
+When invoking `cc_bindings_from_rs` or `rs_bindings_from_cc` in a build system
+that rolls Crubit independently of its feature configuration, consider setting
+the `CRUBIT_IGNORE_UNRECOGNIZED_CRUBIT_FEATURES=1` environment variable so that
+removed or unrecognized Crubit feature names are ignored instead of failing the
+build.
