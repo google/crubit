@@ -2785,21 +2785,23 @@ pub fn generate_function(
     let param_idents =
         func.params().iter().map(|p| make_rs_ident(p.identifier().as_str())).collect_vec();
 
-    // Skip thunk generation if the function is a method on a public base class,
-    // as the base class thunk will already have been generated, or if we generate
-    // a direct Rust implementation (`ThunklessImpl`).
+    // Skip thunk generation if the function is a method on a public base class (as the base class
+    // thunk will already have been generated), if we generate a direct Rust implementation
+    // (`ThunklessImpl`), or if we embed the function body via `inline_cpp!`.
     //
     // Note that this must be computed before `param_types` and `return_type` are adjusted below
     // to match the shape of the generated API: the same value is passed to `generate_func_body`,
     // so that the body cannot end up calling a thunk which was never generated.
     let thunkless_impl = thunkless_impl(db, &func, &param_types, &return_type);
-    let skip_thunk_generation: bool = thunkless_impl.is_some() || {
+    // Constructors and destructors cannot be emitted as `inline_cpp!` expressions, so they always
+    // use C++ thunks.
+    let inline_cpp_tokens = if func.cc_name().is_constructor() || func.cc_name().is_destructor() {
+        None
+    } else {
+        func.source_text_as_token_stream()
+    };
+    let skip_thunk_generation: bool = thunkless_impl.is_some() || inline_cpp_tokens.is_some() || {
         || {
-            // Note: `func.inline_cpp_source_text()` is populated by the C++ importer when
-            // `carcinize` is enabled.
-            if func.source_text_as_token_stream().is_some() {
-                return true;
-            }
             let Some(derived) = &derived_record else { return false };
             let Some(enclosing_id) = func.enclosing_item_id() else { return false };
             if enclosing_id == derived.id() {
@@ -2809,7 +2811,8 @@ pub fn generate_function(
             let Item::Record(_) = base_item else { return false };
             db.has_bindings(base_item.clone()).is_ok()
         }
-    }();
+    }(
+    );
 
     let thunk: Option<Thunk> = if skip_thunk_generation {
         None
@@ -2902,16 +2905,17 @@ pub fn generate_function(
 
     let create_func_body = || -> Result<TokenStream> {
         if reportable_status.is_ok() {
-            // Note: `func.inline_cpp_source_text()` is populated by the C++ importer when
-            // `carcinize` is enabled.
-            if let Some(body_tokens) = func.source_text_as_token_stream()
-                && let Some(inline_cpp_body) =
-                    generate_inline_cpp_call(db, &func, &param_types, &thunk_args, body_tokens)?
-            {
+            if let Some(body_tokens) = &inline_cpp_tokens {
                 return Ok(adjust_thunk_result_if_needed(
                     &impl_kind,
                     &return_type,
-                    inline_cpp_body,
+                    generate_inline_cpp_call(
+                        db,
+                        &func,
+                        &param_types,
+                        &thunk_args,
+                        body_tokens.clone(),
+                    )?,
                 ));
             }
             generate_func_body(
@@ -3120,18 +3124,14 @@ pub fn generate_function(
                 features |= free_features;
 
                 let free_func_body = if reportable_status.is_ok() {
-                    // Note: `func.inline_cpp_source_text()` is populated by the C++ importer when
-                    // `carcinize` is enabled.
-                    if let Some(body_tokens) = func.source_text_as_token_stream()
-                        && let Some(inline_cpp_body) = generate_inline_cpp_call(
+                    if let Some(body_tokens) = &inline_cpp_tokens {
+                        generate_inline_cpp_call(
                             db,
                             &func,
                             &free_param_types,
                             &free_thunk_args,
-                            body_tokens,
+                            body_tokens.clone(),
                         )?
-                    {
-                        inline_cpp_body
                     } else {
                         generate_func_body(
                             db,

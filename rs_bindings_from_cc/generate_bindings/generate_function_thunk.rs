@@ -1029,19 +1029,14 @@ pub fn generate_cc_thunk_parts(
 /// Generates an `inline_cpp!` macro invocation expression in Rust for `func`,
 /// reusing standard C-ABI parameter and return type lowering logic.
 ///
-/// Returns `Ok(None)` if the function cannot be emitted as an `inline_cpp!` expression,
-/// such as constructors and destructors which cannot be called directly as free expressions.
+/// `body_tokens` is the source text of the function body.
 pub fn generate_inline_cpp_call(
     db: &BindingsGenerator,
     func: &Func,
     param_types: &[RsTypeKind],
     thunk_args: &[TokenStream],
     body_tokens: TokenStream,
-) -> Result<Option<TokenStream>> {
-    if func.cc_name().is_constructor() || func.cc_name().is_destructor() {
-        return Ok(None);
-    }
-
+) -> Result<TokenStream> {
     let CcThunkParts {
         return_type_name,
         param_types: cc_param_types,
@@ -1099,7 +1094,7 @@ pub fn generate_inline_cpp_call(
         }
     };
 
-    Ok(Some(quote! {
+    Ok(quote! {
         unsafe {
             (::inline_cpp_macro::inline_cpp! {
                 (
@@ -1107,5 +1102,5 @@ pub fn generate_inline_cpp_call(
                 #body_block
             })( #( #adjusted_thunk_args ),* )
         }
-    }))
+    })
 }

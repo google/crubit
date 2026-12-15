@@ -286,6 +286,37 @@ fn test_non_pod_param_and_return_with_inline_cpp() -> Result<()> {
     Ok(())
 }
 
+#[gtest]
+fn test_user_defined_ctor_and_dtor_with_inline_cpp_still_generate_thunks() -> Result<()> {
+    let BindingsTokens { rs_api, rs_api_impl } = generate_bindings_tokens_from_cc_with_inline_cpp(
+        "struct Custom { \
+             int x; \
+             inline Custom() { x = 1; } \
+             inline ~Custom() { x = 0; } \
+         };",
+    )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            mod detail {
+                #[allow(unused_imports)]
+                use super::*;
+                unsafe extern "C" {
+                    ...
+                    pub(crate) unsafe fn ...(__this: *mut ::core::ffi::c_void);
+                    pub(crate) unsafe fn ...<'a>(
+                        __this: ::core::pin::Pin<&'a mut crate::Custom>
+                    );
+                }
+            }
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { ::inline_cpp_macro::inline_cpp! });
+    assert_cc_matches!(rs_api_impl, quote! { crubit::construct_at(__this); });
+    assert_cc_matches!(rs_api_impl, quote! { std::destroy_at(__this); });
+    Ok(())
+}
+
 /// `PartialEq::eq` is implemented by negating the result of `operator!=`, including when
 /// `operator!=` is called through `inline_cpp!`.
 #[gtest]
