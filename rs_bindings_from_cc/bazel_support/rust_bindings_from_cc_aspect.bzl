@@ -474,7 +474,7 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
     crubit_features = find_crubit_features(
         target,
         ctx,
-        default_features = [] if _is_external_absl(target.label) else DEFAULT_RS_BINDINGS_FROM_CC_FEATURES,
+        default_features = [] if _is_excluded_external_absl(target.label) else DEFAULT_RS_BINDINGS_FROM_CC_FEATURES,
     )
 
     extra_cpp_srcs = _get_additional_cpp_srcs(ctx)
@@ -719,8 +719,16 @@ def _propagation_predicate(ctx):
 
 _DISABLED_HINT_LABEL = Label("//features:disabled")
 
-def _is_external_absl(label):
-    return label.repo_name.startswith("abseil-cpp") or label.repo_name == "com_google_absl"
+_EXTERNAL_ABSL_ALLOWLIST = {
+    # Header-only alias for `std::string_view` in C++17+ OSS Abseil; keeping it
+    # enabled allows downstream targets to bind APIs using `absl::string_view`.
+    ("absl/strings", "string_view"): True,
+}
+
+def _is_excluded_external_absl(label):
+    if not (label.repo_name.startswith("abseil-cpp") or label.repo_name == "com_google_absl"):
+        return False
+    return (label.package, label.name) not in _EXTERNAL_ABSL_ALLOWLIST
 
 def _attr_predicate(ctx):
     if ctx.rule.qualified_kind.rule_name == "cc_library":
@@ -733,7 +741,7 @@ def _attr_predicate(ctx):
         has_disabled_hint = _DISABLED_HINT_LABEL in ctx.rule.attr.aspect_hints.value
         is_non_crubit = has_disabled_hint or (
             not ctx.rule.attr.aspect_hints.value and
-            (not DEFAULT_RS_BINDINGS_FROM_CC_FEATURES or _is_external_absl(ctx.rule.label))
+            (not DEFAULT_RS_BINDINGS_FROM_CC_FEATURES or _is_excluded_external_absl(ctx.rule.label))
         )
         if (
             is_non_crubit and
