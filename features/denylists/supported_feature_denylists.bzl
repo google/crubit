@@ -23,6 +23,14 @@ visibility("private")
 #
 # WARNING: Only add entries here as part of turning on a feature by default (i.e. adding it to
 # `SUPPORTED_FEATURES`). Do not add targets here for any other reason.
+#
+# NOTE: An empty denylist here is not enough on its own to stop gating on a
+# feature -- other Crubit clients need to also be checked (whether they globally
+# enable the feature and whether their denylist has any entries for it).
+# Denylists of other clients can be found below:
+# * Chromium: build/rust/crubit/features/denylist.gni
+#   https://source.chromium.org/chromium/chromium/src/+/main:build/rust/crubit/features/denylist.gni
+# * Android: TODO(chiw): Add Android's list.
 SUPPORTED_FEATURE_DENYLISTS = {
     "assume_lifetimes": [
         # buildifier: keep sorted <internal link>
