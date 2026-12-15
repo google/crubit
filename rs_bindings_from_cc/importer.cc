@@ -251,28 +251,14 @@ bool DetectFormatterFunction(const clang::Decl& decl,
 
 namespace {
 template <typename T>
-const T* _Nullable FindDecl(const clang::DeclContext* _Nonnull context,
+const T* _Nullable FindDecl(clang::ASTContext& ast_context,
+                            const clang::DeclContext* _Nonnull context,
                             llvm::StringRef name) {
-  if (const auto* _Nullable ns = llvm::dyn_cast<clang::NamespaceDecl>(context);
-      ns != nullptr) {
-    for (const auto* _Nonnull redecl : ns->redecls()) {
-      for (const clang::Decl* _Nonnull decl : redecl->decls()) {
-        if (const auto* _Nullable type = llvm::dyn_cast<T>(decl);
-            type != nullptr) {
-          if (type->getName() == name) {
-            return type;
-          }
-        }
-      }
-    }
-  } else {
-    for (const clang::Decl* _Nonnull decl : context->decls()) {
-      if (const auto* _Nullable type = llvm::dyn_cast<T>(decl);
-          type != nullptr) {
-        if (type->getName() == name) {
-          return type;
-        }
-      }
+  const clang::IdentifierInfo& ident = ast_context.Idents.get(name);
+  for (const clang::NamedDecl* _Nonnull decl :
+       context->lookup(clang::DeclarationName(&ident))) {
+    if (const auto* _Nullable type = llvm::dyn_cast<T>(decl); type != nullptr) {
+      return type;
     }
   }
   return nullptr;
@@ -282,28 +268,30 @@ const T* _Nullable FindDecl(const clang::DeclContext* _Nonnull context,
 // declared in the translation unit.  Most translation units don't declare it
 // (only headers that include `support/rs_std/traits.h` do), so its absence is
 // not an error.
-clang::QualType LookupRsCoreFmtDebug(
-    const clang::ASTContext* _Nonnull context) {
+clang::QualType LookupRsCoreFmtDebug(clang::ASTContext& context) {
   const clang::TranslationUnitDecl* translation_unit =
-      context->getTranslationUnitDecl();
+      context.getTranslationUnitDecl();
   const clang::NamespaceDecl* rs =
-      FindDecl<clang::NamespaceDecl>(translation_unit, "rs");
+      FindDecl<clang::NamespaceDecl>(context, translation_unit, "rs");
   if (rs == nullptr) {
     return clang::QualType();
   }
-  const clang::NamespaceDecl* core = FindDecl<clang::NamespaceDecl>(rs, "core");
+  const clang::NamespaceDecl* core =
+      FindDecl<clang::NamespaceDecl>(context, rs, "core");
   if (core == nullptr) {
     return clang::QualType();
   }
-  const clang::NamespaceDecl* fmt = FindDecl<clang::NamespaceDecl>(core, "fmt");
+  const clang::NamespaceDecl* fmt =
+      FindDecl<clang::NamespaceDecl>(context, core, "fmt");
   if (fmt == nullptr) {
     return clang::QualType();
   }
-  const clang::TypeDecl* debug = FindDecl<clang::TypeDecl>(fmt, "Debug");
+  const clang::TypeDecl* debug =
+      FindDecl<clang::TypeDecl>(context, fmt, "Debug");
   if (debug == nullptr) {
     return clang::QualType();
   }
-  return context->getTypeDeclType(debug);
+  return context.getTypeDeclType(debug);
 }
 
 // Returns the canonical declaration of `<ns_name>::impl`, or null if it is not
@@ -311,16 +299,16 @@ clang::QualType LookupRsCoreFmtDebug(
 // (only headers that include `support/rs_std/traits.h` do), so its absence is
 // not an error.
 const clang::ClassTemplateDecl* _Nullable LookupCanonicalImplInNamespace(
-    const clang::ASTContext* _Nonnull context, llvm::StringRef ns_name) {
+    clang::ASTContext& context, llvm::StringRef ns_name) {
   const clang::TranslationUnitDecl* translation_unit =
-      context->getTranslationUnitDecl();
+      context.getTranslationUnitDecl();
   const clang::NamespaceDecl* ns =
-      FindDecl<clang::NamespaceDecl>(translation_unit, ns_name);
+      FindDecl<clang::NamespaceDecl>(context, translation_unit, ns_name);
   if (ns == nullptr) {
     return nullptr;
   }
   const clang::ClassTemplateDecl* impl =
-      FindDecl<clang::ClassTemplateDecl>(ns, "impl");
+      FindDecl<clang::ClassTemplateDecl>(context, ns, "impl");
   if (impl == nullptr) {
     return nullptr;
   }
@@ -337,9 +325,9 @@ Importer::Importer(Invocation& invocation, clang::ASTContext& ctx,
           clang::ItaniumMangleContext::create(ctx_, ctx_.getDiagnostics()))),
       parser_(parser),
       module_comments_(ctx.getSourceManager()),
-      rs_core_fmt_debug_(LookupRsCoreFmtDebug(&ctx)),
-      rs_impl_(LookupCanonicalImplInNamespace(&ctx, "rs")),
-      rs_std_impl_(LookupCanonicalImplInNamespace(&ctx, "rs_std")) {
+      rs_core_fmt_debug_(LookupRsCoreFmtDebug(ctx)),
+      rs_impl_(LookupCanonicalImplInNamespace(ctx, "rs")),
+      rs_std_impl_(LookupCanonicalImplInNamespace(ctx, "rs_std")) {
 #if LLVM_DEV_DATE_GE(20260219)
   // The option arrived with pointer field protection in
   // https://github.com/llvm/llvm-project/commit/370d7ce58011eccfab8105eddbc028cc09c4c5e5
@@ -823,7 +811,7 @@ static std::vector<const clang::CXXRecordDecl*> GetDemotedDefinitions(
 }
 
 std::vector<clang::Decl*> Importer::GetCanonicalChildren(
-    const clang::DeclContext& decl_context) const {
+    const clang::DeclContext& decl_context, bool load_external) const {
   std::vector<clang::Decl*> result;
   const auto* spec_decl =
       llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(&decl_context);
@@ -845,8 +833,9 @@ std::vector<clang::Decl*> Importer::GetCanonicalChildren(
   //
   // The children are sorted by source order afterwards, so the order in which
   // they are collected here only matters for ties, and it is deterministic.
-  std::vector<clang::Decl*> children(decl_context.decls_begin(),
-                                     decl_context.decls_end());
+  auto decls =
+      load_external ? decl_context.decls() : decl_context.noload_decls();
+  std::vector<clang::Decl*> children(decls.begin(), decls.end());
   if (const auto* record = llvm::dyn_cast<clang::CXXRecordDecl>(&decl_context);
       record != nullptr) {
     for (const clang::CXXRecordDecl* demoted : GetDemotedDefinitions(*record)) {
@@ -882,6 +871,7 @@ std::vector<clang::Decl*> Importer::GetCanonicalChildren(
     }
   }
   for (clang::Decl* decl : children) {
+    if (!load_external && decl->isFromASTFile()) continue;
     if (decls_from_macro_parsing_.contains(decl)) continue;
     if (!is_always_instantiate) {
       if (auto* method_decl = llvm::dyn_cast<clang::CXXMethodDecl>(decl)) {
@@ -910,7 +900,7 @@ std::vector<clang::Decl*> Importer::GetCanonicalChildren(
 
     if (const auto* linkage_spec_decl =
             llvm::dyn_cast<clang::LinkageSpecDecl>(decl)) {
-      llvm::move(GetCanonicalChildren(*linkage_spec_decl),
+      llvm::move(GetCanonicalChildren(*linkage_spec_decl, load_external),
                  std::back_inserter(result));
       continue;
     }
@@ -1248,16 +1238,21 @@ Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
   //
   // The locations are translated to the copy of the header that `comments_`
   // are in (see `TranslateToCommentFile`).
-  const clang::Decl& decl_for_locations =
-      GetDeclForSourceLocations(decl, ctx_, source_order_cache_);
+  const clang::Decl* decl_for_locations = &decl;
   std::vector<const clang::RawComment*> comments_in_range;
-  if (&decl_for_locations == &decl ||
-      !clang::isa<clang::NamespaceDecl>(&decl)) {
+  if (!comments_.empty()) {
     comments_in_range.assign(
         llvm::lower_bound(comments_, TranslateToCommentFile(decl.getBeginLoc()),
                           compare_locations),
         llvm::upper_bound(comments_, TranslateToCommentFile(decl.getEndLoc()),
                           compare_locations));
+    if (!comments_in_range.empty() && clang::isa<clang::NamespaceDecl>(&decl)) {
+      decl_for_locations =
+          &GetDeclForSourceLocations(decl, ctx_, source_order_cache_);
+      if (decl_for_locations != &decl) {
+        comments_in_range.clear();
+      }
+    }
   }
 
   std::map<clang::SourceLocation, const clang::RawComment*,
@@ -1271,6 +1266,7 @@ Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
   // We remove comments attached to a child decl or that are within a child
   // decl.
   auto erase_comments_of_child = [&](const clang::Decl& child) {
+    if (ordered_comments.empty()) return;
     if (auto raw_comment = GetRawComment(child)) {
       ordered_comments.erase(
           TranslateToCommentFile(raw_comment->getBeginLoc()));
@@ -1291,25 +1287,39 @@ Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
 
   const auto& decl_context = clang::cast<clang::DeclContext>(decl);
   const bool is_record = clang::isa<clang::RecordDecl>(&decl_context);
-  for (auto decl : GetCanonicalChildren(decl_context)) {
-    const crubit::ffi::Item* item = nullptr;
-    if (ShouldImportEagerlyDecl(*decl, is_record)) {
-      item = GetDeclItem(decl);
-    } else if (auto it = import_cache_.find(decl); it != import_cache_.end()) {
-      item = it->second.proto_item.get();
+  const bool load_external = is_record || !can_skip_external_decls_;
+  if (load_external || !decl.isFromASTFile()) {
+    for (auto child : GetCanonicalChildren(decl_context, load_external)) {
+      const crubit::ffi::Item* item = nullptr;
+      if (ShouldImportEagerlyDecl(*child, is_record)) {
+        item = GetDeclItem(child);
+      } else if (auto it = import_cache_.find(child);
+                 it != import_cache_.end()) {
+        item = it->second.proto_item.get();
+      }
+      // Only add item ids for decls that can be successfully imported.
+      if (item != nullptr) {
+        auto item_id = GenerateItemId(*child);
+        // TODO(rosica): Drop this check when we start importing also other
+        // redecls, not just the canonical
+        if (visited_item_ids.insert(item_id).second) {
+          decl_items.canonical_children.push_back({child, item_id});
+        }
+      }
+
+      erase_comments_of_child(*child);
     }
-    // Only add item ids for decls that can be successfully imported.
-    if (item != nullptr) {
-      auto item_id = GenerateItemId(*decl);
-      // TODO(rosica): Drop this check when we start importing also other
-      // redecls, not just the canonical
-      if (visited_item_ids.find(item_id) == visited_item_ids.end()) {
-        visited_item_ids.insert(item_id);
-        decl_items.canonical_children.push_back({decl, item_id});
+  }
+  if (!load_external) {
+    if (auto it = imported_children_by_parent_.find(&decl_context);
+        it != imported_children_by_parent_.end()) {
+      for (clang::Decl* child : it->second) {
+        auto item_id = GenerateItemId(*child);
+        if (visited_item_ids.insert(item_id).second) {
+          decl_items.canonical_children.push_back({child, item_id});
+        }
       }
     }
-
-    erase_comments_of_child(*decl);
   }
 
   // With header modules, the children of the other copies of this namespace
@@ -1321,7 +1331,7 @@ Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
     for (const clang::Decl* redecl : decl.redecls()) {
       if (redecl == &decl ||
           &GetDeclForSourceLocations(*redecl, ctx_, source_order_cache_) !=
-              &decl_for_locations) {
+              decl_for_locations) {
         continue;
       }
       for (const clang::Decl* child :
@@ -1708,6 +1718,38 @@ clang::SourceLocation Importer::TranslateToCommentFile(
   return sm.getComposedLoc(it->second, offset);
 }
 
+bool Importer::IsFileLoadedFromModule(clang::FileEntryRef file) const {
+  if (ctx_.getExternalSource() == nullptr) {
+    return false;
+  }
+  const clang::HeaderFileInfo* hfi =
+      sema_.getPreprocessor().getHeaderSearchInfo().getExistingFileInfo(file);
+  return hfi != nullptr && hfi->Resolved;
+}
+
+bool Importer::ComputeCanSkipExternalDecls() const {
+  if (!invocation_.lazy_import_alien_decls() ||
+      ctx_.getExternalSource() == nullptr) {
+    return false;
+  }
+  const clang::SourceManager& sm = ctx_.getSourceManager();
+  for (const auto& [header, target] : invocation_.header_targets()) {
+    if (target != invocation_.target_) continue;
+    auto maybe_file = sm.getFileManager().getFileRef(header.IncludePath());
+    if (!maybe_file) {
+      llvm::consumeError(maybe_file.takeError());
+      if (llvm::is_contained(invocation_.public_headers_, header)) {
+        return false;
+      }
+      continue;
+    }
+    if (IsFileLoadedFromModule(*maybe_file)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 void Importer::ImportFreeComments() {
   clang::SourceManager& sm = ctx_.getSourceManager();
   // With header modules, the files that contain top-level declarations or
@@ -1717,7 +1759,8 @@ void Importer::ImportFreeComments() {
   // can still contain them.
   llvm::DenseSet<clang::FileID> textual_files;
   if (ctx_.getExternalSource() != nullptr) {
-    for (const clang::Decl* decl : ctx_.getTranslationUnitDecl()->decls()) {
+    for (const clang::Decl* decl :
+         ctx_.getTranslationUnitDecl()->noload_decls()) {
       if (decl->isFromASTFile() || decl->getLocation().isInvalid() ||
           clang::isa<clang::ImportDecl>(decl)) {
         continue;
@@ -1749,7 +1792,7 @@ void Importer::ImportFreeComments() {
         if (file_id.isValid() && !sm.isLoadedFileID(file_id) &&
             textual_files.contains(file_id)) {
           comment_file_ids_[&file->getFileEntry()] = file_id;
-        } else {
+        } else if (IsFileLoadedFromModule(*file)) {
           clang::FileID loaded_file_id = GetFirstLoadedFileID(*file);
           if (loaded_file_id.isValid()) {
             comment_file_ids_[&file->getFileEntry()] = loaded_file_id;
@@ -1775,10 +1818,14 @@ void Importer::ImportFreeComments() {
 }
 
 void Importer::FindAlwaysInstantiateSpecs(
-    const clang::DeclContext& decl_context) {
+    const clang::DeclContext& decl_context) const {
   for (const clang::Decl* decl : decl_context.decls()) {
     if (const auto* alias_decl =
             clang::dyn_cast<clang::TypedefNameDecl>(decl)) {
+      if (!alias_decl->hasAttrs() &&
+          alias_decl->getFirstDecl() == alias_decl->getMostRecentDecl()) {
+        continue;
+      }
       auto status_or_bool =
           HasAnnotationWithoutArgs(*alias_decl, "crubit_always_instantiate");
       if (!status_or_bool) {
@@ -1792,7 +1839,7 @@ void Importer::FindAlwaysInstantiateSpecs(
             if (const auto* canonical_spec =
                     clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(
                         spec->getCanonicalDecl())) {
-              always_instantiate_specs_.insert(canonical_spec);
+              always_instantiate_specs_->insert(canonical_spec);
             }
           }
         }
@@ -1819,11 +1866,6 @@ static bool IsInSpecialCasedNamespace(const clang::Decl& decl) {
 
 bool Importer::IsAlwaysInstantiate(
     const clang::ClassTemplateSpecializationDecl& spec_decl) const {
-  if (always_instantiate_specs_.contains(
-          clang::cast<clang::ClassTemplateSpecializationDecl>(
-              spec_decl.getCanonicalDecl()))) {
-    return true;
-  }
   if (auto* template_decl = spec_decl.getSpecializedTemplate()) {
     if (auto* templated_decl = template_decl->getTemplatedDecl()) {
       if (IsInSpecialCasedNamespace(*templated_decl)) {
@@ -1838,7 +1880,13 @@ bool Importer::IsAlwaysInstantiate(
       }
     }
   }
-  return false;
+  if (!always_instantiate_specs_.has_value()) {
+    always_instantiate_specs_.emplace();
+    FindAlwaysInstantiateSpecs(*ctx_.getTranslationUnitDecl());
+  }
+  return always_instantiate_specs_->contains(
+      clang::cast<clang::ClassTemplateSpecializationDecl>(
+          spec_decl.getCanonicalDecl()));
 }
 
 // Returns the type that `type` spells, looking only through attributes (such
@@ -2130,6 +2178,10 @@ void Importer::ImportMacroConstants() {
     macros.push_back({identifier, macro_info, std::move(error)});
   }
 
+  if (macros.empty()) {
+    return;
+  }
+
   // `Preprocessor::macros()` iterates over a hash map. Add the variables to the
   // translation unit in source order instead, so that the order of its
   // declarations (which is the order they are imported in, and breaks ties
@@ -2152,14 +2204,19 @@ void Importer::ImportMacroConstants() {
   // `S`. They aren't declared by the headers, so they are excluded from the
   // import. `last_decl` is the last declaration of the translation unit that
   // has been accounted for (as a declaration of the headers, a synthesized
-  // variable, or a declaration from parsing a macro).
+  // variable, or a declaration from parsing a macro). External lexical decls
+  // loaded from modules are prepended before `FirstDecl`, so `noload_decls()`
+  // suffices to track the tail.
   clang::Decl* last_decl = nullptr;
-  for (clang::Decl* decl : translation_unit->decls()) last_decl = decl;
+  for (clang::Decl* decl : translation_unit->noload_decls()) last_decl = decl;
   auto exclude_decls_from_parsing = [&] {
-    clang::Decl* decl = last_decl != nullptr ? last_decl->getNextDeclInContext()
-                                             : *translation_unit->decls_begin();
+    clang::Decl* decl = last_decl != nullptr
+                            ? last_decl->getNextDeclInContext()
+                            : *translation_unit->noload_decls_begin();
     for (; decl != nullptr; decl = decl->getNextDeclInContext()) {
-      decls_from_macro_parsing_.insert(decl);
+      if (!decl->isFromASTFile()) {
+        decls_from_macro_parsing_.insert(decl);
+      }
       last_decl = decl;
     }
   };
@@ -2235,7 +2292,7 @@ bool Importer::IsTypeDeclImported(clang::QualType type) {
 
 void Importer::Import(
     clang::TranslationUnitDecl* _Nonnull translation_unit_decl) {
-  FindAlwaysInstantiateSpecs(*translation_unit_decl);
+  can_skip_external_decls_ = ComputeCanSkipExternalDecls();
   ImportFreeComments();
   ImportMacroConstants();
   clang::SourceManager& sm = ctx_.getSourceManager();
@@ -2449,15 +2506,22 @@ void Importer::Import(
 }
 
 static bool HasDeclsFromCurrentTarget(const clang::DeclContext& dc,
-                                      const ImportContext& ictx) {
-  for (const clang::Decl* decl : dc.decls()) {
+                                      const ImportContext& ictx,
+                                      bool load_external) {
+  if (!load_external &&
+      clang::Decl::castFromDeclContext(&dc)->isFromASTFile()) {
+    return false;
+  }
+  for (const clang::Decl* decl :
+       load_external ? dc.decls() : dc.noload_decls()) {
+    if (!load_external && decl->isFromASTFile()) continue;
     if (ictx.IsFromCurrentTarget(*decl)) {
       return true;
     }
     if (const auto* child_dc = clang::dyn_cast<clang::DeclContext>(decl)) {
       if ((clang::isa<clang::NamespaceDecl>(decl) ||
            clang::isa<clang::LinkageSpecDecl>(decl)) &&
-          HasDeclsFromCurrentTarget(*child_dc, ictx)) {
+          HasDeclsFromCurrentTarget(*child_dc, ictx, load_external)) {
         return true;
       }
     }
@@ -2465,15 +2529,48 @@ static bool HasDeclsFromCurrentTarget(const clang::DeclContext& dc,
   return false;
 }
 
+// Returns the `TranslationUnitDecl` or `NamespaceDecl` whose
+// `GetCanonicalChildren` would emit `decl` if `decl` is loaded from an AST
+// file, or nullptr otherwise (textual decls are already visited directly by
+// `GetCanonicalChildren(..., /*load_external=*/false)`).
+static const clang::DeclContext* _Nullable GetExternalCanonicalChildrenParent(
+    clang::Decl* _Nonnull decl, const ImportContext& ictx) {
+  const clang::Decl* child_for_parent = decl;
+  if (clang::isa<clang::ClassTemplateSpecializationDecl>(decl)) {
+    child_for_parent = ictx.GetTemplateSpecializationAlias(decl);
+    if (child_for_parent == nullptr) return nullptr;
+  }
+  if (!child_for_parent->isFromASTFile()) return nullptr;
+  const clang::DeclContext* dc = child_for_parent->getLexicalDeclContext();
+  if (const auto* enum_decl = clang::dyn_cast_or_null<clang::EnumDecl>(dc);
+      enum_decl != nullptr && enum_decl->getName().empty() &&
+      clang::isa<clang::EnumConstantDecl>(child_for_parent)) {
+    dc = enum_decl->getLexicalDeclContext();
+  }
+  while (const auto* linkage =
+             clang::dyn_cast_or_null<clang::LinkageSpecDecl>(dc)) {
+    dc = linkage->getLexicalParent();
+  }
+  return dc != nullptr && (dc->isTranslationUnit() ||
+                           clang::isa<clang::NamespaceDecl>(dc))
+             ? dc
+             : nullptr;
+}
+
 void Importer::ImportDeclsFromDeclContext(
     const clang::DeclContext& decl_context) {
   const bool is_record = clang::isa<clang::RecordDecl>(&decl_context);
-  for (auto decl : GetCanonicalChildren(decl_context)) {
+  const bool load_external = is_record || !can_skip_external_decls_;
+  if (!load_external &&
+      clang::Decl::castFromDeclContext(&decl_context)->isFromASTFile()) {
+    return;
+  }
+  for (auto decl : GetCanonicalChildren(decl_context, load_external)) {
     if (ShouldImportEagerlyDecl(*decl, is_record)) {
       GetDeclItem(decl);
     } else if (const auto* ns_decl =
                    clang::dyn_cast<clang::NamespaceDecl>(decl)) {
-      if (HasDeclsFromCurrentTarget(*ns_decl, *this)) {
+      if (HasDeclsFromCurrentTarget(*ns_decl, *this, load_external)) {
         GetDeclItem(decl);
       }
     }
@@ -2629,6 +2726,15 @@ const crubit::ffi::Item* _Nullable Importer::GetDeclItem(
   // not have its corresponding IR item, resulting in lookup failures (crashes)
   // when generating bindings.
   if (item_ptr != nullptr) {
+    if (can_skip_external_decls_) {
+      if (clang::Decl* canonical_decl = CanonicalizeDecl(decl)) {
+        if (const clang::DeclContext* lexical_parent =
+                GetExternalCanonicalChildrenParent(canonical_decl, *this)) {
+          imported_children_by_parent_[lexical_parent].push_back(
+              canonical_decl);
+        }
+      }
+    }
     // In lazy mode, alien decls are imported on demand, so make sure their
     // enclosing namespaces are imported too. Skip namespaces that are already
     // in the cache: in the common case the enclosing namespace is the one
@@ -3262,9 +3368,18 @@ llvm::Expected<std::optional<bool>> Importer::DetectFormatterForType(
   }
   const clang::DeclContext* _Nonnull context =
       lookup_decl->getDeclContext()->getEnclosingNamespaceContext();
-  for (const clang::Decl* _Nonnull decl : context->decls()) {
-    if (DetectFormatterFunction(*decl, target)) {
-      return true;
+  const clang::DeclarationName names[] = {
+      clang::DeclarationName(&ctx_.Idents.get("AbslStringify")),
+      ctx_.DeclarationNames.getCXXOperatorName(clang::OO_LessLess),
+  };
+  for (const clang::DeclarationName& name : names) {
+    for (const clang::NamedDecl* _Nonnull decl : context->lookup(name)) {
+      for (const clang::Decl* _Nonnull redecl : decl->redecls()) {
+        if (redecl->getLexicalDeclContext() == context &&
+            DetectFormatterFunction(*redecl, target)) {
+          return true;
+        }
+      }
     }
   }
   return std::nullopt;

@@ -92,6 +92,10 @@ class Invocation {
                                          : std::nullopt;
   }
 
+  const llvm::DenseMap<HeaderName, BazelLabel>& header_targets() const {
+    return header_targets_;
+  }
+
   // The main target from which we are importing.
   const BazelLabel target_;
 
