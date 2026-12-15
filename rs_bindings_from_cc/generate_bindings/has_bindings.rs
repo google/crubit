@@ -81,6 +81,28 @@ fn check_rs_type_kind_for_errors(
         })
 }
 
+/// Returns true if `item` is `std::source_location` (skipping inline ABI
+/// namespaces such as `std::__u` or `std::__1`).
+fn is_std_source_location(db: &BindingsGenerator, item: &Item) -> bool {
+    if !matches!(item, Item::Record(_) | Item::IncompleteRecord(_))
+        || item.cc_name_as_str() != Some("source_location")
+    {
+        return false;
+    }
+    let mut enclosing = item.enclosing_item_id();
+    while let Some(parent_id) = enclosing {
+        let Item::Namespace(ns) = db.find_untyped_decl(parent_id) else {
+            return false;
+        };
+        if ns.is_inline() {
+            enclosing = ns.enclosing_item_id();
+            continue;
+        }
+        return ns.cc_name().as_str() == "std" && ns.enclosing_item_id().is_none();
+    }
+    false
+}
+
 /// Implementation of `BindingsGenerator::has_bindings`.
 pub fn has_bindings(db: &BindingsGenerator, item: Item) -> Result<(), NoBindingsReason> {
     if let Some(name) = item.cc_name_as_str() {
@@ -88,6 +110,13 @@ pub fn has_bindings(db: &BindingsGenerator, item: Item) -> Result<(), NoBindings
         if name.starts_with("__") && !matches!(item, Item::Namespace(_)) {
             return Err(NoBindingsReason::LeadingDunder { name: name.to_string() });
         }
+    }
+
+    if is_std_source_location(db, &item) {
+        return Err(NoBindingsReason::Unsupported(anyhow!(
+            "`std::source_location` is not supported: `std::source_location::current()` is \
+             `consteval` and cannot capture a Rust call site. Use `absl::SourceLocation` instead."
+        )));
     }
 
     match missing_feature_descriptions(db, &item) {
