@@ -109,6 +109,59 @@ def _get_extra_cpp_srcs_command_line(extra_cpp_srcs):
         return []
     return ["--extra_cpp_srcs=" + ",".join([x.path for x in extra_cpp_srcs])]
 
+def _optional_executable(target):
+    """Returns the executable File for a formatter target, or None if empty."""
+    files_to_run = target[DefaultInfo].files_to_run
+    if files_to_run.executable != None:
+        return files_to_run.executable
+    files = target[DefaultInfo].files.to_list()
+    return files[0] if files else None
+
+def _optional_tool(target):
+    """Returns a tool entry for ctx.actions.run, or None if the target is empty."""
+    files_to_run = target[DefaultInfo].files_to_run
+    if files_to_run.executable != None:
+        return files_to_run
+    files = target[DefaultInfo].files.to_list()
+    return files[0] if files else None
+
+def _get_stl_libcxx_dirs(stl_headers):
+    """Returns deterministic unique `.../c++/v1` directories from `stl_headers`."""
+    dirs = []
+    seen = {}
+    for hdr in stl_headers:
+        idx = hdr.path.find("/c++/v1/")
+        if idx != -1:
+            d = hdr.path[:idx + len("/c++/v1")]
+            if d not in seen:
+                seen[d] = True
+                dirs.append(d)
+    return sorted(dirs, key = lambda d: (len(d), d))
+
+def _override_stl_libcxx_flags(cc_cmd_line, stl_libcxx_dirs):
+    """Replaces host C++ stdlib `-isystem` flags with `stl_libcxx_dirs`."""
+    filtered = ["-nostdinc++"]
+    for d in stl_libcxx_dirs:
+        filtered.extend(["-isystem", d])
+    skip_next = False
+    for i, flag in enumerate(cc_cmd_line):
+        if skip_next:
+            skip_next = False
+            continue
+        if flag == "-nostdinc++":
+            continue
+        if flag == "-isystem" and i + 1 < len(cc_cmd_line):
+            nxt = cc_cmd_line[i + 1]
+            if nxt in stl_libcxx_dirs or "/c++/" in nxt or "/lib/gcc/" in nxt:
+                skip_next = True
+                continue
+        elif flag.startswith("-isystem"):
+            val = flag[len("-isystem"):]
+            if val in stl_libcxx_dirs or "/c++/" in val or "/lib/gcc/" in val:
+                continue
+        filtered.append(flag)
+    return filtered
+
 def generate_bindings(
         ctx,
         attr,
@@ -163,6 +216,9 @@ def generate_bindings(
 
     verbose_log_flags = []
 
+    clang_format = _optional_executable(ctx.attr._clang_format)
+    rustfmt = _optional_executable(ctx.attr._rustfmt)
+
     rs_bindings_from_cc_flags = verbose_log_flags + [
         "--target=" + str(ctx.label),
         "--rs_out",
@@ -171,13 +227,19 @@ def generate_bindings(
         cc_output.path,
         "--crubit_support_path_format",
         "\"support/{header}\"",
-        "--clang_format_exe_path",
-        ctx.file._clang_format.path,
-        "--rustfmt_exe_path",
-        ctx.file._rustfmt.path,
-        "--rustfmt_config_path",
-        ctx.file._rustfmt_cfg.path,
     ]
+    if clang_format != None:
+        rs_bindings_from_cc_flags += [
+            "--clang_format_exe_path",
+            clang_format.path,
+        ]
+    if rustfmt != None:
+        rs_bindings_from_cc_flags += [
+            "--rustfmt_exe_path",
+            rustfmt.path,
+            "--rustfmt_config_path",
+            ctx.file._rustfmt_cfg.path,
+        ]
 
     if ctx.attr._lazy_import_alien_decls[BuildSettingInfo].value:
         rs_bindings_from_cc_flags.append("--lazy_import_alien_decls")
@@ -227,8 +289,21 @@ def generate_bindings(
     # Order any overrides *after* defaults set above.
     rs_bindings_from_cc_flags += extra_rs_bindings_from_cc_cli_flags
 
+    stl_libcxx_dirs = _get_stl_libcxx_dirs(toolchain.rs_bindings_from_cc_toolchain_info.stl_headers)
+    use_stl_libcxx_override = bool(stl_libcxx_dirs) and not any([
+        d in cc_toolchain.built_in_include_directories
+        for d in stl_libcxx_dirs
+    ])
+    if use_stl_libcxx_override:
+        direct_system_includes = stl_libcxx_dirs + [
+            d
+            for d in cc_toolchain.built_in_include_directories
+            if "/c++/" not in d and "/lib/gcc/" not in d
+        ]
+    else:
+        direct_system_includes = cc_toolchain.built_in_include_directories
     system_include_directories = depset(
-        direct = cc_toolchain.built_in_include_directories,
+        direct = direct_system_includes,
         transitive = [compilation_context.system_includes],
     )
 
@@ -299,16 +374,19 @@ def generate_bindings(
     args.add("--driver_path=" + cc_toolchain.compiler_executable)
     args.add_all(target_args, before_each = "--target_to_arg")
     args.add_all(rs_bindings_from_cc_flags + hdrs_flags + _get_extra_rs_srcs_command_line(extra_rs_srcs) + _get_unstable_rust_features_command_line(unstable_rust_features) + _get_extra_cpp_srcs_command_line(extra_cpp_srcs))
-    args.add("--")
-    args.add_all(cc_common.get_memory_inefficient_command_line(
+    cc_cmd_line = cc_common.get_memory_inefficient_command_line(
         feature_configuration = feature_configuration,
         action_name = ACTION_NAMES.cpp_compile,
         variables = variables,
-    ))
+    )
+    if use_stl_libcxx_override:
+        cc_cmd_line = _override_stl_libcxx_flags(cc_cmd_line, stl_libcxx_dirs)
+    args.add("--")
+    args.add_all(cc_cmd_line)
     ctx.actions.run(
         outputs = [x for x in [cc_output, rs_output, error_report_output] if x != None],
         inputs = depset(
-            direct = ctx.files._rustfmt_cfg + extra_cpp_srcs + public_hdrs,
+            direct = (ctx.files._rustfmt_cfg if rustfmt != None else []) + extra_cpp_srcs + public_hdrs,
             transitive = [
                 action_inputs,
                 compilation_context.headers,
@@ -316,8 +394,12 @@ def generate_bindings(
             ],
         ),
         tools = [
-            ctx.attr._clang_format[DefaultInfo].files_to_run,
-            ctx.attr._rustfmt[DefaultInfo].files_to_run,
+            t
+            for t in [
+                _optional_tool(ctx.attr._clang_format),
+                _optional_tool(ctx.attr._rustfmt),
+            ]
+            if t != None
         ],
         executable = rs_bindings_from_cc_tool,
         arguments = [args],
@@ -329,3 +411,8 @@ def generate_bindings(
         ),
     )
     return (cc_output, rs_output, error_report_output)
+
+generate_bindings_testing = struct(
+    get_stl_libcxx_dirs = _get_stl_libcxx_dirs,
+    override_stl_libcxx_flags = _override_stl_libcxx_flags,
+)
