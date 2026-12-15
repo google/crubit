@@ -92,12 +92,4 @@ __rust_thunk__0c525269__ZNKSt3__u16reverse_iteratorIPKcE4baseEv(
 static_assert((char const* (::std::reverse_iterator<const char*>::*)() const) &
               ::std::reverse_iterator<const char*>::base);
 
-static_assert(CRUBIT_SIZEOF(class std::reverse_iterator<const wchar_t*>) == 8);
-static_assert(alignof(class std::reverse_iterator<const wchar_t*>) == 8);
-
-extern "C" void __rust_thunk__163f6ca4__ZNSt3__u16reverse_iteratorIPKwEC1Ev(
-    class std::reverse_iterator<const wchar_t*>* __this) {
-  crubit::construct_at(__this);
-}
-
 #pragma clang diagnostic pop
