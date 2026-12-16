@@ -9326,3 +9326,21 @@ fn test_record_field_explicit_lifetimes_collected_from_private_and_public_fields
         record.field_explicit_lifetimes().iter().map(|s| s.as_str()).collect();
     expect_eq!(lifetimes, vec!["a", "b"]);
 }
+
+#[gtest]
+fn test_noreturn_attributes_are_known() {
+    let proto = ir_proto_from_cc(
+        r#"
+        [[noreturn]] void Cxx11NoReturn();
+        __attribute__((noreturn)) void GnuNoReturn();
+        _Noreturn void C11NoReturn();
+        "#,
+    )
+    .unwrap();
+    let ir = make_test_ir(&proto).unwrap();
+    for name in ["Cxx11NoReturn", "GnuNoReturn", "C11NoReturn"] {
+        let func = retrieve_func(&ir, name);
+        expect_true!(func.is_noreturn(), "expected {name} to have is_noreturn=true");
+        expect_eq!(func.unknown_attr(), None, "expected {name} to have unknown_attr=None");
+    }
+}
