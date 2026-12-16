@@ -100,5 +100,28 @@ TEST(PointerNullabilityTest,
   )cc"));
 }
 
+TEST(
+    PointerNullabilityTest,
+    NoWarningWhenNonPointerStructMemberWithNestedNonnullIsInitializedWithNull) {
+  EXPECT_TRUE(checkDiagnostics(R"cc(
+    // A struct template where the template param is for types on methods
+    // (accept and get), which are unrelated to the constructor. We
+    // should not warn when the template param is instantiated with a Nonnull
+    // pointer type, and a data member is constructed/init with nullptr, since
+    // the null init may be unrelated to the template param.
+    template <typename T>
+    struct Foo {
+      Foo(decltype(nullptr));
+      Foo(int);
+      void accept(T t);
+      T get();
+    };
+    struct S {
+      Foo<int* _Nonnull> target = nullptr;
+      Foo<int* _Nonnull> target2 = 0;
+    };
+  )cc"));
+}
+
 }  // namespace
 }  // namespace clang::tidy::nullability

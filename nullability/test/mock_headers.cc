@@ -498,6 +498,26 @@ static constexpr char NullabilityTestHeader[] = R"cc(
 #endif  // CRUBIT_NULLABILITY_TEST_NULLABILITY_TEST_H_
 )cc";
 
+// Mock of standard library <functional> header.
+static constexpr char FunctionalHeader[] = R"cc(
+#ifndef CRUBIT_NULLABILITY_TEST_FUNCTIONAL_H_
+#define CRUBIT_NULLABILITY_TEST_FUNCTIONAL_H_
+
+  namespace std {
+  using nullptr_t = decltype(nullptr);
+  template <class>
+  class function;
+  template <class R, class... Args>
+  class function<R(Args...)> {
+   public:
+    function() = default;
+    function(nullptr_t);
+  };
+  }  // namespace std
+
+#endif  // CRUBIT_NULLABILITY_TEST_FUNCTIONAL_H_
+)cc";
+
 // Mock of standard library <optional> header.
 static constexpr char OptionalHeader[] = R"cc(
 #ifndef CRUBIT_NULLABILITY_TEST_OPTIONAL_H_
@@ -610,6 +630,7 @@ makeMockHeaders() {
   Headers->emplace_back("check.h", CheckHeader);
   Headers->emplace_back("check_diagnostics_preamble.h",
                         CheckDiagnosticsPreamble);
+  Headers->emplace_back("functional", FunctionalHeader);
   Headers->emplace_back("memory", MemoryHeader);
   Headers->emplace_back("new", NewHeader);
   Headers->emplace_back("nullability_annotations.h",

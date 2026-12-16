@@ -109,5 +109,19 @@ TEST(PointerNullabilityTest,
   )cc"));
 }
 
+TEST(PointerNullabilityTest,
+     NoWarningWhenUnannotatedStdFunctionMemberWithNestedNonnullIsNull) {
+  EXPECT_TRUE(checkDiagnostics(R"cc(
+#include <functional>
+    struct Packet {};
+    struct S {
+      std::function<void(Packet* _Nonnull)> target = nullptr;
+    };
+    class C {
+      std::function<void(Packet* _Nonnull)> target = nullptr;
+    };
+  )cc"));
+}
+
 }  // namespace
 }  // namespace clang::tidy::nullability

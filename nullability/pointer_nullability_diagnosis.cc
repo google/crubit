@@ -1256,6 +1256,7 @@ static void checkNonnullPointerMemberDefaultInitializer(
     const FieldDecl& Member,
     llvm::SmallVector<PointerNullabilityDiagnostic>& Diags) {
   // Ignore if the member is not a pointer annotated as nonnull.
+  if (!isSupportedPointerType(Member.getType())) return;
   TypeNullability MemberTypeNullability = getTypeNullability(Member, Defaults);
   if (MemberTypeNullability.empty() ||
       MemberTypeNullability.front().concrete() != NullabilityKind::NonNull) {
