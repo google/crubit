@@ -148,8 +148,22 @@ SpecialMemberFunc GetMoveCtorSpecialMemberFunc(ImportContext& ictx,
 
 SpecialMemberFunc GetDestructorSpecialMemberFunc(
     clang::RecordDecl& record_decl) {
-  return GetSpecialMemberFunc(nullptr, record_decl,
-                              [](auto c) { return c->getDestructor(); });
+  SpecialMemberFunc destructor = GetSpecialMemberFunc(
+      nullptr, record_decl, [](auto c) { return c->getDestructor(); });
+  if (destructor != SpecialMemberFunc::NONTRIVIAL_MEMBERS) {
+    return destructor;
+  }
+  // Rust can destroy fields, but not base class subobjects, so a destructor
+  // that must destroy a base class is not `NONTRIVIAL_MEMBERS`.
+  for (const clang::CXXBaseSpecifier& base :
+       clang::cast<clang::CXXRecordDecl>(record_decl).bases()) {
+    const clang::CXXRecordDecl* base_decl =
+        base.getType()->getAsCXXRecordDecl();
+    if (base_decl == nullptr || !base_decl->hasTrivialDestructor()) {
+      return SpecialMemberFunc::NONTRIVIAL_USER_DEFINED;
+    }
+  }
+  return destructor;
 }
 
 }  // namespace crubit

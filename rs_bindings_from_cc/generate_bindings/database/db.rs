@@ -438,18 +438,6 @@ impl<'db> BindingsGenerator<'db> {
             ir::SpecialMemberFunc::Trivial => false,
             ir::SpecialMemberFunc::NontrivialUserDefined => true,
             ir::SpecialMemberFunc::NontrivialMembers => {
-                for base in record.unambiguous_public_bases() {
-                    let Ok(base_record) = self.find_decl::<FfiRc<Record>>(base.base_record_id())
-                    else {
-                        return true;
-                    };
-                    if !matches!(
-                        base_record.destructor(),
-                        ir::SpecialMemberFunc::Trivial | ir::SpecialMemberFunc::Unavailable
-                    ) {
-                        return true;
-                    }
-                }
                 let mut nontrivial_fields_count = 0;
                 for field in record.fields() {
                     let type_kind = match self.field_rs_type_kind_for_layout(record, field) {
