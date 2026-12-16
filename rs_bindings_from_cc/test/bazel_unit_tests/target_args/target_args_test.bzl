@@ -639,6 +639,74 @@ def _test_skip_dependency_function_bodies():
         target_under_test = ":somelib_with_aspect",
     )
 
+def _umbrella_propagates_and_header_only_stops_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target_under_test = analysistest.target_under_test(env)
+    targets = [x["t"].lstrip("@") for x in _get_target_args(target_under_test)]
+
+    asserts.true(
+        env,
+        "//rs_bindings_from_cc/test/bazel_unit_tests/target_args:mylib" in targets,
+        "Expected umbrella dep :mylib in target_args: %s" % targets,
+    )
+
+    return analysistest.end(env)
+
+umbrella_propagates_test = crubit_make_analysis_test(
+    _umbrella_propagates_and_header_only_stops_test_impl,
+    config_settings = {
+        str(Label("//common/bazel_support:globally_enabled_features")): [],
+    },
+)
+
+def _header_only_non_crubit_stops_propagation_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target_under_test = analysistest.target_under_test(env)
+    targets = [x["t"].lstrip("@") for x in _get_target_args(target_under_test)]
+
+    asserts.false(
+        env,
+        "//rs_bindings_from_cc/test/bazel_unit_tests/target_args:mylib" in targets,
+        "Expected header-only non-Crubit target to stop propagation to :mylib: %s" % targets,
+    )
+
+    return analysistest.end(env)
+
+header_only_non_crubit_stops_propagation_test = crubit_make_analysis_test(
+    _header_only_non_crubit_stops_propagation_test_impl,
+    config_settings = {
+        str(Label("//common/bazel_support:globally_enabled_features")): [],
+    },
+)
+
+def _test_umbrella_vs_header_only_propagation():
+    cc_library(
+        name = "umbrella_forwarding_lib",
+        deps = [":mylib"],
+    )
+    attach_aspect(
+        name = "umbrella_forwarding_lib_with_aspect",
+        dep = ":umbrella_forwarding_lib",
+    )
+    umbrella_propagates_test(
+        name = "umbrella_propagates_test",
+        target_under_test = ":umbrella_forwarding_lib_with_aspect",
+    )
+
+    cc_library(
+        name = "header_only_non_crubit_lib",
+        hdrs = ["someheader.h"],
+        deps = [":mylib"],
+    )
+    attach_aspect(
+        name = "header_only_non_crubit_lib_with_aspect",
+        dep = ":header_only_non_crubit_lib",
+    )
+    header_only_non_crubit_stops_propagation_test(
+        name = "header_only_non_crubit_stops_propagation_test",
+        target_under_test = ":header_only_non_crubit_lib_with_aspect",
+    )
+
 def target_args_test(name):
     """Sets up rust_bindings_from_cc_aspect test suite.
 
@@ -656,6 +724,7 @@ def target_args_test(name):
     _test_virtual_include_headers_in_target_args()
     _test_cpp_deps_target_args_are_local()
     _test_skip_dependency_function_bodies()
+    _test_umbrella_vs_header_only_propagation()
 
     native.test_suite(
         name = name,
@@ -673,5 +742,7 @@ def target_args_test(name):
             ":cpp_deps_target_args_are_local_test",
             ":skip_dependency_function_bodies_default_test",
             ":skip_dependency_function_bodies_disabled_test",
+            ":umbrella_propagates_test",
+            ":header_only_non_crubit_stops_propagation_test",
         ],
     )
