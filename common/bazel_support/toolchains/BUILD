@@ -82,6 +82,14 @@ _NON_PROD_PLATFORMS = {
         "@platforms//cpu:armv7",
         "@platforms//os:chromiumos",
     ],
+    "none_armv7_m": [
+        "@platforms//cpu:armv7-m",
+        "@platforms//os:none",
+    ],
+    "none_armv7e_m": [
+        "@platforms//cpu:armv7e-m",
+        "@platforms//os:none",
+    ],
 }
 
 # cc_bindings_from_rs
