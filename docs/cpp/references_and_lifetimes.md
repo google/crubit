@@ -144,6 +144,45 @@ one of the following:
     `"support/annotations.h"`), and document what the callers
     must guarantee.
 
+### `const` methods that invalidate results {#const_invalidation}
+
+With `assume_lifetimes` (on by default under
+`//features:supported`), a result that borrows an object,
+such as the result of a `const` method, is tied to the object as Rust lifetime
+elision would tie it. Rust code can keep the result while it calls any function
+that doesn't need a mutable reference to the object, for example a `const`
+method (bound as `&self`) or a function that takes the object by `const`
+reference. Crubit assumes that such calls don't break the result. What that
+means depends on how the result is bound:
+
+*   A view (e.g. `std::string_view`), or a result bound as a Rust reference:
+    safe Rust can read through it, so nothing may free or modify what it
+    points to while it is in use.
+*   A returned `const T&`, bound as a [`CRef`](#cref_and_cmut) handle: safe
+    Rust can't read through it, but where it can be passed to C++ or have
+    methods called on it, those read the object. So nothing may free or move
+    the object; modifying it is fine.
+
+Some classes break this. For example, `std::string_view Entry() const` may
+point into `mutable std::string entry_`, which `void Refresh() const` replaces.
+If a class breaks this, then please do one of the following:
+
+*   Return a copy instead.
+*   Mark the returning or the invalidating method
+    [`CRUBIT_UNSAFE`](functions.md#unsafe), so that its binding becomes an
+    `unsafe fn`. `CRUBIT_UNSAFE` works on named functions and `operator()`
+    only; for another operator, return a copy or mark it
+    `CRUBIT_DO_NOT_BIND`.
+*   Annotate the result with `$unknown` (from
+    `"support/lifetime_annotations.h"`): a reference result
+    becomes a raw pointer, and a `std::string_view` result becomes a
+    `raw_string_view`. Safe Rust can't read through either.
+*   As a last resort, add `//features:no_assume_lifetimes`
+    to the target's `aspect_hints`.
+
+`CRUBIT_THREAD_SAFE` types make the same promise for all their methods (see
+its documentation in annotations.h).
+
 ## `CRef` and `CMut` {#cref_and_cmut}
 
 C++ references returned from C++ functions and methods become `CRef<'a, T>` (for
