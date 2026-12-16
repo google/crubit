@@ -44,6 +44,7 @@ fn test_explicit_opt_outs() {
 #[gtest]
 fn test_explicit_unsafe_impl() {
     assert_impl_all!(ExplicitSendSync: Send, Sync);
+    assert_impl_all!(ThreadCompatible: Send, Sync);
 }
 
 #[gtest]
