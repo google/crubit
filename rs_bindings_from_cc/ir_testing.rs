@@ -87,14 +87,18 @@ static TESTING_FEATURES: LazyLock<flagset::FlagSet<crubit_feature::CrubitFeature
 ///
 /// This provides one place to update the IR that affects both
 /// `make_ir_from_items` and `ir_from_cc_dependency`.
-fn update_test_ir(ir: &mut IR, extra_feature: Option<&str>) {
+fn update_test_ir(ir: &mut IR, extra_features: Option<&str>) {
     *ir.target_crubit_features_mut(&ir.current_target().clone()) = *TESTING_FEATURES;
     *ir.target_crubit_features_mut(&ir::BazelLabel::from(DEPENDENCY_TARGET)) = *TESTING_FEATURES;
-    if let Some(s) = extra_feature {
-        let feature = crubit_feature::named_features(s.as_bytes()).unwrap();
+    if let Some(s) = extra_features {
+        let mut extra = flagset::FlagSet::default();
+        for part in s.split(',').filter(|part| !part.is_empty()) {
+            extra |= crubit_feature::named_features(part.as_bytes())
+                .unwrap_or_else(|| panic!("Unknown Crubit feature: {part:?}"));
+        }
         for target in [ir.current_target().clone(), ir::BazelLabel::from(DEPENDENCY_TARGET)] {
             let features = ir.target_crubit_features_mut(&target);
-            *features = crubit_feature::SerializedCrubitFeatures::resolved(*features | feature).0;
+            *features = crubit_feature::SerializedCrubitFeatures::resolved(*features | extra).0;
         }
     }
 }
@@ -132,11 +136,12 @@ pub const DEPENDENCY_TARGET: &str = "//test:dependency";
 /// `header_source` of the header will be updated to contain the `#include` line
 /// for the header with `dependency_header_source`. The name of the dependency
 /// target is exposed as `DEPENDENCY_TARGET`.
+/// `extra_features` is an optional comma-separated list of Crubit feature names.
 pub fn ir_proto_from_cc_dependency(
     platform: multiplatform_testing::Platform,
     header_source: &str,
     dependency_header_source: &str,
-    extra_feature: Option<&str>,
+    extra_features: Option<&str>,
     kythe_annotations: bool,
     carcinize: bool,
 ) -> Result<ir::ir_generated::IR> {
@@ -144,7 +149,7 @@ pub fn ir_proto_from_cc_dependency(
         platform,
         header_source,
         dependency_header_source,
-        extra_feature,
+        extra_features,
         kythe_annotations,
         carcinize,
         /* lazy_import_alien_decls= */ false,
@@ -156,17 +161,18 @@ pub fn ir_proto_from_cc_dependency(
 /// enabled, i.e. declarations from `DEPENDENCY_TARGET` are only imported when
 /// referenced (transitively) from the current target. Also enables
 /// `--check_importer_invariants` to verify the lazy import bookkeeping.
+/// `extra_features` is an optional comma-separated list of Crubit feature names.
 pub fn ir_proto_from_cc_dependency_with_lazy_import(
     platform: multiplatform_testing::Platform,
     header_source: &str,
     dependency_header_source: &str,
-    extra_feature: Option<&str>,
+    extra_features: Option<&str>,
 ) -> Result<ir::ir_generated::IR> {
     ir_proto_from_cc_dependency_impl(
         platform,
         header_source,
         dependency_header_source,
-        extra_feature,
+        extra_features,
         /* kythe_annotations= */ false,
         /* carcinize= */ false,
         /* lazy_import_alien_decls= */ true,
@@ -178,7 +184,7 @@ fn ir_proto_from_cc_dependency_impl(
     platform: multiplatform_testing::Platform,
     header_source: &str,
     dependency_header_source: &str,
-    extra_feature: Option<&str>,
+    extra_features: Option<&str>,
     kythe_annotations: bool,
     carcinize: bool,
     lazy_import_alien_decls: bool,
@@ -191,7 +197,7 @@ fn ir_proto_from_cc_dependency_impl(
             target_triple: FfiU8Slice,
             header_source: FfiU8Slice,
             dependency_header_source: FfiU8Slice,
-            extra_feature: FfiU8Slice,
+            extra_features: FfiU8Slice,
             kythe_annotations: bool,
             carcinize: bool,
             lazy_import_alien_decls: bool,
@@ -206,7 +212,7 @@ fn ir_proto_from_cc_dependency_impl(
             FfiU8Slice::from_slice(platform.target_triple().as_ref()),
             FfiU8Slice::from_slice(header_source_with_include.as_bytes()),
             FfiU8Slice::from_slice(dependency_header_source.as_bytes()),
-            FfiU8Slice::from_slice(extra_feature.unwrap_or_default().as_bytes()),
+            FfiU8Slice::from_slice(extra_features.unwrap_or_default().as_bytes()),
             kythe_annotations,
             carcinize,
             lazy_import_alien_decls,
@@ -220,12 +226,14 @@ pub fn make_test_ir(proto: &ir::ir_generated::IR) -> Result<IR> {
     make_test_ir_dependency(proto, None)
 }
 
+/// Converts `proto` to `IR` and applies standard test features.
+/// `extra_features` is an optional comma-separated list of Crubit feature names.
 pub fn make_test_ir_dependency(
     proto: &ir::ir_generated::IR,
-    extra_feature: Option<&str>,
+    extra_features: Option<&str>,
 ) -> Result<IR> {
     let mut ir = ir::proto_to_ir(proto)?;
-    update_test_ir(&mut ir, extra_feature);
+    update_test_ir(&mut ir, extra_features);
     Ok(ir)
 }
 
@@ -283,7 +291,7 @@ mod tests {
     use super::*;
     use arc_anyhow::Result;
     use crubit_feature::CrubitFeature;
-    use googletest::{expect_eq, gtest};
+    use googletest::{expect_eq, expect_true, gtest};
     use ir::Identifier;
     use multiplatform_testing::Platform;
 
@@ -356,5 +364,57 @@ mod tests {
             panic!("Expected Operator identifier");
         };
         assert_eq!(op.name(), "+=");
+    }
+
+    /// Tests C++-side comma splitting of `extra_features` in `ir_from_cc_dependency.cc`
+    /// (ignoring empty segments).
+    #[gtest]
+    fn test_ir_proto_from_cc_dependency_multiple_extra_features() -> Result<()> {
+        let proto = ir_proto_from_cc_dependency(
+            Platform::X86Linux,
+            "",
+            "",
+            Some(",assume_lifetimes,,macro_constants,"),
+            /* kythe_annotations= */ false,
+            /* carcinize= */ false,
+        )?;
+        let testing_target = ir::BazelLabel::from(TESTING_TARGET);
+        let dependency_target = ir::BazelLabel::from(DEPENDENCY_TARGET);
+        let proto_features = |target: &ir::BazelLabel| -> Vec<&str> {
+            proto
+                .crubit_features()
+                .iter()
+                .find(|(t, _)| *t == target)
+                .expect("target missing from proto.crubit_features()")
+                .1
+                .iter()
+                .map(|s| s.as_str())
+                .collect()
+        };
+        expect_eq!(
+            proto_features(&testing_target),
+            vec!["assume_lifetimes", "macro_constants", "supported"]
+        );
+        expect_eq!(
+            proto_features(&dependency_target),
+            vec!["assume_lifetimes", "macro_constants", "supported"]
+        );
+        Ok(())
+    }
+
+    /// Tests Rust-side comma splitting of `extra_features` in `update_test_ir`
+    /// (ignoring empty segments), independent of C++-side `proto.crubit_features()`.
+    #[gtest]
+    fn test_make_test_ir_dependency_multiple_extra_features() -> Result<()> {
+        let proto = ir_proto_from_cc(Platform::X86Linux, "")?;
+        let ir = make_test_ir_dependency(&proto, Some(",assume_lifetimes,,macro_constants,"))?;
+        for target in
+            [ir::BazelLabel::from(TESTING_TARGET), ir::BazelLabel::from(DEPENDENCY_TARGET)]
+        {
+            let enabled_features = ir.target_crubit_features(&target);
+            expect_true!(enabled_features.contains(CrubitFeature::AssumeLifetimes));
+            expect_true!(enabled_features.contains(CrubitFeature::MacroConstants));
+        }
+        Ok(())
     }
 }

@@ -12,6 +12,8 @@
 #include "rs_bindings_from_cc/cmdline.h"
 #include "rs_bindings_from_cc/ir.h"
 #include "rs_bindings_from_cc/ir_from_cc.h"
+#include "llvm/ADT/SmallVector.h"
+#include "llvm/ADT/StringRef.h"
 #include "llvm/ADT/StringSet.h"
 #include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/FormatVariadic.h"
@@ -20,12 +22,17 @@ namespace crubit {
 
 llvm::Expected<IR> IrFromCcDependency(
     FfiU8Slice target_triple, FfiU8Slice header_source,
-    FfiU8Slice dependency_header_source, FfiU8Slice extra_feature,
+    FfiU8Slice dependency_header_source, FfiU8Slice extra_features,
     bool kythe_annotations, CarcinizeMode carcinize_mode,
     bool lazy_import_alien_decls, bool check_importer_invariants) {
   llvm::StringSet<> features = {"supported"};
-  if (extra_feature.size != 0) {
-    features.insert(std::string(StringViewFromFfiU8Slice(extra_feature)));
+  if (extra_features.size != 0) {
+    llvm::SmallVector<llvm::StringRef> parts;
+    llvm::StringRef(StringViewFromFfiU8Slice(extra_features))
+        .split(parts, ',', /*MaxSplit=*/-1, /*KeepEmpty=*/false);
+    for (llvm::StringRef part : parts) {
+      features.insert(part);
+    }
   }
   auto ir_or = IrFromCc({
       .extra_source_code_for_testing = StringViewFromFfiU8Slice(header_source),
@@ -62,12 +69,12 @@ llvm::Expected<IR> IrFromCcDependency(
 extern "C" ffi::IR ir_from_cc_dependency(FfiU8Slice target_triple,
                                          FfiU8Slice header_source,
                                          FfiU8Slice dependency_header_source,
-                                         FfiU8Slice extra_feature,
+                                         FfiU8Slice extra_features,
                                          bool kythe_annotations, bool carcinize,
                                          bool lazy_import_alien_decls,
                                          bool check_importer_invariants) {
   auto ir = IrFromCcDependency(
-      target_triple, header_source, dependency_header_source, extra_feature,
+      target_triple, header_source, dependency_header_source, extra_features,
       kythe_annotations,
       carcinize ? CarcinizeMode::kStrict : CarcinizeMode::kOff,
       lazy_import_alien_decls, check_importer_invariants);
