@@ -237,6 +237,10 @@ cc_library(
     aspect_hints = ["//features:supported"],
     compatible_with = ["//buildenv/target:non_prod"],
     visibility = ["//visibility:public"],
+    deps = [
+        "//support:annotations_internal",
+        "//support/internal:bindings_support",
+    ],
 )
 
 cc_library(

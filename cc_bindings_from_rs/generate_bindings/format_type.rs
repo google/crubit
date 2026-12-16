@@ -678,26 +678,22 @@ fn extract_dyn_trait_preds<'tcx>(
     }
 }
 
-pub fn get_callable_info<'tcx>(
+/// Returns the kind and the argument tuple type of `&dyn Fn*`, `&mut dyn FnMut`, or
+/// `Box<dyn Fn*>`.
+fn dyn_callable_kind_and_args<'tcx>(
     tcx: TyCtxt<'tcx>,
     ty: Ty<'tcx>,
-) -> Result<Option<CallableInfo<'tcx>>> {
-    let Some((receiver, preds)) = extract_dyn_trait_preds(tcx, ty) else {
-        return Ok(None);
-    };
-    let Some(principal) = preds.principal() else {
-        return Ok(None);
-    };
-    let Some(closure_kind) = tcx.fn_trait_kind_from_def_id(principal.skip_binder().def_id) else {
-        return Ok(None);
-    };
+) -> Option<(CallableKind, Ty<'tcx>)> {
+    let (receiver, preds) = extract_dyn_trait_preds(tcx, ty)?;
+    let principal = preds.principal()?;
+    let closure_kind = tcx.fn_trait_kind_from_def_id(principal.skip_binder().def_id)?;
     let kind = match (receiver, closure_kind) {
         (DynReceiver::Ref(Mutability::Not), ty::ClosureKind::Fn) => CallableKind::FnRef,
         (DynReceiver::Ref(Mutability::Mut), ty::ClosureKind::FnMut) => CallableKind::FnMutRef,
         (DynReceiver::Box, ty::ClosureKind::Fn) => CallableKind::FnBox,
         (DynReceiver::Box, ty::ClosureKind::FnMut) => CallableKind::FnMutBox,
         (DynReceiver::Box, ty::ClosureKind::FnOnce) => CallableKind::FnOnceBox,
-        _ => return Ok(None),
+        _ => return None,
     };
 
     // Higher-ranked trait bounds (e.g. `for<'a> Fn(&'a str)`) have bound lifetime variables
@@ -705,7 +701,48 @@ pub fn get_callable_info<'tcx>(
     // regions with `'static` to inspect and format their types.
     let existential_trait_ref =
         tcx.instantiate_bound_regions_uncached(principal, |_| tcx.lifetimes.re_static);
-    let args_tuple = existential_trait_ref.args.type_at(0);
+    Some((kind, existential_trait_ref.args.type_at(0)))
+}
+
+/// Returns the kind and the argument tuple type of a return-position `impl Fn*(Args...) -> R`
+/// or `Box<impl Fn*(Args...) -> R>`.
+///
+/// The caller owns the returned value, so it is treated like the corresponding `Box<dyn Fn*>`.
+/// A `Box<F>` implements the same `Fn*` traits as `F`.
+fn opaque_callable_kind_and_args<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    ty: Ty<'tcx>,
+) -> Option<(CallableKind, Ty<'tcx>)> {
+    let alias_ty = ty_as_alias_ty(ty.boxed_ty().unwrap_or(ty))?;
+    let alias_def_id = alias_ty_as_opaque_def_id(tcx, alias_ty)?;
+    tcx.explicit_item_bounds(alias_def_id).iter_instantiated_copied(tcx, alias_ty.args).find_map(
+        |unnorm| {
+            let (predicate, _span) = normalize_ty(tcx, tcx.param_env(alias_def_id), unnorm);
+            // As for `dyn Fn*`, instantiate higher-ranked lifetimes with `'static`.
+            let ty::ClauseKind::Trait(trait_predicate) = tcx
+                .instantiate_bound_regions_uncached(predicate.kind(), |_| tcx.lifetimes.re_static)
+            else {
+                return None;
+            };
+            let kind = match tcx.fn_trait_kind_from_def_id(trait_predicate.def_id())? {
+                ty::ClosureKind::Fn => CallableKind::FnBox,
+                ty::ClosureKind::FnMut => CallableKind::FnMutBox,
+                ty::ClosureKind::FnOnce => CallableKind::FnOnceBox,
+            };
+            Some((kind, trait_predicate.trait_ref.args.type_at(1)))
+        },
+    )
+}
+
+pub fn get_callable_info<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    ty: Ty<'tcx>,
+) -> Result<Option<CallableInfo<'tcx>>> {
+    let Some((kind, args_tuple)) =
+        dyn_callable_kind_and_args(tcx, ty).or_else(|| opaque_callable_kind_and_args(tcx, ty))
+    else {
+        return Ok(None);
+    };
     if args_tuple.has_escaping_bound_vars() {
         bail!("{}", escaping_bound_vars_err(tcx, "argument", args_tuple));
     }
@@ -713,14 +750,45 @@ pub fn get_callable_info<'tcx>(
         panic!("Fn trait argument type must be a tuple, but found `{args_tuple}`");
     };
 
-    let return_ty =
-        get_associated_type(tcx, ty, sym::Output).unwrap_or_else(|| Ty::new_tup(tcx, &[]));
+    // For `Box<impl Fn*>`, the `Output` is that of the `impl Fn*`.
+    let fn_once_output = tcx.lang_items().fn_once_output();
+    let return_ty = fn_once_output
+        .and_then(|output_def_id| {
+            get_associated_type_matching(tcx, ty, |def_id| def_id == output_def_id).or_else(|| {
+                get_associated_type_matching(tcx, ty.boxed_ty()?, |def_id| def_id == output_def_id)
+            })
+        })
+        .unwrap_or_else(|| Ty::new_tup(tcx, &[]));
 
     if return_ty.has_escaping_bound_vars() {
         bail!("{}", escaping_bound_vars_err(tcx, "return", return_ty));
     }
 
     Ok(Some(CallableInfo { kind, param_tys: param_tys.to_vec(), return_ty }))
+}
+
+/// Returns the non-`'static` lifetimes captured by a returned owned callable (`Box<dyn Fn* + 'a>`,
+/// `impl Fn*`, or `Box<impl Fn*>`), deduplicated in source order.
+pub fn returned_callable_captured_regions<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    ty: Ty<'tcx>,
+) -> Vec<ty::Region<'tcx>> {
+    let inner = ty.boxed_ty().unwrap_or(ty);
+    if let ty::TyKind::Dynamic(_, region) = ty_kind(inner) {
+        return if !region.is_static() && !region.is_bound() { vec![region] } else { vec![] };
+    }
+    if let Some(alias_ty) = ty_as_alias_ty(inner)
+        && alias_ty_as_opaque_def_id(tcx, alias_ty).is_some()
+    {
+        let mut regions = Vec::new();
+        for region in alias_ty.args.regions() {
+            if !region.is_static() && !region.is_bound() && !regions.contains(&region) {
+                regions.push(region);
+            }
+        }
+        return regions;
+    }
+    vec![]
 }
 
 fn format_ref_for_cc<'tcx>(
@@ -982,8 +1050,38 @@ fn format_ty_for_cc_impl<'tcx>(
     }
 
     if let Some(info) = get_callable_info(tcx, ty)? {
-        if !matches!(location, TypeLocation::FnParam { .. }) {
-            bail!("Callable types are only supported in function parameter position");
+        match location {
+            TypeLocation::FnParam { .. } => {}
+            // An owned callable can be handed to C++ as an `rs::Fn`. A borrowed one cannot: the
+            // C++ type for it (`rs::FnRef`) only views C++ callables.
+            TypeLocation::FnReturn if info.kind.is_owning() => {
+                let send_trait_id = tcx
+                    .get_diagnostic_item(sym::Send)
+                    .ok_or_else(|| anyhow!("crubit.rs-bug: Send trait not found"))?;
+                ensure!(
+                    db.does_type_implement_trait(ty, send_trait_id),
+                    "Returned callable type `{ty}` must implement `Send` because `rs::Fn` may be \
+                     transferred across threads or passed back to Rust as `Send`"
+                );
+                if matches!(info.kind, CallableKind::FnBox) {
+                    let sync_trait_id = tcx
+                        .get_diagnostic_item(sym::Sync)
+                        .ok_or_else(|| anyhow!("crubit.rs-bug: Sync trait not found"))?;
+                    ensure!(
+                        db.does_type_implement_trait(ty, sync_trait_id),
+                        "Returned `Fn` callable type `{ty}` must implement `Sync` because \
+                         `rs::Fn<Sig const>` can be called concurrently through `const operator()`"
+                    );
+                }
+            }
+            TypeLocation::FnReturn => bail!(
+                "Borrowed callable type `{ty}` is only supported as a function parameter. \
+                 Return an owned callable (`Box<dyn Fn*>` or `impl Fn*`) instead"
+            ),
+            _ => bail!(
+                "Callable type `{ty}` is only supported as a function parameter or return type, \
+                 not as a field or nested inside another type"
+            ),
         }
         let mut prereqs = CcPrerequisites::default();
         // Use `TypeLocation::ClosureReturn` so that `()` is formatted as `void`, while types like
@@ -1539,14 +1637,10 @@ pub fn alias_ty_as_opaque_def_id<'tcx>(
     (tcx.def_kind(def_id) == rustc_hir::def::DefKind::OpaqueTy).then_some(def_id)
 }
 
-/// Finds the associated type `assoc_name` (e.g. `Output`) for a given type `ty`.
-///
-/// Supports opaque types (`impl Trait`, including `async fn` desugared futures) and
-/// dynamic types (`dyn Trait`, `&dyn Trait`, `Box<dyn Trait>`).
-pub fn get_associated_type<'tcx>(
+fn get_associated_type_matching<'tcx>(
     tcx: TyCtxt<'tcx>,
     ty: Ty<'tcx>,
-    assoc_name: Symbol,
+    matches_def_id: impl Fn(DefId) -> bool,
 ) -> Option<Ty<'tcx>> {
     if let Some(alias_ty) = ty_as_alias_ty(ty)
         && let Some(alias_def_id) = alias_ty_as_opaque_def_id(tcx, alias_ty)
@@ -1556,9 +1650,11 @@ pub fn get_associated_type<'tcx>(
             .iter_instantiated_copied(tcx, alias_ty.args)
             .find_map(|unnorm| {
                 let (predicate, _span) = normalize_ty(tcx, tcx.param_env(alias_def_id), unnorm);
-                if let ty::ClauseKind::Projection(projection_predicate) =
-                    predicate.kind().skip_binder()
-                    && tcx.item_name(projection_predicate.def_id()) == assoc_name
+                if let ty::ClauseKind::Projection(projection_predicate) = tcx
+                    .instantiate_bound_regions_uncached(predicate.kind(), |_| {
+                        tcx.lifetimes.re_static
+                    })
+                    && matches_def_id(projection_predicate.def_id())
                 {
                     return projection_predicate.term.as_type();
                 }
@@ -1569,13 +1665,25 @@ pub fn get_associated_type<'tcx>(
     extract_dyn_trait_preds(tcx, ty).and_then(|(_, preds)| {
         preds.projection_bounds().find_map(|proj| {
             let proj = tcx.instantiate_bound_regions_uncached(proj, |_| tcx.lifetimes.re_static);
-            if tcx.item_name(proj.def_id) == assoc_name {
+            if matches_def_id(proj.def_id) {
                 proj.term.as_type()
             } else {
                 None
             }
         })
     })
+}
+
+/// Finds the associated type `assoc_name` (e.g. `Output`) for a given type `ty`.
+///
+/// Supports opaque types (`impl Trait`, including `async fn` desugared futures) and
+/// dynamic types (`dyn Trait`, `&dyn Trait`, `Box<dyn Trait>`).
+pub fn get_associated_type<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    ty: Ty<'tcx>,
+    assoc_name: Symbol,
+) -> Option<Ty<'tcx>> {
+    get_associated_type_matching(tcx, ty, |def_id| tcx.item_name(def_id) == assoc_name)
 }
 
 enum RefConvert {
@@ -2628,7 +2736,11 @@ pub fn is_thunk_required<'tcx>(db: &BindingsGenerator<'tcx>, sig: &ty::FnSig<'tc
         _ => bail!("Any calling convention other than `extern \"C\"` requires a thunk"),
     };
 
-    ensure!(is_c_abi_compatible_by_value(db, sig.output()), "Return type requires a thunk");
+    ensure!(
+        is_c_abi_compatible_by_value(db, sig.output())
+            && !matches!(get_callable_info(db.tcx(), sig.output()), Ok(Some(_))),
+        "Return type requires a thunk"
+    );
     for (i, param_ty) in sig.inputs().iter().enumerate() {
         ensure!(
             is_c_abi_compatible_by_value(db, *param_ty),

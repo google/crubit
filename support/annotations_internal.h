@@ -65,6 +65,16 @@
 #define CRUBIT_UNREACHABLE() __builtin_unreachable()
 #endif
 
+// Disables the control-flow integrity check of indirect calls in a function.
+#if defined(__clang__) && !defined(__apple_build_version__) && \
+    __clang_major__ >= 16
+#define CRUBIT_INTERNAL_NO_SANITIZE_CFI [[gnu::no_sanitize("cfi", "kcfi")]]
+#elif defined(__clang__)
+#define CRUBIT_INTERNAL_NO_SANITIZE_CFI [[gnu::no_sanitize("cfi")]]
+#else
+#define CRUBIT_INTERNAL_NO_SANITIZE_CFI
+#endif
+
 // Style waiver granted in crubit.rs-style-waiver-attribute-annotate
 #if defined(__clang__) && __has_cpp_attribute(clang::annotate) && \
     __has_cpp_attribute(clang::annotate_type)

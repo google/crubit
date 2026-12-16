@@ -33,7 +33,7 @@ use generate_comment::{
 use generate_function_thunk::{
     classify_param_abi, classify_value_abi, dyn_erased_future_output_ty, fn_arg_idents,
     format_dyn_erased_future_ty, function_symbol_name, generate_thunk_decl, generate_thunk_impl,
-    make_thunk_name, ParamAbi, ThunkKind, ValueAbi,
+    make_thunk_name, returned_callable_passes_by_value, ParamAbi, ThunkKind, ValueAbi,
 };
 use get_generic_args::GenericClausesExt;
 use itertools::Itertools;
@@ -847,6 +847,40 @@ pub fn generate_thunk_call<'tcx>(
             #qualifier::#thunk_name(#( #thunk_args ),*);
             return ::std::move(#local_name).AssumeInitAndTakeValue();
         }
+    } else if let Some(info) = format_type::get_callable_info(db.tcx(), rs_return_type)? {
+        // The thunk returns the pointer that owns the Rust callable; the `rs::Fn` takes
+        // ownership of it.
+        let cc_return_type =
+            db.format_ty_for_cc(rs_return_type, TypeLocation::FnReturn)?.into_tokens(&mut prereqs);
+        // Check that C++ passes each argument and the return value of the callable the way
+        // that the Rust invoker expects.
+        let mut checked_tys =
+            info.param_tys.iter().map(|&param_ty| (param_ty, TypeLocation::Other)).collect_vec();
+        if !info.return_ty.is_unit() && !info.return_ty.is_never() {
+            checked_tys.push((info.return_ty, TypeLocation::ClosureReturn));
+        }
+        let mut by_value_checks = quote! {};
+        let mut seen_checks = BTreeSet::new();
+        for (ty, location) in checked_tys {
+            let cc_type = db.format_ty_for_cc(ty, location)?.into_tokens(&mut prereqs);
+            let negation = if returned_callable_passes_by_value(db, ty, location)? {
+                quote! {}
+            } else {
+                quote! { ! }
+            };
+            let check = quote! {
+                static_assert(#negation ::rs::internal::kPassedToRustByValue<#cc_type>);
+            };
+            if seen_checks.insert(check.to_string()) {
+                by_value_checks.extend(check);
+            }
+        }
+        quote! {
+            #by_value_checks
+            return #cc_return_type(::rs::internal::RustCallable{
+                #qualifier::#thunk_name(#( #thunk_args ),*)
+            });
+        }
     } else {
         match classify_value_abi(db, rs_return_type, /* is_constructor= */ false)? {
             ValueAbi::ByValue => {
@@ -1112,15 +1146,36 @@ pub fn generate_function<'tcx>(
     };
     let bracketed_decl_name = capture_for_kythe(db, &main_api_fn_name);
 
+    let returned_callable_regions = if !is_async
+        && format_type::get_callable_info(db.tcx(), sig_mid.output())
+            .ok()
+            .flatten()
+            .is_some_and(|info| info.kind.is_owning())
+    {
+        format_type::returned_callable_captured_regions(tcx, sig_mid.output())
+    } else {
+        vec![]
+    };
+
     let mut main_api_prereqs = CcPrerequisites::default();
     let main_api_ret_type = if is_async {
         format_dyn_erased_future_ty(db, actual_rs_return_type, &mut main_api_prereqs)?
     } else {
         let output_ty = sig_mid.output();
-        db.format_ty_for_cc(output_ty, TypeLocation::FnReturn)
+        let ret_tokens = db
+            .format_ty_for_cc(output_ty, TypeLocation::FnReturn)
             .with_context(|| format!("Error formatting function return type `{output_ty}`"))?
             .into_tokens(&mut main_api_prereqs)
-            .clone()
+            .clone();
+        if returned_callable_regions.is_empty() {
+            ret_tokens
+        } else {
+            let lifetimes = returned_callable_regions
+                .iter()
+                .map(|&region| format_region_as_cc_lifetime(db, region, &mut main_api_prereqs))
+                .collect_vec();
+            quote! { #ret_tokens #( #lifetimes )* }
+        }
     };
 
     let has_self_param = function_kind.has_self_param();
@@ -1176,7 +1231,14 @@ pub fn generate_function<'tcx>(
                 let ref_qualifier = if !region_is_elided(tcx, region) {
                     let lifetime_annotation =
                         format_region_as_cc_lifetime(db, region, &mut main_api_prereqs);
-                    quote! { & #lifetime_annotation }
+                    if returned_callable_regions.contains(&region) {
+                        main_api_prereqs
+                            .includes
+                            .insert(db.support_header("annotations_internal.h"));
+                        quote! { & #lifetime_annotation CRUBIT_LIFETIME_BOUND }
+                    } else {
+                        quote! { & #lifetime_annotation }
+                    }
                 } else if has_elided_region(tcx, sig_mid.output()) {
                     let lifetime_annotation =
                         format_region_as_cc_lifetime(db, region, &mut main_api_prereqs);
@@ -1224,7 +1286,10 @@ pub fn generate_function<'tcx>(
         // Include self param for a trait method.
         .skip(if thunk_self.is_inherent_self_method() { 1 } else { 0 })
         .map(|Param { cc_name, cpp_type, ty }| {
-            let annotation = if cpp_type.is_lifetime_bound {
+            let is_lifetime_bound = cpp_type.is_lifetime_bound
+                || (!returned_callable_regions.is_empty()
+                    && ty_contains_any_region(*ty, &returned_callable_regions));
+            let annotation = if is_lifetime_bound {
                 main_api_prereqs.includes.insert(db.support_header("annotations_internal.h"));
                 quote! { CRUBIT_LIFETIME_BOUND }
             } else {
@@ -1506,6 +1571,27 @@ fn check_callable_params_not_borrowed_in_return<'tcx>(
     }
 
     Ok(())
+}
+
+/// Returns whether `ty` mentions any of the regions in `target_regions`.
+fn ty_contains_any_region<'tcx>(ty: Ty<'tcx>, target_regions: &[ty::Region<'tcx>]) -> bool {
+    use core::ops::ControlFlow;
+    use rustc_middle::ty::TypeVisitor;
+
+    struct Searcher<'a, 'tcx> {
+        target_regions: &'a [ty::Region<'tcx>],
+    }
+    impl<'tcx> TypeVisitor<TyCtxt<'tcx>> for Searcher<'_, 'tcx> {
+        type Result = ControlFlow<()>;
+        fn visit_region(&mut self, region: ty::Region<'tcx>) -> ControlFlow<()> {
+            if self.target_regions.contains(&region) {
+                ControlFlow::Break(())
+            } else {
+                ControlFlow::Continue(())
+            }
+        }
+    }
+    (Searcher { target_regions }).visit_ty(ty).is_break()
 }
 
 fn def_id_from_const_alias<'tcx>(_: TyCtxt<'tcx>, con: ty::Const<'tcx>) -> Option<DefId> {
