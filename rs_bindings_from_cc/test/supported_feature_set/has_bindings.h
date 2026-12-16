@@ -75,6 +75,10 @@ struct Nontrivial {
   ~Nontrivial() {}  // NOLINT(modernize-use-equals-default)
 };
 
+struct NoreturnDestructor final {
+  [[noreturn]] ~NoreturnDestructor() { __builtin_trap(); }
+};
+
 using NontrivialAlias = Nontrivial;
 
 inline void crubit_accepts_nontrivial_ptr(Nontrivial*) {}

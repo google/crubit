@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_true, gtest};
 use has_bindings::crubit::has_bindings;
 use item_exists::{type_exists, value_exists};
 use static_assertions::assert_not_impl_any;
@@ -172,6 +172,12 @@ fn test_oop() {
 #[gtest]
 fn test_nontrivial_type() {
     assert!(type_exists!(has_bindings::Nontrivial));
+}
+
+#[gtest]
+fn test_noreturn_destructor() {
+    expect_true!(type_exists!(has_bindings::NoreturnDestructor));
+    static_assertions::assert_impl_all!(has_bindings::NoreturnDestructor: Drop);
 }
 
 #[gtest]
