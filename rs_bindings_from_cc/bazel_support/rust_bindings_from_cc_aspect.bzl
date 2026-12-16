@@ -735,9 +735,8 @@ def _attr_predicate(ctx):
         # A non-Crubit cc_library (either explicitly opted out via `//features:disabled`,
         # an external Abseil target without hints, or a target without hints when default
         # features are empty) does not generate Crubit bindings. Only propagate through it
-        # if it has no compiled source files in `srcs` (e.g. header-only forwarding/umbrella
-        # targets) or if it delegates header ownership to a dependency via
-        # `public_headers_to_remove`.
+        # if it is a headerless, srcless forwarding/umbrella target or if it delegates
+        # header ownership to a dependency via `public_headers_to_remove`.
         has_disabled_hint = _DISABLED_HINT_LABEL in ctx.rule.attr.aspect_hints.value
         is_non_crubit = has_disabled_hint or (
             not ctx.rule.attr.aspect_hints.value and
@@ -746,10 +745,11 @@ def _attr_predicate(ctx):
         if (
             is_non_crubit and
             ctx.rule.label not in public_headers_to_remove and
-            any([
-                not src.name.endswith((".h", ".hh", ".hpp", ".hxx", ".inc"))
-                for src in ctx.rule.attr.srcs.value
-            ])
+            (
+                ctx.rule.attr.srcs.value or
+                ctx.rule.attr.hdrs.value or
+                ctx.rule.attr.textual_hdrs.value
+            )
         ):
             return []
     return [
