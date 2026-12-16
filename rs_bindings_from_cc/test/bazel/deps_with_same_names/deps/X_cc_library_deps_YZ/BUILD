@@ -17,6 +17,7 @@ cc_library(
     aspect_hints = ["//features:supported"],
     deps = [
         "//rs_bindings_from_cc/test/bazel/deps_with_same_names/deps/Y_proto_library:a_cc_proto",
+        "//rs_bindings_from_cc/test/bazel/deps_with_same_names/deps/Y_proto_library:core_cc_proto",
         "//rs_bindings_from_cc/test/bazel/deps_with_same_names/deps/Z_proto_library:a_cc_proto",
     ],
 )
