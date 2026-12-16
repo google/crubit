@@ -18,13 +18,14 @@ bazel_dep(name = "rules_cc", version = "0.2.25")
 bazel_dep(name = "toolchains_llvm", version = "1.11.3")
 
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+# Use a non-default name so it does not collide with protobuf's "crates" repo.
 crate.from_cargo(
-    name = "crates",
+    name = "demo_crates",
     manifests = [
       "//:rust_lib/Cargo.toml",
     ],
 )
-use_repo(crate, "crates")
+use_repo(crate, "demo_crates")
 
 crubit_toolchains = use_extension("@rules_crubit//bazel:extensions.bzl", "crubit_toolchains")
 crubit_toolchains.configure(
@@ -36,13 +37,4 @@ use_repo(crubit_toolchains, "llvm_toolchain", "rust_toolchains")
 register_toolchains(
   "@rust_toolchains//:all",
   "@llvm_toolchain//:all",
-)
-
-single_version_override(
-    module_name = "rules_rust",
-    patch_strip = 1,
-    patches = [
-        "//:patches/rules_rust_transitive_repin.patch",
-    ],
-    version = "0.74.0",
 )

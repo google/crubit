@@ -18,7 +18,7 @@ rust_library(
     srcs = ["rust_lib/src/lib.rs"],
     edition = "2024",
     deps = [
-        "@crates//base64",
+        "@demo_crates//base64",
     ],
 )
 
