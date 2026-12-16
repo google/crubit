@@ -2795,7 +2795,10 @@ pub fn generate_function(
     let thunkless_impl = thunkless_impl(db, &func, &param_types, &return_type);
     // Constructors and destructors cannot be emitted as `inline_cpp!` expressions, so they always
     // use C++ thunks.
-    let inline_cpp_tokens = if func.cc_name().is_constructor() || func.cc_name().is_destructor() {
+    let inline_cpp_tokens = if thunkless_impl.is_some()
+        || func.cc_name().is_constructor()
+        || func.cc_name().is_destructor()
+    {
         None
     } else {
         func.source_text_as_token_stream()

@@ -317,6 +317,31 @@ fn test_user_defined_ctor_and_dtor_with_inline_cpp_still_generate_thunks() -> Re
     Ok(())
 }
 
+#[gtest]
+fn test_thunkless_accessor_with_inline_cpp_stays_thunkless() -> Result<()> {
+    let proto = multiplatform_ir_testing::ir_proto_from_cc_with_inline_cpp(
+        r#"
+        #pragma clang lifetime_elision
+        class S {
+         public:
+          int x() const { return x_; }
+         private:
+          int x_;
+        };
+        "#,
+    )?;
+    let ir = make_test_ir_dependency(&proto, Some("thunkless_accessors"))?;
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            (&raw const *__this).cast::<::ffi_11::c_int>().read()
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { ::inline_cpp_macro::inline_cpp! });
+    Ok(())
+}
+
 /// `PartialEq::eq` is implemented by negating the result of `operator!=`, including when
 /// `operator!=` is called through `inline_cpp!`.
 #[gtest]
