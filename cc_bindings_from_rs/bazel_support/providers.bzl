@@ -38,6 +38,15 @@ GeneratedBindingsInfo = provider(
     },
 )
 
+CcBindingsFromRustLibraryConfigInfo = provider(
+    doc = "The provider that specifies the configuration and values for `cc_bindings_from_rust`.",
+    fields = {
+        "namespace": "The top level namespace of the C++ bindings.",
+        "extra_cc_hdrs": "The C++ header files to be included in addition to the generated C++ bindings.",
+        "extra_cc_srcs": "The C++ source files to be included in addition to generated C++ bindings.",
+    },
+)
+
 CcBindingsFromRustToolchainInfo = provider(
     doc = """A provider for platform-specific data, provided as a toolchain.""",
     fields = {

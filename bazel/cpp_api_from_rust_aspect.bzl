@@ -6,10 +6,14 @@
 
 Usable on the command line, e.g.
 `--aspects=//bazel:cpp_api_from_rust_aspect.bzl%cpp_api_from_rust_aspect`.
+
+Loads from `cc_bindings_from_rust_aspect.bzl` rather than
+`cc_bindings_from_rust_rule.bzl` so aspect-only consumers do not pull the rule
+`.bzl` files into transitive `load()` graphs.
 """
 
 load(
-    "//cc_bindings_from_rs/bazel_support:cc_bindings_from_rust_rule.bzl",
+    "//cc_bindings_from_rs/bazel_support:cc_bindings_from_rust_aspect.bzl",
     _cc_bindings_from_rust_aspect = "cc_bindings_from_rust_aspect",
 )
 

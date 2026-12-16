@@ -64,7 +64,7 @@ bzl_library(
     name = "cpp_api_from_rust_aspect_bzl",
     srcs = ["cpp_api_from_rust_aspect.bzl"],
     deps = [
-        "//cc_bindings_from_rs/bazel_support:cc_bindings_from_rust_rule_bzl",
+        "//cc_bindings_from_rs/bazel_support:cc_bindings_from_rust_aspect_bzl",
     ],
 )
 
