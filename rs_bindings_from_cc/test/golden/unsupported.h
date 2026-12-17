@@ -42,7 +42,7 @@ volatile int* MultipleReasons(volatile int* n);
 
 struct [[gnu::abi_tag("foo")]] TypeWithUnknownAttribute {};
 
-[[gnu::cold]] void FuncWithUnknownAttribute();
+[[gnu::flatten]] void FuncWithUnknownAttribute();
 
 void ParamWithUnknownAttribute([[gnu::abi_tag("foo")]] int i);
 

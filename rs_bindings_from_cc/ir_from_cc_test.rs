@@ -9344,3 +9344,21 @@ fn test_noreturn_attributes_are_known() {
         expect_eq!(func.unknown_attr(), None, "expected {name} to have unknown_attr=None");
     }
 }
+
+#[gtest]
+fn test_cold_and_hot_attributes_are_ignored() {
+    let proto = ir_proto_from_cc(
+        r#"
+        [[gnu::cold]] void Cxx11Cold();
+        __attribute__((cold)) void GnuCold();
+        [[gnu::hot]] void Cxx11Hot();
+        __attribute__((hot)) void GnuHot();
+        "#,
+    )
+    .unwrap();
+    let ir = make_test_ir(&proto).unwrap();
+    for name in ["Cxx11Cold", "GnuCold", "Cxx11Hot", "GnuHot"] {
+        let func = retrieve_func(&ir, name);
+        expect_eq!(func.unknown_attr(), None, "expected {name} to have unknown_attr=None");
+    }
+}

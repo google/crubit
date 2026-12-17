@@ -3459,3 +3459,37 @@ fn test_supported_noreturn_destructor() -> Result<()> {
     );
     Ok(())
 }
+
+#[gtest]
+fn test_supported_cold_and_hot_functions_and_destructor() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        [[gnu::cold]] void ColdFunc();
+        [[gnu::hot]] void HotFunc();
+        struct ColdDestructor final {
+          ColdDestructor() = default;
+          [[gnu::cold]] ~ColdDestructor();
+        };
+        "#,
+    )?;
+    let mut ir = make_test_ir(&proto)?;
+    enable_supported(&mut ir);
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(rs_api, quote! { pub fn ColdFunc() });
+    assert_rs_matches!(rs_api, quote! { pub fn HotFunc() });
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            #[::ctor::recursively_pinned(PinnedDrop)]
+            ...
+            pub struct ColdDestructor
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl ::ctor::PinnedDrop for ColdDestructor
+        }
+    );
+    Ok(())
+}

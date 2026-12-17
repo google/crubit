@@ -181,6 +181,14 @@ fn test_noreturn_destructor() {
 }
 
 #[gtest]
+fn test_cold_and_hot() {
+    expect_true!(type_exists!(has_bindings::ColdDestructor));
+    static_assertions::assert_impl_all!(has_bindings::ColdDestructor: Drop);
+    expect_true!(value_exists!(has_bindings::crubit_cold));
+    expect_true!(value_exists!(has_bindings::crubit_hot));
+}
+
+#[gtest]
 fn test_nontrivial_alias() {
     assert!(type_exists!(has_bindings::NontrivialAlias));
 }

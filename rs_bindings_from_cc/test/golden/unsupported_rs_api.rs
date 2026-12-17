@@ -112,7 +112,7 @@ impl<'__unelided> ::ctor::CtorNew<(::ctor::RvalueReference<'__unelided, Self>,)>
 
 // error: function `FuncWithUnknownAttribute` could not be bound
 //   crubit.rs/errors/unknown_attribute: unknown function attributes are only supported with experimental features enabled on //rs_bindings_from_cc/test/golden:unsupported_cc
-//   Unknown attribute: gnu::cold`
+//   Unknown attribute: gnu::flatten`
 
 // error: function `ParamWithUnknownAttribute` could not be bound
 //   crubit.rs/errors/unknown_attribute: param i has unknown attribute(s): gnu::abi_tag

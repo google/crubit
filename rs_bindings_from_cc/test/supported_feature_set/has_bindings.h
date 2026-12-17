@@ -79,6 +79,13 @@ struct NoreturnDestructor final {
   [[noreturn]] ~NoreturnDestructor() { __builtin_trap(); }
 };
 
+struct ColdDestructor final {
+  [[gnu::cold]] ~ColdDestructor() {}
+};
+
+[[gnu::cold]] inline void crubit_cold() {}
+[[gnu::hot]] inline void crubit_hot() {}
+
 using NontrivialAlias = Nontrivial;
 
 inline void crubit_accepts_nontrivial_ptr(Nontrivial*) {}
