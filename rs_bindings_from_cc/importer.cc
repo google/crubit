@@ -823,7 +823,7 @@ static std::vector<const clang::CXXRecordDecl*> GetDemotedDefinitions(
 }
 
 std::vector<clang::Decl*> Importer::GetCanonicalChildren(
-    const clang::DeclContext& decl_context) const {
+    const clang::DeclContext& decl_context, bool load_external) const {
   std::vector<clang::Decl*> result;
   const auto* spec_decl =
       llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(&decl_context);
@@ -845,8 +845,9 @@ std::vector<clang::Decl*> Importer::GetCanonicalChildren(
   //
   // The children are sorted by source order afterwards, so the order in which
   // they are collected here only matters for ties, and it is deterministic.
-  std::vector<clang::Decl*> children(decl_context.decls_begin(),
-                                     decl_context.decls_end());
+  auto decls =
+      load_external ? decl_context.decls() : decl_context.noload_decls();
+  std::vector<clang::Decl*> children(decls.begin(), decls.end());
   if (const auto* record = llvm::dyn_cast<clang::CXXRecordDecl>(&decl_context);
       record != nullptr) {
     for (const clang::CXXRecordDecl* demoted : GetDemotedDefinitions(*record)) {
@@ -882,6 +883,7 @@ std::vector<clang::Decl*> Importer::GetCanonicalChildren(
     }
   }
   for (clang::Decl* decl : children) {
+    if (!load_external && decl->isFromASTFile()) continue;
     if (decls_from_macro_parsing_.contains(decl)) continue;
     if (!is_always_instantiate) {
       if (auto* method_decl = llvm::dyn_cast<clang::CXXMethodDecl>(decl)) {
@@ -910,7 +912,7 @@ std::vector<clang::Decl*> Importer::GetCanonicalChildren(
 
     if (const auto* linkage_spec_decl =
             llvm::dyn_cast<clang::LinkageSpecDecl>(decl)) {
-      llvm::move(GetCanonicalChildren(*linkage_spec_decl),
+      llvm::move(GetCanonicalChildren(*linkage_spec_decl, load_external),
                  std::back_inserter(result));
       continue;
     }
@@ -1291,25 +1293,39 @@ Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
 
   const auto& decl_context = clang::cast<clang::DeclContext>(decl);
   const bool is_record = clang::isa<clang::RecordDecl>(&decl_context);
-  for (auto decl : GetCanonicalChildren(decl_context)) {
-    const crubit::ffi::Item* item = nullptr;
-    if (ShouldImportEagerlyDecl(*decl, is_record)) {
-      item = GetDeclItem(decl);
-    } else if (auto it = import_cache_.find(decl); it != import_cache_.end()) {
-      item = it->second.proto_item.get();
+  const bool load_external = is_record || !can_skip_external_decls_;
+  if (load_external || !decl.isFromASTFile()) {
+    for (auto child : GetCanonicalChildren(decl_context, load_external)) {
+      const crubit::ffi::Item* item = nullptr;
+      if (ShouldImportEagerlyDecl(*child, is_record)) {
+        item = GetDeclItem(child);
+      } else if (auto it = import_cache_.find(child);
+                 it != import_cache_.end()) {
+        item = it->second.proto_item.get();
+      }
+      // Only add item ids for decls that can be successfully imported.
+      if (item != nullptr) {
+        auto item_id = GenerateItemId(*child);
+        // TODO(rosica): Drop this check when we start importing also other
+        // redecls, not just the canonical
+        if (visited_item_ids.insert(item_id).second) {
+          decl_items.canonical_children.push_back({child, item_id});
+        }
+      }
+
+      erase_comments_of_child(*child);
     }
-    // Only add item ids for decls that can be successfully imported.
-    if (item != nullptr) {
-      auto item_id = GenerateItemId(*decl);
-      // TODO(rosica): Drop this check when we start importing also other
-      // redecls, not just the canonical
-      if (visited_item_ids.find(item_id) == visited_item_ids.end()) {
-        visited_item_ids.insert(item_id);
-        decl_items.canonical_children.push_back({decl, item_id});
+  }
+  if (!load_external) {
+    if (auto it = imported_children_by_parent_.find(&decl_context);
+        it != imported_children_by_parent_.end()) {
+      for (clang::Decl* child : it->second) {
+        auto item_id = GenerateItemId(*child);
+        if (visited_item_ids.insert(item_id).second) {
+          decl_items.canonical_children.push_back({child, item_id});
+        }
       }
     }
-
-    erase_comments_of_child(*decl);
   }
 
   // With header modules, the children of the other copies of this namespace
@@ -1708,6 +1724,37 @@ clang::SourceLocation Importer::TranslateToCommentFile(
   return sm.getComposedLoc(it->second, offset);
 }
 
+bool Importer::IsFileLoadedFromModule(clang::FileEntryRef file) const {
+  if (ctx_.getExternalSource() == nullptr) {
+    return false;
+  }
+  const clang::HeaderFileInfo* hfi =
+      sema_.getPreprocessor().getHeaderSearchInfo().getExistingFileInfo(file);
+  return hfi != nullptr && hfi->Resolved;
+}
+
+bool Importer::ComputeCanSkipExternalDecls() const {
+  if (!invocation_.lazy_import_alien_decls() ||
+      ctx_.getExternalSource() == nullptr) {
+    return false;
+  }
+  const clang::SourceManager& sm = ctx_.getSourceManager();
+  for (const auto& [header, target] : invocation_.header_targets()) {
+    if (target != invocation_.target_) continue;
+    auto maybe_file = sm.getFileManager().getFileRef(header.IncludePath());
+    if (!maybe_file) {
+      llvm::consumeError(maybe_file.takeError());
+      if (llvm::is_contained(invocation_.public_headers_, header)) {
+        return false;
+      }
+      continue;
+    }
+    if (IsFileLoadedFromModule(*maybe_file)) {
+      return false;
+    }
+  }
+  return true;
+}
 void Importer::ImportFreeComments() {
   clang::SourceManager& sm = ctx_.getSourceManager();
   // With header modules, the files that contain top-level declarations or
@@ -2236,6 +2283,7 @@ bool Importer::IsTypeDeclImported(clang::QualType type) {
 void Importer::Import(
     clang::TranslationUnitDecl* _Nonnull translation_unit_decl) {
   FindAlwaysInstantiateSpecs(*translation_unit_decl);
+  can_skip_external_decls_ = ComputeCanSkipExternalDecls();
   ImportFreeComments();
   ImportMacroConstants();
   clang::SourceManager& sm = ctx_.getSourceManager();
@@ -2449,15 +2497,22 @@ void Importer::Import(
 }
 
 static bool HasDeclsFromCurrentTarget(const clang::DeclContext& dc,
-                                      const ImportContext& ictx) {
-  for (const clang::Decl* decl : dc.decls()) {
+                                      const ImportContext& ictx,
+                                      bool load_external) {
+  if (!load_external &&
+      clang::Decl::castFromDeclContext(&dc)->isFromASTFile()) {
+    return false;
+  }
+  for (const clang::Decl* decl :
+       load_external ? dc.decls() : dc.noload_decls()) {
+    if (!load_external && decl->isFromASTFile()) continue;
     if (ictx.IsFromCurrentTarget(*decl)) {
       return true;
     }
     if (const auto* child_dc = clang::dyn_cast<clang::DeclContext>(decl)) {
       if ((clang::isa<clang::NamespaceDecl>(decl) ||
            clang::isa<clang::LinkageSpecDecl>(decl)) &&
-          HasDeclsFromCurrentTarget(*child_dc, ictx)) {
+          HasDeclsFromCurrentTarget(*child_dc, ictx, load_external)) {
         return true;
       }
     }
@@ -2465,15 +2520,48 @@ static bool HasDeclsFromCurrentTarget(const clang::DeclContext& dc,
   return false;
 }
 
+// Returns the `TranslationUnitDecl` or `NamespaceDecl` whose
+// `GetCanonicalChildren` would emit `decl` if `decl` is loaded from an AST
+// file, or nullptr otherwise (textual decls are already visited directly by
+// `GetCanonicalChildren(..., /*load_external=*/false)`).
+static const clang::DeclContext* _Nullable GetExternalCanonicalChildrenParent(
+    clang::Decl* _Nonnull decl, const ImportContext& ictx) {
+  const clang::Decl* child_for_parent = decl;
+  if (clang::isa<clang::ClassTemplateSpecializationDecl>(decl)) {
+    child_for_parent = ictx.GetTemplateSpecializationAlias(decl);
+    if (child_for_parent == nullptr) return nullptr;
+  }
+  if (!child_for_parent->isFromASTFile()) return nullptr;
+  const clang::DeclContext* dc = child_for_parent->getLexicalDeclContext();
+  if (const auto* enum_decl = clang::dyn_cast_or_null<clang::EnumDecl>(dc);
+      enum_decl != nullptr && enum_decl->getName().empty() &&
+      clang::isa<clang::EnumConstantDecl>(child_for_parent)) {
+    dc = enum_decl->getLexicalDeclContext();
+  }
+  while (const auto* linkage =
+             clang::dyn_cast_or_null<clang::LinkageSpecDecl>(dc)) {
+    dc = linkage->getLexicalParent();
+  }
+  return dc != nullptr && (dc->isTranslationUnit() ||
+                           clang::isa<clang::NamespaceDecl>(dc))
+             ? dc
+             : nullptr;
+}
+
 void Importer::ImportDeclsFromDeclContext(
     const clang::DeclContext& decl_context) {
   const bool is_record = clang::isa<clang::RecordDecl>(&decl_context);
-  for (auto decl : GetCanonicalChildren(decl_context)) {
+  const bool load_external = is_record || !can_skip_external_decls_;
+  if (!load_external &&
+      clang::Decl::castFromDeclContext(&decl_context)->isFromASTFile()) {
+    return;
+  }
+  for (auto decl : GetCanonicalChildren(decl_context, load_external)) {
     if (ShouldImportEagerlyDecl(*decl, is_record)) {
       GetDeclItem(decl);
     } else if (const auto* ns_decl =
                    clang::dyn_cast<clang::NamespaceDecl>(decl)) {
-      if (HasDeclsFromCurrentTarget(*ns_decl, *this)) {
+      if (HasDeclsFromCurrentTarget(*ns_decl, *this, load_external)) {
         GetDeclItem(decl);
       }
     }
@@ -2629,6 +2717,15 @@ const crubit::ffi::Item* _Nullable Importer::GetDeclItem(
   // not have its corresponding IR item, resulting in lookup failures (crashes)
   // when generating bindings.
   if (item_ptr != nullptr) {
+    if (can_skip_external_decls_) {
+      if (clang::Decl* canonical_decl = CanonicalizeDecl(decl)) {
+        if (const clang::DeclContext* lexical_parent =
+                GetExternalCanonicalChildrenParent(canonical_decl, *this)) {
+          imported_children_by_parent_[lexical_parent].push_back(
+              canonical_decl);
+        }
+      }
+    }
     // In lazy mode, alien decls are imported on demand, so make sure their
     // enclosing namespaces are imported too. Skip namespaces that are already
     // in the cache: in the common case the enclosing namespace is the one

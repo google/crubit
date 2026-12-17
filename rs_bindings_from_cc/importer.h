@@ -235,6 +235,13 @@ class Importer final : public ImportContext {
   bool IsAlwaysInstantiate(
       const clang::ClassTemplateSpecializationDecl& spec_decl) const;
 
+  // Returns true if `file` was loaded from a precompiled header module.
+  bool IsFileLoadedFromModule(clang::FileEntryRef file) const;
+
+  // Returns true if in lazy alien-import mode we can traverse only textual
+  // declarations (`noload_decls()`) for non-record contexts without loading
+  // external declarations from precompiled header modules.
+  bool ComputeCanSkipExternalDecls() const;
   // Returns the number of lifetimes that `type` carries: one for each pointer
   // or reference (other than to a function), plus those of the pointee, and
   // the lifetime parameters of a record. Returns `std::nullopt` if a record's
@@ -334,7 +341,7 @@ class Importer final : public ImportContext {
       const clang::Decl* _Nonnull decl) const;
 
   std::vector<clang::Decl*> GetCanonicalChildren(
-      const clang::DeclContext& decl_context) const;
+      const clang::DeclContext& decl_context, bool load_external = true) const;
   // Converts a type to a CcType.
   // TODO(b/251045039): Return a `CcType`.
   llvm::Expected<CcType> ConvertType(
@@ -427,6 +434,13 @@ class Importer final : public ImportContext {
   // between processes, so code whose result depends on the order in which it
   // visits the cache iterates this instead.
   std::vector<const clang::Decl*> import_cache_insertion_order_;
+  // Maps each `TranslationUnitDecl` or `NamespaceDecl` to the lazily imported
+  // AST-file canonical declarations whose lexical parent is that context, in
+  // deterministic import order. Used with `can_skip_external_decls_` so
+  // `GetDeclItems` does not deserialize external `.pcm` declarations.
+  llvm::DenseMap<const clang::DeclContext*, std::vector<clang::Decl*>>
+      imported_children_by_parent_;
+  bool can_skip_external_decls_ = false;
   llvm::DenseSet<const clang::ClassTemplateSpecializationDecl*>
       class_template_instantiations_;
   // Memoizes the outcome of the eager instantiation attempts performed by
