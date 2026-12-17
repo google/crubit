@@ -52,8 +52,7 @@ struct FriendStrongOrdering final {
 };
 
 // Member `operator==` and hidden friend `operator<=>`. Their parameters have
-// different names (`this` and `other` VS `lhs` and `rhs`). Bound together only
-// with the `param_name_insensitive_operator_lookup` Crubit feature.
+// different names (`this` and `other` VS `lhs` and `rhs`).
 struct MemberEqAndFriendSpaceship final {
   int i;
 
