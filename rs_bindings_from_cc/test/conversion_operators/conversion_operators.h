@@ -93,4 +93,38 @@ struct SrcWithConflictingCtor {
   explicit operator int() const;
 };
 
+class DstView {
+ public:
+  explicit DstView(const int& inner [[clang::lifetimebound]]) : inner_(inner) {}
+
+  int value() const { return inner_; }
+
+ private:
+  const int& inner_;
+};
+
+class SrcView {
+ public:
+  explicit SrcView(const int& inner [[clang::lifetimebound]]) : inner_(inner) {}
+
+  explicit operator DstLocalMovable() const;
+  explicit operator DstLocalNonMovable() const;
+  explicit operator DstView() const [[clang::lifetimebound]];
+  explicit operator const int&() const [[clang::lifetimebound]];
+
+ private:
+  const int& inner_;
+};
+
+class SrcRvalueView {
+ public:
+  explicit SrcRvalueView(const int& inner [[clang::lifetimebound]])
+      : inner_(inner) {}
+
+  explicit operator DstLocalMovable() &&;
+
+ private:
+  const int& inner_;
+};
+
 #endif  // THIRD_PARTY_CRUBIT_RS_BINDINGS_FROM_CC_TEST_CONVERSION_OPERATORS_CONVERSION_OPERATORS_H_

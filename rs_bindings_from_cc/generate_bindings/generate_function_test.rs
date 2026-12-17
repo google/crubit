@@ -6098,6 +6098,137 @@ fn test_conversion_operator_rvalue_to_self_omitted() -> Result<()> {
 }
 
 #[gtest]
+fn test_conversion_operator_on_record_with_implicit_lifetime() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct Dst {
+            int value;
+        };
+
+        struct NonMovableDst {
+            int value;
+            NonMovableDst(const NonMovableDst&) = delete;
+            NonMovableDst(NonMovableDst&&) = delete;
+        };
+
+        class DstView {
+          public:
+            explicit DstView(const int& inner [[clang::lifetimebound]]) : inner_(inner) {}
+          private:
+            const int& inner_;
+        };
+
+        class SrcView {
+          public:
+            explicit SrcView(const int& inner [[clang::lifetimebound]]) : inner_(inner) {}
+            explicit operator Dst() const;
+            explicit operator NonMovableDst() const;
+            explicit operator DstView() const [[clang::lifetimebound]];
+            explicit operator const int&() const [[clang::lifetimebound]];
+          private:
+            const int& inner_;
+        };
+
+        class SrcRvalueView {
+          public:
+            explicit SrcRvalueView(const int& inner [[clang::lifetimebound]]) : inner_(inner) {}
+            explicit operator Dst() &&;
+          private:
+            const int& inner_;
+        };
+        "#,
+    )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__implicit, '__this> From<&'__this crate::SrcView<'__implicit>> for crate::Dst {
+                #[inline(always)]
+                fn from(args: &'__this crate::SrcView<'__implicit>) -> Self { ... }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__implicit, '__this> ::ctor::CtorNew<&'__this crate::SrcView<'__implicit>>
+                for crate::NonMovableDst
+            {
+                type CtorType = ::ctor::Ctor![Self];
+                type Error = ::ctor::Infallible;
+                #[inline(always)]
+                fn ctor_new(args: &'__this crate::SrcView<'__implicit>) -> Self::CtorType { ... }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__implicit, '__this> From<&'__this crate::SrcView<'__implicit>>
+                for crate::DstView<'__implicit>
+            {
+                #[inline(always)]
+                fn from(args: &'__this crate::SrcView<'__implicit>) -> Self { ... }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__implicit, '__this> From<&'__this crate::SrcView<'__implicit>>
+                for ::cref::CRef<'__implicit, ::ffi_11::c_int>
+            {
+                #[inline(always)]
+                fn from(args: &'__this crate::SrcView<'__implicit>) -> Self { ... }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__implicit> From<crate::SrcRvalueView<'__implicit>> for crate::Dst {
+                #[inline(always)]
+                fn from(args: crate::SrcRvalueView<'__implicit>) -> Self { ... }
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_conversion_operator_on_record_with_explicit_lifetime_param() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct LIFETIME_PARAMS("a") View {
+            const int* $a ptr;
+            explicit operator int() const;
+            explicit operator const int& $static() const;
+        };
+        "#,
+    )?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__this, 'a> From<&'__this crate::View<'a>> for ::ffi_11::c_int {
+                #[inline(always)]
+                fn from(args: &'__this crate::View<'a>) -> Self { ... }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__this, 'a> From<&'__this crate::View<'a>>
+                for ::cref::CRef<'static, ::ffi_11::c_int>
+            {
+                #[inline(always)]
+                fn from(args: &'__this crate::View<'a>) -> Self { ... }
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
 fn test_distinct_pair_instantiations_with_same_bridged_tuple_keep_pinned_drop() -> Result<()> {
     // `std::pair<const std::string, NonTrivial>` and `std::pair<std::string, NonTrivial>` both
     // bridge by value to `(::cc_std::std::string, crate::NonTrivial)`, while behind pointers both

@@ -3472,11 +3472,9 @@ pub fn generate_function(
                 quote! {}
             };
 
-            // NOTE: `trait_generic_params` may include lifetimes!
-            let trait_generic_param_tokens: Vec<TokenStream> =
-                trait_generic_params.iter().map(ToTokens::to_token_stream).collect();
-            let formatted_trait_generic_params =
-                format_generic_params(&trait_lifetime_params, &trait_generic_param_tokens);
+            let trait_impl_lifetimes: Vec<Lifetime> =
+                trait_lifetime_params.iter().cloned().chain(trait_generic_params).collect();
+            let formatted_trait_generic_params = format_generic_params(&trait_impl_lifetimes, &[]);
             let mut self_type_for_extra = db.rs_type_kind((&**trait_record).into())?;
             if let RsTypeKind::Record { ref mut lifetimes, .. } = self_type_for_extra {
                 *lifetimes = trait_lifetime_params.clone().into();
@@ -3761,8 +3759,12 @@ fn collect_parent_lifetime_bindings(
     func: &Func,
     impl_kind: &ImplKind,
 ) -> Result<HashSet<String>> {
-    if matches!(impl_kind, ImplKind::None { .. }) {
-        // This function isn't in an impl block.
+    if matches!(
+        impl_kind,
+        ImplKind::None { .. } | ImplKind::Trait { impl_for: ImplFor::Type(_), .. }
+    ) {
+        // This function isn't in an impl block for its enclosing record, so the enclosing
+        // record's lifetime parameters are not bound by the impl header.
         return Ok(HashSet::new());
     }
     let mut unordered_lifetimes: HashSet<String> = HashSet::new();

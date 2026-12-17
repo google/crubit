@@ -66,3 +66,17 @@ SrcWithConflictingCtor::operator DstWithConvertingCtor() const {
 }
 
 SrcWithConflictingCtor::operator int() const { return value; }
+
+SrcView::operator DstLocalMovable() const { return DstLocalMovable(inner_); }
+
+SrcView::operator DstLocalNonMovable() const {
+  return DstLocalNonMovable(inner_);
+}
+
+SrcView::operator DstView() const [[clang::lifetimebound]] {
+  return DstView(inner_);
+}
+
+SrcView::operator const int&() const [[clang::lifetimebound]] { return inner_; }
+
+SrcRvalueView::operator DstLocalMovable() && { return DstLocalMovable(inner_); }

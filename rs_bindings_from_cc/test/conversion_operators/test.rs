@@ -4,14 +4,15 @@
 
 use conversion_operators::{
     ConvertsIntoConflictingPrimitives, ConvertsIntoIntImplicitly, ConvertsIntoIntsRef,
-    ConvertsIntoVariousTypes, ConvertsRvalueOnly, DstLocalMovable, DstLocalNonMovable,
-    SrcWithConflictingCtor,
+    ConvertsIntoVariousTypes, ConvertsRvalueOnly, DstLocalMovable, DstLocalNonMovable, DstView,
+    SrcRvalueView, SrcView, SrcWithConflictingCtor,
 };
 use cref::{CMut, CRef};
 use ctor::emplace;
 use ctor::CtorNew as _;
 use foreign_type::{ForeignImmovable, ForeignMovable};
 use googletest::assert_that;
+use googletest::expect_that;
 use googletest::gtest;
 use googletest::matchers::eq;
 
@@ -125,4 +126,29 @@ fn test_conflicting_primitives_and_converting_ctors_still_bind_unambiguous_conve
 
     let src2 = SrcWithConflictingCtor { value: 99 };
     assert_that!(i32::from(&src2), eq(99));
+}
+
+#[gtest]
+fn test_conversion_operator_on_view_with_implicit_lifetime() {
+    let value = 42;
+    let dst_view: DstView<'_>;
+    let val_ref: CRef<'_, i32>;
+    {
+        let src = SrcView::from(&value);
+        let dst: DstLocalMovable = (&src).into();
+        expect_that!(dst.val, eq(42));
+
+        let non_movable = emplace!(DstLocalNonMovable::ctor_new(&src));
+        expect_that!(non_movable.val, eq(42));
+
+        // Lifetimebound conversions borrow from `value` ('__implicit), so they outlive `src`.
+        dst_view = (&src).into();
+        val_ref = (&src).into();
+    }
+    expect_that!(dst_view.value(), eq(42));
+    expect_that!(*unsafe { CRef::unchanging(val_ref) }, eq(42));
+
+    let rvalue_src = SrcRvalueView::from(&value);
+    let rvalue_dst = DstLocalMovable::from(rvalue_src);
+    expect_that!(rvalue_dst.val, eq(42));
 }
