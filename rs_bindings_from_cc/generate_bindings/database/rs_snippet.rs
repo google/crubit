@@ -722,6 +722,22 @@ impl UniformReprTemplateType {
         }
     }
 
+    /// Returns the template type arguments stored on this uniform-representation template.
+    pub fn type_args(&self) -> &[RsTypeKind] {
+        match self {
+            Self::StdVector { element_type }
+            | Self::StdOptional { element_type }
+            | Self::StdUniquePtr { element_type, is_nullable: _ }
+            | Self::StdAtomic { in_cc_std: _, element_type }
+            | Self::StdSharedPtr { element_type, is_nullable: _ }
+            | Self::AbslSpan { is_const: _, include_lifetime: _, element_type, lifetime: _ } => {
+                std::slice::from_ref(element_type)
+            }
+            Self::StdVariant { element_types } => element_types,
+            Self::StdStringView { in_cc_std: _, lifetime: _ } => &[],
+        }
+    }
+
     pub fn lifetime(&self) -> Option<Lifetime> {
         match self {
             Self::StdVector { .. } => None,
@@ -2986,12 +3002,8 @@ impl RsTypeKind {
     pub fn lifetimes(&self) -> impl Iterator<Item = Lifetime> + use<'_> {
         RsTypeKindIter::new(self, true).flat_map(|ty| -> Vec<Lifetime> {
             match ty {
-                Self::ExistingRustType { lifetimes, type_args, .. } => lifetimes
-                    .iter()
-                    .cloned()
-                    .chain(type_args.iter().flat_map(Self::lifetimes))
-                    .collect(),
-                Self::Record { uniform_repr_template_type: None, lifetimes, .. } => {
+                Self::ExistingRustType { lifetimes, .. }
+                | Self::Record { uniform_repr_template_type: None, lifetimes, .. } => {
                     lifetimes.iter().cloned().collect()
                 }
                 _ => ty.lifetime().into_iter().collect(),
@@ -3022,20 +3034,7 @@ impl RsTypeKind {
                 lifetimes.iter().any(Lifetime::is_elided)
                     || uniform_repr_template_type.as_deref().is_some_and(|template| {
                         template.lifetime().is_some_and(|lt| lt.is_elided())
-                            || match template {
-                                UniformReprTemplateType::StdVector { element_type }
-                                | UniformReprTemplateType::StdOptional { element_type }
-                                | UniformReprTemplateType::StdUniquePtr { element_type, .. }
-                                | UniformReprTemplateType::StdAtomic { element_type, .. }
-                                | UniformReprTemplateType::StdSharedPtr { element_type, .. }
-                                | UniformReprTemplateType::AbslSpan { element_type, .. } => {
-                                    element_type.has_elided_lifetime()
-                                }
-                                UniformReprTemplateType::StdVariant { element_types } => {
-                                    element_types.iter().any(Self::has_elided_lifetime)
-                                }
-                                UniformReprTemplateType::StdStringView { .. } => false,
-                            }
+                            || template.type_args().iter().any(Self::has_elided_lifetime)
                     })
             }
             Self::TypeAlias { lifetimes, .. } => lifetimes.iter().any(Lifetime::is_elided),
@@ -4325,8 +4324,10 @@ impl<'ty> Iterator for RsTypeKindIter<'ty> {
                         self.todo.extend(param_types.iter().rev());
                     }
                     RsTypeKind::BridgeType { bridge_type, .. } => match bridge_type {
-                        BridgeRsTypeKind::ProtoMessageBridge { .. }
-                        | BridgeRsTypeKind::Bridge { .. } => {}
+                        BridgeRsTypeKind::ProtoMessageBridge { .. } => {}
+                        BridgeRsTypeKind::Bridge { generic_types, .. } => {
+                            self.todo.extend(generic_types.iter().rev());
+                        }
                         BridgeRsTypeKind::StdOptional(t) => self.todo.push(t),
                         BridgeRsTypeKind::StdPair(t1, t2) => {
                             self.todo.push(t2);
@@ -4341,7 +4342,9 @@ impl<'ty> Iterator for RsTypeKindIter<'ty> {
                             self.todo.push(result_type);
                         }
                     },
-                    RsTypeKind::ExistingRustType { .. } => {}
+                    RsTypeKind::ExistingRustType { type_args, .. } => {
+                        self.todo.extend(type_args.iter().rev());
+                    }
                     RsTypeKind::Box { pointee, .. } => {
                         if let Some(p) = pointee {
                             self.todo.push(p);
@@ -4578,18 +4581,7 @@ pub fn record_template_params<'a>(
     customize_methods: Option<&CustomizeMethodsKind>,
 ) -> Result<Vec<RsTypeKind>> {
     if let Some(uniform_repr) = uniform_repr_template_type {
-        return Ok(match uniform_repr {
-            UniformReprTemplateType::StdVector { element_type }
-            | UniformReprTemplateType::StdOptional { element_type }
-            | UniformReprTemplateType::StdUniquePtr { element_type, .. }
-            | UniformReprTemplateType::StdAtomic { element_type, .. }
-            | UniformReprTemplateType::StdSharedPtr { element_type, .. }
-            | UniformReprTemplateType::AbslSpan { element_type, .. } => {
-                vec![element_type.clone()]
-            }
-            UniformReprTemplateType::StdVariant { element_types } => element_types.to_vec(),
-            UniformReprTemplateType::StdStringView { .. } => vec![],
-        });
+        return Ok(uniform_repr.type_args().to_vec());
     }
 
     if let Some(customize) = customize_methods {
@@ -4659,7 +4651,7 @@ mod tests {
     use code_gen_utils::CommonTokens;
     use error_report::{anyhow, FatalErrors, IgnoreErrors};
     use googletest::matchers::eq;
-    use googletest::{expect_that, gtest};
+    use googletest::{expect_eq, expect_that, gtest};
     use token_stream_matchers::assert_rs_matches;
 
     struct EmptyDatabase {
@@ -4776,6 +4768,101 @@ mod tests {
             })
             .collect();
         assert_eq!(vec!["fn", "::A", "::B", "::C"], dfs_names);
+    }
+
+    fn make_record_proto(name: &str) -> FfiRc<Record> {
+        FfiRc::new(proto! {
+            ir_generated::Record {
+                id: 100u64,
+                cc_name: ir_generated::Identifier { identifier: name },
+                rs_name: ir_generated::Identifier { identifier: name },
+                owning_target: "//new/for/testing",
+            }
+        })
+    }
+
+    fn make_generic_existing_rust_type(
+        name: &str,
+        type_args: &[RsTypeKind],
+        lifetimes: &[Lifetime],
+    ) -> RsTypeKind {
+        RsTypeKind::ExistingRustType {
+            existing_rust_type: FfiRc::new(make_existing_rust_type_proto(name, false)),
+            uninterpolated_rust_type: name.into(),
+            type_args: Rc::from(type_args),
+            lifetimes: Rc::from(lifetimes),
+            lifetime_kind: ExistingRustTypeLifetimes::Known,
+            is_complete: true,
+        }
+    }
+
+    #[gtest]
+    fn test_dfs_iter_ordering_for_generic_types() {
+        let a =
+            existing_rust_type_proto_to_rs_type_kind(&make_existing_rust_type_proto("::A", true));
+        let b =
+            existing_rust_type_proto_to_rs_type_kind(&make_existing_rust_type_proto("::B", true));
+        let names = |ty: &RsTypeKind| -> Vec<String> {
+            ty.dfs_iter()
+                .map(|t| match t {
+                    RsTypeKind::ExistingRustType { existing_rust_type, .. } => {
+                        existing_rust_type.rs_name().to_string()
+                    }
+                    RsTypeKind::BridgeType {
+                        bridge_type: BridgeRsTypeKind::Bridge { rust_name, .. },
+                        ..
+                    } => rust_name.to_string(),
+                    other => unreachable!("unexpected RsTypeKind: {other:?}"),
+                })
+                .collect()
+        };
+
+        let existing =
+            make_generic_existing_rust_type("::Outer<{}, {}>", &[a.clone(), b.clone()], &[]);
+        expect_eq!(names(&existing), vec!["::Outer<{}, {}>", "::A", "::B"]);
+
+        let bridge = RsTypeKind::BridgeType {
+            bridge_type: BridgeRsTypeKind::Bridge {
+                rust_name: "::Bridge".into(),
+                abi_rust: "::BridgeAbi".into(),
+                abi_cpp: "::BridgeAbi".into(),
+                generic_types: Rc::from([a, b]),
+                label_hint: None,
+            },
+            original_type: make_record_proto("Bridge"),
+        };
+        expect_eq!(names(&bridge), vec!["::Bridge", "::A", "::B"]);
+    }
+
+    #[gtest]
+    fn test_lifetimes_for_generic_types() {
+        let int = RsTypeKind::Primitive(Primitive::Int32T);
+        let ref_b = make_ref(int.clone(), Mutability::Const, "b");
+        let ref_c = make_ref(int, Mutability::Const, "c");
+        let collect =
+            |ty: &RsTypeKind| -> Vec<String> { ty.lifetimes().map(|l| l.0.to_string()).collect() };
+
+        // Nested ExistingRustType lifetimes are yielded once each.
+        let inner = make_generic_existing_rust_type(
+            "::Inner<{'b}, {}>",
+            &[ref_c.clone()],
+            &[Lifetime::new("b")],
+        );
+        let outer =
+            make_generic_existing_rust_type("::Outer<{'a}, {}>", &[inner], &[Lifetime::new("a")]);
+        expect_eq!(collect(&outer), vec!["a", "b", "c"]);
+
+        let bridge = RsTypeKind::BridgeType {
+            bridge_type: BridgeRsTypeKind::Bridge {
+                rust_name: "::Bridge".into(),
+                abi_rust: "::BridgeAbi".into(),
+                abi_cpp: "::BridgeAbi".into(),
+                generic_types: Rc::from([ref_b, ref_c]),
+                label_hint: None,
+            },
+            original_type: make_record_proto("Bridge"),
+        };
+        expect_eq!(collect(&bridge), vec!["b", "c"]);
     }
 
     #[gtest]
@@ -5029,6 +5116,36 @@ mod tests {
         // Type aliases are ignored only if `strip_aliases` is true.
         expect_that!(ref_a.eq_ignoring_lifetimes(&alias_ref_b, false), eq(false));
         expect_that!(ref_a.eq_ignoring_lifetimes(&alias_ref_b, true), eq(true));
+
+        // Aliases inside generic type arguments are stripped even when there are no lifetimes.
+        let int_alias_copy = match &alias_ref_b {
+            RsTypeKind::Reference { referent, .. } => referent.as_ref().clone(),
+            _ => unreachable!(),
+        };
+        let existing_int = make_generic_existing_rust_type("::Outer<{}>", &[int.clone()], &[]);
+        let existing_alias =
+            make_generic_existing_rust_type("::Outer<{}>", &[int_alias_copy.clone()], &[]);
+        expect_that!(existing_int.eq_ignoring_lifetimes(&existing_alias, false), eq(false));
+        expect_that!(existing_int.eq_ignoring_lifetimes(&existing_alias, true), eq(true));
+
+        let make_bridge = |arg: RsTypeKind| RsTypeKind::BridgeType {
+            bridge_type: BridgeRsTypeKind::Bridge {
+                rust_name: "::Bridge".into(),
+                abi_rust: "::BridgeAbi".into(),
+                abi_cpp: "::BridgeAbi".into(),
+                generic_types: Rc::from([arg]),
+                label_hint: None,
+            },
+            original_type: make_record_proto("Bridge"),
+        };
+        expect_that!(
+            make_bridge(int).eq_ignoring_lifetimes(&make_bridge(int_alias_copy), true),
+            eq(true)
+        );
+        expect_that!(
+            make_bridge(ref_a).eq_ignoring_lifetimes(&make_bridge(ref_b), false),
+            eq(true)
+        );
     }
 
     #[gtest]
