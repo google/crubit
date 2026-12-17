@@ -113,11 +113,6 @@ flagset::flags! {
         /// Only affects cpp_api_from_rust.
         MovableReturnValues,
 
-        /// No-op: Crubit always implements `Eq` and `Ord` for C++ types whose `operator<=>`
-        /// returns `std::strong_ordering`.
-        // TODO(b/447338748): Remove once Bazel and GN files no longer use this feature name.
-        StrongOrderingTraits,
-
         /// No-op: Crubit always generates Rust bindings for constant-size C-style arrays (`T[N]`)
         /// as `[T; N]` when `Supported` is enabled and layout-compatible, instead of an opaque
         /// byte blob (b/575922365).
@@ -184,7 +179,6 @@ impl CrubitFeature {
             Self::InheritedFriendOperators => "inherited_friend_operators",
             Self::UnsafeTemplateParams => "unsafe_template_params",
             Self::MovableReturnValues => "movable_return_values",
-            Self::StrongOrderingTraits => "strong_ordering_traits",
             Self::ConstantArrays => "constant_arrays",
             Self::MacroConstants => "macro_constants",
             Self::ParamNameInsensitiveOperatorLookup => "param_name_insensitive_operator_lookup",
@@ -238,7 +232,6 @@ impl CrubitFeature {
             }
             Self::UnsafeTemplateParams => "//features:unsafe_template_params",
             Self::MovableReturnValues => "//features:movable_return_values",
-            Self::StrongOrderingTraits => "//features:strong_ordering_traits",
             Self::ConstantArrays => "//features:constant_arrays",
             Self::MacroConstants => "//features:macro_constants",
             Self::ParamNameInsensitiveOperatorLookup => {
@@ -315,7 +308,6 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
         b"inherited_friend_operators" => CrubitFeature::InheritedFriendOperators.into(),
         b"unsafe_template_params" => CrubitFeature::UnsafeTemplateParams.into(),
         b"movable_return_values" => CrubitFeature::MovableReturnValues.into(),
-        b"strong_ordering_traits" => CrubitFeature::StrongOrderingTraits.into(),
         b"constant_arrays" => CrubitFeature::ConstantArrays.into(),
         b"macro_constants" => CrubitFeature::MacroConstants.into(),
         b"param_name_insensitive_operator_lookup" => {
@@ -500,13 +492,6 @@ mod tests {
     }
 
     #[gtest]
-    fn test_serialized_crubit_feature_strong_ordering_traits() {
-        let SerializedCrubitFeature(features) =
-            serde_json::from_str("\"strong_ordering_traits\"").unwrap();
-        assert_eq!(features, CrubitFeature::StrongOrderingTraits);
-    }
-
-    #[gtest]
     fn test_serialized_crubit_feature_constant_arrays() {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"constant_arrays\"").unwrap();
@@ -553,7 +538,6 @@ mod tests {
                 | CrubitFeature::ThunklessAccessors
                 | CrubitFeature::ImplCxxExternType
                 | CrubitFeature::InheritedFriendOperators
-                | CrubitFeature::StrongOrderingTraits
                 | CrubitFeature::ConstantArrays
                 | CrubitFeature::MacroConstants
                 | CrubitFeature::ParamNameInsensitiveOperatorLookup
@@ -598,7 +582,6 @@ mod tests {
                 | CrubitFeature::ThunklessAccessors
                 | CrubitFeature::ImplCxxExternType
                 | CrubitFeature::InheritedFriendOperators
-                | CrubitFeature::StrongOrderingTraits
                 | CrubitFeature::ConstantArrays
                 | CrubitFeature::MacroConstants
                 | CrubitFeature::ParamNameInsensitiveOperatorLookup
@@ -625,7 +608,6 @@ mod tests {
                 | CrubitFeature::ThunklessAccessors
                 | CrubitFeature::ImplCxxExternType
                 | CrubitFeature::InheritedFriendOperators
-                | CrubitFeature::StrongOrderingTraits
                 | CrubitFeature::ConstantArrays
                 | CrubitFeature::MacroConstants
                 | CrubitFeature::ParamNameInsensitiveOperatorLookup
@@ -653,7 +635,6 @@ mod tests {
                 | CrubitFeature::ThunklessAccessors
                 | CrubitFeature::ImplCxxExternType
                 | CrubitFeature::InheritedFriendOperators
-                | CrubitFeature::StrongOrderingTraits
                 | CrubitFeature::ConstantArrays
                 | CrubitFeature::MacroConstants
                 | CrubitFeature::ParamNameInsensitiveOperatorLookup
@@ -681,7 +662,6 @@ mod tests {
                 | CrubitFeature::ThunklessAccessors
                 | CrubitFeature::ImplCxxExternType
                 | CrubitFeature::InheritedFriendOperators
-                | CrubitFeature::StrongOrderingTraits
                 | CrubitFeature::ConstantArrays
                 | CrubitFeature::MacroConstants
                 | CrubitFeature::ParamNameInsensitiveOperatorLookup
@@ -709,7 +689,6 @@ mod tests {
                 | CrubitFeature::CtorPlainValues
                 | CrubitFeature::ThunklessAccessors
                 | CrubitFeature::InheritedFriendOperators
-                | CrubitFeature::StrongOrderingTraits
                 | CrubitFeature::ConstantArrays
                 | CrubitFeature::MacroConstants
                 | CrubitFeature::ParamNameInsensitiveOperatorLookup

@@ -20,7 +20,6 @@ SUPPORTED_FEATURES = [
     "iterator_item_references",
     "constant_arrays",
     "param_name_insensitive_operator_lookup",
-    "strong_ordering_traits",
     "absl_hash_value",
     "ctor_plain_values",
     "repr_c_enum_api_v2",
