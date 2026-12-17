@@ -1095,15 +1095,18 @@ const clang::Decl* _Nullable Importer::CanonicalizeDeclInRedeclChain(
     }
   }
 
-  if (llvm::isa<clang::TagDecl>(decl)) {
+  if (const auto* tag_decl = llvm::dyn_cast<clang::TagDecl>(decl)) {
     if (is_injected_class_name(decl)) {
       return nullptr;
     }
     auto owning_target = GetOwningTarget(*decl);
     const auto& source_manager = sema_.getSourceManager();
     clang::Decl* canonical = nullptr;
-    for (auto iter = decl->redecls_begin(); iter != decl->redecls_end();
-         ++iter) {
+    // Always start from the same redeclaration, so that tied copies don't each
+    // become their own canonical declaration and each get their own bindings.
+    const clang::TagDecl* first_decl = tag_decl->getFirstDecl();
+    for (auto iter = first_decl->redecls_begin();
+         iter != first_decl->redecls_end(); ++iter) {
       auto* redecl = llvm::dyn_cast<clang::TagDecl>(*iter);
       CRUBIT_CHECK(redecl);
       if (is_injected_class_name(redecl)) {
