@@ -1250,16 +1250,21 @@ Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
   //
   // The locations are translated to the copy of the header that `comments_`
   // are in (see `TranslateToCommentFile`).
-  const clang::Decl& decl_for_locations =
-      GetDeclForSourceLocations(decl, ctx_, source_order_cache_);
+  const clang::Decl* decl_for_locations = &decl;
   std::vector<const clang::RawComment*> comments_in_range;
-  if (&decl_for_locations == &decl ||
-      !clang::isa<clang::NamespaceDecl>(&decl)) {
+  if (!comments_.empty()) {
     comments_in_range.assign(
         llvm::lower_bound(comments_, TranslateToCommentFile(decl.getBeginLoc()),
                           compare_locations),
         llvm::upper_bound(comments_, TranslateToCommentFile(decl.getEndLoc()),
                           compare_locations));
+    if (!comments_in_range.empty() && clang::isa<clang::NamespaceDecl>(&decl)) {
+      decl_for_locations =
+          &GetDeclForSourceLocations(decl, ctx_, source_order_cache_);
+      if (decl_for_locations != &decl) {
+        comments_in_range.clear();
+      }
+    }
   }
 
   std::map<clang::SourceLocation, const clang::RawComment*,
@@ -1273,6 +1278,7 @@ Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
   // We remove comments attached to a child decl or that are within a child
   // decl.
   auto erase_comments_of_child = [&](const clang::Decl& child) {
+    if (ordered_comments.empty()) return;
     if (auto raw_comment = GetRawComment(child)) {
       ordered_comments.erase(
           TranslateToCommentFile(raw_comment->getBeginLoc()));
@@ -1337,7 +1343,7 @@ Importer::DeclItems Importer::GetDeclItems(const clang::Decl& decl) {
     for (const clang::Decl* redecl : decl.redecls()) {
       if (redecl == &decl ||
           &GetDeclForSourceLocations(*redecl, ctx_, source_order_cache_) !=
-              &decl_for_locations) {
+              decl_for_locations) {
         continue;
       }
       for (const clang::Decl* child :
