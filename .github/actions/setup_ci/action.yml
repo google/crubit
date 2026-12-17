@@ -31,6 +31,18 @@ inputs:
                    nightly test matrix job.
     required: false
     default: 'none'
+  llvm_prebuilt:
+    description: >
+      Whether to check for or download a prebuilt relocatable CMake LLVM bundle
+      for the resolved LLVM commit from the public GCS bucket
+      (gs://crubit-ci-bazel/llvm-built/v1/<platform>/<commit>.tar.zst).
+        'none'     - do nothing.
+        'check'    - HEAD-check GCS and export CRUBIT_LLVM_BUILT_GCS_URI and
+                     outputs.llvm_prebuilt_available without downloading.
+        'download' - download and stream-extract the bundle to
+                     CRUBIT_PREBUILT_LLVM_DIR, failing if it is not cached.
+    required: false
+    default: 'none'
   sccache:
     description: >
       Install sccache and route both C/C++ and Rust compilation through it, by
@@ -50,6 +62,11 @@ outputs:
   sccache_enabled:
     description: "'true' if sccache was installed and configured."
     value: ${{ steps.sccache_config.outputs.enabled }}
+  llvm_prebuilt_available:
+    description: >
+      'true' if the prebuilt relocatable LLVM bundle for the resolved commit is
+      available in GCS (and downloaded when llvm_prebuilt == 'download').
+    value: ${{ steps.llvm_prebuilt.outputs.available }}
 
 runs:
   using: 'composite'
@@ -216,6 +233,63 @@ runs:
         ARCHIVE="${TMP_DIR}/${COMMIT}.tar.zst"
         tar -cf - -C "$TMP_DIR" "$PREFIX" | zstd -T0 -3 -o "$ARCHIVE"
         gcloud storage cp --no-clobber "$ARCHIVE" "$GCS_URI" || true
+
+    - name: Check or fetch prebuilt LLVM bundle from GCS
+      id: llvm_prebuilt
+      if: ${{ inputs.llvm_prebuilt != 'none' }}
+      shell: bash
+      env:
+        MODE: ${{ inputs.llvm_prebuilt }}
+      run: |
+        if [[ "$MODE" != "check" && "$MODE" != "download" ]]; then
+          echo "::error::Invalid llvm_prebuilt mode '${MODE}' (expected 'none', 'check', or 'download')."
+          exit 1
+        fi
+
+        COMMIT="${CRUBIT_LLVM_COMMIT:-}"
+        if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+          COMMIT=$(sed -nE '/crubit_toolchains\.configure\(/,/\)/s/^[^#]*llvm_source_commit[[:space:]]*=[[:space:]]*"([0-9a-f]{40})".*/\1/p' MODULE.bazel crubit/MODULE.bazel 2>/dev/null | head -n 1)
+        fi
+        if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+          if [[ "$MODE" == "download" ]]; then
+            echo "::error::Could not determine LLVM commit for prebuilt LLVM download."
+            exit 1
+          fi
+          echo "::warning::Could not determine LLVM commit for prebuilt LLVM lookup."
+          echo "available=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+        ARCH=$(uname -m)
+        case "$ARCH" in
+          amd64) ARCH="x86_64" ;;
+          arm64) ARCH="aarch64" ;;
+        esac
+        PLATFORM="${OS}-${ARCH}"
+        GCS_HTTPS_URL="https://storage.googleapis.com/crubit-ci-bazel/llvm-built/v1/${PLATFORM}/${COMMIT}.tar.zst"
+        GCS_URI="gs://crubit-ci-bazel/llvm-built/v1/${PLATFORM}/${COMMIT}.tar.zst"
+        echo "CRUBIT_LLVM_BUILT_GCS_URI=${GCS_URI}" >> "$GITHUB_ENV"
+
+        if ! curl -fsSI --max-time 10 "$GCS_HTTPS_URL" >/dev/null 2>&1; then
+          if [[ "$MODE" == "download" ]]; then
+            echo "::error::Prebuilt LLVM bundle not found at ${GCS_URI}. Wait for or trigger the nightly test-matrix workflow to publish it."
+            exit 1
+          fi
+          echo "Prebuilt LLVM bundle not found at ${GCS_URI}"
+          echo "available=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        echo "Found prebuilt LLVM bundle at ${GCS_URI}"
+        if [[ "$MODE" == "download" ]]; then
+          DEST="${RUNNER_TEMP}/crubit-llvm"
+          rm -rf "$DEST"
+          mkdir -p "$DEST"
+          curl -fsSL --retry 3 "$GCS_HTTPS_URL" | zstd -dc | tar -xf - -C "$DEST"
+          echo "CRUBIT_PREBUILT_LLVM_DIR=${DEST}" >> "$GITHUB_ENV"
+        fi
+        echo "available=true" >> "$GITHUB_OUTPUT"
 
     - name: Setup Bazel
       if: ${{ inputs.bazel == 'true' }}

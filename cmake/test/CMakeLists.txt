@@ -17,7 +17,11 @@ enable_testing()
 
 get_filename_component(CRUBIT_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
-# Fetch Corrosion once and share its sources with every fixture.
+option(CRUBIT_CMAKE_TEST_KEEP_BUILD_DIRS
+  "Keep fixture build directories after each test finishes (useful for debugging)."
+  OFF)
+
+# Fetch shared dependencies once and share their sources with every fixture.
 include(FetchContent)
 FetchContent_Declare(
   Corrosion
@@ -30,9 +34,21 @@ if(NOT corrosion_POPULATED)
   FetchContent_Populate(Corrosion)
 endif()
 
+FetchContent_Declare(
+  absl
+  GIT_REPOSITORY https://github.com/abseil/abseil-cpp.git
+  GIT_TAG 20260526.0
+  GIT_SHALLOW TRUE
+)
+FetchContent_GetProperties(absl)
+if(NOT absl_POPULATED)
+  FetchContent_Populate(absl)
+endif()
+
 set(_crubit_fixture_options
   -DCRUBIT_SOURCE_DIR=${CRUBIT_SOURCE_DIR}
   -DFETCHCONTENT_SOURCE_DIR_CORROSION=${corrosion_SOURCE_DIR}
+  -DFETCHCONTENT_SOURCE_DIR_ABSL=${absl_SOURCE_DIR}
 )
 # Pass CRUBIT_RS_BINDINGS_FROM_CC through only if given: Crubit builds the tool
 # from source when it is unset, but searches the PATH when it is empty.
@@ -44,7 +60,16 @@ if(CRUBIT_CLANG_RESOURCE_DIR)
   list(APPEND _crubit_fixture_options
     "-DCRUBIT_CLANG_RESOURCE_DIR=${CRUBIT_CLANG_RESOURCE_DIR}")
 endif()
-foreach(var CMAKE_CXX_COMPILER CMAKE_CXX_FLAGS CMAKE_BUILD_TYPE)
+foreach(var
+  CMAKE_C_COMPILER
+  CMAKE_CXX_COMPILER
+  CMAKE_CXX_FLAGS
+  CMAKE_EXE_LINKER_FLAGS
+  CMAKE_SHARED_LINKER_FLAGS
+  CMAKE_C_COMPILER_LAUNCHER
+  CMAKE_CXX_COMPILER_LAUNCHER
+  CMAKE_BUILD_TYPE
+)
   if(DEFINED ${var})
     list(APPEND _crubit_fixture_options "-D${var}=${${var}}")
   endif()
@@ -87,6 +112,14 @@ function(crubit_add_fixture name)
   )
   if(ARG_FAIL_REGEX)
     set_tests_properties(${name} PROPERTIES PASS_REGULAR_EXPRESSION "${ARG_FAIL_REGEX}")
+  endif()
+  if(NOT CRUBIT_CMAKE_TEST_KEEP_BUILD_DIRS)
+    set_tests_properties(${name} PROPERTIES FIXTURES_SETUP "crubit_fixture_${name}")
+    add_test(
+      NAME ${name}_cleanup
+      COMMAND "${CMAKE_COMMAND}" -E remove_directory "${CMAKE_CURRENT_BINARY_DIR}/${name}"
+    )
+    set_tests_properties(${name}_cleanup PROPERTIES FIXTURES_CLEANUP "crubit_fixture_${name}")
   endif()
 endfunction()
 

@@ -24,6 +24,25 @@ function(_crubit_init_toolchain)
   endif()
   set_property(GLOBAL PROPERTY _CRUBIT_TOOLCHAIN_INITIALIZED TRUE)
 
+  include(CheckCXXSourceCompiles)
+  # check_cxx_source_compiles caches its result, so after the user fixes
+  # CMAKE_CXX_FLAGS a reconfigure would reuse the stale answer. Check again.
+  # Validate libc++ before building rs_bindings_from_cc from source so
+  # misconfigured builds fail fast without downloading LLVM.
+  unset(CRUBIT_HAS_LIBCXX CACHE)
+  check_cxx_source_compiles([[
+    #include <version>
+    #ifndef _LIBCPP_VERSION
+    #error not libc++
+    #endif
+    int main() {}
+  ]] CRUBIT_HAS_LIBCXX)
+  if(NOT CRUBIT_HAS_LIBCXX)
+    message(FATAL_ERROR
+      "Crubit requires libc++ (set -stdlib=libc++ in CMAKE_CXX_FLAGS and build "
+      "all C++ code, including dependencies, against it).")
+  endif()
+
   # CRUBIT_RS_BINDINGS_FROM_CC chooses where rs_bindings_from_cc comes from:
   #   - Not set: build it from source (cmake/rs_bindings_from_cc).
   #   - Empty, as from `-DCRUBIT_RS_BINDINGS_FROM_CC=`: search the PATH.
@@ -47,23 +66,6 @@ function(_crubit_init_toolchain)
     message(FATAL_ERROR
       "Crubit: CRUBIT_RS_BINDINGS_FROM_CC is set to "
       "${CRUBIT_RS_BINDINGS_FROM_CC}, which does not exist.")
-  endif()
-
-  include(CheckCXXSourceCompiles)
-  # check_cxx_source_compiles caches its result, so after the user fixes
-  # CMAKE_CXX_FLAGS a reconfigure would reuse the stale answer. Check again.
-  unset(CRUBIT_HAS_LIBCXX CACHE)
-  check_cxx_source_compiles([[
-    #include <version>
-    #ifndef _LIBCPP_VERSION
-    #error not libc++
-    #endif
-    int main() {}
-  ]] CRUBIT_HAS_LIBCXX)
-  if(NOT CRUBIT_HAS_LIBCXX)
-    message(FATAL_ERROR
-      "Crubit requires libc++ (set -stdlib=libc++ in CMAKE_CXX_FLAGS and build "
-      "all C++ code, including dependencies, against it).")
   endif()
 
   # rs_bindings_from_cc parses with the builtin headers of its embedded Clang
