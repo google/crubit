@@ -582,33 +582,58 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
         # (while generated bindings still access them via `extra_named_deps`).
         name_counts = {}
         for dep in extra_deps:
-            if dep.crate_info:
+            if dep.crate_info and dep.crate_info.owner not in aliased_owners:
                 name = dep.crate_info.name
                 name_counts[name] = name_counts.get(name, 0) + 1
 
         unmangled_extra_dep_owners = {
             dep.crate_info.owner: True
             for dep in extra_deps
-            if dep.crate_info and name_counts[dep.crate_info.name] == 1
+            if (
+                dep.crate_info and
+                dep.crate_info.owner not in aliased_owners and
+                name_counts[dep.crate_info.name] == 1
+            )
+        }
+
+        deps_for_bindings_owners = {
+            dep.crate_info.owner: True
+            for dep in ctx.attr._deps_for_bindings[DepsForBindingsInfo].deps_for_rs_file
+            if dep.crate_info
         }
 
         # Use label-encoded crate names for each direct dependency of the cc_library
-        # (and Crubit-enabled `cpp_deps`) by default. These are already set up as
-        # `extra_named_deps` / `local_extra_named_deps` below, but here we need to
-        # still use some fully qualified name to avoid crate naming collisions, since,
-        # by default, each dependency is presented under its `crate_info.name` unless
-        # overridden by `aliases`.
-        for dep in all_deps + cpp_deps_for_bindings:
-            if RustBindingsFromCcInfo in dep:
-                dep_variant = dep[RustBindingsFromCcInfo].dep_variant_info
-                owner = dep_variant.crate_info.owner if (dep_variant and dep_variant.crate_info) else dep.label
-                if (
-                    owner not in aliased_owners and
-                    dep.label not in aliased_owners and
-                    owner not in unmangled_extra_dep_owners and
-                    dep.label not in unmangled_extra_dep_owners
-                ):
-                    aliases[dep] = crubit_encode_raw_string_as_crate_name(str(dep.label))
+        # (and Crubit-enabled `cpp_deps`), including underlying `proto_library` crates
+        # forwarded through `cc_proto_library` and `pass_through_dep_variant_infos`.
+        # These are already set up as `extra_named_deps` / `local_extra_named_deps` below,
+        # but here we need to still alias by `crate_info.owner` to avoid crate naming
+        # collisions (or shadowing stdlib `core`), since `rules_rust` looks up `aliases`
+        # by `crate_info.owner` and falls back to `crate_info.name` otherwise.
+        # Support crates from `_deps_for_bindings` (which may also be forwarded via
+        # `pass_through_dep_variant_infos` of headerless deps) must remain unmangled.
+        if has_public_headers or extra_rs_srcs:
+            dep_variants_to_mangle = depset(
+                direct = [
+                    b.dep_variant_info
+                    for b in binding_infos + cpp_deps_binding_infos
+                    if b.dep_variant_info
+                ],
+                transitive = [
+                    b.pass_through_dep_variant_infos
+                    for b in binding_infos + cpp_deps_binding_infos
+                    if b.pass_through_dep_variant_infos
+                ],
+            )
+            for dep_variant in dep_variants_to_mangle.to_list():
+                if dep_variant.crate_info:
+                    owner = dep_variant.crate_info.owner
+                    if (
+                        owner not in aliased_owners and
+                        owner not in unmangled_extra_dep_owners and
+                        owner not in deps_for_bindings_owners
+                    ):
+                        aliases[struct(label = owner)] = crubit_encode_raw_string_as_crate_name(str(owner))
+                        aliased_owners[owner] = True
 
     compilation_context = target[CcInfo].compilation_context
     if cpp_deps or extra_cpp_srcs:
