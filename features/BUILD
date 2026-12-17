@@ -36,14 +36,6 @@ crubit_feature_hint(
     visibility = ["//visibility:public"],
 )
 
-# A feature set enabling forward declaration support.
-crubit_feature_hint(
-    name = "forward_declare",
-    compatible_with = ["//buildenv/target:non_prod"],
-    crubit_features = SUPPORTED_FEATURES + ["forward_declare"],
-    visibility = ["//visibility:public"],
-)
-
 # A rust_api_from_cpp feature which only enables bindings for types.
 #
 # If `types` is enabled, but `supported` is not, then named functions and methods will not receive
@@ -194,17 +186,6 @@ crubit_feature_hint(
     visibility = ["//visibility:public"],
 )
 
-# A feature set enabling converting `impl Ctor<Output=T>` parameters to plain `T` instead of `T&&`.
-# This flag only impacts cpp_api_from_rust users.
-#
-# See crubit.rs-features#other
-crubit_feature_hint(
-    name = "ctor_plain_values",
-    compatible_with = ["//buildenv/target:non_prod"],
-    crubit_features = SUPPORTED_FEATURES + ["ctor_plain_values"],
-    visibility = ["//visibility:public"],
-)
-
 # A feature set that emits some accessor code directly instead of using thunks.
 #
 # See b/482092715
@@ -339,29 +320,6 @@ crubit_feature_hint(
     name = "movable_return_values",
     compatible_with = ["//buildenv/target:non_prod"],
     crubit_features = SUPPORTED_FEATURES + ["movable_return_values"],
-    visibility = ["//visibility:public"],
-)
-
-# A feature set enabling generating Rust bindings for constant-size C-style arrays (`T[N]`).
-#
-# See b/575922365
-crubit_feature_hint(
-    name = "constant_arrays",
-    compatible_with = ["//buildenv/target:non_prod"],
-    crubit_features = SUPPORTED_FEATURES + ["constant_arrays"],
-    visibility = ["//visibility:public"],
-)
-
-# A feature set under which an operator binding finds a related operator (e.g. `operator<=>` and
-# `operator!=` find `operator==`) even if the names of their C++ parameters differ. This can
-# generate new `PartialEq` and `PartialOrd` impls, which can conflict with manual impls. This flag
-# only impacts rust_api_from_cpp users.
-#
-# See b/570103121
-crubit_feature_hint(
-    name = "param_name_insensitive_operator_lookup",
-    compatible_with = ["//buildenv/target:non_prod"],
-    crubit_features = SUPPORTED_FEATURES + ["param_name_insensitive_operator_lookup"],
     visibility = ["//visibility:public"],
 )
 
