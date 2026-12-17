@@ -114,6 +114,14 @@ impl Default for InheritsFromBaseWithCustomAlignment {
     }
 }
 
+unsafe impl oops::Inherits<crate::HasCustomAlignment>
+    for crate::InheritsFromBaseWithCustomAlignment
+{
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::HasCustomAlignment {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::HasCustomAlignment }
+    }
+}
+
 #[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
 #[cfi_encoding = "29HasCustomAlignmentWithGnuAttr"]
 #[repr(C, align(64))]

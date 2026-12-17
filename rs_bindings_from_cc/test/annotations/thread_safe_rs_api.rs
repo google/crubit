@@ -610,6 +610,24 @@ pub mod crubit {
             }
         }
 
+        unsafe impl oops::Inherits<crate::crubit::test::ThreadSafeInterface>
+            for crate::crubit::test::ThreadSafeInterfaceImpl
+        {
+            unsafe fn upcast_ptr(
+                derived: *const Self,
+            ) -> *const crate::crubit::test::ThreadSafeInterface {
+                unsafe {
+                    (derived as *const _ as *const u8).offset(0)
+                        as *const crate::crubit::test::ThreadSafeInterface
+                }
+            }
+        }
+
+        unsafe impl oops::InheritsPinned<crate::crubit::test::ThreadSafeInterface>
+            for crate::crubit::test::ThreadSafeInterfaceImpl
+        {
+        }
+
         pub mod thread_safe_interface_impl {
             /// # Safety
             ///

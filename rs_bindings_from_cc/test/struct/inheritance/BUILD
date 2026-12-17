@@ -15,7 +15,6 @@ package(default_applicable_licenses = ["//:license"])
 crubit_test_cc_library(
     name = "upcast",
     hdrs = ["upcast.h"],
-    aspect_hints = ["//features:oo_casting"],
 )
 
 rust_api_from_cpp(
@@ -43,7 +42,6 @@ cc_library(
 crubit_test_cc_library(
     name = "inherited_methods",
     hdrs = ["inherited_methods.h"],
-    aspect_hints = ["//features:oo_casting"],
     deps = [":not_crubit_enabled"],
 )
 

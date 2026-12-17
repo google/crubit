@@ -408,6 +408,14 @@ pub mod crubit {
             }
         }
 
+        unsafe impl oops::Inherits<crate::crubit::test::Base> for crate::crubit::test::Derived {
+            unsafe fn upcast_ptr(derived: *const Self) -> *const crate::crubit::test::Base {
+                unsafe {
+                    (derived as *const _ as *const u8).offset(0) as *const crate::crubit::test::Base
+                }
+            }
+        }
+
         /// Sync, but explicitly not Send.
         #[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
         #[cfi_encoding = "N6crubit4test7NotSendE"]
@@ -613,6 +621,19 @@ pub mod crubit {
                         &raw mut tmp as *mut _,
                     );
                     tmp.assume_init()
+                }
+            }
+        }
+
+        unsafe impl oops::Inherits<crate::crubit::test::ThreadAffineTag>
+            for crate::crubit::test::DerivedFromThreadAffineTag
+        {
+            unsafe fn upcast_ptr(
+                derived: *const Self,
+            ) -> *const crate::crubit::test::ThreadAffineTag {
+                unsafe {
+                    (derived as *const _ as *const u8).offset(0)
+                        as *const crate::crubit::test::ThreadAffineTag
                 }
             }
         }

@@ -14,7 +14,6 @@ cc_library(
     name = "semantic_import_upcast",
     hdrs = ["semantic_import.h"],
     aspect_hints = [
-        "//features:oo_casting",  # for oops::Upcast
         "//features:thunkless_accessors",
     ],
 )
@@ -67,7 +66,6 @@ crubit_rust_test(
 crubit_rust_test(
     name = "semantic_import_test",
     srcs = ["semantic_import_test.rs"],
-    proc_macro_deps = ["//common:item_exists"],
     deps = [
         ":semantic_import_rust",
         "//support:ctor",

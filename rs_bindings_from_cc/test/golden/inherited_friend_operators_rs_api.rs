@@ -93,6 +93,12 @@ impl Default for DerivedFromEquatable {
     }
 }
 
+unsafe impl oops::Inherits<crate::Equatable> for crate::DerivedFromEquatable {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::Equatable {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::Equatable }
+    }
+}
+
 /// Operators are inherited from indirect bases, too.
 #[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
 #[cfi_encoding = "10Comparable"]
