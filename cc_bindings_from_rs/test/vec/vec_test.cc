@@ -924,5 +924,36 @@ TEST(VecTest, ByteVecStringViewConversion) {
   EXPECT_EQ(take_slice(rs::Vec<uint8_t>{'x', 'y'}), 2);
 }
 
+TEST(VecTest, TriviallyRelocatable) {
+  // On Windows MSVC ABI, Clang ignores `[[clang::trivial_abi]]` on
+  // non-trivial/move-only types.
+#if defined(__clang__) && !defined(_WIN32)
+#if __has_builtin(__is_trivially_relocatable)
+  static_assert(__is_trivially_relocatable(rs::Vec<int32_t>));
+  static_assert(__is_trivially_relocatable(rs::Vec<uint8_t>));
+  static_assert(__is_trivially_relocatable(rs::Vec<vec::Tracked>));
+  static_assert(__is_trivially_relocatable(rs::Vec<vec::NonDefault>));
+#endif
+
+  // Verify `[[clang::trivial_abi]]` is active on `rs::Vec<T>` (including
+  // move-only specializations): Clang drops `[[clang::trivial_abi]]` with
+  // `-Wignored-attributes` if any member is not trivial-for-calls.
+#pragma clang diagnostic push
+#pragma clang diagnostic error "-Wignored-attributes"
+  struct [[clang::trivial_abi]] TrivialAbiWrapper {
+    TrivialAbiWrapper(TrivialAbiWrapper&&) noexcept = default;
+    ~TrivialAbiWrapper() = default;
+    rs::Vec<int32_t> ints;
+    rs::Vec<vec::Tracked> tracked;
+    rs::Vec<vec::MoveOnly> move_only;
+  };
+#pragma clang diagnostic pop
+  (void)sizeof(TrivialAbiWrapper);
+#if __has_builtin(__is_trivially_relocatable)
+  static_assert(__is_trivially_relocatable(TrivialAbiWrapper));
+#endif
+#endif
+}
+
 }  // namespace
 }  // namespace crubit
