@@ -26,7 +26,13 @@ using AnnotateArgs = llvm::SmallVector<clang::Expr*>;
 // Returns the arguments of the [[clang::annotate(annotation_name, ...)]]
 // annotation on `decl`, or none if the annotation does not exist.
 //
-// Returns an error if there there are any conflicting annotation arguments
+// For `clang::FieldDecl`, also accepts a direct
+// `[[clang::annotate_type(annotation_name, ...)]]` annotation on `decl`'s type
+// (peeling type attributes, macro-qualified types, parentheses, and array
+// types, without looking through typedefs, pointers, references, or template
+// parameter substitutions).
+//
+// Returns an error if there are any conflicting annotation arguments
 // across all redeclarations of `decl`, or `std::nullopt` if the annotation does
 // not exist.
 //

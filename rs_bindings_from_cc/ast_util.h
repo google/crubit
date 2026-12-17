@@ -19,6 +19,7 @@
 #include "clang/AST/DeclTemplate.h"
 #include "clang/AST/Type.h"
 #include "clang/Basic/AttrKinds.h"
+#include "clang/Basic/LLVM.h"
 #include "clang/Basic/Specifiers.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/STLFunctionalExtras.h"
@@ -94,7 +95,12 @@ bool HasAttr(const clang::Decl* decl) {
   if (!decl->hasAttr<T>()) return false;
 
   // Fast path: if there are no annotations at all, nothing can be ignored.
-  if (!decl->hasAttr<clang::AnnotateAttr>()) return true;
+  // `FieldDecl` may carry `crubit_unsafe_ignore_attr` via
+  // `clang::AnnotateTypeAttr` on its type rather than `clang::AnnotateAttr`.
+  if (!decl->hasAttr<clang::AnnotateAttr>() &&
+      !clang::isa<clang::FieldDecl>(decl)) {
+    return true;
+  }
 
   llvm::DenseSet<llvm::StringRef> ignored = GetIgnoredAttrs(decl);
   for (const auto* attr : decl->specific_attrs<T>()) {
