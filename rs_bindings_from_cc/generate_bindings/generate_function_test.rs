@@ -840,7 +840,7 @@ fn test_impl_cc_index_for_member_function() -> Result<()> {
         rs_api,
         quote! {
             impl ::operator::CcIndex<::ffi_11::c_uint> for SomeStruct {
-                type Output<'ctnr> = &'ctnr ::ffi_11::c_int;
+                type Output<'ctnr> = &'ctnr ::ffi_11::c_int where Self: 'ctnr;
                 #[inline(always)]
                 fn cc_index<'ctnr>(&'ctnr self, index: ::ffi_11::c_uint) -> Self::Output<'ctnr> {
                     unsafe { crate::detail::...(self, index) }
@@ -867,7 +867,7 @@ fn test_impl_cc_index_mut_for_member_function() -> Result<()> {
         rs_api,
         quote! {
             impl ::operator::CcIndexMut<::ffi_11::c_uint> for SomeStruct {
-                type Output<'ctnr> = &'ctnr mut ::ffi_11::c_int;
+                type Output<'ctnr> = &'ctnr mut ::ffi_11::c_int where Self: 'ctnr;
                 #[inline(always)]
                 fn cc_index_mut<'ctnr>(self: ::core::pin::Pin<&'ctnr mut Self>, index: ::ffi_11::c_uint) -> Self::Output<'ctnr> {
                     unsafe { crate::detail::...(self.get_unchecked_mut(), index) }
@@ -1056,6 +1056,151 @@ fn test_impl_index_and_index_mut_with_lifetimes_pin() -> Result<()> {
         rs_api,
         quote! {
             impl<'key, 'ctnr> ::core::ops::IndexMut<&'key crate::IndexKey> for ::core::pin::Pin<&'ctnr mut SomeStruct> {
+                #[inline(always)]
+                fn index_mut(&mut self, index: &'key crate::IndexKey) -> &mut Self::Output {
+                    ::operator::CcIndexMut::cc_index_mut(self.as_mut(), index)
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+/// Verifies that indexing traits on an `Unpin` record with lifetime parameters emit
+/// `where Self: 'ctnr` on `CcIndex`/`CcIndexMut` associated types and propagate the record's
+/// lifetime parameters (merged with any index parameter lifetimes) onto `Index`/`IndexMut`.
+#[gtest]
+fn test_impl_cc_index_and_index_on_record_with_lifetimes_unpin() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct IndexKey final { unsigned int i; };
+        struct LIFETIME_PARAMS("a") View final {
+            inline const int& operator[](const IndexKey& key) const {
+                return ptr_[key.i];
+            }
+            inline int& operator[](const IndexKey& key) {
+                return ptr_[key.i];
+            }
+            int* $a ptr_;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a, 'key> ::operator::CcIndex<&'key crate::IndexKey> for View<'a> {
+                type Output<'ctnr> = &'ctnr ::ffi_11::c_int where Self: 'ctnr;
+                #[inline(always)]
+                fn cc_index<'ctnr>(&'ctnr self, key: &'key crate::IndexKey) -> Self::Output<'ctnr> {
+                    unsafe { crate::detail::...(self, key) }
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a, 'key> ::core::ops::Index<&'key crate::IndexKey> for View<'a> {
+                type Output = ::ffi_11::c_int;
+                #[inline(always)]
+                fn index(&self, index: &'key crate::IndexKey) -> &Self::Output {
+                    ::operator::CcIndex::cc_index(self, index)
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a, 'key> ::operator::CcIndexMut<&'key crate::IndexKey> for View<'a> {
+                type Output<'ctnr> = &'ctnr mut ::ffi_11::c_int where Self: 'ctnr;
+                #[inline(always)]
+                fn cc_index_mut<'ctnr>(
+                    self: ::core::pin::Pin<&'ctnr mut Self>,
+                    key: &'key crate::IndexKey
+                ) -> Self::Output<'ctnr> {
+                    unsafe { crate::detail::...(self.get_unchecked_mut(), key) }
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a, 'key> ::core::ops::IndexMut<&'key crate::IndexKey> for View<'a> {
+                #[inline(always)]
+                fn index_mut(&mut self, index: &'key crate::IndexKey) -> &mut Self::Output {
+                    ::operator::CcIndexMut::cc_index_mut(::core::pin::Pin::new(self), index)
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+/// Verifies that indexing traits on a `!Unpin` record with lifetime parameters emit
+/// `where Self: 'ctnr` on `CcIndex`/`CcIndexMut` and propagate the record's lifetime parameters
+/// alongside `'ctnr` onto `Pin<&'ctnr mut Record<'a>>` in `Index`/`IndexMut`.
+#[gtest]
+fn test_impl_cc_index_and_index_on_record_with_lifetimes_pin() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(
+        r#"
+        struct IndexKey final { unsigned int i; };
+        struct LIFETIME_PARAMS("a") PinnedView final {
+            ~PinnedView(); // non-trivial destructor makes it !Unpin
+            inline const int& operator[](const IndexKey& key) const {
+                return ptr_[key.i];
+            }
+            inline int& operator[](const IndexKey& key) {
+                return ptr_[key.i];
+            }
+            int* $a ptr_;
+        };"#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a, 'key> ::operator::CcIndex<&'key crate::IndexKey> for PinnedView<'a> {
+                type Output<'ctnr> = &'ctnr ::ffi_11::c_int where Self: 'ctnr;
+                #[inline(always)]
+                fn cc_index<'ctnr>(&'ctnr self, key: &'key crate::IndexKey) -> Self::Output<'ctnr> {
+                    unsafe { crate::detail::...(self, key) }
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a, 'key, 'ctnr> ::core::ops::Index<&'key crate::IndexKey> for ::core::pin::Pin<&'ctnr mut PinnedView<'a>> {
+                type Output = ::ffi_11::c_int;
+                #[inline(always)]
+                fn index(&self, index: &'key crate::IndexKey) -> &Self::Output {
+                    ::operator::CcIndex::cc_index(self.as_ref().get_ref(), index)
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a, 'key> ::operator::CcIndexMut<&'key crate::IndexKey> for PinnedView<'a> {
+                type Output<'ctnr> = &'ctnr mut ::ffi_11::c_int where Self: 'ctnr;
+                #[inline(always)]
+                fn cc_index_mut<'ctnr>(
+                    self: ::core::pin::Pin<&'ctnr mut Self>,
+                    key: &'key crate::IndexKey
+                ) -> Self::Output<'ctnr> {
+                    unsafe { crate::detail::...(self, key) }
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'a, 'key, 'ctnr> ::core::ops::IndexMut<&'key crate::IndexKey> for ::core::pin::Pin<&'ctnr mut PinnedView<'a>> {
                 #[inline(always)]
                 fn index_mut(&mut self, index: &'key crate::IndexKey) -> &mut Self::Output {
                     ::operator::CcIndexMut::cc_index_mut(self.as_mut(), index)

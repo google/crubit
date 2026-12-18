@@ -3380,11 +3380,11 @@ pub fn generate_function(
                     let is_item_unpin = referent.is_unpin();
 
                     associated_type = if is_cref {
-                        quote! { type #name<#container_lifetime> = ::cref::CRef<#container_lifetime, #referent_tokens>; }
+                        quote! { type #name<#container_lifetime> = ::cref::CRef<#container_lifetime, #referent_tokens> where Self: #container_lifetime; }
                     } else if is_item_unpin || matches!(trait_name, TraitName::CcIndex { .. }) {
-                        quote! { type #name<#container_lifetime> = &#container_lifetime #mut_tokens #referent_tokens; }
+                        quote! { type #name<#container_lifetime> = &#container_lifetime #mut_tokens #referent_tokens where Self: #container_lifetime; }
                     } else {
-                        quote! { type #name<#container_lifetime> = ::core::pin::Pin<&#container_lifetime #mut_tokens #referent_tokens>; }
+                        quote! { type #name<#container_lifetime> = ::core::pin::Pin<&#container_lifetime #mut_tokens #referent_tokens> where Self: #container_lifetime; }
                     };
                     quoted_return_type = quote! { Self::#name<#container_lifetime> };
                 } else if quoted_return_type.is_empty() {
@@ -3577,6 +3577,7 @@ pub fn generate_function(
                         &func,
                         trait_record,
                         &record_name,
+                        &trait_lifetime_params,
                         &unsatisfied_where_clause,
                         trait_name,
                     )?
@@ -4545,9 +4546,24 @@ pub fn generate_standard_indexing_impl(
     func: &Func,
     trait_record: &Record,
     record_name: &Ident,
+    record_lifetimes: &[Lifetime],
     unsatisfied_where_clause: &TokenStream,
     trait_name: &TraitName,
 ) -> Result<TokenStream> {
+    let record_generics = format_generic_params(record_lifetimes, &[]);
+    let record_type = quote! { #record_name #record_generics };
+    let merge_lifetimes = |index_type: &RsTypeKind, include_container: bool| {
+        let mut lifetimes: Vec<Lifetime> = record_lifetimes.to_vec();
+        for lt in unique_lifetimes(core::slice::from_ref(index_type), &[]) {
+            if !lifetimes.contains(&lt) {
+                lifetimes.push(lt);
+            }
+        }
+        if include_container && !lifetimes.iter().any(|l| l.0.as_ref() == CONTAINER_LIFETIME_NAME) {
+            lifetimes.push(Lifetime::new(CONTAINER_LIFETIME_NAME));
+        }
+        format_generic_params(&lifetimes, &[])
+    };
     Ok(match trait_name {
         TraitName::CcIndex { index_type, output_type } => {
             let is_rvalue = match func.instance_method_metadata() {
@@ -4559,11 +4575,11 @@ pub fn generate_standard_indexing_impl(
             } else {
                 let index_type_tokens = index_type.to_token_stream(db);
                 let output_type_tokens = output_type.to_token_stream(db);
-                let index_lifetimes = unique_lifetimes(core::slice::from_ref(&**index_type), &[]);
                 if trait_record.is_unpin() {
-                    let impl_generics = format_generic_params(&index_lifetimes, &[]);
+                    let impl_generics =
+                        merge_lifetimes(index_type, /* include_container= */ false);
                     quote! {
-                        impl #impl_generics ::core::ops::Index<#index_type_tokens> for #record_name #unsatisfied_where_clause {
+                        impl #impl_generics ::core::ops::Index<#index_type_tokens> for #record_type #unsatisfied_where_clause {
                             type Output = #output_type_tokens;
                             #[inline(always)]
                             fn index(&self, index: #index_type_tokens) -> &Self::Output {
@@ -4572,13 +4588,10 @@ pub fn generate_standard_indexing_impl(
                         }
                     }
                 } else {
-                    let mut lifetimes = index_lifetimes;
-                    if !lifetimes.iter().any(|l| l.0.as_ref() == CONTAINER_LIFETIME_NAME) {
-                        lifetimes.push(Lifetime::new(CONTAINER_LIFETIME_NAME));
-                    }
-                    let impl_generics = format_generic_params(&lifetimes, &[]);
+                    let impl_generics =
+                        merge_lifetimes(index_type, /* include_container= */ true);
                     quote! {
-                        impl #impl_generics ::core::ops::Index<#index_type_tokens> for ::core::pin::Pin<&'ctnr mut #record_name> #unsatisfied_where_clause {
+                        impl #impl_generics ::core::ops::Index<#index_type_tokens> for ::core::pin::Pin<&'ctnr mut #record_type> #unsatisfied_where_clause {
                             type Output = #output_type_tokens;
                             #[inline(always)]
                             fn index(&self, index: #index_type_tokens) -> &Self::Output {
@@ -4606,11 +4619,11 @@ pub fn generate_standard_indexing_impl(
                 quote! {}
             } else {
                 let index_type_tokens = index_type.to_token_stream(db);
-                let index_lifetimes = unique_lifetimes(core::slice::from_ref(&**index_type), &[]);
                 if trait_record.is_unpin() {
-                    let impl_generics = format_generic_params(&index_lifetimes, &[]);
+                    let impl_generics =
+                        merge_lifetimes(index_type, /* include_container= */ false);
                     quote! {
-                        impl #impl_generics ::core::ops::IndexMut<#index_type_tokens> for #record_name #unsatisfied_where_clause {
+                        impl #impl_generics ::core::ops::IndexMut<#index_type_tokens> for #record_type #unsatisfied_where_clause {
                             #[inline(always)]
                             fn index_mut(&mut self, index: #index_type_tokens) -> &mut Self::Output {
                                 ::operator::CcIndexMut::cc_index_mut(::core::pin::Pin::new(self), index)
@@ -4618,13 +4631,10 @@ pub fn generate_standard_indexing_impl(
                         }
                     }
                 } else {
-                    let mut lifetimes = index_lifetimes;
-                    if !lifetimes.iter().any(|l| l.0.as_ref() == CONTAINER_LIFETIME_NAME) {
-                        lifetimes.push(Lifetime::new(CONTAINER_LIFETIME_NAME));
-                    }
-                    let impl_generics = format_generic_params(&lifetimes, &[]);
+                    let impl_generics =
+                        merge_lifetimes(index_type, /* include_container= */ true);
                     quote! {
-                        impl #impl_generics ::core::ops::IndexMut<#index_type_tokens> for ::core::pin::Pin<&'ctnr mut #record_name> #unsatisfied_where_clause {
+                        impl #impl_generics ::core::ops::IndexMut<#index_type_tokens> for ::core::pin::Pin<&'ctnr mut #record_type> #unsatisfied_where_clause {
                             #[inline(always)]
                             fn index_mut(&mut self, index: #index_type_tokens) -> &mut Self::Output {
                                 ::operator::CcIndexMut::cc_index_mut(self.as_mut(), index)
