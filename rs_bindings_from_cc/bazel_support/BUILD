@@ -4,6 +4,7 @@ load(
     "bool_flag",
     "string_list_flag",
 )
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_test")
 load(
     "//rs_bindings_from_cc/bazel_support:deps_for_bindings.bzl",
     "deps_for_bindings",
@@ -60,6 +61,28 @@ bzl_library(
         ":rust_bindings_from_cc_utils_bzl",
         "@bazel_skylib//lib:collections",
         "@rules_cc//cc/common",
+    ],
+)
+
+rust_binary(
+    name = "discover_toolchain_headers",
+    srcs = ["discover_toolchain_headers.rs"],
+    compatible_with = [
+        "//buildenv/target:non_prod",
+    ],
+    edition = "2024",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@crate_index//:clap",  # v4
+        "@crate_index//:serde_json",  # v1
+    ],
+)
+
+rust_test(
+    name = "discover_toolchain_headers_test",
+    crate = ":discover_toolchain_headers",
+    deps = [
+        "@crate_index//:googletest",
     ],
 )
 
