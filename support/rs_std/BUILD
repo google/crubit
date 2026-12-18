@@ -6,6 +6,7 @@ load(
     "//cc_bindings_from_rs/bazel_support:cc_bindings_from_rust_rule.bzl",
     "cpp_api_from_rust_toolchain_bindings",
 )
+load("//common/bazel_support:scoped_label_flag.bzl", "scoped_label_flag")
 load("//common:crubit_wrapper_macros_oss.bzl", "crubit_cc_test", "crubit_rust_test")
 
 package(default_applicable_licenses = ["//:license"])
@@ -619,9 +620,10 @@ alias(
     visibility = ["//visibility:public"],
 )
 
-# Target-scoped so `crubit_stdlib_cc_test` transitions (`:rs_alloc`, `:rs_core`)
-# do not propagate into the `exec` configuration and duplicate host tool builds.
-label_flag(
+# Target-scoped on Bazel 9+ so `crubit_stdlib_cc_test` transitions (`:rs_alloc`,
+# `:rs_core`) do not propagate into the `exec` configuration and duplicate host
+# tool builds.
+scoped_label_flag(
     name = "stdlib",
     build_setting_default = ":default_stdlib",
     scope = "target",
