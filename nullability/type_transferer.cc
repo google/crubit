@@ -15,6 +15,7 @@
 #include "nullability/pointer_nullability.h"
 #include "nullability/pointer_nullability_lattice.h"
 #include "nullability/type_nullability.h"
+#include "clang/AST/ASTContext.h"
 #include "clang/AST/Decl.h"
 #include "clang/AST/DeclBase.h"
 #include "clang/AST/DeclCXX.h"
@@ -164,8 +165,16 @@ struct Resugarer {
       // For now, just give up on resugaring this type.
       if (ST->getPackIndex()) return std::nullopt;
 
+      // Mirror `NullabilityWalker`: a supported smart pointer specialization's
+      // nullability vector starts with its own nullability slot before its
+      // enclosing `DeclContext` and template arguments.
       unsigned PointerCount =
-          countPointersInType(Specialization->getDeclContext());
+          isSupportedSmartPointerType(
+              Specialization->getASTContext().getCanonicalTagType(
+                  Specialization))
+              ? 1
+              : 0;
+      PointerCount += countPointersInType(Specialization->getDeclContext());
       for (auto TA : TemplateArgs.take_front(ArgIndex)) {
         PointerCount += countPointersInType(TA);
       }

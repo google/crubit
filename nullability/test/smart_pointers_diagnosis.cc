@@ -1105,5 +1105,124 @@ TEST(SmartPointerTest,
   )cc"));
 }
 
+TEST(SmartPointerTest, SmartPointerToPointerDereferenceAndGet) {
+  EXPECT_TRUE(checkDiagnostics(R"cc(
+#include <memory>
+    void ExpectNonnull(int* _Nonnull p);
+    void ExpectNonnullRef(int* _Nonnull const& p);
+
+    void target(_Nullable std::unique_ptr<int* _Nonnull> nullable_to_nonnull,
+                _Nonnull std::unique_ptr<int* _Nullable> nonnull_to_nullable,
+                _Nullable std::shared_ptr<int* _Nonnull> shared_to_nonnull,
+                _Nonnull std::shared_ptr<int* _Nullable> shared_to_nullable) {
+      if (nullable_to_nonnull) {
+        ExpectNonnull(*nullable_to_nonnull);
+        ExpectNonnullRef(*nullable_to_nonnull);
+        ExpectNonnull(*nullable_to_nonnull.get());
+        (void)**nullable_to_nonnull;
+      }
+      *nullable_to_nonnull;  // [[unsafe]]
+
+      ExpectNonnull(*nonnull_to_nullable);        // [[unsafe]]
+      ExpectNonnullRef(*nonnull_to_nullable);     // [[unsafe]]
+      ExpectNonnull(*nonnull_to_nullable.get());  // [[unsafe]]
+      (void)**nonnull_to_nullable;                // [[unsafe]]
+
+      if (shared_to_nonnull != nullptr) {
+        ExpectNonnull(*shared_to_nonnull);
+        ExpectNonnull(*shared_to_nonnull.get());
+        (void)**shared_to_nonnull;
+      }
+
+      ExpectNonnull(*shared_to_nullable);        // [[unsafe]]
+      ExpectNonnull(*shared_to_nullable.get());  // [[unsafe]]
+      (void)**shared_to_nullable;                // [[unsafe]]
+    }
+  )cc"));
+}
+
+TEST(SmartPointerTest, SmartPointerToPointerWriteThroughDereference) {
+  EXPECT_TRUE(checkDiagnostics(R"cc(
+#include <memory>
+    void target(_Nullable std::unique_ptr<int* _Nonnull> nullable_to_nonnull,
+                _Nonnull std::unique_ptr<int* _Nullable> nonnull_to_nullable,
+                _Nullable std::shared_ptr<int* _Nonnull> shared_to_nonnull,
+                _Nonnull std::shared_ptr<int* _Nullable> shared_to_nullable) {
+      int x = 0;
+      if (nullable_to_nonnull) {
+        *nullable_to_nonnull = &x;
+        *nullable_to_nonnull = nullptr;        // [[unsafe]]
+        *nullable_to_nonnull.get() = nullptr;  // [[unsafe]]
+      }
+
+      *nonnull_to_nullable = &x;
+      *nonnull_to_nullable = nullptr;
+      *nonnull_to_nullable.get() = nullptr;
+
+      if (shared_to_nonnull != nullptr) {
+        *shared_to_nonnull = &x;
+        *shared_to_nonnull = nullptr;        // [[unsafe]]
+        *shared_to_nonnull.get() = nullptr;  // [[unsafe]]
+      }
+
+      *shared_to_nullable = &x;
+      *shared_to_nullable = nullptr;
+      *shared_to_nullable.get() = nullptr;
+    }
+  )cc"));
+}
+
+TEST(SmartPointerTest, SmartPointerToStructOrSmartPointer) {
+  EXPECT_TRUE(checkDiagnostics(R"cc(
+#include <memory>
+    template <typename T>
+    struct Wrapper {
+      T val;
+    };
+
+    template <typename T>
+    struct _Nullable CustomSmartPtr {
+      using pointer = T*;
+      using element_type = T;
+
+      pointer get() const;
+      pointer operator->() const;
+      element_type& operator*() const;
+      explicit operator bool() const;
+    };
+
+    void target(
+        _Nullable std::unique_ptr<Wrapper<int* _Nonnull>> nullable_to_wrapper,
+        _Nonnull std::unique_ptr<Wrapper<int* _Nullable>> nonnull_to_wrapper,
+        _Nullable std::unique_ptr<_Nonnull std::unique_ptr<int>>
+            nullable_to_smart,
+        _Nonnull std::unique_ptr<_Nullable std::unique_ptr<int>>
+            nonnull_to_smart,
+        _Nullable CustomSmartPtr<int* _Nonnull> custom_to_nonnull,
+        _Nonnull CustomSmartPtr<int* _Nullable> custom_to_nullable) {
+      if (nullable_to_wrapper) {
+        (void)*nullable_to_wrapper->val;
+        (void)*(*nullable_to_wrapper).val;
+      }
+      (void)*nonnull_to_wrapper->val;    // [[unsafe]]
+      (void)*(*nonnull_to_wrapper).val;  // [[unsafe]]
+
+      if (nullable_to_smart) {
+        (void)**nullable_to_smart;
+        (void)*nullable_to_smart->get();
+      }
+      (void)**nonnull_to_smart;        // [[unsafe]]
+      (void)*nonnull_to_smart->get();  // [[unsafe]]
+
+      if (custom_to_nonnull) {
+        (void)**custom_to_nonnull;
+        (void)**custom_to_nonnull.get();
+      }
+      (void)**custom_to_nullable;        // [[unsafe]]
+      (void)**custom_to_nullable.get();  // [[unsafe]]
+    }
+  )cc"));
+}
+
 }  // namespace
 }  // namespace clang::tidy::nullability
