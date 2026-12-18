@@ -10,10 +10,10 @@ use googletest::prelude::expect_eq;
 #[gtest]
 fn test_int_accessor() {
     let mut s = semantic_import::S::from(42);
-    assert_eq!(s.x(), 42);
+    expect_eq!(s.x(), 42);
     s.set_x(100);
-    assert_eq!(s.x(), 100);
-    assert_eq!(s.get_x(), 100);
+    expect_eq!(s.x(), 100);
+    expect_eq!(s.get_x(), 100);
 }
 
 #[gtest]
@@ -29,23 +29,23 @@ fn test_float_and_inherited_int_accessor() {
 #[gtest]
 fn test_char_accessors() {
     let mut chars = semantic_import::Chars::default();
-    assert_eq!(chars.c(), b'c');
-    assert_eq!(chars.sc(), b's' as i8);
-    assert_eq!(chars.uc(), b'u');
+    expect_eq!(chars.c(), b'c');
+    expect_eq!(chars.sc(), b's' as i8);
+    expect_eq!(chars.uc(), b'u');
     chars.set_c(b'C'.into());
     chars.set_sc(b'S' as i8);
     chars.set_uc(b'U');
-    assert_eq!(chars.c(), b'C');
-    assert_eq!(chars.sc(), b'S' as i8);
-    assert_eq!(chars.uc(), b'U');
+    expect_eq!(chars.c(), b'C');
+    expect_eq!(chars.sc(), b'S' as i8);
+    expect_eq!(chars.uc(), b'U');
 }
 
 #[gtest]
 fn test_bool_accessors() {
     let mut bools = semantic_import::Bools::default();
-    assert_eq!(bools.b(), true);
+    expect_eq!(bools.b(), true);
     bools.set_b(false);
-    assert_eq!(bools.b(), false);
+    expect_eq!(bools.b(), false);
 }
 
 #[gtest]
@@ -137,20 +137,20 @@ fn test_incomplete_pointee_accessors() {
 #[gtest]
 fn test_record_and_free_getter() {
     let wrapper = semantic_import::StructWithRecordAndFreeGetter::from(77);
-    assert_eq!(wrapper.s().x(), 77);
-    assert_eq!(semantic_import::free_get_s(&wrapper).x(), 77);
+    expect_eq!(wrapper.s().x(), 77);
+    expect_eq!(semantic_import::free_get_s(&wrapper).x(), 77);
 }
 
 #[gtest]
 fn test_trivial_default_constructor() {
     let t = semantic_import::TrivialDefault::default();
-    assert_eq!(t.a, 0);
-    assert_eq!(t.p, core::ptr::null());
+    expect_eq!(t.a, 0);
+    expect_eq!(t.p, core::ptr::null());
 }
 
 #[gtest]
 fn test_trivial_default_constructor_not_unpin() {
     let t = emplace!(semantic_import::TrivialDefaultNotUnpin::ctor_new(()));
-    assert_eq!(t.a, 0);
-    assert_eq!(t.p, core::ptr::null());
+    expect_eq!(t.a, 0);
+    expect_eq!(t.p, core::ptr::null());
 }

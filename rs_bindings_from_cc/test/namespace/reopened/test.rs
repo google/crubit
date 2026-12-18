@@ -2,16 +2,16 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_eq, expect_false, gtest};
 use item_exists::value_exists;
 use reopened_namespace::foo;
 
 #[gtest]
 fn test_not_present() {
-    assert!(!value_exists!(foo::FunctionUsesNamespaceType));
+    expect_false!(value_exists!(foo::FunctionUsesNamespaceType));
 }
 
 #[gtest]
 fn test_reopened_namespace() {
-    assert_eq!(42, foo::Returns42());
+    expect_eq!(42, foo::Returns42());
 }

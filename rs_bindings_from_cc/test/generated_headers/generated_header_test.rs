@@ -6,5 +6,5 @@ use googletest::prelude::*;
 
 #[gtest]
 fn test_bindings_from_generated_header() {
-    assert_eq!(generated_header::ReturnsFortyTwo(), 42);
+    expect_eq!(generated_header::ReturnsFortyTwo(), 42);
 }

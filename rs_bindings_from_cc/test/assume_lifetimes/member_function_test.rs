@@ -10,7 +10,7 @@ fn my_test() {
     let s = member_function::S::default();
     let int_field = s.int_accessor();
     // SAFETY: int_field refers to s; there are no other references to s.
-    assert_eq!(*unsafe { CRef::unchanging(int_field) }, 42);
+    expect_eq!(*unsafe { CRef::unchanging(int_field) }, 42);
 }
 
 #[gtest]

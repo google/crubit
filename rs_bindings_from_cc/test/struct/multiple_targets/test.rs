@@ -2,10 +2,10 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 
 #[gtest]
 fn test_has_dependency() {
     let dependency = dependency::Dependency { magic: 42 };
-    assert_eq!(uses_dependency::UseDependency(dependency).magic, dependency.magic);
+    expect_eq!(uses_dependency::UseDependency(dependency).magic, dependency.magic);
 }

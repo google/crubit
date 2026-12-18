@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 use no_elided_lifetimes::*;
 
 #[gtest]
@@ -20,10 +20,10 @@ fn test_store_pointer() {
     unsafe {
         StorePointer(boxed_int.as_mut());
     }
-    assert_eq!(123, ReadStoredPointer());
+    expect_eq!(123, ReadStoredPointer());
 
     *boxed_int.as_mut() = 456;
-    assert_eq!(456, ReadStoredPointer());
+    expect_eq!(456, ReadStoredPointer());
 
     // The commented-out `ReadStoredPointer()` would dereference a dangling
     // pointer, resulting in Undefined Behavior (UB). In normal builds, UB

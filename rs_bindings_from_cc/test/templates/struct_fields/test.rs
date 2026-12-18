@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use cref::CRef;
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 use struct_fields::*;
 
 // This tests whether Crubit supports template specialization/instantiation in a
@@ -21,5 +21,5 @@ fn test_template_instantiation_in_return_value_and_parameter_type() {
 
     let action =
         outer_with_shadowed_type::Action::from(outer_with_shadowed_type::Shadowed { x: 42 });
-    assert_eq!(42, unsafe { CRef::unchanging(action.value()) }.x);
+    expect_eq!(42, unsafe { CRef::unchanging(action.value()) }.x);
 }

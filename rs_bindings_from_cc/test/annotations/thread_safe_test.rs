@@ -26,8 +26,8 @@ fn test_thread_safe_is_sync() {
 #[gtest]
 fn test_thread_safe_struct_methods_via_shared_self_ref() {
     let s = emplace!(ThreadSafeStruct::ctor_new(()));
-    assert_eq!(s.NonConstGet(), 0);
-    assert_eq!(s.ConstGet(), 0);
+    expect_eq!(s.NonConstGet(), 0);
+    expect_eq!(s.ConstGet(), 0);
 }
 
 #[gtest]

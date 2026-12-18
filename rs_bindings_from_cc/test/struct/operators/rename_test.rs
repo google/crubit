@@ -8,12 +8,12 @@ use rename::*;
 #[gtest]
 fn test_bitwise_not_as_rust_not() {
     let s = BitwiseNotAsRustNot { i: 7 };
-    assert_eq!(-8, (!&s).i);
+    expect_eq!(-8, (!&s).i);
 }
 
 #[gtest]
 fn test_two_nots() {
     let s = TwoNots { i: 7 };
-    assert_eq!(0, s.logical_not().i);
-    assert_eq!(-8, (!&s).i);
+    expect_eq!(0, s.logical_not().i);
+    expect_eq!(-8, (!&s).i);
 }

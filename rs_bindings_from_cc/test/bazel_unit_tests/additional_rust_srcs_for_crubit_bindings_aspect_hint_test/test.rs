@@ -7,5 +7,5 @@ use googletest::prelude::*;
 
 #[gtest]
 fn test_additional_rust_srcs() {
-    assert_eq!(func_that_returns_1(), 1);
+    expect_eq!(func_that_returns_1(), 1);
 }

@@ -111,11 +111,11 @@ fn test_status_of_slice_ref_is_bridged_as_slice_ptr() {
 #[gtest]
 fn test_composable_bridge_with_virtual_destructor() {
     let statusor = composable_bridging_lib::MakeStatusOrWithVirtualDestructor();
-    assert!(statusor.is_ok());
+    expect_true!(statusor.is_ok());
 
     let _vector = composable_bridging_lib::MakeVectorWithVirtualDestructor();
     let _span = composable_bridging_lib::MakeSpanWithVirtualDestructor();
 
     let optional = composable_bridging_lib::MakeOptionalWithVirtualDestructor();
-    assert!(optional.is_some());
+    expect_true!(optional.is_some());
 }

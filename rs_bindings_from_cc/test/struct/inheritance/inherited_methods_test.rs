@@ -2,15 +2,15 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_true, gtest};
 use inherited_methods::{Base, Derived};
 
 #[gtest]
 fn test_inherits_has_bindings() {
     let _base = Base::default();
     let _derived = Derived::default();
-    assert!(_base.has_bindings());
-    assert!(_derived.has_bindings());
+    expect_true!(_base.has_bindings());
+    expect_true!(_derived.has_bindings());
 }
 
 /// Static member functions have no `this` parameter, so a parameter naming the

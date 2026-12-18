@@ -13,6 +13,6 @@ mod tests {
         // ends up including it in a nontextual header, in this case
         // :uses_struct_from_textual_hdr_in_textual_hdr.
         let x = uses_struct_from_textual_hdr_in_textual_hdr::MyStruct { value: 3 };
-        assert_eq!(uses_struct_from_textual_hdr_in_textual_hdr::getValue(x), 3);
+        expect_eq!(uses_struct_from_textual_hdr_in_textual_hdr::getValue(x), 3);
     }
 }

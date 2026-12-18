@@ -2,14 +2,14 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_true, gtest};
 
 #[gtest]
 fn test_mutable_field() {
     let s = mutable_fields::SomeStruct::default();
 
     use std::any::{Any, TypeId};
-    assert!(
+    expect_true!(
         s.mutable_field.type_id() == TypeId::of::<std::cell::Cell<std::ffi::c_int>>(),
         "mutable fields should be in an Cell, but instead got: {:?} ({})",
         s.mutable_field,

@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 use rust_name::crubit::test::SomeStruct;
 
 #[gtest]
@@ -18,7 +18,7 @@ fn test_renamed_struct() {
 #[gtest]
 fn test_renamed_constructor() {
     let x = SomeStruct::ConstructorNewName(1, 2, 3);
-    assert_eq!(x.field_new_name, 1 + 2 + 3);
+    expect_eq!(x.field_new_name, 1 + 2 + 3);
 }
 
 #[gtest]
@@ -30,5 +30,5 @@ fn test_renamed_method() {
 #[gtest]
 fn test_renamed_field() {
     let x = SomeStruct::default();
-    assert_eq!(x.field_new_name, 24601);
+    expect_eq!(x.field_new_name, 24601);
 }

@@ -14,16 +14,16 @@ fn test_upcast() {
     let derived = Derived::default();
     let derived = &derived;
     let base0: &Base0 = derived.upcast();
-    assert_eq!(base0 as *const _ as usize, derived.base0_address());
-    assert_eq!(base0 as *const _ as usize, derived as *const _ as usize);
+    expect_eq!(base0 as *const _ as usize, derived.base0_address());
+    expect_eq!(base0 as *const _ as usize, derived as *const _ as usize);
     let base1: &Base1 = derived.upcast();
-    assert_eq!(base1 as *const _ as usize, derived.base1_address());
+    expect_eq!(base1 as *const _ as usize, derived.base1_address());
     let base2: &Base2 = derived.upcast();
-    assert_eq!(base2 as *const _ as usize, derived.base2_address());
+    expect_eq!(base2 as *const _ as usize, derived.base2_address());
     let base3: &Base3 = derived.upcast();
-    assert_eq!(base3 as *const _ as usize, derived.base3_address());
+    expect_eq!(base3 as *const _ as usize, derived.base3_address());
     let base4: &Base4 = derived.upcast();
-    assert_eq!(base4 as *const _ as usize, derived.base4_address());
+    expect_eq!(base4 as *const _ as usize, derived.base4_address());
 }
 
 #[gtest]
@@ -45,7 +45,7 @@ fn test_virtual_upcast() {
     let base1: *const Base1 = unsafe { base2.virtual_upcast() };
     assert_eq!(base1 as usize, base1_address);
     let base1: *const Base1 = unsafe { base3.virtual_upcast() };
-    assert_eq!(base1 as usize, base1_address);
+    expect_eq!(base1 as usize, base1_address);
 }
 
 #[gtest]
@@ -130,7 +130,7 @@ fn test_upcast_thunk_name_uniqueness() {
     let base1: *const Base1 =
         unsafe { (derived as *const another_namespace::VirtualBase2).virtual_upcast() };
     let base1_address = base1 as usize;
-    assert_eq!(base1_address, derived.base1_address());
+    expect_eq!(base1_address, derived.base1_address());
 }
 
 #[gtest]

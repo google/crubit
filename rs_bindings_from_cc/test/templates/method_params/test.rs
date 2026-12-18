@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 
 #[gtest]
 fn test_const_ref_to_self() {
@@ -12,7 +12,7 @@ fn test_const_ref_to_self() {
     // would refer back to the same class template specialization.
     let s1 = method_params::MyTypeAlias::Create(1);
     let s2 = method_params::MyTypeAlias::Create(2);
-    assert_eq!(1 + 2, s1.AddOneOtherItem(&s2));
+    expect_eq!(1 + 2, s1.AddOneOtherItem(&s2));
 }
 
 #[gtest]
@@ -28,5 +28,5 @@ fn test_repeating_parameter_type() {
     let s2 = method_params::MyTypeAlias::Create(2);
     let s3 = method_params::MyTypeAlias::Create(3);
     let s4 = method_params::MyTypeAlias::Create(4);
-    assert_eq!(1 + 2 + 3 + 4, s1.AddThreeOtherItems(&s2, &s3, &s4));
+    expect_eq!(1 + 2 + 3 + 4, s1.AddThreeOtherItems(&s2, &s3, &s4));
 }

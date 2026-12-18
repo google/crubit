@@ -2,9 +2,9 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 
 #[gtest]
 fn test_template_template_params() {
-    assert_eq!(42, template_template_params::MyTypeAlias::GetPolicy());
+    expect_eq!(42, template_template_params::MyTypeAlias::GetPolicy());
 }

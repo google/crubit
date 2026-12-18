@@ -5,7 +5,7 @@
 use cref::{CMut, CRef};
 use ctor::emplace;
 use forward_declare::CppCast;
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 use static_assertions::{assert_impl_all, assert_not_impl_any};
 use std::pin::Pin;
 
@@ -17,15 +17,15 @@ fn test_read_complete_unpin() {
     let s = &s;
 
     // The normal way to call it, if you have a complete type (and know it).
-    assert_eq!(definition::ns::ReadUnpinStruct(s), 42);
+    expect_eq!(definition::ns::ReadUnpinStruct(s), 42);
 
     // Self-cast: if either the argument, or the parameter, was or will be
     // incomplete.
-    assert_eq!(definition::ns::ReadUnpinStruct(s.cpp_cast()), 42);
+    expect_eq!(definition::ns::ReadUnpinStruct(s.cpp_cast()), 42);
 
     // Actual conversion.
-    assert_eq!(declaration_1::ns::ReadUnpinStruct(s.cpp_cast()), 42);
-    assert_eq!(declaration_2::ns::ReadUnpinStruct(s.cpp_cast()), 42);
+    expect_eq!(declaration_1::ns::ReadUnpinStruct(s.cpp_cast()), 42);
+    expect_eq!(declaration_2::ns::ReadUnpinStruct(s.cpp_cast()), 42);
 }
 
 /// Given a complete UnpinStruct, all APIs accepting a (possibly incomplete)
@@ -37,18 +37,18 @@ fn test_write_complete_unpin() {
 
     // The normal way to call it, if you have a complete type (and know it).
     definition::ns::WriteUnpinStruct(s, 0);
-    assert_eq!(definition::ns::ReadUnpinStruct(s), 0);
+    expect_eq!(definition::ns::ReadUnpinStruct(s), 0);
 
     // Self-cast: if either the argument, or the parameter, was or will be
     // incomplete.
     definition::ns::WriteUnpinStruct(s.cpp_cast(), 1);
-    assert_eq!(definition::ns::ReadUnpinStruct(s), 1);
+    expect_eq!(definition::ns::ReadUnpinStruct(s), 1);
 
     // Actual conversions.
     declaration_1::ns::WriteUnpinStruct(s.cpp_cast(), 2);
-    assert_eq!(definition::ns::ReadUnpinStruct(s), 2);
+    expect_eq!(definition::ns::ReadUnpinStruct(s), 2);
     declaration_2::ns::WriteUnpinStruct(s.cpp_cast(), 2);
-    assert_eq!(definition::ns::ReadUnpinStruct(s), 2);
+    expect_eq!(definition::ns::ReadUnpinStruct(s), 2);
 }
 
 /// Given an incomplete UnpinStruct, all APIs accepting a (possibly
@@ -61,15 +61,15 @@ fn test_read_incomplete_unpin() {
     // Cast from incomplete to complete.
     let def_s: CRef<'_, definition::ns::UnpinStruct> = decl1_s.cpp_cast();
     // SAFETY: `s` is not mutated during the call.
-    assert_eq!(definition::ns::ReadUnpinStruct(&*unsafe { CRef::unchanging(def_s) }), 42);
+    expect_eq!(definition::ns::ReadUnpinStruct(&*unsafe { CRef::unchanging(def_s) }), 42);
 
     // No cast necessary if it's the same forward declaration.
-    assert_eq!(declaration_1::ns::ReadUnpinStruct(decl1_s), 42);
+    expect_eq!(declaration_1::ns::ReadUnpinStruct(decl1_s), 42);
     // Buit a self-cast also works:
-    assert_eq!(declaration_1::ns::ReadUnpinStruct(decl1_s.cpp_cast()), 42);
+    expect_eq!(declaration_1::ns::ReadUnpinStruct(decl1_s.cpp_cast()), 42);
 
     // Cast from incomplete to different-incomplete:
-    assert_eq!(declaration_2::ns::ReadUnpinStruct(decl1_s.cpp_cast()), 42);
+    expect_eq!(declaration_2::ns::ReadUnpinStruct(decl1_s.cpp_cast()), 42);
 }
 
 /// Given an incomplete UnpinStruct, all APIs accepting a (possibly
@@ -83,18 +83,18 @@ fn test_write_incomplete_unpin() {
     let def_s: CMut<'_, definition::ns::UnpinStruct> = decl1_s.cpp_cast();
     // SAFETY: `s` is not accessed in any other way during the call.
     definition::ns::WriteUnpinStruct(unsafe { CMut::unpin_unique(def_s) }, 0);
-    assert_eq!(declaration_1::ns::ReadUnpinStruct(CMut::into_const(decl1_s)), 0);
+    expect_eq!(declaration_1::ns::ReadUnpinStruct(CMut::into_const(decl1_s)), 0);
 
     // No cast necessary if it's the same forward declaration.
     declaration_1::ns::WriteUnpinStruct(decl1_s, 1);
-    assert_eq!(declaration_1::ns::ReadUnpinStruct(CMut::into_const(decl1_s)), 1);
+    expect_eq!(declaration_1::ns::ReadUnpinStruct(CMut::into_const(decl1_s)), 1);
     // But a self-cast also works.
     declaration_1::ns::WriteUnpinStruct(decl1_s.cpp_cast(), 2);
-    assert_eq!(declaration_1::ns::ReadUnpinStruct(CMut::into_const(decl1_s)), 2);
+    expect_eq!(declaration_1::ns::ReadUnpinStruct(CMut::into_const(decl1_s)), 2);
 
     // Cast from incomplete to different-incomplete:
     declaration_2::ns::WriteUnpinStruct(decl1_s.cpp_cast(), 3);
-    assert_eq!(declaration_1::ns::ReadUnpinStruct(CMut::into_const(decl1_s)), 3);
+    expect_eq!(declaration_1::ns::ReadUnpinStruct(CMut::into_const(decl1_s)), 3);
 }
 
 /// Given a complete NonunpinStruct, all APIs accepting a (possibly incomplete)
@@ -104,15 +104,15 @@ fn test_read_complete_nonunpin() {
     let s = emplace!(ctor::ctor!(definition::ns::NonunpinStruct { field: 42 }));
 
     // The normal way to call it, if you have a complete type (and know it).
-    assert_eq!(definition::ns::ReadNonunpinStruct(&*s), 42);
+    expect_eq!(definition::ns::ReadNonunpinStruct(&*s), 42);
 
     // Self-cast: if either the argument, or the parameter, was or will be
     // incomplete.
-    assert_eq!(definition::ns::ReadNonunpinStruct(s.as_ref().cpp_cast()), 42);
+    expect_eq!(definition::ns::ReadNonunpinStruct(s.as_ref().cpp_cast()), 42);
 
     // Actual conversion.
-    assert_eq!(declaration_1::ns::ReadNonunpinStruct(s.as_ref().cpp_cast()), 42);
-    assert_eq!(declaration_2::ns::ReadNonunpinStruct(s.as_ref().cpp_cast()), 42);
+    expect_eq!(declaration_1::ns::ReadNonunpinStruct(s.as_ref().cpp_cast()), 42);
+    expect_eq!(declaration_2::ns::ReadNonunpinStruct(s.as_ref().cpp_cast()), 42);
 }
 
 /// Given a complete NonunpinStruct, all APIs accepting a (possibly incomplete)
@@ -123,18 +123,18 @@ fn test_write_complete_nonunpin() {
 
     // The normal way to call it, if you have a complete type (and know it).
     definition::ns::WriteNonunpinStruct(s.as_mut(), 0);
-    assert_eq!(definition::ns::ReadNonunpinStruct(&*s), 0);
+    expect_eq!(definition::ns::ReadNonunpinStruct(&*s), 0);
 
     // Self-cast: if either the argument, or the parameter, was or will be
     // incomplete.
     definition::ns::WriteNonunpinStruct(s.as_mut().cpp_cast(), 1);
-    assert_eq!(definition::ns::ReadNonunpinStruct(&*s), 1);
+    expect_eq!(definition::ns::ReadNonunpinStruct(&*s), 1);
 
     // Actual conversions.
     declaration_1::ns::WriteNonunpinStruct(s.as_mut().cpp_cast(), 2);
-    assert_eq!(definition::ns::ReadNonunpinStruct(&*s), 2);
+    expect_eq!(definition::ns::ReadNonunpinStruct(&*s), 2);
     declaration_2::ns::WriteNonunpinStruct(s.as_mut().cpp_cast(), 2);
-    assert_eq!(definition::ns::ReadNonunpinStruct(&*s), 2);
+    expect_eq!(definition::ns::ReadNonunpinStruct(&*s), 2);
 }
 
 /// Given an incomplete NonunpinStruct, all APIs accepting a (possibly
@@ -147,15 +147,15 @@ fn test_read_incomplete_nonunpin() {
     // Cast from incomplete to complete.
     let def_s: CRef<'_, definition::ns::NonunpinStruct> = CMut::into_const(decl1_s).cpp_cast();
     // SAFETY: `s` is not mutated during the call.
-    assert_eq!(definition::ns::ReadNonunpinStruct(&*unsafe { CRef::unchanging(def_s) }), 42);
+    expect_eq!(definition::ns::ReadNonunpinStruct(&*unsafe { CRef::unchanging(def_s) }), 42);
 
     // No cast necessary if it's the same forward declaration.
-    assert_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 42);
+    expect_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 42);
     // Buit a self-cast also works:
-    assert_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s).cpp_cast()), 42);
+    expect_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s).cpp_cast()), 42);
 
     // Cast from incomplete to different-incomplete:
-    assert_eq!(declaration_2::ns::ReadNonunpinStruct(CMut::into_const(decl1_s).cpp_cast()), 42);
+    expect_eq!(declaration_2::ns::ReadNonunpinStruct(CMut::into_const(decl1_s).cpp_cast()), 42);
 }
 
 /// Given an incomplete NonunpinStruct, all APIs accepting a (possibly
@@ -169,29 +169,29 @@ fn test_write_incomplete_nonunpin() {
     let def_s: CMut<'_, definition::ns::NonunpinStruct> = decl1_s.cpp_cast();
     // SAFETY: `s` is not accessed in any other way during the call.
     definition::ns::WriteNonunpinStruct(unsafe { CMut::unique(def_s) }, 0);
-    assert_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 0);
+    expect_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 0);
 
     // No cast necessary if it's the same forward declaration.
     declaration_1::ns::WriteNonunpinStruct(decl1_s, 1);
-    assert_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 1);
+    expect_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 1);
     // But a self-cast also works.
     declaration_1::ns::WriteNonunpinStruct(decl1_s.cpp_cast(), 2);
-    assert_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 2);
+    expect_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 2);
 
     // Cast from incomplete to different-incomplete:
     declaration_2::ns::WriteNonunpinStruct(decl1_s.cpp_cast(), 3);
-    assert_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 3);
+    expect_eq!(declaration_1::ns::ReadNonunpinStruct(CMut::into_const(decl1_s)), 3);
 }
 
 #[gtest]
 fn test_inline_functions_with_incomplete_parameters() {
     let unpin = definition::ns::UnpinStruct { field: 42 };
     let unpin_ref = &unpin;
-    assert_eq!(42, declaration_1::ns::InlineFunctionTakingUnpinStruct(unpin_ref.cpp_cast()));
+    expect_eq!(42, declaration_1::ns::InlineFunctionTakingUnpinStruct(unpin_ref.cpp_cast()));
 
     let nonunpin = emplace!(ctor::ctor!(definition::ns::NonunpinStruct { field: 123 }));
     let nonunpin_ref = &*nonunpin;
-    assert_eq!(123, declaration_1::ns::InlineFunctionTakingNonunpinStruct(nonunpin_ref.cpp_cast()));
+    expect_eq!(123, declaration_1::ns::InlineFunctionTakingNonunpinStruct(nonunpin_ref.cpp_cast()));
 }
 
 /// Classes in different forward-declared namespaces should not be castable to

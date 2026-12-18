@@ -8,5 +8,5 @@ use googletest::prelude::*;
 #[gtest]
 fn test_explicit_specialization_works_correctly() {
     let x = ReturnX();
-    assert_eq!(42, x.val);
+    expect_eq!(42, x.val);
 }

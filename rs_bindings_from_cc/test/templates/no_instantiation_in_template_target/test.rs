@@ -9,5 +9,5 @@ use googletest::prelude::*;
 fn test_alias_to_template_without_instantiation_in_different_target() {
     let s = type_alias_in_different_target::TypeAliasInDifferentTarget::Create(321);
     // SAFETY: s is alive while s.value() is alive and no other references to s exist.
-    assert_eq!(321, *unsafe { CRef::unchanging(s.value()) });
+    expect_eq!(321, *unsafe { CRef::unchanging(s.value()) });
 }

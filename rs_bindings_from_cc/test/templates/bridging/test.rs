@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use forward_declare::CppCast;
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 
 #[gtest]
 fn test_bridging() {
@@ -15,5 +15,5 @@ fn test_bridging() {
     // explicit cast is required.
     let v = class_template_instantiation2::GetValue((&x).cpp_cast());
 
-    assert_eq!(123, v);
+    expect_eq!(123, v);
 }

@@ -40,7 +40,7 @@ fn test_complete_to_incomplete_ref_conversion_crossing_crate_boundaries() {
 
 #[gtest]
 fn test_each_crate_has_distinct_type_for_a() {
-    assert_ne!(TypeId::of::<forward_declaration1::A>(), TypeId::of::<forward_declaration2::A>());
-    assert_ne!(TypeId::of::<forward_declaration1::A>(), TypeId::of::<definition::A>());
-    assert_ne!(TypeId::of::<forward_declaration2::A>(), TypeId::of::<definition::A>());
+    expect_ne!(TypeId::of::<forward_declaration1::A>(), TypeId::of::<forward_declaration2::A>());
+    expect_ne!(TypeId::of::<forward_declaration1::A>(), TypeId::of::<definition::A>());
+    expect_ne!(TypeId::of::<forward_declaration2::A>(), TypeId::of::<definition::A>());
 }

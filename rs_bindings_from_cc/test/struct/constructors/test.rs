@@ -12,7 +12,7 @@ use constructors::{
 use ctor::emplace;
 use ctor::CtorNew as _;
 use ctor::UnsafeFrom as _;
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 use static_assertions::{assert_impl_all, assert_not_impl_any};
 
 #[gtest]
@@ -20,11 +20,11 @@ use static_assertions::{assert_impl_all, assert_not_impl_any};
 fn test_user_provided_constructors() {
     assert_impl_all!(StructWithUserProvidedConstructors: Default);
     let s: StructWithUserProvidedConstructors = Default::default();
-    assert_eq!(42, s.int_field);
+    expect_eq!(42, s.int_field);
 
     assert_impl_all!(StructWithUserProvidedConstructors: Clone);
     let s_clone = s.clone();
-    assert_eq!(10042, s_clone.int_field);
+    expect_eq!(10042, s_clone.int_field);
 
     // Trivial-ABI structs should not implement the Copy trait, if they have a
     // user-defined copy constructor (aka a non-trivial copy constructor).
@@ -35,7 +35,7 @@ fn test_user_provided_constructors() {
 fn test_explicit_conversion_constructor() {
     assert_impl_all!(StructWithExplicitConversionConstructor: From<i32>);
     let i: StructWithExplicitConversionConstructor = 125.into();
-    assert_eq!(125, i.int_field);
+    expect_eq!(125, i.int_field);
 }
 
 #[gtest]
@@ -44,25 +44,25 @@ fn test_multiple_constructors() {
     assert_impl_all!(StructWithMultipleConstructors: From<(i32, i32)>);
     assert_impl_all!(StructWithMultipleConstructors: From<(i32, i32, i32)>);
     let i: StructWithMultipleConstructors = 125.into();
-    assert_eq!(125, i.int_field);
+    expect_eq!(125, i.int_field);
     let i: StructWithMultipleConstructors = (125, 126).into();
-    assert_eq!(251, i.int_field);
+    expect_eq!(251, i.int_field);
     let i: StructWithMultipleConstructors = (125, 126, 127).into();
-    assert_eq!(378, i.int_field);
+    expect_eq!(378, i.int_field);
 }
 
 #[gtest]
 fn test_implicit_conversion_constructor() {
     assert_impl_all!(StructWithImplicitConversionConstructor: From<i32>);
     let i: StructWithImplicitConversionConstructor = 125.into();
-    assert_eq!(125, i.int_field);
+    expect_eq!(125, i.int_field);
 }
 
 #[gtest]
 fn test_implicit_conversion_from_reference() {
     let other = OtherSimpleStruct { int_field: 126 };
     let i: StructWithImplicitConversionFromReference = (&other).into();
-    assert_eq!(126, i.int_field);
+    expect_eq!(126, i.int_field);
 }
 
 #[gtest]
@@ -70,11 +70,11 @@ fn test_implicit_conversion_from_reference() {
 fn test_inline_constructors() {
     assert_impl_all!(StructWithInlineConstructors: Default);
     let s: StructWithInlineConstructors = Default::default();
-    assert_eq!(123, s.int_field);
+    expect_eq!(123, s.int_field);
 
     assert_impl_all!(StructWithInlineConstructors: Clone);
     let s_clone = s.clone();
-    assert_eq!(20123, s_clone.int_field);
+    expect_eq!(20123, s_clone.int_field);
 
     // Trivial-ABI structs should not implement the Copy trait, if they have a
     // user-defined copy constructor (aka a non-trivial copy constructor).
@@ -82,7 +82,7 @@ fn test_inline_constructors() {
 
     assert_impl_all!(StructWithInlineConstructors: From<i32>);
     let i: StructWithInlineConstructors = 456.into();
-    assert_eq!(456, i.int_field);
+    expect_eq!(456, i.int_field);
 }
 
 #[gtest]
@@ -100,8 +100,8 @@ fn test_private_constructors() {
 fn test_explicitly_defaulted_constructors() {
     assert_impl_all!(StructWithExplicitlyDefaultedConstructors: Default);
     let s: StructWithExplicitlyDefaultedConstructors = Default::default();
-    assert_eq!(0, s.field_with_no_initializer); // Using `MaybeUninit<T>::zeroed()`.
-    assert_eq!(123, s.field_with_explicit_initializer);
+    expect_eq!(0, s.field_with_no_initializer); // Using `MaybeUninit<T>::zeroed()`.
+    expect_eq!(123, s.field_with_explicit_initializer);
 
     // In some scenarios the bindings generator may be able to ask Rust to
     // `#[derive(Clone)]` (e.g. when the C++ constructor has been
@@ -111,8 +111,8 @@ fn test_explicitly_defaulted_constructors() {
     // should be okay.
     assert_impl_all!(StructWithExplicitlyDefaultedConstructors: Clone);
     let s_clone = s.clone();
-    assert_eq!(0, s_clone.field_with_no_initializer);
-    assert_eq!(123, s_clone.field_with_explicit_initializer);
+    expect_eq!(0, s_clone.field_with_no_initializer);
+    expect_eq!(123, s_clone.field_with_explicit_initializer);
 
     assert_impl_all!(StructWithExplicitlyDefaultedConstructors: Copy);
 }
@@ -127,10 +127,10 @@ fn test_nontrivial_struct() {
     assert_not_impl_any!(NonTrivialStructWithConstructors: Clone, Default, From<i32>);
 
     let s = emplace!(NonTrivialStructWithConstructors::ctor_new(123));
-    assert_eq!(s.int_field, 123);
+    expect_eq!(s.int_field, 123);
 
     let s_clone = emplace!(ctor::copy(&*s));
-    assert_eq!(s_clone.int_field, 123);
+    expect_eq!(s_clone.int_field, 123);
 }
 
 #[gtest]

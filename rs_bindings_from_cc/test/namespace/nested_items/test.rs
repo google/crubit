@@ -2,10 +2,10 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 use nested_items::same::AFunction;
 
 #[gtest]
 fn test_a_function() {
-    assert_eq!(42, AFunction());
+    expect_eq!(42, AFunction());
 }

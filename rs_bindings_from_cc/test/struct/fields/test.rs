@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use fields::*;
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 
 #[gtest]
 fn test_simple_struct() {
@@ -11,6 +11,6 @@ fn test_simple_struct() {
     // struct and its fields are imported correctly and that the generated
     // Rust code compiles.
     let s = SomeStruct { char_var: 1i8.into(), int_var: 2 };
-    assert_eq!(s.char_var, 1);
-    assert_eq!(s.int_var, 2);
+    expect_eq!(s.char_var, 1);
+    expect_eq!(s.int_var, 2);
 }

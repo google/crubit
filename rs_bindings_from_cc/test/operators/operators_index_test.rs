@@ -20,7 +20,7 @@ fn test_container_unpin_item_unpin_indexing() {
 
     c[index].value = 10;
 
-    assert_eq!(c[index].value, 10);
+    expect_eq!(c[index].value, 10);
 }
 
 /// When the container is `!Unpin`, but the item is still `Unpin`, we can use
@@ -34,7 +34,7 @@ fn test_container_non_unpin_item_unpin_indexing() {
 
     c.as_mut()[index].value = 30;
 
-    assert_eq!(c[index].value, 30);
+    expect_eq!(c[index].value, 30);
 }
 
 /// When the item is `!Unpin` in the following two tests, we can use regular
@@ -56,7 +56,7 @@ fn test_container_unpin_item_non_unpin_indexing() {
 
     item_mut_ref.value = 20;
 
-    assert_eq!(c[index].value, 20);
+    expect_eq!(c[index].value, 20);
 }
 
 #[gtest]
@@ -75,5 +75,5 @@ fn test_container_non_unpin_item_non_unpin_indexing() {
 
     item_mut_ref.value = 40;
 
-    assert_eq!(c[index].value, 40);
+    expect_eq!(c[index].value, 40);
 }

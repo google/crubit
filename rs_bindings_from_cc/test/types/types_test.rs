@@ -7,7 +7,7 @@
 use core::cell::Cell;
 use core::ffi::c_void;
 use cref::{CMut, CRef};
-use googletest::gtest;
+use googletest::{expect_false, gtest};
 
 trait ParameterIs<P> {}
 
@@ -261,8 +261,8 @@ function_parameter_type_is!(types_inferred_lifetimes,
 
 #[gtest]
 fn test_typemap_suppresses_bindings() {
-    assert!(!item_exists::type_exists!(types_nonptr::MyI8Class));
-    assert!(!item_exists::type_exists!(types_nonptr::MyI8Struct));
-    assert!(!item_exists::type_exists!(types_nonptr::MyI8Enum));
-    assert!(!item_exists::type_exists!(types_nonptr::MyI8Alias));
+    expect_false!(item_exists::type_exists!(types_nonptr::MyI8Class));
+    expect_false!(item_exists::type_exists!(types_nonptr::MyI8Struct));
+    expect_false!(item_exists::type_exists!(types_nonptr::MyI8Enum));
+    expect_false!(item_exists::type_exists!(types_nonptr::MyI8Alias));
 }

@@ -2,13 +2,13 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_false, gtest};
 use item_exists::{type_exists, value_exists};
 use no_bindings::crubit::no_bindings;
 
 #[gtest]
 fn test_unknown_attr_alias() {
-    assert!(!type_exists!(no_bindings::UnknownAttrAlias));
+    expect_false!(type_exists!(no_bindings::UnknownAttrAlias));
 }
 
 // vectorcall attribute is outright ignored on e.g. ARM -- so on that platform,
@@ -17,68 +17,68 @@ fn test_unknown_attr_alias() {
 #[cfg(target_arch = "x86_64")]
 #[gtest]
 fn test_vectorcall() {
-    assert!(!value_exists!(no_bindings::crubit_vectorcall));
+    expect_false!(value_exists!(no_bindings::crubit_vectorcall));
 }
 
 #[gtest]
 fn test_noreturn() {
-    assert!(!value_exists!(no_bindings::crubit_noreturn));
+    expect_false!(value_exists!(no_bindings::crubit_noreturn));
 }
 
 #[gtest]
 fn test_unknown_function_attribute() {
-    assert!(!value_exists!(no_bindings::crubit_unknown_function_attribute));
+    expect_false!(value_exists!(no_bindings::crubit_unknown_function_attribute));
 }
 
 #[gtest]
 fn test_enable_if() {
-    assert!(!value_exists!(no_bindings::crubit_enable_if));
+    expect_false!(value_exists!(no_bindings::crubit_enable_if));
 }
 
 #[gtest]
 fn test_unknown_attr_struct() {
-    assert!(!type_exists!(no_bindings::UnknownAttrStruct));
+    expect_false!(type_exists!(no_bindings::UnknownAttrStruct));
 }
 
 #[gtest]
 fn test_unknown_attr_enum() {
-    assert!(!type_exists!(no_bindings::UnknownAttrEnum));
+    expect_false!(type_exists!(no_bindings::UnknownAttrEnum));
 }
 
 #[gtest]
 fn test_templates() {
-    assert!(!type_exists!(no_bindings::TemplatedStruct));
+    expect_false!(type_exists!(no_bindings::TemplatedStruct));
 }
 
 /// Function pointers, like most supported types, are only supported if their
 /// type dependencies are.
 #[gtest]
 fn test_function_pointers() {
-    assert!(!value_exists!(no_bindings::crubit_invoke_callback));
+    expect_false!(value_exists!(no_bindings::crubit_invoke_callback));
 }
 
 #[gtest]
 fn test_type_attributes() {
-    assert!(!type_exists!(no_bindings::UnknownTypeAttribute));
-    assert!(!value_exists!(no_bindings::crubit_unknown_type_attribute));
+    expect_false!(type_exists!(no_bindings::UnknownTypeAttribute));
+    expect_false!(value_exists!(no_bindings::crubit_unknown_type_attribute));
 }
 
 #[gtest]
 fn test_incomplete_type() {
-    assert!(!value_exists!(no_bindings::crubit_incomplete_type));
+    expect_false!(value_exists!(no_bindings::crubit_incomplete_type));
 }
 
 #[gtest]
 fn test_std_set() {
-    assert!(!value_exists!(no_bindings::UseSetByValue));
+    expect_false!(value_exists!(no_bindings::UseSetByValue));
 }
 
 #[gtest]
 fn test_consteval() {
-    assert!(!value_exists!(no_bindings::consteval_add));
+    expect_false!(value_exists!(no_bindings::consteval_add));
 }
 
 #[gtest]
 fn test_variadic() {
-    assert!(!value_exists!(no_bindings::variadic_function));
+    expect_false!(value_exists!(no_bindings::variadic_function));
 }

@@ -8,7 +8,7 @@ use ctor::{
     ctor, emplace, mov, Assign, ConstRvalueReference, Ctor, CtorNew, Emplace, Infallible,
     RvalueReference,
 };
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 use nonunpin::{Nonmovable, Nonunpin, NonunpinStruct, ReturnsNonmovable};
 use std::pin::Pin;
 
@@ -17,36 +17,36 @@ use std::pin::Pin;
 #[gtest]
 fn test_onearg_ctor() {
     let x = emplace!(Nonunpin::ctor_new(42));
-    assert_eq!(x.value(), 42);
-    assert_eq!(x.addr(), &*x as *const _ as usize);
+    expect_eq!(x.value(), 42);
+    expect_eq!(x.addr(), &*x as *const _ as usize);
 }
 
 #[gtest]
 fn test_default_ctor() {
     let x = emplace!(Nonunpin::ctor_new(()));
-    assert_eq!(x.value(), 0);
-    assert_eq!(x.addr(), &*x as *const _ as usize);
+    expect_eq!(x.value(), 0);
+    expect_eq!(x.addr(), &*x as *const _ as usize);
 }
 
 #[gtest]
 fn test_methods() {
     let mut x = emplace!(Nonunpin::ctor_new(42));
     x.as_mut().set_value(24);
-    assert_eq!(x.value(), 24);
+    expect_eq!(x.value(), 24);
 }
 
 #[gtest]
 fn test_aggregate() {
     let mut x = emplace!(ctor!(NonunpinStruct { value: 42 }));
-    assert_eq!(x.value, 42);
+    expect_eq!(x.value, 42);
     {
         // Read/write via a pin-projection.
         let mut x = x.as_mut().project_pin();
-        assert_eq!(*x.value, 42);
+        expect_eq!(*x.value, 42);
         *x.value = 0;
-        assert_eq!(*x.value, 0);
+        expect_eq!(*x.value, 0);
     }
-    assert_eq!(x.value, 0);
+    expect_eq!(x.value, 0);
 }
 
 #[gtest]
@@ -54,17 +54,17 @@ fn test_return_by_value() {
     let x = emplace!(Nonunpin::ctor_new(42));
     let y = emplace!(x.AsValue());
 
-    assert_eq!(x.value(), 42);
-    assert_eq!(y.value(), 42);
+    expect_eq!(x.value(), 42);
+    expect_eq!(y.value(), 42);
 
-    assert_eq!(x.addr(), &*x as *const _ as usize);
-    assert_eq!(y.addr(), &*y as *const _ as usize);
+    expect_eq!(x.addr(), &*x as *const _ as usize);
+    expect_eq!(y.addr(), &*y as *const _ as usize);
 }
 
 #[gtest]
 fn test_nonmovable_ctor() {
     let x = emplace!(Nonmovable::ctor_new(()));
-    assert_eq!(x.addr, &*x as *const _ as usize);
+    expect_eq!(x.addr, &*x as *const _ as usize);
 }
 
 /// Thanks to C++17 prvalue semantics, we can in fact return a non-movable
@@ -72,7 +72,7 @@ fn test_nonmovable_ctor() {
 #[gtest]
 fn test_nonmovable_return_value() {
     let x = emplace!(ReturnsNonmovable());
-    assert_eq!(x.addr, &*x as *const _ as usize);
+    expect_eq!(x.addr, &*x as *const _ as usize);
 }
 
 /// An example showing a C++ non-trivially-relocatable class as a field in a
@@ -106,11 +106,11 @@ fn test_move_construct() {
     let mut x = emplace!(Nonunpin::ctor_new(42));
     let y = emplace!(mov!(x.as_mut()));
 
-    assert_eq!(x.value(), 0); // moved-from
-    assert_eq!(y.value(), 42); // moved-to
+    expect_eq!(x.value(), 0); // moved-from
+    expect_eq!(y.value(), 42); // moved-to
 
-    assert_eq!(x.addr(), &*x as *const _ as usize);
-    assert_eq!(y.addr(), &*y as *const _ as usize);
+    expect_eq!(x.addr(), &*x as *const _ as usize);
+    expect_eq!(y.addr(), &*y as *const _ as usize);
 }
 
 #[gtest]
@@ -120,11 +120,11 @@ fn test_move_assign() {
 
     y.as_mut().assign(ctor::mov!(x.as_mut()));
 
-    assert_eq!(x.value(), 0); // moved-from
-    assert_eq!(y.value(), 42); // moved-to
+    expect_eq!(x.value(), 0); // moved-from
+    expect_eq!(y.value(), 42); // moved-to
 
-    assert_eq!(x.addr(), &*x as *const _ as usize);
-    assert_eq!(y.addr(), &*y as *const _ as usize);
+    expect_eq!(x.addr(), &*x as *const _ as usize);
+    expect_eq!(y.addr(), &*y as *const _ as usize);
 }
 
 #[gtest]
@@ -132,11 +132,11 @@ fn test_copy_construct() {
     let x = emplace!(Nonunpin::ctor_new(42));
     let y = emplace!(ctor::copy(&*x));
 
-    assert_eq!(x.value(), 42);
-    assert_eq!(y.value(), 42);
+    expect_eq!(x.value(), 42);
+    expect_eq!(y.value(), 42);
 
-    assert_eq!(x.addr(), &*x as *const _ as usize);
-    assert_eq!(y.addr(), &*y as *const _ as usize);
+    expect_eq!(x.addr(), &*x as *const _ as usize);
+    expect_eq!(y.addr(), &*y as *const _ as usize);
 }
 
 #[gtest]
@@ -145,11 +145,11 @@ fn test_copy_assign() {
     let mut y = emplace!(Nonunpin::ctor_new(8));
     y.as_mut().assign(&*x);
 
-    assert_eq!(x.value(), 42);
-    assert_eq!(y.value(), 42);
+    expect_eq!(x.value(), 42);
+    expect_eq!(y.value(), 42);
 
-    assert_eq!(x.addr(), &*x as *const _ as usize);
-    assert_eq!(y.addr(), &*y as *const _ as usize);
+    expect_eq!(x.addr(), &*x as *const _ as usize);
+    expect_eq!(y.addr(), &*y as *const _ as usize);
 }
 
 /// Test that the struct can be returned and passed as all the reference
@@ -166,23 +166,23 @@ fn test_ref() {
     {
         let x_ref: CRef<'_, Nonunpin> = x.AsConstRef();
         // SAFETY: `x_ref` is the only live reference to `x`.
-        assert_eq!(nonunpin::GetValueFromConstRef(&*unsafe { CRef::unchanging(x_ref) }), 42);
-        assert_eq!(nonunpin::GetValueFromConstRef(&x), 42);
+        expect_eq!(nonunpin::GetValueFromConstRef(&*unsafe { CRef::unchanging(x_ref) }), 42);
+        expect_eq!(nonunpin::GetValueFromConstRef(&x), 42);
     }
     {
         let x_ref: RvalueReference<Nonunpin> = x.as_mut().AsRvalueRef();
-        assert_eq!(nonunpin::GetValueFromRvalueRef(x_ref), 42);
-        assert_eq!(nonunpin::GetValueFromRvalueRef(ctor::mov!(x.as_mut())), 42);
+        expect_eq!(nonunpin::GetValueFromRvalueRef(x_ref), 42);
+        expect_eq!(nonunpin::GetValueFromRvalueRef(ctor::mov!(x.as_mut())), 42);
     }
     {
         let x_ref: ConstRvalueReference<Nonunpin> = x.AsConstRvalueRef();
-        assert_eq!(nonunpin::GetValueFromConstRvalueRef(x_ref), 42);
-        assert_eq!(nonunpin::GetValueFromConstRvalueRef(ctor::const_mov!(&*x)), 42);
-        assert_eq!(nonunpin::GetValueFromConstRvalueRef(ctor::const_mov!(x.as_mut())), 42);
+        expect_eq!(nonunpin::GetValueFromConstRvalueRef(x_ref), 42);
+        expect_eq!(nonunpin::GetValueFromConstRvalueRef(ctor::const_mov!(&*x)), 42);
+        expect_eq!(nonunpin::GetValueFromConstRvalueRef(ctor::const_mov!(x.as_mut())), 42);
     }
     {
-        assert_eq!(nonunpin::GetValueFromValue(ctor::copy(&*x)), 42);
-        assert_eq!(nonunpin::GetValueFromValue(ctor::mov!(x)), 42);
+        expect_eq!(nonunpin::GetValueFromValue(ctor::copy(&*x)), 42);
+        expect_eq!(nonunpin::GetValueFromValue(ctor::mov!(x)), 42);
     }
 }
 
@@ -212,14 +212,14 @@ fn test_struct_field() {
     }
 
     let my_struct = emplace!(MyStruct::new());
-    assert_eq!(my_struct.field_1, 4);
-    assert_eq!(my_struct.field_2.value(), 2);
+    expect_eq!(my_struct.field_1, 4);
+    expect_eq!(my_struct.field_2.value(), 2);
     // use projection (from recursively_pinned/pin_project) to mutate the struct:
     let mut my_struct = my_struct.project_pin();
     *my_struct.field_1 = 5;
     my_struct.field_2.as_mut().assign(mov!(emplace!(Nonunpin::ctor_new(3))));
-    assert_eq!(*my_struct.field_1, 5);
-    assert_eq!(my_struct.field_2.value(), 3);
+    expect_eq!(*my_struct.field_1, 5);
+    expect_eq!(my_struct.field_2.value(), 3);
 }
 
 /// The example from the ctor.rs docs; copy-pasted.
@@ -233,6 +233,6 @@ fn test_swap() {
     let mut c1 = Box::emplace(Nonunpin::ctor_new(1));
     let mut c2 = Box::emplace(Nonunpin::ctor_new(2));
     swap(c1.as_mut(), c2.as_mut());
-    assert_eq!(c1.value(), 2);
-    assert_eq!(c2.value(), 1);
+    expect_eq!(c1.value(), 2);
+    expect_eq!(c2.value(), 1);
 }

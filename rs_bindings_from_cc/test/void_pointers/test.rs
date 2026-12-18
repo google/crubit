@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 
 #[gtest]
 fn test_invoke_memcpy() {
@@ -18,6 +18,6 @@ fn test_invoke_memcpy() {
         )
     };
 
-    assert_eq!(result, dst.as_mut_ptr() as *mut core::ffi::c_void);
-    assert_eq!(src, dst);
+    expect_eq!(result, dst.as_mut_ptr() as *mut core::ffi::c_void);
+    expect_eq!(src, dst);
 }

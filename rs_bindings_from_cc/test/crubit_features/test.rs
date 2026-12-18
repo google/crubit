@@ -5,20 +5,20 @@ use item_exists::{type_exists, value_exists};
 
 mod definitions {
     use super::*;
-    use googletest::gtest;
+    use googletest::prelude::*;
 
     #[gtest]
     fn disabled_struct_has_no_bindings() {
         // Disabled crate shouldn't get bindings at all. If it does, the type should not exist.
         #[cfg(definition_disabled)]
-        assert!(
-            !type_exists!(definition_disabled::DisabledStruct),
+        expect_false!(
+            type_exists!(definition_disabled::DisabledStruct),
             "definition_disabled::DisabledStruct was exposed through bindings."
         );
     }
     #[gtest]
     fn enabled_struct_has_bindings() {
-        assert!(
+        expect_true!(
             type_exists!(definition_enabled::EnabledStruct),
             "definition_enabled::EnabledStruct was not found in bindings."
         );
@@ -27,14 +27,13 @@ mod definitions {
 
 mod aliases {
     use super::*;
-    use googletest::gtest;
+    use googletest::prelude::*;
 
     /// This test will fail if aliases expose a struct whose bindings were
     /// disabled.
     #[gtest]
     fn aliases_dont_expose_disabled_structs() {
-        assert!(
-            !type_exists!(alias_enabled::AliasedDisabledStruct),
+        expect_false!(type_exists!(alias_enabled::AliasedDisabledStruct),
             "AliasedDisabledStruct was exported by `alias_enabled`, even though `DisabledStruct` disabled bindings."
         );
     }
@@ -48,8 +47,7 @@ mod aliases {
     /// API promises.
     #[gtest]
     fn aliases_dont_expose_disabled_templates() {
-        assert!(
-            !type_exists!(alias_enabled::AliasedDisabledTemplate),
+        expect_false!(type_exists!(alias_enabled::AliasedDisabledTemplate),
             "AliasedDisabledTemplate was exported by `alias_enabled`, even though `DisabledTemplate` disabled bindings."
         );
     }
@@ -64,8 +62,7 @@ mod aliases {
     fn disabled_struct_aliases_arent_exposed() {
         // Disabled crate shouldn't get bindings at all. If it does, the type should not exist.
         #[cfg(alias_disabled)]
-        assert!(
-            !type_exists!(alias_disabled::AliasedEnabledStruct),
+        expect_false!(type_exists!(alias_disabled::AliasedEnabledStruct),
             "AliasedEnabledStruct was exported by `alias_disabled`, even though that build target disabled bindings."
         );
     }
@@ -74,8 +71,7 @@ mod aliases {
     fn disabled_template_aliases_arent_exposed() {
         // Disabled crate shouldn't get bindings at all. If it does, the type should not exist.
         #[cfg(alias_disabled)]
-        assert!(
-            !type_exists!(alias_disabled::AliasedEnabledTemplate),
+        expect_false!(type_exists!(alias_disabled::AliasedEnabledTemplate),
             "AliasedEnabledTemplate was exported by `alias_disabled`, even though that build target disabled bindings."
         );
     }
@@ -83,28 +79,28 @@ mod aliases {
 
 mod functions {
     use super::*;
-    use googletest::gtest;
+    use googletest::prelude::*;
 
     #[gtest]
     fn test_functions_disabled_when_parameter_types_are() {
-        assert!(!value_exists!(func_enabled::FuncTakesDisabledStruct));
-        assert!(!value_exists!(func_enabled::FuncTakesDisabledTemplate));
+        expect_false!(value_exists!(func_enabled::FuncTakesDisabledStruct));
+        expect_false!(value_exists!(func_enabled::FuncTakesDisabledTemplate));
     }
 
     #[gtest]
     fn test_functions_disabled_when_return_type_is() {
-        assert!(!value_exists!(func_enabled::FuncReturnsDisabledStruct));
-        assert!(!value_exists!(func_enabled::FuncReturnsDisabledTemplate));
+        expect_false!(value_exists!(func_enabled::FuncReturnsDisabledStruct));
+        expect_false!(value_exists!(func_enabled::FuncReturnsDisabledTemplate));
     }
 }
 
 mod structs {
     use super::*;
-    use googletest::gtest;
+    use googletest::prelude::*;
 
     #[gtest]
     fn test_struct_enabled() {
         // The generated field assertions will handle the rest.
-        assert!(type_exists!(wrapper_struct_enabled::EnabledStructWithDisabledField));
+        expect_true!(type_exists!(wrapper_struct_enabled::EnabledStructWithDisabledField));
     }
 }

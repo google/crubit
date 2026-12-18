@@ -5,7 +5,7 @@
 use cc_std::std::string_view;
 use span::absl::{Span, SpanMut};
 
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 
 #[gtest]
 fn identity_span_i32() {
@@ -17,11 +17,11 @@ fn identity_span_i32() {
     }
     let span: SpanMut<'_, i32> = SpanMut::from(&mut array[..]);
     let span_addr = span.as_raw().as_mut_slice() as *const i32;
-    assert_eq!(span_addr, array_address);
+    expect_eq!(span_addr, array_address);
     let span_out: SpanMut<'_, i32> = assumed_span::IdentitySpan(span);
-    assert_eq!(span_out.len(), 2);
+    expect_eq!(span_out.len(), 2);
     let span_out_addr = span_out.as_raw().as_mut_slice() as *const i32;
-    assert_eq!(span_out_addr, array_address);
+    expect_eq!(span_out_addr, array_address);
 }
 
 #[gtest]
@@ -29,7 +29,7 @@ fn identity_span_string_view() {
     let mut array: [string_view; 2] = ["hello".into(), "world".into()];
     let span: SpanMut<'_, string_view> = SpanMut::from(&mut array[..]);
     let span_out: SpanMut<'_, string_view> = assumed_span::IdentitySpanWithRef(span);
-    assert_eq!(span_out.len(), 2);
+    expect_eq!(span_out.len(), 2);
 }
 
 #[gtest]
@@ -40,7 +40,7 @@ fn nota_bene_spans_and_inner_lifetimes() {
     let mut array: [string_view; 2] = ["hello".into(), "world".into()];
     let span: SpanMut<'_, string_view> = SpanMut::from(&mut array[..]);
     let span_out: SpanMut<'_, string_view> = identity_span_wrap(span);
-    assert_eq!(span_out.len(), 2);
+    expect_eq!(span_out.len(), 2);
 }
 
 #[gtest]

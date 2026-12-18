@@ -9,5 +9,5 @@ use googletest::prelude::*;
 fn test_string_view() {
     let s = unsafe { string_view_test_lib::PopACharFromStringView("foo".into()) };
     let bytes = unsafe { &*s.as_raw_bytes() };
-    assert_eq!(bytes, b"oo");
+    expect_eq!(bytes, b"oo");
 }

@@ -11,8 +11,8 @@ fn test_trivial_type_wrapped_by_unique_ptr_as_function_arg_and_return_value() {
     let mut p: cc_std::std::unique_ptr<i32> = MakeUniquePtr(1);
     let r = unsafe { UseUniquePtrByRef(&mut p) };
     let v = UseUniquePtrByValue(p);
-    assert_eq!(v, 1);
-    assert_eq!(r, 1);
+    expect_eq!(v, 1);
+    expect_eq!(r, 1);
 }
 
 #[gtest]
@@ -20,8 +20,8 @@ fn test_nontrivial_type_wrapped_by_unique_ptr_as_function_arg_and_return_value()
     let mut p: cc_std::std::unique_ptr<NonTrivialType> = MakeUniquePtrForNonTrivialType(1);
     let r = unsafe { UseUniquePtrByRefForNonTrivialType(&mut p) };
     let v = UseUniquePtrTypeByValueForNonTrivialType(p);
-    assert_eq!(v, 1);
-    assert_eq!(r, 1);
+    expect_eq!(v, 1);
+    expect_eq!(r, 1);
 }
 
 /// unique_ptr<std::string> is supported because std::string is layout-compatible with string.
@@ -29,17 +29,17 @@ fn test_nontrivial_type_wrapped_by_unique_ptr_as_function_arg_and_return_value()
 fn test_unique_ptr_string() {
     let mut p: cc_std::std::unique_ptr<cc_std::std::string> = unique_ptr_lib::MakeUniquePtrString();
     let s: &cc_std::std::string = cc_std::std::unique_ptr::as_ref(&mut p).unwrap();
-    assert_eq!(&*s, &b"hello, world"[..]);
+    expect_eq!(&*s, &b"hello, world"[..]);
 }
 
 #[gtest]
 fn test_unique_ptr_incomplete() {
-    assert!(!item_exists::value_exists!(unique_ptr_lib::MakeUniquePtrIncompleteType))
+    expect_false!(item_exists::value_exists!(unique_ptr_lib::MakeUniquePtrIncompleteType))
 }
 
 #[gtest]
 fn test_unique_ptr_deleted_destructor() {
-    assert!(!item_exists::value_exists!(unique_ptr_lib::MakeUniquePtrDeletedDestructor))
+    expect_false!(item_exists::value_exists!(unique_ptr_lib::MakeUniquePtrDeletedDestructor))
 }
 
 #[gtest]
@@ -50,7 +50,7 @@ fn test_unique_ptr_final_type() {
 
 #[gtest]
 fn test_unique_ptr_no_bindings() {
-    assert!(!item_exists::value_exists!(unique_ptr_lib::MakeUniquePtrNoBindings))
+    expect_false!(item_exists::value_exists!(unique_ptr_lib::MakeUniquePtrNoBindings))
 }
 
 #[gtest]

@@ -6,5 +6,5 @@ use googletest::prelude::*;
 
 #[gtest]
 fn test_disabled_layering_check() {
-    assert_eq!(top_lib::GetValFromMyStruct(my_lib::MyStruct { val: 42 }), 42);
+    expect_eq!(top_lib::GetValFromMyStruct(my_lib::MyStruct { val: 42 }), 42);
 }

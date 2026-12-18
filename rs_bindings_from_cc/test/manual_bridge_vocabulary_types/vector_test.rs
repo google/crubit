@@ -23,8 +23,8 @@ fn test_vector_wrapped_by_value_as_function_arg_and_return_value() {
     let mut v: cc_std::std::vector<i32> = MakeVector(1);
     let r = unsafe { UseVectorByRef(&mut v) };
     let v = UseVectorByValue(v);
-    assert_eq!(v, 1);
-    assert_eq!(r, 1);
+    expect_eq!(v, 1);
+    expect_eq!(r, 1);
 }
 
 /// std::vector<std::string> is supported because std::string is layout-compatible with string.
@@ -33,7 +33,7 @@ fn test_vector_string() {
     let v: cc_std::std::vector<cc_std::std::string> = vector_lib::MakeVectorString();
     let slice: &[cc_std::std::string] = &*v;
     assert_eq!(slice.len(), 1);
-    assert_eq!(&*slice[0], &b"hello, world"[..]);
+    expect_eq!(&*slice[0], &b"hello, world"[..]);
 }
 
 /// MakeVectorBool gets bindings via template instantiation, but it must not be the Rust vector
@@ -68,12 +68,12 @@ fn test_vector_final_type() {
 
 #[gtest]
 fn test_vector_deleted_destructor() {
-    assert!(!item_exists::value_exists!(vector_lib::MakeVectorDeletedDestructor))
+    expect_false!(item_exists::value_exists!(vector_lib::MakeVectorDeletedDestructor))
 }
 
 #[gtest]
 fn test_vector_no_bindings() {
-    assert!(!item_exists::value_exists!(vector_lib::MakeUniquePtrNoBindings))
+    expect_false!(item_exists::value_exists!(vector_lib::MakeUniquePtrNoBindings))
 }
 
 /// The Rust std::vector reimplementation does support non-trivial types, but it's not very
@@ -81,5 +81,5 @@ fn test_vector_no_bindings() {
 #[gtest]
 fn test_vector_non_trivial() {
     let v: cc_std::std::vector<NonTrivialType> = vector_lib::MakeVectorNonTrivial();
-    assert_eq!(v.len(), 0);
+    expect_eq!(v.len(), 0);
 }

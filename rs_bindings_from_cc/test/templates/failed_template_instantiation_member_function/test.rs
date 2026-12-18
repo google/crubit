@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use failed_template_instantiation_member_function::*;
-use googletest::{expect_false, expect_true, gtest};
+use googletest::{expect_eq, expect_false, expect_true, gtest};
 use method_exists::method_exists;
 
 /// Test to ensure that Crubit can import class template specialization with
@@ -12,7 +12,7 @@ use method_exists::method_exists;
 fn test_failed_template_instantiation_member_function() {
     InvokeNoOp(AForNoMethod::default());
     InvokeMethodReturnAuto(AForHasMethodReturningVoid::default());
-    assert_eq!(1, InvokeMethodReturnAutoAndInt(AForHasMethodReturningInt::default()));
+    expect_eq!(1, InvokeMethodReturnAutoAndInt(AForHasMethodReturningInt::default()));
 
     expect_true!(method_exists!(AForNoMethod, NoOp));
     expect_false!(method_exists!(AForNoMethod, Call_FailMethod));
@@ -29,16 +29,16 @@ fn test_failed_template_instantiation_member_function_preserves_instantiable() {
 
     AForHasMethodReturningInt::default().NoOp();
     AForHasMethodReturningInt::default().Call_MethodReturnAuto(HasMethodReturningInt::default());
-    assert_eq!(
+    expect_eq!(
         1,
         AForHasMethodReturningInt::default().Call_MethodReturnInt(HasMethodReturningInt::default())
     );
     AForHasMethodReturningInt::default().Call_MethodReturnAuto(HasMethodReturningInt::default());
-    assert_eq!(
+    expect_eq!(
         1,
         AForHasMethodReturningInt::default().Call_MethodReturnInt(HasMethodReturningInt::default())
     );
-    assert_eq!(
+    expect_eq!(
         1,
         AForHasMethodReturningInt::default()
             .Call_Call_MethodReturnInt(HasMethodReturningInt::default())
