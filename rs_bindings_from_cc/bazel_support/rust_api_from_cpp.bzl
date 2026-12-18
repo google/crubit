@@ -137,6 +137,7 @@ def rust_api_from_cpp(
         aliases = {},
         warn_on_raw_cc_deps = True,
         embedded_cpp = False,
+        format_generated_bindings = True,
         **kwargs):
     """Generates Rust bindings for a C++ target.
 
@@ -208,6 +209,9 @@ def rust_api_from_cpp(
         (b/573160050). Types from `cpp_target` and Crubit-enabled `cpp_deps` can be used in
         `inline_cpp!` signatures since their bindings are made available to the generated Rust
         crate.
+      format_generated_bindings: Whether to format generated `*_rust_api_impl.cc` and
+        `*_rust_api.rs` files with `clang-format` and `rustfmt`. Setting this to `False` omits
+        the formatter flags and tool inputs from the `rs_bindings_from_cc` action.
       **kwargs: Additional arguments passed to the underlying rule.
     """
 
@@ -266,6 +270,8 @@ def rust_api_from_cpp(
         not rustc_env and
         not rustc_env_files and
         not aliases and
+        # Compare explicitly to `True` because `bool(select(...))` is `True` in Starlark.
+        format_generated_bindings == True and
         len(crubit_features) == 1
     ):
         native.alias(
@@ -293,6 +299,7 @@ def rust_api_from_cpp(
             aliases = aliases,
             warn_on_raw_cc_deps = warn_on_raw_cc_deps,
             crubit_target = crubit_target,
+            format_generated_bindings = format_generated_bindings,
             **hint_kwargs
         )
 

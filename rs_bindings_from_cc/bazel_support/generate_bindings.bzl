@@ -124,7 +124,8 @@ def generate_bindings(
         unstable_rust_features,
         extra_rs_bindings_from_cc_cli_flags,
         use_header_modules = False,
-        per_file_copts = []):
+        per_file_copts = [],
+        format_generated_bindings = True):
     """Runs the bindings generator.
 
     Args:
@@ -146,6 +147,8 @@ def generate_bindings(
         dependencies. `feature_configuration` must enable `module_maps` iff this is true.
       per_file_copts: The `--per_file_copt`s that apply to the bindings action. They are added
         after the other flags, like `cc_common.compile` does.
+      format_generated_bindings: Whether to format generated `*_rust_api_impl.cc` and
+        `*_rust_api.rs` files with `clang-format` and `rustfmt`.
 
     Returns:
       tuple(cc_output, rs_output, error_report_output): The generated source files.
@@ -163,6 +166,15 @@ def generate_bindings(
 
     verbose_log_flags = []
 
+    formatter_flags = [
+        "--clang_format_exe_path",
+        ctx.file._clang_format.path,
+        "--rustfmt_exe_path",
+        ctx.file._rustfmt.path,
+        "--rustfmt_config_path",
+        ctx.file._rustfmt_cfg.path,
+    ] if format_generated_bindings else []
+
     rs_bindings_from_cc_flags = verbose_log_flags + [
         "--target=" + str(ctx.label),
         "--rs_out",
@@ -171,12 +183,7 @@ def generate_bindings(
         cc_output.path,
         "--crubit_support_path_format",
         "\"support/{header}\"",
-        "--clang_format_exe_path",
-        ctx.file._clang_format.path,
-        "--rustfmt_exe_path",
-        ctx.file._rustfmt.path,
-        "--rustfmt_config_path",
-        ctx.file._rustfmt_cfg.path,
+    ] + formatter_flags + [
     ]
 
     if ctx.attr._lazy_import_alien_decls[BuildSettingInfo].value:
@@ -308,7 +315,7 @@ def generate_bindings(
     ctx.actions.run(
         outputs = [x for x in [cc_output, rs_output, error_report_output] if x != None],
         inputs = depset(
-            direct = ctx.files._rustfmt_cfg + extra_cpp_srcs + public_hdrs,
+            direct = (ctx.files._rustfmt_cfg if format_generated_bindings else []) + extra_cpp_srcs + public_hdrs,
             transitive = [
                 action_inputs,
                 compilation_context.headers,
@@ -318,7 +325,7 @@ def generate_bindings(
         tools = [
             ctx.attr._clang_format[DefaultInfo].files_to_run,
             ctx.attr._rustfmt[DefaultInfo].files_to_run,
-        ],
+        ] if format_generated_bindings else [],
         executable = rs_bindings_from_cc_tool,
         arguments = [args],
         mnemonic = "RustBindingsFromCc",
