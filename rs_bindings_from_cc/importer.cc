@@ -251,28 +251,14 @@ bool DetectFormatterFunction(const clang::Decl& decl,
 
 namespace {
 template <typename T>
-const T* _Nullable FindDecl(const clang::DeclContext* _Nonnull context,
+const T* _Nullable FindDecl(clang::ASTContext& ast_context,
+                            const clang::DeclContext* _Nonnull context,
                             llvm::StringRef name) {
-  if (const auto* _Nullable ns = llvm::dyn_cast<clang::NamespaceDecl>(context);
-      ns != nullptr) {
-    for (const auto* _Nonnull redecl : ns->redecls()) {
-      for (const clang::Decl* _Nonnull decl : redecl->decls()) {
-        if (const auto* _Nullable type = llvm::dyn_cast<T>(decl);
-            type != nullptr) {
-          if (type->getName() == name) {
-            return type;
-          }
-        }
-      }
-    }
-  } else {
-    for (const clang::Decl* _Nonnull decl : context->decls()) {
-      if (const auto* _Nullable type = llvm::dyn_cast<T>(decl);
-          type != nullptr) {
-        if (type->getName() == name) {
-          return type;
-        }
-      }
+  const clang::IdentifierInfo& ident = ast_context.Idents.get(name);
+  for (const clang::NamedDecl* _Nonnull decl :
+       context->lookup(clang::DeclarationName(&ident))) {
+    if (const auto* _Nullable type = llvm::dyn_cast<T>(decl); type != nullptr) {
+      return type;
     }
   }
   return nullptr;
@@ -282,28 +268,30 @@ const T* _Nullable FindDecl(const clang::DeclContext* _Nonnull context,
 // declared in the translation unit.  Most translation units don't declare it
 // (only headers that include `support/rs_std/traits.h` do), so its absence is
 // not an error.
-clang::QualType LookupRsCoreFmtDebug(
-    const clang::ASTContext* _Nonnull context) {
+clang::QualType LookupRsCoreFmtDebug(clang::ASTContext& context) {
   const clang::TranslationUnitDecl* translation_unit =
-      context->getTranslationUnitDecl();
+      context.getTranslationUnitDecl();
   const clang::NamespaceDecl* rs =
-      FindDecl<clang::NamespaceDecl>(translation_unit, "rs");
+      FindDecl<clang::NamespaceDecl>(context, translation_unit, "rs");
   if (rs == nullptr) {
     return clang::QualType();
   }
-  const clang::NamespaceDecl* core = FindDecl<clang::NamespaceDecl>(rs, "core");
+  const clang::NamespaceDecl* core =
+      FindDecl<clang::NamespaceDecl>(context, rs, "core");
   if (core == nullptr) {
     return clang::QualType();
   }
-  const clang::NamespaceDecl* fmt = FindDecl<clang::NamespaceDecl>(core, "fmt");
+  const clang::NamespaceDecl* fmt =
+      FindDecl<clang::NamespaceDecl>(context, core, "fmt");
   if (fmt == nullptr) {
     return clang::QualType();
   }
-  const clang::TypeDecl* debug = FindDecl<clang::TypeDecl>(fmt, "Debug");
+  const clang::TypeDecl* debug =
+      FindDecl<clang::TypeDecl>(context, fmt, "Debug");
   if (debug == nullptr) {
     return clang::QualType();
   }
-  return context->getTypeDeclType(debug);
+  return context.getTypeDeclType(debug);
 }
 
 // Returns the canonical declaration of `<ns_name>::impl`, or null if it is not
@@ -311,16 +299,16 @@ clang::QualType LookupRsCoreFmtDebug(
 // (only headers that include `support/rs_std/traits.h` do), so its absence is
 // not an error.
 const clang::ClassTemplateDecl* _Nullable LookupCanonicalImplInNamespace(
-    const clang::ASTContext* _Nonnull context, llvm::StringRef ns_name) {
+    clang::ASTContext& context, llvm::StringRef ns_name) {
   const clang::TranslationUnitDecl* translation_unit =
-      context->getTranslationUnitDecl();
+      context.getTranslationUnitDecl();
   const clang::NamespaceDecl* ns =
-      FindDecl<clang::NamespaceDecl>(translation_unit, ns_name);
+      FindDecl<clang::NamespaceDecl>(context, translation_unit, ns_name);
   if (ns == nullptr) {
     return nullptr;
   }
   const clang::ClassTemplateDecl* impl =
-      FindDecl<clang::ClassTemplateDecl>(ns, "impl");
+      FindDecl<clang::ClassTemplateDecl>(context, ns, "impl");
   if (impl == nullptr) {
     return nullptr;
   }
@@ -337,9 +325,9 @@ Importer::Importer(Invocation& invocation, clang::ASTContext& ctx,
           clang::ItaniumMangleContext::create(ctx_, ctx_.getDiagnostics()))),
       parser_(parser),
       module_comments_(ctx.getSourceManager()),
-      rs_core_fmt_debug_(LookupRsCoreFmtDebug(&ctx)),
-      rs_impl_(LookupCanonicalImplInNamespace(&ctx, "rs")),
-      rs_std_impl_(LookupCanonicalImplInNamespace(&ctx, "rs_std")) {
+      rs_core_fmt_debug_(LookupRsCoreFmtDebug(ctx)),
+      rs_impl_(LookupCanonicalImplInNamespace(ctx, "rs")),
+      rs_std_impl_(LookupCanonicalImplInNamespace(ctx, "rs_std")) {
 #if LLVM_DEV_DATE_GE(20260219)
   // The option arrived with pointer field protection in
   // https://github.com/llvm/llvm-project/commit/370d7ce58011eccfab8105eddbc028cc09c4c5e5
@@ -3368,9 +3356,40 @@ llvm::Expected<std::optional<bool>> Importer::DetectFormatterForType(
   }
   const clang::DeclContext* _Nonnull context =
       lookup_decl->getDeclContext()->getEnclosingNamespaceContext();
-  for (const clang::Decl* _Nonnull decl : context->decls()) {
-    if (DetectFormatterFunction(*decl, target)) {
-      return true;
+  const clang::DeclarationName names[] = {
+      clang::DeclarationName(&ctx_.Idents.get("AbslStringify")),
+      ctx_.DeclarationNames.getCXXOperatorName(clang::OO_LessLess),
+  };
+  auto is_formatter_in_context = [&](const clang::Decl* _Nonnull decl) {
+    for (const clang::Decl* _Nonnull redecl : decl->redecls()) {
+      if (redecl->getLexicalDeclContext() == context &&
+          DetectFormatterFunction(*redecl, target)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const clang::DeclarationName& name : names) {
+    for (const clang::NamedDecl* _Nonnull decl : context->lookup(name)) {
+      if (is_formatter_in_context(decl)) {
+        return true;
+      }
+      // `lookup()` returns a function template, but not its explicit
+      // specializations, such as
+      // `template <> std::ostream& operator<< <T>(std::ostream&, const T&)`.
+      const auto* _Nullable function_template =
+          clang::dyn_cast<clang::FunctionTemplateDecl>(decl);
+      if (function_template == nullptr) {
+        continue;
+      }
+      for (const clang::FunctionDecl* _Nonnull specialization :
+           function_template->specializations()) {
+        if (specialization->getTemplateSpecializationKind() ==
+                clang::TSK_ExplicitSpecialization &&
+            is_formatter_in_context(specialization)) {
+          return true;
+        }
+      }
     }
   }
   return std::nullopt;
