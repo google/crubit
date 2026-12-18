@@ -169,7 +169,10 @@ pub mod crubit {
         }
 
         impl ::operator::CcIndex<::ffi_11::c_uint> for ContainerUnpinItemUnpin {
-            type Output<'ctnr> = &'ctnr crate::crubit::test::ItemUnpin;
+            type Output<'ctnr>
+                = &'ctnr crate::crubit::test::ItemUnpin
+            where
+                Self: 'ctnr;
             #[inline(always)]
             fn cc_index<'ctnr>(&'ctnr self, index: ::ffi_11::c_uint) -> Self::Output<'ctnr> {
                 unsafe {
@@ -188,7 +191,10 @@ pub mod crubit {
         }
 
         impl ::operator::CcIndexMut<::ffi_11::c_uint> for ContainerUnpinItemUnpin {
-            type Output<'ctnr> = &'ctnr mut crate::crubit::test::ItemUnpin;
+            type Output<'ctnr>
+                = &'ctnr mut crate::crubit::test::ItemUnpin
+            where
+                Self: 'ctnr;
             #[inline(always)]
             fn cc_index_mut<'ctnr>(
                 self: ::core::pin::Pin<&'ctnr mut Self>,
@@ -380,7 +386,10 @@ pub mod crubit {
         }
 
         impl ::operator::CcIndex<::ffi_11::c_uint> for ContainerUnpinItemNonUnpin {
-            type Output<'ctnr> = &'ctnr crate::crubit::test::ItemNonUnpin;
+            type Output<'ctnr>
+                = &'ctnr crate::crubit::test::ItemNonUnpin
+            where
+                Self: 'ctnr;
             #[inline(always)]
             fn cc_index<'ctnr>(&'ctnr self, index: ::ffi_11::c_uint) -> Self::Output<'ctnr> {
                 unsafe {
@@ -401,7 +410,10 @@ pub mod crubit {
         }
 
         impl ::operator::CcIndexMut<::ffi_11::c_uint> for ContainerUnpinItemNonUnpin {
-            type Output<'ctnr> = ::core::pin::Pin<&'ctnr mut crate::crubit::test::ItemNonUnpin>;
+            type Output<'ctnr>
+                = ::core::pin::Pin<&'ctnr mut crate::crubit::test::ItemNonUnpin>
+            where
+                Self: 'ctnr;
             #[inline(always)]
             fn cc_index_mut<'ctnr>(
                 self: ::core::pin::Pin<&'ctnr mut Self>,
@@ -505,7 +517,10 @@ pub mod crubit {
         }
 
         impl ::operator::CcIndex<::ffi_11::c_uint> for ContainerNonUnpinItemUnpin {
-            type Output<'ctnr> = &'ctnr crate::crubit::test::ItemUnpin;
+            type Output<'ctnr>
+                = &'ctnr crate::crubit::test::ItemUnpin
+            where
+                Self: 'ctnr;
             #[inline(always)]
             fn cc_index<'ctnr>(&'ctnr self, index: ::ffi_11::c_uint) -> Self::Output<'ctnr> {
                 unsafe {
@@ -526,7 +541,10 @@ pub mod crubit {
         }
 
         impl ::operator::CcIndexMut<::ffi_11::c_uint> for ContainerNonUnpinItemUnpin {
-            type Output<'ctnr> = &'ctnr mut crate::crubit::test::ItemUnpin;
+            type Output<'ctnr>
+                = &'ctnr mut crate::crubit::test::ItemUnpin
+            where
+                Self: 'ctnr;
             #[inline(always)]
             fn cc_index_mut<'ctnr>(
                 self: ::core::pin::Pin<&'ctnr mut Self>,
@@ -638,7 +656,10 @@ pub mod crubit {
         }
 
         impl ::operator::CcIndex<::ffi_11::c_uint> for ContainerNonUnpinItemNonUnpin {
-            type Output<'ctnr> = &'ctnr crate::crubit::test::ItemNonUnpin;
+            type Output<'ctnr>
+                = &'ctnr crate::crubit::test::ItemNonUnpin
+            where
+                Self: 'ctnr;
             #[inline(always)]
             fn cc_index<'ctnr>(&'ctnr self, index: ::ffi_11::c_uint) -> Self::Output<'ctnr> {
                 unsafe {
@@ -659,7 +680,10 @@ pub mod crubit {
         }
 
         impl ::operator::CcIndexMut<::ffi_11::c_uint> for ContainerNonUnpinItemNonUnpin {
-            type Output<'ctnr> = ::core::pin::Pin<&'ctnr mut crate::crubit::test::ItemNonUnpin>;
+            type Output<'ctnr>
+                = ::core::pin::Pin<&'ctnr mut crate::crubit::test::ItemNonUnpin>
+            where
+                Self: 'ctnr;
             #[inline(always)]
             fn cc_index_mut<'ctnr>(
                 self: ::core::pin::Pin<&'ctnr mut Self>,
