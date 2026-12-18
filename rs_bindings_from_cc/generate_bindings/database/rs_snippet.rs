@@ -4450,7 +4450,7 @@ fn record_contains_borrowed_callable_impl(
         }
     }
     for base in record.unambiguous_public_bases().iter() {
-        if let Item::Record(base_record) = db.find_untyped_decl(base.base_record_id())
+        if let Some(Item::Record(base_record)) = db.ir().get_decl(base.base_record_id())
             && let Some(found) = record_contains_borrowed_callable_impl(db, base_record, visited)
         {
             return Some(found);

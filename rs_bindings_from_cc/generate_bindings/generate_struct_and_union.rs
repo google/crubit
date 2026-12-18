@@ -201,7 +201,7 @@ fn collect_unqualified_member_functions_from_all_bases(
         .unambiguous_public_bases()
         .iter()
         .flat_map(|base_class| {
-            let Ok(item) = db.find_decl::<Item>(base_class.base_record_id()) else {
+            let Some(item) = db.ir().get_decl(base_class.base_record_id()) else {
                 return vec![];
             };
 
@@ -1625,10 +1625,9 @@ fn cc_struct_upcast_impl(
         quote! { #qualified_ident #type_param_tokens }
     };
     for base in record.unambiguous_public_bases() {
-        let base_record: &FfiRc<Record> =
-            db.find_decl(base.base_record_id()).with_context(|| {
-                format!("Can't find a base record of `{}`", db.debug_name(record.id()))
-            })?;
+        let Some(Item::Record(base_record)) = db.ir().get_decl(base.base_record_id()) else {
+            continue;
+        };
         let Ok(base_type) = db.rs_type_kind(base_record.as_ref().into()) else {
             // The base type is unknown to Crubit, so don't generate upcast code for it.
             upcast_impls.push(Err(format!(

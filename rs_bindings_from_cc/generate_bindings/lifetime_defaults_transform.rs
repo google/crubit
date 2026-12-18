@@ -58,7 +58,9 @@ fn has_members_with_lifetimes(db: &BindingsGenerator, rc: &Record) -> bool {
         }
     }
     for base in rc.unambiguous_public_bases() {
-        if db.decl_lifetime_arity(base.base_record_id()).unwrap_or(0) > 0 {
+        if db.ir().get_decl(base.base_record_id()).is_some()
+            && db.decl_lifetime_arity(base.base_record_id()).unwrap_or(0) > 0
+        {
             return true;
         }
     }

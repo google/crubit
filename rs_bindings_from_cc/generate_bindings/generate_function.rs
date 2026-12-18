@@ -906,7 +906,7 @@ fn record_has_conflicting_rs_name(db: &BindingsGenerator, record: &Record, name:
         return true;
     }
     record.unambiguous_public_bases().iter().any(|base| {
-        let Ok(Item::Record(base_record)) = db.find_decl::<Item>(base.base_record_id()) else {
+        let Some(Item::Record(base_record)) = db.ir().get_decl(base.base_record_id()) else {
             return false;
         };
         db.collect_unqualified_member_functions(base_record.clone()).iter().any(|f| {
