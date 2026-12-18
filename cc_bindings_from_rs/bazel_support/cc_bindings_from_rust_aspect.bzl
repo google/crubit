@@ -527,14 +527,19 @@ def make_cc_info_for_h_out_file(ctx, h_out_file, extra_cc_hdrs, extra_cc_srcs, c
         public_hdrs = [h_out_file] + extra_cc_hdrs,
         compilation_contexts = [cc_info.compilation_context],
     )
-    (linking_context, linking_outputs) = cc_common.create_linking_context_from_compilation_outputs(
-        name = ctx.label.name,
-        actions = ctx.actions,
-        feature_configuration = feature_configuration,
-        cc_toolchain = cc_toolchain,
-        compilation_outputs = compilation_outputs,
-        linking_contexts = [cc_info.linking_context],
-    )
+    if compilation_outputs.objects or compilation_outputs.pic_objects:
+        (linking_context, linking_outputs) = cc_common.create_linking_context_from_compilation_outputs(
+            name = ctx.label.name,
+            actions = ctx.actions,
+            feature_configuration = feature_configuration,
+            cc_toolchain = cc_toolchain,
+            compilation_outputs = compilation_outputs,
+            linking_contexts = [cc_info.linking_context],
+        )
+        library_to_link = linking_outputs.library_to_link
+    else:
+        linking_context = cc_info.linking_context
+        library_to_link = None
 
     debug_context = cc_helper.merge_cc_debug_contexts(compilation_outputs, [cc_info])
 
@@ -543,7 +548,7 @@ def make_cc_info_for_h_out_file(ctx, h_out_file, extra_cc_hdrs, extra_cc_srcs, c
         linking_context = linking_context,
         debug_context = debug_context,
     )
-    return cc_info, linking_outputs.library_to_link
+    return cc_info, library_to_link
 
 def compile_rs_out_file(ctx, attr, rs_out_file, crate_name, deps, aliases = {}, extra_named_deps = None):
     """Compiles the generated "..._cc_api_impl.rs" file.
