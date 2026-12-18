@@ -89,6 +89,7 @@ DEPS = {
 # golden files when the modules are off (see `header_modules_off`).
 REQUIRES_HEADER_MODULES = [
     "boxes",
+    "composable_bridging",
 ]
 
 # True when `rs_bindings_from_cc` doesn't use precompiled header modules in

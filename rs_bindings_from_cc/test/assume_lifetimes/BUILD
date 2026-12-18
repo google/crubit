@@ -187,6 +187,7 @@ golden_test(
     cc_library = "string_view",
     golden_cc = "string_view_api_impl.cc",
     golden_rs = "string_view_rs_api.rs",
+    requires_header_modules = True,
 )
 
 crubit_rust_test(
@@ -302,6 +303,7 @@ golden_test(
     cc_library = "type_alias",
     golden_cc = "type_alias_api_impl.cc",
     golden_rs = "type_alias_rs_api.rs",
+    requires_header_modules = True,
 )
 
 crubit_rust_test(
