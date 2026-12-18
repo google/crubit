@@ -32,6 +32,10 @@ load(
     "RustToolchainHeadersInfo",
 )
 load(
+    "//rs_bindings_from_cc/bazel_support:public_headers_to_remove_rule.bzl",
+    "PublicHeadersToRemoveInfo",
+)
+load(
     "//rs_bindings_from_cc/bazel_support:rust_bindings_from_cc_cli_flag_aspect_hint.bzl",
     "RustBindingsFromCcCliFlagInfo",
     "collect_rust_bindings_from_cc_cli_flags",
@@ -63,19 +67,8 @@ def _filter_hdrs(input_list):
 targets_to_remove = [Label(t) for t in [
 ]]
 
-# Specific headers, in specific targets, which do not receive Rust bindings.
-#
-# There are three reasons to add a header to this list:
-# 1. The header triggers a bug in Crubit. In that case, it should be associated with a bug link.
-# 2. The header is unparseable on its own. In that case, a comment like `# unparseable` suffices.
-#    (For example, this is expected on targets with `features=["-parse_headers"]`.)
-# 3. The header is owned by another target as well, and we want to mark the _other_ one as
-#    canonically owning it. In that case, the comment should point to the other target.
-public_headers_to_remove = {Label(k): v for k, v in {
-    "//rs_bindings_from_cc/test/disable/disable_header:test_lib": [
-        "rs_bindings_from_cc/test/disable/disable_header/disabled_header.h",
-    ],
-}.items()}
+# Per-target header exclusions live in `denylists/public_headers_to_remove.bzl`, not here, so that
+# editing them only affects one package instead of every package that loads this file.
 
 def _get_additional_rust_srcs_from_provider(provider):
     """Returns `extra_rs_srcs` associated with the `provider`.
@@ -310,6 +303,7 @@ def _get_support_cc_infos(binding_infos):
 
 def _collect_hdrs(ctx, crubit_features):
     public_hdrs = _filter_hdrs(ctx.rule.files.hdrs)
+    public_headers_to_remove = ctx.attr._public_headers_to_remove[PublicHeadersToRemoveInfo].headers
     public_hdrs = [
         h
         for h in public_hdrs
@@ -730,6 +724,17 @@ def _is_excluded_external_absl(label):
         return False
     return (label.package, label.name) not in _EXTERNAL_ABSL_ALLOWLIST
 
+# Non-Crubit `cc_library` targets with compiled `srcs` that delegate ownership of some headers
+# to dependencies via `PUBLIC_HEADERS_TO_REMOVE` (in `denylists/public_headers_to_remove.bzl`).
+# `_attr_predicate` cannot read the `:public_headers_to_remove` target provider during aspect
+# propagation, so these forwarding targets are listed here so the aspect still propagates through
+# them to their dependencies.
+_NON_CRUBIT_TARGETS_DELEGATING_HEADERS = {
+    Label(t): True
+    for t in [
+    ]
+}
+
 def _attr_predicate(ctx):
     if ctx.rule.qualified_kind.rule_name == "cc_library":
         # A non-Crubit cc_library (either explicitly opted out via `//features:disabled`,
@@ -737,7 +742,7 @@ def _attr_predicate(ctx):
         # features are empty) does not generate Crubit bindings. Only propagate through it
         # if it has no compiled source files in `srcs` (e.g. header-only forwarding/umbrella
         # targets) or if it delegates header ownership to a dependency via
-        # `public_headers_to_remove`.
+        # `_NON_CRUBIT_TARGETS_DELEGATING_HEADERS`.
         has_disabled_hint = _DISABLED_HINT_LABEL in ctx.rule.attr.aspect_hints.value
         is_non_crubit = has_disabled_hint or (
             not ctx.rule.attr.aspect_hints.value and
@@ -745,7 +750,7 @@ def _attr_predicate(ctx):
         )
         if (
             is_non_crubit and
-            ctx.rule.label not in public_headers_to_remove and
+            ctx.rule.label not in _NON_CRUBIT_TARGETS_DELEGATING_HEADERS and
             any([
                 not src.name.endswith((".h", ".hh", ".hpp", ".hxx", ".inc"))
                 for src in ctx.rule.attr.srcs.value
@@ -764,6 +769,10 @@ rust_bindings_from_cc_aspect = aspect(
     attr_aspects = _attr_predicate,
     required_aspect_providers = [CcInfo],
     attrs = bindings_attrs | {
+        "_public_headers_to_remove": attr.label(
+            default = Label("//rs_bindings_from_cc/bazel_support/denylists:public_headers_to_remove"),
+            providers = [PublicHeadersToRemoveInfo],
+        ),
         "_std": attr.label(
             default = Label("//support/cc_std"),
         ),

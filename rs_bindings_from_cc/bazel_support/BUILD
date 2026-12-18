@@ -26,6 +26,7 @@ bzl_library(
     deps = [
         ":encode_raw_string_as_crate_name_bzl",
         ":providers_bzl",
+        ":public_headers_to_remove_rule_bzl",
         ":rust_bindings_from_cc_cli_flag_aspect_hint",
         ":rust_bindings_from_cc_utils_bzl",
         "//features:crubit_feature_hint_bzl",
@@ -111,6 +112,12 @@ bzl_library(
         "//cc_bindings_from_rs/bazel_support:__pkg__",
         "//rs_bindings_from_cc/test:__subpackages__",
     ],
+)
+
+bzl_library(
+    name = "public_headers_to_remove_rule_bzl",
+    srcs = ["public_headers_to_remove_rule.bzl"],
+    visibility = ["//rs_bindings_from_cc/bazel_support:__subpackages__"],
 )
 
 bzl_library(
