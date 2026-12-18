@@ -58,9 +58,6 @@ jobs:
             echo "::error::Could not resolve llvm-project head (got '${COMMIT}')"
             exit 1
           fi
-          printf '%s %s\n' \
-            "$COMMIT" \
-            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > llvm_commit.txt
           echo "commit=${COMMIT}" >> "$GITHUB_OUTPUT"
       - name: Generate LLVM Matrix
         id: llvm-matrix
@@ -142,11 +139,11 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           
-          git add crubit llvm_commit.txt
+          git add crubit
           if git diff --staged --quiet; then
             echo "No changes detected."
           else
-            git commit -m "chore: update crubit and llvm_commit.txt"
+            git commit -m "chore: update crubit submodule"
             git push origin test-matrix
           fi
 
@@ -220,6 +217,7 @@ jobs:
         env:
           MATRIX: ${{ needs.update-and-generate.outputs.matrix }}
           LLVM_MATRIX: ${{ needs.update-and-generate.outputs.llvm_matrix }}
+          LLVM_COMMIT: ${{ needs.update-and-generate.outputs.commit }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
@@ -250,13 +248,23 @@ jobs:
               jq -c '.message = "not built" | .color = "lightgrey"' "$f" > "badges_temp/$f"
           done
 
+          # Advance llvm_commit.txt after llvm-build finishes (on both pass and
+          # failure) so the prebuilt LLVM bundle has been uploaded before PR CI
+          # starts using the new commit.
+          if [[ "$LLVM_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            printf '%s %s\n' \
+              "$LLVM_COMMIT" \
+              "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > llvm_commit.txt
+            git add llvm_commit.txt
+          fi
+
           mv badges_temp/*.json .
           git add *.json
 
           if git diff --staged --quiet; then
-            echo "No changes in badges."
+            echo "No changes in badges or llvm_commit.txt."
           else
-            git commit -m "chore: update status badges and matrix.json"
+            git commit -m "chore: update status badges, matrix.json, and llvm_commit.txt"
             git push origin test-matrix
           fi
 
@@ -308,16 +316,52 @@ jobs:
       # Reuses the same composite action main's CI uses, so the Bazel
       # configuration (and therefore the action cache keys) match.
       - name: Setup CI
+        id: setup
         uses: ./crubit/.github/actions/setup_ci
         with:
           gcp_sa_key: ${{ secrets.GCP_SA_KEY }}
           bazel: 'true'
           llvm: 'none'    # the commit and its date come from the matrix
+          llvm_prebuilt: ${{ matrix.id == 'llvm-head' && 'check' || 'none' }}
       - name: Build against ${{ matrix.id }}
+        env:
+          PACKAGE_LLVM: ${{ matrix.id == 'llvm-head' && steps.setup.outputs.llvm_prebuilt_available != 'true' }}
         run: |
           cd crubit
+          EXTRA_FLAGS=(--remote_download_outputs=minimal)
+          if [[ "$PACKAGE_LLVM" == "true" ]]; then
+            # Keep building @llvm-project targets even if Crubit fails to compile
+            # against head, and download the *.a archives, generated LLVM/Clang
+            # headers, and Clang builtin headers setup_bazel_env.py packages.
+            EXTRA_FLAGS+=(
+              --keep_going
+              --remote_download_regex='.*(\.(a|h|inc|def|modulemap)$|/clang/staging/include/)'
+            )
+          fi
           bazelisk build --lockfile_mode=error \
+            "${EXTRA_FLAGS[@]}" \
             rs_bindings_from_cc:rs_bindings_from_cc_main
+
+      - name: Package and upload prebuilt CMake LLVM bundle
+        if: >
+          (success() || failure())
+          && steps.setup.outcome == 'success'
+          && matrix.id == 'llvm-head'
+          && steps.setup.outputs.llvm_prebuilt_available != 'true'
+        run: |
+          if [[ -z "${CRUBIT_LLVM_BUILT_GCS_URI:-}" ]]; then
+            echo "::error::CRUBIT_LLVM_BUILT_GCS_URI is unset; cannot upload prebuilt LLVM bundle."
+            exit 1
+          fi
+          ARCHIVE="${RUNNER_TEMP}/llvm-built.tar.zst"
+          python3 crubit/cargo/build/setup_bazel_env.py \
+            --package-cmake-llvm "$ARCHIVE"
+          # Fail the llvm-head leg on upload errors so upload-badges does not
+          # advance llvm_commit.txt to an uncached commit.
+          if ! gcloud storage cp --no-clobber "$ARCHIVE" "$CRUBIT_LLVM_BUILT_GCS_URI"; then
+            gcloud storage ls "$CRUBIT_LLVM_BUILT_GCS_URI" >/dev/null
+          fi
+          rm -f "$ARCHIVE"
 
       - name: Create Badge JSON
         if: always()
@@ -350,6 +394,6 @@ jobs:
       failure_body: |-
         building Crubit against one or more LLVM commits failed.
 
-        - **Head:** already published to `llvm_commit.txt` on `test-matrix`, so PR CI is using it. If this is an upstream breakage, roll back by editing that file to the previous SHA and pushing.
+        - **Head:** published to `llvm_commit.txt` on `test-matrix`, so PR CI is using it. If this is an upstream breakage, roll back by editing that file to the previous SHA and pushing.
         - **A release:** Crubit no longer builds against that LLVM. Fix Crubit, or raise the floor to exclude that release if dropping that LLVM is deliberate.
         - **The floor:** Crubit no longer builds against the oldest LLVM that `bazel/llvm_floor.txt` claims. Fix Crubit, or raise the floor there if dropping that LLVM is deliberate.
