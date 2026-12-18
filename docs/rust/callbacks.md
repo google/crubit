@@ -56,17 +56,17 @@ or generic `impl Trait` parameters:
 | `Box<dyn FnOnce(Args...) -> R>`                 | `rs::Fn<R(Args...) &&>`       | Owning (heap-allocated)  |
 | `impl FnOnce(Args...) -> R + 'static`           | `rs::Fn<R(Args...) &&>`       | Owning (heap-allocated)  |
 
-Rust functions can return owned `Send` callables (and `Sync` for `Fn`), either
-boxed or as `impl Trait` (`Box<impl Fn*>` is treated like `impl Fn*`):
+Rust functions can return owned callables, either boxed or as `impl Trait`
+(`Box<impl Fn*>` is treated like `impl Fn*`):
 
-| Rust return type                           | Generated C++ return type  |
-| :----------------------------------------- | :------------------------- |
-| `Box<dyn Fn(Args...) -> R + Send + Sync>`  | `rs::Fn<R(Args...) const>` |
-| `impl Fn(Args...) -> R` (if `Send + Sync`) | `rs::Fn<R(Args...) const>` |
-| `Box<dyn FnMut(Args...) -> R + Send>`      | `rs::Fn<R(Args...)>`       |
-| `impl FnMut(Args...) -> R` (if `Send`)     | `rs::Fn<R(Args...)>`       |
-| `Box<dyn FnOnce(Args...) -> R + Send>`     | `rs::Fn<R(Args...) &&>`    |
-| `impl FnOnce(Args...) -> R` (if `Send`)    | `rs::Fn<R(Args...) &&>`    |
+| Rust return type                | Generated C++ return type  |
+| :------------------------------ | :------------------------- |
+| `Box<dyn Fn(Args...) -> R>`     | `rs::Fn<R(Args...) const>` |
+| `impl Fn(Args...) -> R`         | `rs::Fn<R(Args...) const>` |
+| `Box<dyn FnMut(Args...) -> R>`  | `rs::Fn<R(Args...)>`       |
+| `impl FnMut(Args...) -> R`      | `rs::Fn<R(Args...)>`       |
+| `Box<dyn FnOnce(Args...) -> R>` | `rs::Fn<R(Args...) &&>`    |
+| `impl FnOnce(Args...) -> R`     | `rs::Fn<R(Args...) &&>`    |
 
 Callables are not supported as struct fields or nested inside other types (for
 example, as the parameter or return type of another callable). To expose a
@@ -176,9 +176,11 @@ second allocation and an extra indirection on every call.
     function call.
 *   **`rs::Fn` (owned)**: Owning callable wrapper. It owns either a C++ callable
     (which it heap-allocates) or a Rust closure returned from Rust, and manages
-    its destruction, making it suitable for storing in Rust structs or
-    transferring ownership across threads. `rs::Fn<Sig &&>` indicates a callable
-    that can only be invoked once; call it using `std::move(f)(...)`.
+    its destruction. `rs::Fn<Sig &&>` indicates a callable that can only be
+    invoked once; call it using `std::move(f)(...)`. If an `rs::Fn` owns a
+    returned Rust closure that is not `Send` or `Sync`, C++ callers must not
+    transfer it across threads, call it concurrently, or pass it back to a Rust
+    API that requires `Send` or `Sync`.
 
 ## Converting Rust callbacks to `absl::AnyInvocable` (`rs::DynCallable`)
 

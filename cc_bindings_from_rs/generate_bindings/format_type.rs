@@ -43,7 +43,7 @@ use rustc_middle::mir::Mutability;
 use rustc_middle::ty::layout::IntegerExt;
 use rustc_middle::ty::{self, AdtDef, GenericArg, Ty, TyCtxt, TypeSuperFoldable, TypeVisitableExt};
 use rustc_span::def_id::{CrateNum, DefId};
-use rustc_span::symbol::{sym, Symbol};
+use rustc_span::symbol::Symbol;
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -715,8 +715,9 @@ fn opaque_callable_kind_and_args<'tcx>(
 ) -> Option<(CallableKind, Ty<'tcx>)> {
     let alias_ty = ty_as_alias_ty(ty.boxed_ty().unwrap_or(ty))?;
     let alias_def_id = alias_ty_as_opaque_def_id(tcx, alias_ty)?;
-    tcx.explicit_item_bounds(alias_def_id).iter_instantiated_copied(tcx, alias_ty.args).find_map(
-        |unnorm| {
+    tcx.explicit_item_self_bounds(alias_def_id)
+        .iter_instantiated_copied(tcx, alias_ty.args)
+        .find_map(|unnorm| {
             let (predicate, _span) = normalize_ty(tcx, tcx.param_env(alias_def_id), unnorm);
             // As for `dyn Fn*`, instantiate higher-ranked lifetimes with `'static`.
             let ty::ClauseKind::Trait(trait_predicate) = tcx
@@ -730,8 +731,7 @@ fn opaque_callable_kind_and_args<'tcx>(
                 ty::ClosureKind::FnOnce => CallableKind::FnOnceBox,
             };
             Some((kind, trait_predicate.trait_ref.args.type_at(1)))
-        },
-    )
+        })
 }
 
 pub fn get_callable_info<'tcx>(
@@ -1054,26 +1054,7 @@ fn format_ty_for_cc_impl<'tcx>(
             TypeLocation::FnParam { .. } => {}
             // An owned callable can be handed to C++ as an `rs::Fn`. A borrowed one cannot: the
             // C++ type for it (`rs::FnRef`) only views C++ callables.
-            TypeLocation::FnReturn if info.kind.is_owning() => {
-                let send_trait_id = tcx
-                    .get_diagnostic_item(sym::Send)
-                    .ok_or_else(|| anyhow!("crubit.rs-bug: Send trait not found"))?;
-                ensure!(
-                    db.does_type_implement_trait(ty, send_trait_id),
-                    "Returned callable type `{ty}` must implement `Send` because `rs::Fn` may be \
-                     transferred across threads or passed back to Rust as `Send`"
-                );
-                if matches!(info.kind, CallableKind::FnBox) {
-                    let sync_trait_id = tcx
-                        .get_diagnostic_item(sym::Sync)
-                        .ok_or_else(|| anyhow!("crubit.rs-bug: Sync trait not found"))?;
-                    ensure!(
-                        db.does_type_implement_trait(ty, sync_trait_id),
-                        "Returned `Fn` callable type `{ty}` must implement `Sync` because \
-                         `rs::Fn<Sig const>` can be called concurrently through `const operator()`"
-                    );
-                }
-            }
+            TypeLocation::FnReturn if info.kind.is_owning() => {}
             TypeLocation::FnReturn => bail!(
                 "Borrowed callable type `{ty}` is only supported as a function parameter. \
                  Return an owned callable (`Box<dyn Fn*>` or `impl Fn*`) instead"
@@ -1646,7 +1627,7 @@ fn get_associated_type_matching<'tcx>(
         && let Some(alias_def_id) = alias_ty_as_opaque_def_id(tcx, alias_ty)
     {
         return tcx
-            .explicit_item_bounds(alias_def_id)
+            .explicit_item_self_bounds(alias_def_id)
             .iter_instantiated_copied(tcx, alias_ty.args)
             .find_map(|unnorm| {
                 let (predicate, _span) = normalize_ty(tcx, tcx.param_env(alias_def_id), unnorm);

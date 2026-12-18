@@ -3059,6 +3059,46 @@ fn test_return_impl_callable_disambiguates_output_assoc_type() {
 }
 
 #[test]
+fn test_return_impl_iterator_of_callable_is_not_misclassified_as_callable() {
+    let test_src = r#"
+            pub fn make_iter() -> impl Iterator<Item: Fn(i32) -> i32> {
+                core::iter::once(|x: i32| x + 1)
+            }
+        "#;
+    test_format_item(test_src, "make_iter", |result| {
+        let err = result.unwrap_err();
+        assert!(
+            !err.contains("kPassedToRustByValue") && !err.contains("Callable"),
+            "Iterator with callable Item should not be classified as a callable: {err}"
+        );
+    });
+}
+
+#[test]
+fn test_return_impl_callable_ignores_assoc_type_fn_bound() {
+    let test_src = r#"
+            pub trait WithAssoc {
+                type Assoc;
+            }
+            impl<F: Fn() -> i32> WithAssoc for F {
+                type Assoc = fn() -> u64;
+            }
+            pub fn make_opaque() -> impl WithAssoc<Assoc: Fn() -> u64> + Fn() -> i32 {
+                || 42
+            }
+        "#;
+    test_format_item(test_src, "make_opaque", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                ::rs::Fn<::std::int32_t() const> make_opaque();
+            }
+        );
+    });
+}
+
+#[test]
 fn test_return_callable_with_nonnull_and_fn_ptr() {
     let test_src = r#"
             pub fn make_callback() -> Box<
@@ -3083,29 +3123,35 @@ fn test_return_callable_with_nonnull_and_fn_ptr() {
 }
 
 #[test]
-fn test_return_not_send_or_sync_callable_error() {
+fn test_return_non_send_or_sync_callables_allowed() {
     let test_src = r#"
-            pub fn not_send_fn() -> Box<dyn Fn()> {
+            pub fn non_send_fn() -> Box<dyn Fn()> {
                 Box::new(|| {})
             }
-            pub fn not_sync_fn() -> Box<dyn Fn() + Send> {
+            pub fn non_sync_fn() -> Box<dyn Fn() + Send> {
                 Box::new(|| {})
             }
-            pub fn not_send_fn_mut() -> Box<dyn FnMut()> {
+            pub fn non_send_fn_mut() -> Box<dyn FnMut()> {
                 Box::new(|| {})
             }
         "#;
-    test_format_item(test_src, "not_send_fn", |result| {
-        let err = result.unwrap_err();
-        assert!(err.contains("must implement `Send`"), "Unexpected error: {err}");
+    test_format_item(test_src, "non_send_fn", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! { ::rs::Fn<void() const> non_send_fn(); }
+        );
     });
-    test_format_item(test_src, "not_sync_fn", |result| {
-        let err = result.unwrap_err();
-        assert!(err.contains("must implement `Sync`"), "Unexpected error: {err}");
+    test_format_item(test_src, "non_sync_fn", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! { ::rs::Fn<void() const> non_sync_fn(); }
+        );
     });
-    test_format_item(test_src, "not_send_fn_mut", |result| {
-        let err = result.unwrap_err();
-        assert!(err.contains("must implement `Send`"), "Unexpected error: {err}");
+    test_format_item(test_src, "non_send_fn_mut", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(result.main_api.tokens, quote! { ::rs::Fn<void()> non_send_fn_mut(); });
     });
 }
 
