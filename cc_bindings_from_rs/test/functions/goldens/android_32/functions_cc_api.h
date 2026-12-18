@@ -438,7 +438,7 @@ struct ::rs::impl<
   // `<functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable as
   // ctor::CtorNew<ctor::RvalueReference<'a,
   // functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable>>>::CtorType`:
-  // Generic types are not supported yet (b/259749095)
+  // The never type `!` is only supported as a return type (b/254507801)
 
   // Error generating bindings for associated type
   // `<functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable as
@@ -452,7 +452,7 @@ struct ::rs::impl<
   // functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable>>>::ctor_new`:
   // Error formatting function return type
   // `ctor::RustMoveCtor<functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable>`:
-  // Generic types are not supported yet (b/259749095)
+  // The never type `!` is only supported as a return type (b/254507801)
 };
 
 namespace functions::fn_abi_tests {
