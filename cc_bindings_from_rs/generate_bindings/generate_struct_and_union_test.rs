@@ -2952,3 +2952,42 @@ fn test_synthesized_tuple_struct_ctor_constexpr_reordered_with_padding() {
         );
     });
 }
+
+#[test]
+fn test_format_item_repr_c_enum_variant_payload_size() {
+    let test_src = r#"
+        #[repr(align(4))]
+        pub struct AlignedZst;
+
+        #[repr(C)]
+        pub enum ReprCEnum {
+            WithTrailingAlignedZst(i8, AlignedZst),
+            WithTrailingUnsupported(i32, std::mem::ManuallyDrop<u8>),
+            ZstOnly(AlignedZst),
+            Empty,
+        }
+    "#;
+    test_format_item(test_src, "ReprCEnum", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                ...
+                struct alignas(4) __crubit_WithTrailingAlignedZst_struct {
+                    public:
+                    ::std::int8_t __field0;
+                    __COMMENT__ "Field `__field1` omitted: C++ does not support zero-sized types."
+                };
+                struct alignas(4) __crubit_WithTrailingUnsupported_struct {
+                    ::std::int32_t __field0;
+                    private:
+                    __COMMENT__ "Field type has been replaced with a blob of bytes: Generic types are not supported yet (b/259749095)"
+                    ::std::array<unsigned char, 1> __field1;
+                };
+                __COMMENT__ "Variant ZstOnly has no size, so no struct is generated."
+                __COMMENT__ "Variant Empty has no size, so no struct is generated."
+                ...
+            }
+        );
+    });
+}

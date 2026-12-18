@@ -3351,15 +3351,15 @@ impl<'a, 'tcx> CppFieldGenerator<'a, 'tcx> {
                     vec![(layout.fields.clone(), layout.size.bytes())]
                 }
                 Variants::Multiple { tag: _, tag_encoding: _, tag_field: _, variants } => variants
-                    .iter_enumerated()
-                    .map(|(variant_index, variant)| {
-                        let size =
-                            if self.variant_has_non_zst_fields(adt_def.variant(variant_index)) {
-                                variant.size.bytes() - tag_size_with_padding
-                            } else {
-                                0
-                            };
-                        (LayoutData::for_variant(layout, variant_index).fields, size)
+                    .indices()
+                    .map(|variant_index| {
+                        let fields = LayoutData::for_variant(layout, variant_index).fields;
+                        let size = self.variant_payload_size(
+                            adt_def.variant(variant_index),
+                            &fields,
+                            tag_size_with_padding,
+                        );
+                        (fields, size)
                     })
                     .collect_vec(),
             };
@@ -3396,14 +3396,36 @@ impl<'a, 'tcx> CppFieldGenerator<'a, 'tcx> {
         }
     }
 
-    fn variant_has_non_zst_fields(&self, variant_def: &ty::VariantDef) -> bool {
+    /// Returns the size in bytes of a variant's payload (excluding `tag_size_with_padding` and
+    /// trailing alignment padding), or `0` if the variant has no non-ZST fields.
+    fn variant_payload_size(
+        &self,
+        variant_def: &ty::VariantDef,
+        field_shape: &FieldsShape<FieldIdx>,
+        tag_size_with_padding: u64,
+    ) -> u64 {
         let tcx = self.db.tcx();
         let generic_args = self.adt_generic_args.expect("generic args present for ADT field");
-        variant_def.fields.iter().any(|field_def| {
+        let mut has_non_zst_field = false;
+        let mut max_end = 0u64;
+        for (field_idx, field_def) in variant_def.fields.iter_enumerated() {
             let ty = field_def.ty(tcx, generic_args);
             let ty = normalize_ty(tcx, tcx.param_env(field_def.did), ty);
-            get_layout(tcx, ty).is_ok_and(|layout| layout.size().bytes() > 0)
-        })
+            let field_size = get_layout(tcx, ty).map_or(0, |layout| layout.size().bytes());
+            if field_size > 0 {
+                has_non_zst_field = true;
+            }
+            // Include ZST fields in `max_end` too: an aligned trailing ZST can sit at a higher
+            // offset than the previous field's end, and `field_offsets` expects `total_size` to be
+            // at least every field's offset.
+            let field_end = field_shape.offset(field_idx.index()).bytes() + field_size;
+            max_end = max_end.max(field_end);
+        }
+        if has_non_zst_field {
+            max_end - tag_size_with_padding
+        } else {
+            0
+        }
     }
 
     /// Returns `(index, offset, offset_of_next_field)` for each field in memory order.
