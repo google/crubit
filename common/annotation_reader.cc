@@ -4,6 +4,7 @@
 
 #include "common/annotation_reader.h"
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <utility>
@@ -18,10 +19,12 @@
 #include "clang/AST/DeclBase.h"
 #include "clang/AST/DeclTemplate.h"
 #include "clang/AST/Expr.h"
+#include "clang/AST/Type.h"
 #include "clang/AST/TypeBase.h"
 #include "clang/Basic/AttrKinds.h"
 #include "clang/Basic/LLVM.h"
 #include "llvm/ADT/APSInt.h"
+#include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/STLFunctionalExtras.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/Support/Error.h"
@@ -163,15 +166,51 @@ static llvm::Error CheckExpressionsAreSameConstant(
   return llvm::Error::success();
 }
 
+static llvm::Expected<const clang::AnnotateTypeAttr*> GetDirectTypeAnnotateAttr(
+    clang::QualType type, llvm::StringRef annotation_name) {
+  const clang::AnnotateTypeAttr* found_attr = nullptr;
+  while (!type.isNull()) {
+    const clang::Type* type_ptr = type.getTypePtr();
+    if (const auto* attributed =
+            clang::dyn_cast<clang::AttributedType>(type_ptr)) {
+      if (attributed->getAttrKind() == clang::attr::AnnotateType) {
+        const auto* annotate_attr =
+            clang::cast<clang::AnnotateTypeAttr>(attributed->getAttr());
+        if (annotate_attr->getAnnotation() == annotation_name) {
+          if (found_attr != nullptr) {
+            return crubit::InvalidArgumentError(
+                (llvm::Twine("Only one `") + annotation_name +
+                 "` annotation may be placed on a declaration.")
+                    .str());
+          }
+          found_attr = annotate_attr;
+        }
+      }
+      type = attributed->getModifiedType();
+    } else if (const auto* macro_qualified =
+                   clang::dyn_cast<clang::MacroQualifiedType>(type_ptr)) {
+      type = macro_qualified->getUnderlyingType();
+    } else if (const auto* paren =
+                   clang::dyn_cast<clang::ParenType>(type_ptr)) {
+      type = paren->getInnerType();
+    } else if (const auto* array =
+                   clang::dyn_cast<clang::ArrayType>(type_ptr)) {
+      type = array->getElementType();
+    } else {
+      break;
+    }
+  }
+  return found_attr;
+}
+
 static llvm::Error CheckAnnotationsConsistent(
-    const clang::AnnotateAttr* annotate1, const clang::AnnotateAttr* annotate2,
-    const clang::ASTContext& ast_context) {
-  if (annotate1->args_size() != annotate2->args_size())
-    return InconsistentAnnotationsError(annotate1->getAnnotation());
-  for (int i = 0; i < annotate1->args_size(); ++i) {
+    llvm::StringRef annotation_name, llvm::ArrayRef<clang::Expr*> args1,
+    llvm::ArrayRef<clang::Expr*> args2, const clang::ASTContext& ast_context) {
+  if (args1.size() != args2.size())
+    return InconsistentAnnotationsError(annotation_name);
+  for (size_t i = 0; i < args1.size(); ++i) {
     if (auto err = CheckExpressionsAreSameConstant(
-            *annotate1->args_begin()[i], *annotate2->args_begin()[i],
-            annotate1->getAnnotation(), ast_context))
+            *args1[i], *args2[i], annotation_name, ast_context))
       return err;
   }
   return llvm::Error::success();
@@ -242,21 +281,48 @@ llvm::Expected<std::optional<AnnotateArgs>> GetAnnotateAttrArgs(
       if (found_attr == nullptr) {
         found_attr = attr;
       } else {
-        CRUBIT_RETURN_IF_ERROR(
-            CheckAnnotationsConsistent(found_attr, attr, decl.getASTContext()));
+        CRUBIT_RETURN_IF_ERROR(CheckAnnotationsConsistent(
+            annotation_name,
+            llvm::ArrayRef<clang::Expr*>(found_attr->args_begin(),
+                                         found_attr->args_end()),
+            llvm::ArrayRef<clang::Expr*>(attr->args_begin(), attr->args_end()),
+            decl.getASTContext()));
       }
     }
+  }
+
+  if (const auto* field = clang::dyn_cast<clang::FieldDecl>(&decl)) {
+    CRUBIT_ASSIGN_OR_RETURN(
+        const clang::AnnotateTypeAttr* type_attr,
+        GetDirectTypeAnnotateAttr(field->getType(), annotation_name));
+    if (type_attr != nullptr) {
+      if (found_attr != nullptr) {
+        return crubit::InvalidArgumentError(
+            (llvm::Twine("Only one `") + annotation_name +
+             "` annotation may be placed on a declaration.")
+                .str());
+      }
+      llvm::ArrayRef<clang::Expr*> type_args(type_attr->args_begin(),
+                                             type_attr->args_end());
+      CRUBIT_RETURN_IF_ERROR(
+          CheckAnnotationsConsistent(annotation_name, type_args, type_args,
+                                     DeclForAnnotations(decl).getASTContext()));
+      return AnnotateArgs(type_args.begin(), type_args.end());
+    }
+  }
+
+  if (found_attr == nullptr) {
+    return std::nullopt;
   }
 
   // If only one redeclaration had an annotation, check the annotation against
   // itself. This checks that all arguments have the expected type.
   if (num_found == 1) {
-    CRUBIT_RETURN_IF_ERROR(CheckAnnotationsConsistent(
-        found_attr, found_attr, DeclForAnnotations(decl).getASTContext()));
-  }
-
-  if (found_attr == nullptr) {
-    return std::nullopt;
+    llvm::ArrayRef<clang::Expr*> found_args(found_attr->args_begin(),
+                                            found_attr->args_end());
+    CRUBIT_RETURN_IF_ERROR(
+        CheckAnnotationsConsistent(annotation_name, found_args, found_args,
+                                   DeclForAnnotations(decl).getASTContext()));
   }
 
   return AnnotateArgs(found_attr->args_begin(), found_attr->args_end());
