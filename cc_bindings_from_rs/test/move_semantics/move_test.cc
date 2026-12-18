@@ -142,4 +142,15 @@ TEST(MoveTest, MovableCoexistsWithRsStdNamespace) {
   EXPECT_EQ(*std::move(const_copy), 3);
 }
 
+TEST(MoveDeathTest, ConsumeValuelessUnmovableFooAborts) {
+  rs::Movable<move::UnmovableFoo> v = move::new_unmovable_foo(42);
+  EXPECT_EQ(move::consume_unmovable_foo(std::move(v)), 42);
+  EXPECT_DEATH_IF_SUPPORTED(
+      {
+        // NOLINTNEXTLINE(bugprone-use-after-move)
+        (void)move::consume_unmovable_foo(std::move(v));
+      },
+      "valueless");
+}
+
 }  // namespace

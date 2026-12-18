@@ -127,11 +127,11 @@ class Movable {
   }
 
   // Moves the contained value into a Slot and leaves this object valueless.
+  // Aborts if the `Movable` is already valueless.
   void MoveToSlot(crubit::Slot<T>& slot) && {
-    if (!valueless_after_move_) {
-      internal::Relocate(slot.Get(), &value_);
-      valueless_after_move_ = true;
-    }
+    CheckHasValue();
+    internal::Relocate(slot.Get(), &value_);
+    valueless_after_move_ = true;
   }
 
   ~Movable() {
@@ -204,13 +204,36 @@ class Movable {
              !::std::is_copy_assignable_v<T>)
   = delete;
 
-  T& operator*() & { return value_; }
-  const T& operator*() const& { return value_; }
-  T&& operator*() && { return ::std::move(value_); }
-  const T&& operator*() const&& { return ::std::move(value_); }
+  // Dereferences the contained value.
+  //
+  // The `Movable` must hold a value; dereferencing a valueless (moved-from)
+  // `Movable` is undefined behavior. This is checked with `CRUBIT_DCHECK` when
+  // `NDEBUG` is not defined.
+  T& operator*() & {
+    DCheckHasValue();
+    return value_;
+  }
+  const T& operator*() const& {
+    DCheckHasValue();
+    return value_;
+  }
+  T&& operator*() && {
+    DCheckHasValue();
+    return ::std::move(value_);
+  }
+  const T&& operator*() const&& {
+    DCheckHasValue();
+    return ::std::move(value_);
+  }
 
-  T* operator->() { return &value_; }
-  const T* operator->() const { return &value_; }
+  T* operator->() {
+    DCheckHasValue();
+    return &value_;
+  }
+  const T* operator->() const {
+    DCheckHasValue();
+    return &value_;
+  }
 
   // Implicitly unwraps an rvalue `Movable<T>` into a `T`, leaving the `Movable`
   // valueless.
@@ -230,8 +253,7 @@ class Movable {
   // Aborts if the `Movable` is already valueless.
   // NOLINTNEXTLINE(google-explicit-constructor)
   operator T() && {
-    CRUBIT_CHECK(!valueless_after_move_)
-        << "rs::Movable: cannot unwrap a valueless (moved-from) value";
+    CheckHasValue();
     valueless_after_move_ = true;
     return internal::UnsafeTakeValueCompat(&value_);
   }
@@ -257,6 +279,16 @@ class Movable {
     // default member initializer) so LLVM knows `Thunk(..., &value_)` did not
     // clobber it when optimizing downstream checks.
     valueless_after_move_ = false;
+  }
+
+  void CheckHasValue() const {
+    CRUBIT_CHECK(!valueless_after_move_)
+        << "rs::Movable: cannot access a valueless (moved-from) value";
+  }
+
+  void DCheckHasValue() const {
+    CRUBIT_DCHECK(!valueless_after_move_)
+        << "rs::Movable: cannot access a valueless (moved-from) value";
   }
 
   union {

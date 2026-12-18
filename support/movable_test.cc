@@ -302,6 +302,20 @@ TEST(MovableTest, ImplicitConversionOfCppMovable) {
   EXPECT_TRUE(m.valueless_after_move());  // NOLINT(bugprone-use-after-move)
 }
 
+TEST(MovableTest, DerefOverloadsOnLiveValue) {
+  rs::Movable<CppMovable> m(std::in_place, 42);
+  EXPECT_EQ((*m).value, 42);
+  EXPECT_EQ((*std::as_const(m)).value, 42);
+  EXPECT_EQ(m->value, 42);
+  EXPECT_EQ(std::as_const(m)->value, 42);
+  EXPECT_EQ((*std::move(std::as_const(m))).value, 42);
+  // `operator*() &&` returns `T&&` without leaving the `Movable` valueless.
+  CppMovable moved_inner = *std::move(m);
+  EXPECT_EQ(moved_inner.value, 42);
+  EXPECT_FALSE(m.valueless_after_move());  // NOLINT(bugprone-use-after-move)
+  EXPECT_EQ(m->value, -1);                 // NOLINT(bugprone-use-after-move)
+}
+
 TEST(MovableDeathTest, ImplicitConversionOfValuelessAborts) {
   rs::Movable<CppMovable> m(std::in_place, 42);
   CppMovable v = std::move(m);
@@ -310,6 +324,61 @@ TEST(MovableDeathTest, ImplicitConversionOfValuelessAborts) {
       {
         CppMovable again = std::move(m);  // NOLINT(bugprone-use-after-move)
         (void)again;
+      },
+      "valueless");
+}
+
+TEST(MovableDeathTest, MoveToSlotOfValuelessAborts) {
+  rs::Movable<RustMovable> m = MakeRustMovable(42);
+  crubit::Slot<RustMovable> slot1;
+  std::move(m).MoveToSlot(slot1);
+  rs::Movable<RustMovable> owner =
+      rs::Movable<RustMovable>::TakeFromSlot(std::move(slot1));
+  EXPECT_EQ(owner->value, 42);
+  EXPECT_DEATH_IF_SUPPORTED(
+      {
+        crubit::Slot<RustMovable> slot2;
+        std::move(m).MoveToSlot(slot2);  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+}
+
+// Dereferencing a valueless `Movable` is only checked when `NDEBUG` is not
+// defined. Under `NDEBUG`, `EXPECT_DEBUG_DEATH` runs each statement in-process,
+// so the statements form references and pointers without reading the destroyed
+// object.
+TEST(MovableDeathTest, DerefOfValuelessFailsInDebugBuilds) {
+  rs::Movable<CppMovable> m(std::in_place, 42);
+  CppMovable unwrapped = std::move(m);
+  EXPECT_EQ(unwrapped.value, 42);
+  EXPECT_DEBUG_DEATH(
+      {
+        (void)*m;  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+  EXPECT_DEBUG_DEATH(
+      {
+        (void)*std::as_const(m);  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+  EXPECT_DEBUG_DEATH(
+      {
+        (void)*std::move(m);  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+  EXPECT_DEBUG_DEATH(
+      {
+        (void)*std::move(std::as_const(m));  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+  EXPECT_DEBUG_DEATH(
+      {
+        (void)m.operator->();  // NOLINT(bugprone-use-after-move)
+      },
+      "valueless");
+  EXPECT_DEBUG_DEATH(
+      {
+        (void)std::as_const(m).operator->();  // NOLINT(bugprone-use-after-move)
       },
       "valueless");
 }
