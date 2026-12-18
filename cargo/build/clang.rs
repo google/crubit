@@ -44,6 +44,12 @@ pub fn collect_clang_includes() -> Vec<PathBuf> {
 /// Returns a list of all clang and llvm libraries to be linked, and the paths
 /// where they can be found.
 pub fn collect_clang_libs() -> (Vec<PathBuf>, Vec<OsString>) {
+    println!("cargo::rerun-if-env-changed=CLANG_LIB_DYLIB_PATH");
+    if std::env::var_os("CLANG_LIB_DYLIB_PATH").is_some_and(|v| !v.is_empty()) {
+        let clang_lib_dirs = paths::get_env_paths("CLANG_LIB_DYLIB_PATH");
+        return (clang_lib_dirs, vec![OsString::from("dylib=clang-cpp")]);
+    }
+
     let (clang_lib_dirs, mut libs) =
         paths::collect_static_libs("CLANG_LIB_STATIC_PATH", include_lib);
 

@@ -134,12 +134,13 @@ endfunction()
 # rs_bindings_from_cc with, as a list of NAME=value entries. The values may
 # contain $<...> generator expressions.
 #
-# CLANG_INCLUDE_PATH and CLANG_LIB_STATIC_PATH tell cargo/build where the
-# LLVM/Clang headers and static libraries are (see cargo/build/paths.rs).
-# Include paths are comma-separated lists.
+# CLANG_INCLUDE_PATH and either CLANG_LIB_STATIC_PATH or CLANG_LIB_DYLIB_PATH
+# tell cargo/build where the LLVM/Clang headers and libraries are (see
+# cargo/build/paths.rs). Include paths are comma-separated lists.
 #
 # Reads: the variables set by _crubit_describe_llvm(),
-#   cargo_lib_dir, cargo_target_dir, and CRUBIT_* / CMAKE_* toolchain settings.
+#   clang_lib_dylib_path, cargo_lib_dir, cargo_target_dir, and CRUBIT_* /
+#   CMAKE_* toolchain settings.
 function(_crubit_cargo_env out_env)
   _crubit_system_library_flags(system_library_flags)
   _crubit_cargo_toolchain(toolchain_env toolchain_flags)
@@ -186,10 +187,14 @@ function(_crubit_cargo_env out_env)
     "CXXFLAGS=${cxxflags}"
     "CARGO_ENCODED_RUSTFLAGS=${rustflags}"
     "CLANG_INCLUDE_PATH=${llvm_include_dir}"
-    "CLANG_LIB_STATIC_PATH=${cargo_lib_dir}"
     "CARGO_TARGET_DIR=${cargo_target_dir}"
     "CARGO_RESOLVER_LOCKFILE_PATH=${lockfile}"
   )
+  if(clang_lib_dylib_path)
+    list(APPEND env "CLANG_LIB_DYLIB_PATH=${clang_lib_dylib_path}")
+  else()
+    list(APPEND env "CLANG_LIB_STATIC_PATH=${cargo_lib_dir}")
+  endif()
   if(cflags)
     list(APPEND env "CFLAGS=${cflags}")
   endif()
