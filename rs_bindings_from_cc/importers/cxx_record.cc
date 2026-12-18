@@ -876,19 +876,7 @@ llvm::Error PopulateTemplateSpecializationKind(
       return llvm::Error::success();
     }
   } else if (top_level_namespace == "absl") {
-    if (templated_decl->getName() == "Span") {
-      CRUBIT_CHECK(!(specialization_decl->getTemplateArgs().size() != 1))
-          << "absl::Span should have one template arg";
-      clang::QualType t = specialization_decl->getTemplateArgs()[0].getAsType();
-      // TODO(b/454627672): is specialization_decl the right decl to check for
-      // assumed_lifetimes?
-      *kind.mutable_absl_span()->mutable_element_type() =
-          ictx.ConvertQualType(t,
-                               /*lifetimes=*/nullptr, /*nullable=*/true,
-                               ictx.AreAssumedLifetimesEnabledForTarget(
-                                   ictx.GetOwningTarget(*specialization_decl)));
-      return llvm::Error::success();
-    } else if (templated_decl->getName() == "flat_hash_map") {
+    if (templated_decl->getName() == "flat_hash_map") {
       CRUBIT_CHECK(!(specialization_decl->getTemplateArgs().size() < 2))
           << "absl::flat_hash_map should have at least two template args";
       clang::QualType k = specialization_decl->getTemplateArgs()[0].getAsType();

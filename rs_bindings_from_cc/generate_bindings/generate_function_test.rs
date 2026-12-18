@@ -7033,24 +7033,11 @@ fn test_missing_record_lifetime_params_ctor_shared_inputs() -> Result<()> {
 
 /// An undeclared-on-the-record lifetime on constructor parameters of an arity-0 class is accepted
 /// when it is declared on the constructor itself (the record keeps no borrow, like Rust's
-/// `fn new<'a>`), or when a template argument of a by-value record (`absl::Span<View $a>`) is a
-/// writable destination for it.
+/// `fn new<'a>`).
 #[gtest]
-fn test_missing_record_lifetime_params_ctor_opt_out_and_span() -> Result<()> {
+fn test_missing_record_lifetime_params_ctor_opt_out() -> Result<()> {
     let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_assumed_lifetimes_cc(
         r#"
-        namespace absl {
-        template <typename T>
-        class Span {
-          T* ptr;
-          unsigned long len;
-        };
-        }  // namespace absl
-        class LIFETIME_PARAMS("p") View {
-          const int* $p p_ = nullptr;
-         public:
-          void set(const int* $p p) { p_ = p; }
-        };
         class CtorDeclaredShared {
           int x_;
          public:
@@ -7060,11 +7047,6 @@ fn test_missing_record_lifetime_params_ctor_opt_out_and_span() -> Result<()> {
           int x_;
          public:
           LIFETIME_PARAMS("a") explicit CtorDeclaredSingle(const int& $a x) : x_(x) {}
-        };
-        class SpanOutParam {
-          int x_;
-         public:
-          SpanOutParam(absl::Span<View $a> out, const int& $a in) : x_(in) {}
         };
         "#,
     )?;
@@ -7087,12 +7069,6 @@ fn test_missing_record_lifetime_params_ctor_opt_out_and_span() -> Result<()> {
         rs_api,
         quote! {
             impl<'a> From<&'a ::ffi_11::c_int> for CtorDeclaredSingle { ... }
-        }
-    );
-    assert_rs_matches!(
-        rs_api,
-        quote! {
-            impl<'a, 'out> ::ctor::CtorNew<(::span::absl::SpanMut<'out, crate::View<'a> >, &'a ::ffi_11::c_int)> for SpanOutParam { ... }
         }
     );
     Ok(())
