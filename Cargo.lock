@@ -178,6 +178,7 @@ dependencies = [
  "cc_bindings_from_rs_avoid_colliding_types",
  "cc_bindings_from_rs_run_compiler_test_support",
  "cc_bindings_from_rs_rustversion",
+ "googletest",
 ]
 
 [[package]]
@@ -265,6 +266,7 @@ dependencies = [
  "crubit_abi_type",
  "crubit_feature",
  "error_report",
+ "googletest",
  "itertools",
  "proc-macro2",
  "quote",
@@ -366,6 +368,7 @@ dependencies = [
  "crubit_feature",
  "error_report",
  "flagset",
+ "googletest",
  "itertools",
  "proc-macro2",
  "quote",
@@ -411,6 +414,7 @@ dependencies = [
  "crubit_feature",
  "error_report",
  "flagset",
+ "googletest",
  "itertools",
  "proc-macro2",
  "quote",

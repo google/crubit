@@ -4,6 +4,7 @@
 
 #![feature(rustc_private)]
 
+use googletest::{gtest, verify_eq, verify_false, verify_true};
 use quote::quote;
 use test_helpers::{test_format_item, test_format_item_with_features, test_generated_bindings};
 use token_stream_matchers::{
@@ -21,7 +22,7 @@ use token_stream_matchers::{
 /// * `format_crate` will actually find and process the struct (`test_format_item_...` doesn't cover
 ///   this aspect - it uses a test-only `find_def_id_by_name` instead)
 /// * The actual shape of the bindings still looks okay at this level.
-#[test]
+#[gtest]
 fn test_generated_bindings_struct() {
     let test_src = r#"
             pub struct Point {
@@ -62,8 +63,8 @@ fn test_generated_bindings_struct() {
     });
 }
 
-#[test]
-fn test_format_bridged_type_in_generic_types() {
+#[gtest]
+fn test_format_bridged_type_in_generic_types() -> googletest::Result<()> {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type = cpp_ns::CppType")]
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path = cpp_ns/cpp_type.h")]
@@ -79,38 +80,44 @@ fn test_format_bridged_type_in_generic_types() {
             #[unsafe(no_mangle)]
             pub fn bar(_: Option<Box<Result<RustType, ()>>>) {}
     "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
+        verify_eq!(
             err,
             "Error handling parameter #0 of type `std::boxed::Box<RustType>`: \
             Template arguments do not support bridgeable types"
-        );
-    });
+        )?;
 
-    test_format_item(test_src, "bar", |result| {
+        Ok(())
+    })?;
+
+    test_format_item(test_src, "bar", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
+        verify_eq!(
             err,
             "Error handling parameter #0 of type \
             `std::option::Option<std::boxed::Box<std::result::Result<RustType, ()>>>`: \
             Template arguments do not support bridgeable types"
-        );
-    });
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_struct_cpp_name() {
+#[gtest]
+fn test_format_struct_cpp_name() -> googletest::Result<()> {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_name=Bar")]
             pub struct Foo {
                 pub x: i32,
             }
         "#;
-    test_format_item(test_src, "Foo", |result| {
+    test_format_item(test_src, "Foo", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
 
         assert_rs_matches!(
             result.rs_details.tokens,
@@ -128,10 +135,14 @@ fn test_format_struct_cpp_name() {
                 [[clang::trivial_abi]] Bar final
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_struct_cpp_name_with_kythe_annotations() {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_name=Bar")]
@@ -169,24 +180,28 @@ fn test_format_struct_cpp_name_with_kythe_annotations() {
     );
 }
 
-#[test]
-fn test_format_item_generic_struct_without_feature() {
+#[gtest]
+fn test_format_item_generic_struct_without_feature() -> googletest::Result<()> {
     let test_src = r#"
             pub struct Point<T> {
                 pub x: T,
                 pub y: T,
             }
         "#;
-    test_format_item(test_src, "Point", |result| {
+    test_format_item(test_src, "Point", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
+        verify_eq!(
             err,
             "crubit.rs/errors/unsupported_type: Generic types are not supported yet (b/259749095)"
-        );
-    });
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_generic_struct() {
     let test_src = r#"
             pub struct Point<T> {
@@ -215,8 +230,8 @@ fn test_format_item_generic_struct() {
     );
 }
 
-#[test]
-fn test_format_item_unsupported_lifetime_generic_struct() {
+#[gtest]
+fn test_format_item_unsupported_lifetime_generic_struct() -> googletest::Result<()> {
     let test_src = r#"
             pub struct Point<'a> {
                 pub x: &'a i32,
@@ -229,10 +244,10 @@ fn test_format_item_unsupported_lifetime_generic_struct() {
                 pub fn new<'b, 'c>(_x: &'b i32, _y: &'c i32) -> Self { unimplemented!() }
             }
         "#;
-    test_format_item(test_src, "Point", |result| {
+    test_format_item(test_src, "Point", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
 
         assert_cc_matches!(
             main_api.tokens,
@@ -250,10 +265,14 @@ fn test_format_item_unsupported_lifetime_generic_struct() {
                 };
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_generic_enum() {
     let test_src = r#"
             pub enum Point<T> {
@@ -282,7 +301,7 @@ fn test_format_item_generic_enum() {
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_item_generic_union() {
     let test_src = r#"
             pub union SomeUnion<T> {
@@ -311,7 +330,7 @@ fn test_format_item_generic_union() {
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_item_enum_with_one_byte_size() {
     let test_src = r#"
             #[derive(Clone, Copy)]
@@ -329,7 +348,7 @@ fn test_format_item_enum_with_one_byte_size() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_unsupported_struct_with_name_that_is_reserved_keyword() {
     let test_src = r#"
             #[allow(non_camel_case_types)]
@@ -354,7 +373,7 @@ fn test_format_item_unsupported_struct_with_name_that_is_reserved_keyword() {
 /// ...).expect(...)` won't panic - the `generate_adt_core` needs to
 /// verify that formatting of the fully qualified C++ name of the struct
 /// works fine.
-#[test]
+#[gtest]
 fn test_format_item_unsupported_struct_with_custom_drop_impl_in_reserved_name_module() {
     let test_src = r#"
             // This mimics the name of a public module used by
@@ -386,23 +405,28 @@ fn test_format_item_unsupported_struct_with_custom_drop_impl_in_reserved_name_mo
 /// This test covers how ZSTs (zero-sized-types) are handled.
 /// https://doc.rust-lang.org/reference/items/structs.html refers to this kind of struct as a
 /// "unit-like struct".
-#[test]
-fn test_format_item_unsupported_struct_zero_sized_type_with_no_fields() {
+#[gtest]
+fn test_format_item_unsupported_struct_zero_sized_type_with_no_fields() -> googletest::Result<()> {
     let test_src = r#"
             pub struct ZeroSizedType1;
             pub struct ZeroSizedType2();
             pub struct ZeroSizedType3{}
         "#;
     for name in ["ZeroSizedType1", "ZeroSizedType2", "ZeroSizedType3"] {
-        test_format_item(test_src, name, |result| {
+        test_format_item(test_src, name, |result| -> googletest::Result<()> {
             let err = result.unwrap_err();
-            assert_eq!(err, "Zero-sized types (ZSTs) are not supported (b/258259459)");
-        });
+            verify_eq!(err, "Zero-sized types (ZSTs) are not supported (b/258259459)")?;
+
+            Ok(())
+        })?;
     }
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_unsupported_struct_with_only_zero_sized_type_fields() {
+#[gtest]
+fn test_format_item_unsupported_struct_with_only_zero_sized_type_fields() -> googletest::Result<()>
+{
     let test_src = r#"
             pub struct ZeroSizedType;
             pub struct SomeStruct {
@@ -410,14 +434,18 @@ fn test_format_item_unsupported_struct_with_only_zero_sized_type_fields() {
                 pub zst2: ZeroSizedType,
             }
         "#;
-    test_format_item(test_src, "SomeStruct", |result| {
+    test_format_item(test_src, "SomeStruct", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(err, "Zero-sized types (ZSTs) are not supported (b/258259459)",);
-    });
+        verify_eq!(err, "Zero-sized types (ZSTs) are not supported (b/258259459)")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_struct_with_dynamically_sized_field() {
+#[gtest]
+fn test_format_item_struct_with_dynamically_sized_field() -> googletest::Result<()> {
     let test_src = r#"
             #![allow(dead_code)]
             pub struct DynamicallySizedStruct {
@@ -427,13 +455,17 @@ fn test_format_item_struct_with_dynamically_sized_field() {
                 _dynamically_sized_field: [i32],
             }
         "#;
-    test_format_item(test_src, "DynamicallySizedStruct", |result| {
+    test_format_item(test_src, "DynamicallySizedStruct", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(err, "Bindings for dynamically sized types are not supported.");
-    });
+        verify_eq!(err, "Bindings for dynamically sized types are not supported.")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_fields_with_doc_comments() {
     let test_src = r#"
             pub struct SomeStruct {
@@ -474,7 +506,7 @@ fn test_format_item_struct_fields_with_doc_comments() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_enum_with_kythe_annotations() {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_enum=enum class")]
@@ -519,18 +551,22 @@ fn test_format_item_enum_with_kythe_annotations() {
 
 /// This test covers how zero-variant enums are handled.  See also
 /// https://doc.rust-lang.org/reference/items/enumerations.html#zero-variant-enums
-#[test]
-fn test_format_item_unsupported_enum_zero_variants() {
+#[gtest]
+fn test_format_item_unsupported_enum_zero_variants() -> googletest::Result<()> {
     let test_src = r#"
             pub enum ZeroVariantEnum {}
         "#;
-    test_format_item(test_src, "ZeroVariantEnum", |result| {
+    test_format_item(test_src, "ZeroVariantEnum", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(err, "Zero-sized types (ZSTs) are not supported (b/258259459)");
-    });
+        verify_eq!(err, "Zero-sized types (ZSTs) are not supported (b/258259459)")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_doc_comments_union() {
     let test_src = r#"
         /// Doc for some union.
@@ -557,7 +593,7 @@ fn test_format_item_doc_comments_union() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_doc_comments_enum() {
     let test_src = r#"
         /** Doc for some enum. */
@@ -582,7 +618,7 @@ fn test_format_item_doc_comments_enum() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_doc_comments_struct() {
     let test_src = r#"
         #![allow(dead_code)]
@@ -609,7 +645,7 @@ fn test_format_item_doc_comments_struct() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_doc_comments_tuple_struct() {
     let test_src = r#"
         #![allow(dead_code)]
@@ -634,7 +670,7 @@ fn test_format_item_doc_comments_tuple_struct() {
     });
 }
 
-#[test]
+#[gtest]
 #[should_panic]
 fn test_cpp_enum_fails_if_not_repr_transparent() {
     let test_src = r#"
@@ -650,7 +686,7 @@ fn test_cpp_enum_fails_if_not_repr_transparent() {
     test_format_item(test_src, "Color", |_result| {});
 }
 
-#[test]
+#[gtest]
 #[should_panic]
 fn test_cpp_enum_fails_if_implements_method() {
     let test_src = r#"
@@ -671,7 +707,7 @@ fn test_cpp_enum_fails_if_implements_method() {
     test_format_item(test_src, "Color", |_result| {});
 }
 
-#[test]
+#[gtest]
 fn test_cpp_enum_fails_for_rust_union() {
     let test_src = r#"
     #![feature(transparent_unions)]
@@ -696,7 +732,7 @@ fn test_cpp_enum_fails_for_rust_union() {
     });
 }
 
-#[test]
+#[gtest]
 #[should_panic]
 fn test_cpp_enum_fails_for_rust_enum() {
     let test_src = r#"
@@ -710,8 +746,8 @@ fn test_cpp_enum_fails_for_rust_enum() {
     test_format_item(test_src, "Color", |_result| {});
 }
 
-#[test]
-fn test_cpp_enum_fails_for_generic_struct() {
+#[gtest]
+fn test_cpp_enum_fails_for_generic_struct() -> googletest::Result<()> {
     let test_src = r#"
     #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_enum=enum class")]
     #[repr(transparent)]
@@ -723,15 +759,19 @@ fn test_cpp_enum_fails_for_generic_struct() {
         "Color",
         crubit_feature::CrubitFeature::Supported | crubit_feature::CrubitFeature::Generics,
         /* with_kythe_annotations= */ false,
-        |result| {
+        |result| -> googletest::Result<()> {
             let err = result.unwrap_err();
-            assert_eq!(err, "`cpp_enum` structs cannot be generic");
+            verify_eq!(err, "`cpp_enum` structs cannot be generic")?;
+
+            Ok(())
         },
-    );
+    )?;
+
+    Ok(())
 }
 
-#[test]
-fn test_repr_c_union_unknown_fields() {
+#[gtest]
+fn test_repr_c_union_unknown_fields() -> googletest::Result<()> {
     let test_src = r#"
     #[repr(C)]
     pub union SomeUnion {
@@ -742,10 +782,10 @@ fn test_repr_c_union_unknown_fields() {
     const _: () = assert!(std::mem::align_of::<SomeUnion>() == 8);
     "#;
 
-    test_format_item(test_src, "SomeUnion", |result| {
+    test_format_item(test_src, "SomeUnion", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -776,25 +816,32 @@ fn test_repr_c_union_unknown_fields() {
                 const _: () = assert!( ::core::mem::offset_of!(::rust_out::SomeUnion, z) == 0);
             }
         );
-    })
+
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_format_cpp_name_for_struct() {
+#[gtest]
+fn test_format_cpp_name_for_struct() -> googletest::Result<()> {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=cpp_ns::CppType")]
             pub struct RustType {
                 pub x: i32,
             }
         "#;
-    test_format_item(test_src, "RustType", |result| {
+    test_format_item(test_src, "RustType", |result| -> googletest::Result<()> {
         // Types mapped to an existing C++ type silently generate nothing.
-        assert!(result.unwrap().is_none());
-    });
+        verify_true!(result.unwrap().is_none())?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_must_use_attr_for_struct_no_msg() {
+#[gtest]
+fn test_must_use_attr_for_struct_no_msg() -> googletest::Result<()> {
     let test_src = r#"
     #[must_use]
     pub struct SomeStruct {
@@ -802,10 +849,10 @@ fn test_must_use_attr_for_struct_no_msg() {
         pub y: u32,
     }"#;
 
-    test_format_item(test_src, "SomeStruct", |result| {
+    test_format_item(test_src, "SomeStruct", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -814,12 +861,14 @@ fn test_must_use_attr_for_struct_no_msg() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_format_item_rename_field_with_conflicting_name() {
+#[gtest]
+fn test_format_item_rename_field_with_conflicting_name() -> googletest::Result<()> {
     let test_src = r#"
     pub struct X {
         pub a: i32,
@@ -838,10 +887,10 @@ fn test_format_item_rename_field_with_conflicting_name() {
     }
     "#;
 
-    test_format_item(test_src, "X", |result| {
+    test_format_item(test_src, "X", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -867,11 +916,14 @@ fn test_format_item_rename_field_with_conflicting_name() {
                 ::core::mem::offset_of!(::rust_out::X, a) == 0
             }
         );
-    })
+
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_must_use_attr_for_struct_msg() {
+#[gtest]
+fn test_must_use_attr_for_struct_msg() -> googletest::Result<()> {
     let test_src = r#"
     #[must_use = "foo"]
     pub struct SomeStruct {
@@ -879,10 +931,10 @@ fn test_must_use_attr_for_struct_msg() {
         pub y: u32,
     }"#;
 
-    test_format_item(test_src, "SomeStruct", |result| {
+    test_format_item(test_src, "SomeStruct", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -891,12 +943,14 @@ fn test_must_use_attr_for_struct_msg() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_must_use_attr_for_enum_no_msg() {
+#[gtest]
+fn test_must_use_attr_for_enum_no_msg() -> googletest::Result<()> {
     let test_src = r#"
     #[must_use]
     pub enum SomeEnum {
@@ -904,10 +958,10 @@ fn test_must_use_attr_for_enum_no_msg() {
         B(u32),
     }"#;
 
-    test_format_item(test_src, "SomeEnum", |result| {
+    test_format_item(test_src, "SomeEnum", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -916,12 +970,14 @@ fn test_must_use_attr_for_enum_no_msg() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_must_use_attr_for_enum_msg() {
+#[gtest]
+fn test_must_use_attr_for_enum_msg() -> googletest::Result<()> {
     let test_src = r#"
     #[must_use = "foo"]
     pub enum SomeEnum {
@@ -929,10 +985,10 @@ fn test_must_use_attr_for_enum_msg() {
         B(u32),
     }"#;
 
-    test_format_item(test_src, "SomeEnum", |result| {
+    test_format_item(test_src, "SomeEnum", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -941,12 +997,14 @@ fn test_must_use_attr_for_enum_msg() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_must_use_attr_for_union_no_msg() {
+#[gtest]
+fn test_must_use_attr_for_union_no_msg() -> googletest::Result<()> {
     let test_src = r#"
     #[must_use]
     pub union SomeUnion {
@@ -954,10 +1012,10 @@ fn test_must_use_attr_for_union_no_msg() {
         pub y: u32,
     }"#;
 
-    test_format_item(test_src, "SomeUnion", |result| {
+    test_format_item(test_src, "SomeUnion", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -966,11 +1024,13 @@ fn test_must_use_attr_for_union_no_msg() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
-#[test]
-fn test_must_use_attr_for_union_msg() {
+#[gtest]
+fn test_must_use_attr_for_union_msg() -> googletest::Result<()> {
     let test_src = r#"
     #[must_use = "foo"]
     pub union SomeUnion {
@@ -978,10 +1038,10 @@ fn test_must_use_attr_for_union_msg() {
         pub y: u32,
     }"#;
 
-    test_format_item(test_src, "SomeUnion", |result| {
+    test_format_item(test_src, "SomeUnion", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -990,12 +1050,14 @@ fn test_must_use_attr_for_union_msg() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_deprecated_attr_for_struct_no_args() {
+#[gtest]
+fn test_deprecated_attr_for_struct_no_args() -> googletest::Result<()> {
     let test_src = r#"
     #[deprecated]
     pub struct SomeStruct {
@@ -1003,10 +1065,10 @@ fn test_deprecated_attr_for_struct_no_args() {
         pub y: u32,
     }"#;
 
-    test_format_item(test_src, "SomeStruct", |result| {
+    test_format_item(test_src, "SomeStruct", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -1014,12 +1076,14 @@ fn test_deprecated_attr_for_struct_no_args() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_deprecated_attr_for_struct_with_message() {
+#[gtest]
+fn test_deprecated_attr_for_struct_with_message() -> googletest::Result<()> {
     let test_src = r#"
     #[deprecated = "Use AnotherStruct instead"]
     pub struct SomeStruct {
@@ -1027,10 +1091,10 @@ fn test_deprecated_attr_for_struct_with_message() {
         pub y: u32,
     }"#;
 
-    test_format_item(test_src, "SomeStruct", |result| {
+    test_format_item(test_src, "SomeStruct", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -1038,12 +1102,14 @@ fn test_deprecated_attr_for_struct_with_message() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_deprecated_attr_for_struct_with_named_args() {
+#[gtest]
+fn test_deprecated_attr_for_struct_with_named_args() -> googletest::Result<()> {
     let test_src = r#"
     #[deprecated(since = "3.14", note = "Use AnotherStruct instead")]
     pub struct SomeStruct {
@@ -1051,10 +1117,10 @@ fn test_deprecated_attr_for_struct_with_named_args() {
         pub y: u32,
     }"#;
 
-    test_format_item(test_src, "SomeStruct", |result| {
+    test_format_item(test_src, "SomeStruct", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -1062,12 +1128,14 @@ fn test_deprecated_attr_for_struct_with_named_args() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_deprecated_attr_for_union_with_named_args() {
+#[gtest]
+fn test_deprecated_attr_for_union_with_named_args() -> googletest::Result<()> {
     let test_src = r#"
     #[deprecated(since = "3.14", note = "Use AnotherUnion instead")]
     pub struct SomeUnion {
@@ -1075,10 +1143,10 @@ fn test_deprecated_attr_for_union_with_named_args() {
         pub y: u32,
     }"#;
 
-    test_format_item(test_src, "SomeUnion", |result| {
+    test_format_item(test_src, "SomeUnion", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -1086,12 +1154,14 @@ fn test_deprecated_attr_for_union_with_named_args() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_deprecated_attr_for_enum_with_named_args() {
+#[gtest]
+fn test_deprecated_attr_for_enum_with_named_args() -> googletest::Result<()> {
     let test_src = r#"
     #[deprecated(since = "3.14", note = "Use AnotherEnum instead")]
     pub enum SomeEnum {
@@ -1099,10 +1169,10 @@ fn test_deprecated_attr_for_enum_with_named_args() {
         FloatingPoint(f64),
     }"#;
 
-    test_format_item(test_src, "SomeEnum", |result| {
+    test_format_item(test_src, "SomeEnum", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -1110,12 +1180,14 @@ fn test_deprecated_attr_for_enum_with_named_args() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_deprecated_attr_for_struct_fields() {
+#[gtest]
+fn test_deprecated_attr_for_struct_fields() -> googletest::Result<()> {
     let test_src = r#"
     pub struct SomeStruct {
         #[deprecated = "Use `y` instead"]
@@ -1124,10 +1196,10 @@ fn test_deprecated_attr_for_struct_fields() {
         pub y: u32,
     }"#;
 
-    test_format_item(test_src, "SomeStruct", |result| {
+    test_format_item(test_src, "SomeStruct", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -1140,12 +1212,14 @@ fn test_deprecated_attr_for_struct_fields() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_deprecated_attr_for_impl_block() {
+#[gtest]
+fn test_deprecated_attr_for_impl_block() -> googletest::Result<()> {
     let test_src = r#"
     pub struct SomeStruct {
         pub x: u32,
@@ -1163,10 +1237,10 @@ fn test_deprecated_attr_for_impl_block() {
         }
     }"#;
 
-    test_format_item(test_src, "SomeStruct", |result| {
+    test_format_item(test_src, "SomeStruct", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -1178,11 +1252,13 @@ fn test_deprecated_attr_for_impl_block() {
                     ...
                 };
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_aggregate_basic() {
     let test_src = r#"
         pub struct Point {
@@ -1208,7 +1284,7 @@ fn test_format_item_struct_aggregate_basic() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_aggregate_with_one_drop_field() {
     let test_src = r#"
         pub struct StructWithDrop(pub String);
@@ -1230,7 +1306,7 @@ fn test_format_item_struct_aggregate_with_one_drop_field() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_not_aggregate_with_two_drop_fields() {
     let test_src = r#"
         pub struct TwoDrops(pub String, pub String);
@@ -1263,7 +1339,7 @@ fn test_format_item_struct_not_aggregate_with_two_drop_fields() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_aggregate_with_two_drop_fields_annotated() {
     let test_src = r#"
         #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: field_drop_order_does_not_matter=")]
@@ -1288,7 +1364,7 @@ fn test_format_item_struct_aggregate_with_two_drop_fields_annotated() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_not_aggregate_with_private_field() {
     let test_src = r#"
         pub struct SecretField {
@@ -1320,7 +1396,7 @@ fn test_format_item_struct_not_aggregate_with_private_field() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_not_aggregate_non_exhaustive() {
     let test_src = r#"
         #[non_exhaustive]
@@ -1354,7 +1430,7 @@ fn test_format_item_struct_not_aggregate_non_exhaustive() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_not_aggregate_custom_drop() {
     let test_src = r#"
         pub struct CustomDrop {
@@ -1388,7 +1464,7 @@ fn test_format_item_struct_not_aggregate_custom_drop() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_aggregate_with_derived_default() {
     let test_src = r#"
         #[derive(Default)]
@@ -1417,7 +1493,7 @@ fn test_format_item_struct_aggregate_with_derived_default() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_not_aggregate_with_manual_default() {
     let test_src = r#"
         pub struct ManualDefault {
@@ -1462,7 +1538,7 @@ fn test_format_item_struct_not_aggregate_with_manual_default() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_not_aggregate_with_non_default_field() {
     let test_src = r#"
         pub struct NonDefault {
@@ -1495,7 +1571,7 @@ fn test_format_item_struct_not_aggregate_with_non_default_field() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_not_aggregate_with_result_field() {
     let test_src = r#"
         pub struct WithResult {
@@ -1524,7 +1600,7 @@ fn test_format_item_struct_not_aggregate_with_result_field() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_aggregate_suppressed_constructors() {
     let test_src = r#"
         pub struct Source(pub i32);
@@ -1570,7 +1646,7 @@ fn test_format_item_struct_aggregate_suppressed_constructors() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_hash_trait_support() {
     let test_src = r#"
     #[derive(Hash)]
@@ -1620,7 +1696,7 @@ fn test_hash_trait_support() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_no_hash_trait_no_bindings() {
     let test_src = r#"
     pub struct Point {
@@ -1638,7 +1714,7 @@ fn test_no_hash_trait_no_bindings() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_hash_trait_support_for_enum() {
     let test_src = r#"
     #[derive(Hash)]
@@ -1679,7 +1755,7 @@ fn test_hash_trait_support_for_enum() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_zst_and_unsupported_field_at_same_offset() {
     let test_src = r#"
     #[repr(align(4))]
@@ -1708,7 +1784,7 @@ fn test_format_item_zst_and_unsupported_field_at_same_offset() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_public_empty_array_field() {
     let test_src = r#"
     pub struct EmptyArrayAggregate {
@@ -1782,7 +1858,7 @@ fn test_format_item_public_empty_array_field() {
         );
     });
 }
-#[test]
+#[gtest]
 fn test_format_item_struct_with_pinned_reference_fields() {
     let test_src = r#"
             use core::pin::Pin;
@@ -1816,7 +1892,7 @@ fn test_format_item_struct_with_pinned_reference_fields() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_with_reference_field_not_default_constructible() {
     let test_src = r#"
         pub struct StructWithRef<'a> {
@@ -1845,7 +1921,7 @@ fn test_format_item_struct_with_reference_field_not_default_constructible() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_with_non_null_field_not_default_constructible() {
     let test_src = r#"
         pub struct StructWithNonNull {
@@ -1873,7 +1949,7 @@ fn test_format_item_struct_with_non_null_field_not_default_constructible() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_with_str_reference_is_default_constructible() {
     let test_src = r#"
         pub struct StructWithStr<'a> {
@@ -1897,7 +1973,7 @@ fn test_format_item_struct_with_str_reference_is_default_constructible() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_with_slice_reference_is_default_constructible() {
     let test_src = r#"
         pub struct StructWithSlice<'a> {
@@ -1921,7 +1997,7 @@ fn test_format_item_struct_with_slice_reference_is_default_constructible() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_with_mut_slice_reference_is_default_constructible() {
     let test_src = r#"
         pub struct StructWithMutSlice<'a> {
@@ -1945,8 +2021,8 @@ fn test_format_item_struct_with_mut_slice_reference_is_default_constructible() {
     });
 }
 
-#[test]
-fn test_format_item_private_struct_fields_elided() {
+#[gtest]
+fn test_format_item_private_struct_fields_elided() -> googletest::Result<()> {
     let test_src = r#"
     pub struct Inner(pub i32);
 
@@ -1957,10 +2033,10 @@ fn test_format_item_private_struct_fields_elided() {
     }
     "#;
 
-    test_format_item(test_src, "Outer", |result| {
+    test_format_item(test_src, "Outer", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.defs.is_empty());
+        verify_true!(main_api.prereqs.defs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -1976,10 +2052,14 @@ fn test_format_item_private_struct_fields_elided() {
                 ...
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_zst_and_private_field_at_same_offset() {
     let test_src = r#"
     pub struct WithZst {
@@ -2007,7 +2087,7 @@ fn test_format_item_zst_and_private_field_at_same_offset() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_repr_c_union_private_fields() {
     let test_src = r#"
     #[repr(C)]
@@ -2040,7 +2120,7 @@ fn test_format_item_repr_c_union_private_fields() {
 
 /// Non-final union fields end at offset 0 (the next field's offset), so their size must come from
 /// the field's own layout.
-#[test]
+#[gtest]
 fn test_format_item_repr_c_union_non_final_private_field() {
     let test_src = r#"
     #[repr(C)]
@@ -2079,7 +2159,7 @@ fn enum_api_v2_features() -> flagset::FlagSet<crubit_feature::CrubitFeature> {
 /// With `enum_api_v2`, a directly-tagged enum gets a struct per variant, each storing its own tag.
 /// (rustc widens the tag to 4 bytes here, to fill what would otherwise be padding before the
 /// `i32` fields.)
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_direct() {
     let test_src = r#"
         #[derive(Clone, Copy)]
@@ -2185,7 +2265,7 @@ fn test_format_item_enum_api_v2_direct() {
 
 /// Gaps between a variant's members become explicit padding, so that every member lands at the
 /// offset rustc chose.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_padding() {
     let test_src = r#"
         #[derive(Clone, Copy)]
@@ -2226,7 +2306,7 @@ fn test_format_item_enum_api_v2_padding() {
 }
 
 /// Discriminants keep the signedness of the tag, so negative ones stay negative.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_negative_discriminants() {
     let test_src = r#"
         #[derive(Clone, Copy)]
@@ -2264,7 +2344,7 @@ fn test_format_item_enum_api_v2_negative_discriminants() {
 }
 
 /// A single-variant enum has no tag: its discriminant is a constant of the tag encoding.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_single() {
     let test_src = r#"
         #[derive(Clone, Copy)]
@@ -2304,7 +2384,7 @@ fn test_format_item_enum_api_v2_single() {
 
 /// A niche-encoded enum omits `__crubit_tag` on the untagged variant and writes consecutive niche
 /// values on the other variants.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_niche() {
     let test_src = r#"
         #[derive(Clone, Copy)]
@@ -2358,7 +2438,7 @@ fn test_format_item_enum_api_v2_niche() {
 }
 
 /// Pointer-niched enums (like `Option<&T>`) use a pointer-sized unsigned integer for the tag.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_niche_pointer() {
     let test_src = r#"
         #[derive(Clone, Copy)]
@@ -2406,7 +2486,7 @@ fn test_format_item_enum_api_v2_niche_pointer() {
 
 /// When the niche sits at a non-zero offset inside the untagged variant, the tagged variants pad
 /// up to that offset before writing `__crubit_tag`.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_niche_nonzero_offset() {
     let test_src = r#"
         #[derive(Clone, Copy)]
@@ -2456,7 +2536,7 @@ fn test_format_item_enum_api_v2_niche_nonzero_offset() {
 /// `#[non_exhaustive]` only restricts exhaustive matching, which C++ can't do anyway
 /// (`::rs::get_if` returns null for any other variant), so such enums still get `enum_api_v2`
 /// bindings.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_non_exhaustive() {
     let test_src = r#"
         #[derive(Clone, Copy)]
@@ -2481,7 +2561,7 @@ fn test_format_item_enum_api_v2_non_exhaustive() {
 
 /// Uninhabited variants get no bindings. Here rustc lays the enum out as `Single`, because the
 /// other variant is uninhabited and zero-sized.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_uninhabited_variant_single() {
     let test_src = "#[derive(Clone, Copy)] pub enum OnlyA { A(i32), B(std::convert::Infallible) }";
     test_format_item_with_features(
@@ -2500,7 +2580,7 @@ fn test_format_item_enum_api_v2_uninhabited_variant_single() {
 
 /// Uninhabited variants get no bindings. Here rustc keeps a tag for the uninhabited variant,
 /// because it isn't zero-sized.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_uninhabited_variant_direct() {
     let test_src =
         "#[derive(Clone, Copy)] pub enum NoC { A, B(i32), C(i32, std::convert::Infallible) }";
@@ -2525,7 +2605,7 @@ fn test_format_item_enum_api_v2_uninhabited_variant_direct() {
 /// keeping `= default` move and destructor. Variants keep their private, defaulted copy and move
 /// operations; `VariadicUnionStorage` checks copy and move triviality separately, so the storage
 /// stays trivially movable even when a variant's copy is non-trivial.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_clone() {
     let test_src = r#"
         #[derive(Clone)]
@@ -2584,7 +2664,7 @@ fn test_format_item_enum_api_v2_clone() {
 
 /// Enums with drop glue (but no `Drop` impl of their own) get a `constexpr` destructor that skips
 /// the Rust drop thunk during constant evaluation.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_drop_glue() {
     let test_src = r#"
         pub struct Payload(pub i32);
@@ -2654,7 +2734,7 @@ fn test_format_item_enum_api_v2_drop_glue() {
 
 /// Enums with an explicit `Drop` impl of their own keep a non-`constexpr` destructor, since even
 /// trivially-destructible variants run `<Self as Drop>::drop`.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_custom_drop() {
     let test_src = r#"
         pub enum CustomDrop {
@@ -2701,7 +2781,7 @@ fn test_format_item_enum_api_v2_custom_drop() {
 }
 
 /// Enums that `enum_api_v2` doesn't support yet keep the opaque blob of bytes, and say why.
-#[test]
+#[gtest]
 fn test_format_item_enum_api_v2_fallback() {
     let cases = [
         (
@@ -2764,7 +2844,7 @@ fn test_format_item_enum_api_v2_fallback() {
     }
 }
 
-#[test]
+#[gtest]
 fn test_multiple_inherent_impl_blocks_ordered_by_def_path() {
     let test_src = r#"
         pub struct SomeStruct(pub i32);
@@ -2803,7 +2883,7 @@ fn test_multiple_inherent_impl_blocks_ordered_by_def_path() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_non_bitwise_relocatable_cpp_field_omits_relocating_ctor_and_trivial_abi() {
     let test_src = r#"
         #[doc = "CRUBIT_ANNOTATE: cpp_type=::MockDynamic"]
@@ -2889,7 +2969,7 @@ fn test_non_bitwise_relocatable_cpp_field_omits_relocating_ctor_and_trivial_abi(
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_without_copy_or_move_omits_trivial_abi() {
     let test_src = r#"
         pub struct CustomDrop {
@@ -2905,7 +2985,7 @@ fn test_format_item_struct_without_copy_or_move_omits_trivial_abi() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_struct_with_drop_and_default_keeps_trivial_abi() {
     let test_src = r#"
         #[derive(Default)]
@@ -2926,7 +3006,7 @@ fn test_format_item_struct_with_drop_and_default_keeps_trivial_abi() {
 /// (which can differ from declaration order) and value-initializes padding members. The padding
 /// members are real C++ array members, and constant evaluation requires every member to be
 /// initialized, so without this a `constexpr` variable of the type would fail to compile.
-#[test]
+#[gtest]
 fn test_synthesized_tuple_struct_ctor_constexpr_reordered_with_padding() {
     let test_src = r#"
         pub struct PaddedManualDefaultTuple(pub u8, pub u32);

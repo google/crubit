@@ -37,6 +37,7 @@ test_helpers = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings
 code_gen_utils = { path = "../../../../cargo/common/code_gen_utils"}
 crubit_feature = { path = "../../../../cargo/common/crubit_feature"}
 token_stream_matchers = { path = "../../../../cargo/common/token_stream_matchers"}
+googletest.workspace = true
 flagset.workspace = true
 proc-macro2.workspace = true
 quote.workspace = true

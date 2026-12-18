@@ -426,7 +426,7 @@
           "REPO_MAPPING:rules_rust+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_rust+,rules_cc rules_cc+",
           "FILE:@@//rust_lib/Cargo.toml ca4f59299f25ee5b48ba6eb5b55f4fe178f53bff4b4ae4ba5fecdede08fae2e7",
-          "FILE:@@rules_crubit+//Cargo.lock 165d3c57ff26b32caa9b8170fd4782b405420d77b6407b5a758a64bd9d91e2ad",
+          "FILE:@@rules_crubit+//Cargo.lock ac9374df7d1d53cbcf9935cc0e6986b11eabf42df2f5096e84266bc58d19f00a",
           "FILE:@@rules_crubit+//Cargo.toml f57ebb482d02a436004b81bfd5d5a9bfe6d9800f13c1bf0ca450fc5e0e87d35a",
           "FILE:@@rules_crubit+//Cargo.Bazel.lock c923c4bff4bfe21cb21a23e8d7ed539ce5538030a877d9895adfe4cfa05ff996",
           "FILE:@@protobuf+//rust/Cargo.lock 91f6bb9020b99ba799ee267f4a2742bd53237d52745b59372bd3cd933892eefc",
