@@ -181,6 +181,10 @@ def _header_generation_test_impl(ctx):
                 cc_info_links_rustc_output = True
     asserts.true(env, cc_info_links_rustc_output)
 
+    # Verify that no empty C++ linking actions are created when there are no extra C++ sources.
+    asserts.equals(env, [], _find_actions_by_mnemonic(env, "CppArchive"))
+    asserts.equals(env, [], _find_actions_by_mnemonic(env, "CppLink"))
+
     return analysistest.end(env)
 
 header_generation_test = crubit_make_analysis_test(_header_generation_test_impl)
