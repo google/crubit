@@ -22,7 +22,7 @@ use code_gen_utils::{include_from_path, CcInclude, Format};
 use rustc_hir::def::DefKind;
 use rustc_middle::ty::TyCtxt;
 use rustc_span::def_id::DefId;
-use rustc_span::symbol::Symbol;
+use rustc_span::symbol::{sym, Symbol};
 
 rustversion::select! {
     before(2026-09-27) => {
@@ -251,6 +251,13 @@ impl CrubitAttrs {
         }
     }
 
+    fn resolved_include_paths(&self, crubit_support_path_format: &Format<1>) -> Vec<CcInclude> {
+        self.include_paths
+            .iter()
+            .map(|s| include_from_path(crubit_support_path_format, s.as_str()))
+            .collect()
+    }
+
     /// Returns the `#[crubit_annotate::cpp_layout_equivalent]` attributes if present.
     ///
     /// Note that imported C++ types (`is_imported_cpp_type`) have `cpp_type` set without
@@ -260,25 +267,23 @@ impl CrubitAttrs {
         crubit_support_path_format: &Format<1>,
     ) -> Result<Option<CppLayoutEquivalentAttrs>> {
         self.validate_cpp_type_attrs()?;
-        if let Self {
+        let Self {
             cpp_type: Some(cpp_type),
             include_paths,
             cpp_to_rust_converter: None,
             rust_to_cpp_converter: None,
             ..
         } = self
-            && !include_paths.is_empty()
-        {
-            Ok(Some(CppLayoutEquivalentAttrs {
-                include_paths: include_paths
-                    .iter()
-                    .map(|s| include_from_path(crubit_support_path_format, s.as_str()))
-                    .collect(),
-                cpp_type: *cpp_type,
-            }))
-        } else {
-            Ok(None)
+        else {
+            return Ok(None);
+        };
+        if include_paths.is_empty() {
+            return Ok(None);
         }
+        Ok(Some(CppLayoutEquivalentAttrs {
+            include_paths: self.resolved_include_paths(crubit_support_path_format),
+            cpp_type: *cpp_type,
+        }))
     }
 
     /// Returns the `#[crubit_annotate::cpp_convertible]` attributes if present.
@@ -287,26 +292,56 @@ impl CrubitAttrs {
         crubit_support_path_format: &Format<1>,
     ) -> Result<Option<CppConvertibleAttrs>> {
         self.validate_cpp_type_attrs()?;
-        if let Self {
+        let Self {
             cpp_type: Some(cpp_type),
-            include_paths,
             cpp_to_rust_converter: Some(cpp_to_rust_converter),
             rust_to_cpp_converter: Some(rust_to_cpp_converter),
             ..
         } = self
-        {
-            Ok(Some(CppConvertibleAttrs {
-                include_paths: include_paths
-                    .iter()
-                    .map(|s| include_from_path(crubit_support_path_format, s.as_str()))
-                    .collect(),
-                cpp_type: *cpp_type,
-                cpp_to_rust_converter: *cpp_to_rust_converter,
-                rust_to_cpp_converter: *rust_to_cpp_converter,
-            }))
-        } else {
-            Ok(None)
+        else {
+            return Ok(None);
+        };
+        Ok(Some(CppConvertibleAttrs {
+            include_paths: self.resolved_include_paths(crubit_support_path_format),
+            cpp_type: *cpp_type,
+            cpp_to_rust_converter: *cpp_to_rust_converter,
+            rust_to_cpp_converter: *rust_to_cpp_converter,
+        }))
+    }
+
+    fn validate_for_def_kind(&self, def_kind: DefKind) -> Result<()> {
+        if self.do_not_bind {
+            ensure!(
+                matches!(def_kind, DefKind::Fn | DefKind::AssocFn),
+                "`do_not_bind` is explicitly only permitted on functions and methods"
+            );
         }
+        if self.field_drop_order_does_not_matter {
+            ensure!(
+                matches!(def_kind, DefKind::Struct),
+                "`field_drop_order_does_not_matter` is only permitted on structs"
+            );
+        }
+        if self.allow_unbindable_type {
+            ensure!(
+                matches!(def_kind, DefKind::Struct | DefKind::Enum | DefKind::Union),
+                "`allow_unbindable_type` is only permitted on structs, enums, and unions"
+            );
+        }
+        if self.derive_rust_movable {
+            ensure!(
+                matches!(
+                    def_kind,
+                    DefKind::Struct | DefKind::Enum | DefKind::Union | DefKind::TyAlias
+                ),
+                "`derive_rust_movable` is only permitted on structs, enums, unions, and type aliases"
+            );
+            ensure!(
+                !self.cpp_move_constructible,
+                "`cpp_move_constructible` and `derive_rust_movable` cannot both be specified"
+            );
+        }
+        Ok(())
     }
 
     /// Returns true if this type is a C++ type imported via `rs_bindings_from_cc`
@@ -368,14 +403,23 @@ pub fn supports_attrs(def_kind: DefKind) -> bool {
     )
 }
 
+/// Returns all doc-comment `Symbol`s attached to `did`.
+pub fn doc_comments<'tcx>(tcx: TyCtxt<'tcx>, did: DefId) -> impl Iterator<Item = Symbol> + 'tcx {
+    // This method has been deprecated to direct folks towards `find_attr!`. But our use case is not
+    // met by `find_attr!`. There are no plans to remove the `get_all_attrs` method, so we silence
+    // the warning here.
+    #[allow(deprecated)]
+    tcx.get_all_attrs(did).iter().filter_map(|attr| match attr {
+        Attribute::Parsed(AttributeKind::DocComment { comment, .. }) => Some(*comment),
+        _ => None,
+    })
+}
+
 /// Returns a CrubitAttrs object containing all the `#[doc="CRUBIT_ANNOTATE: key=value"]`
 /// attributes of the specified definition.
 pub fn get_attrs(tcx: TyCtxt, did: DefId) -> Result<CrubitAttrs> {
     let mut crubit_attrs = CrubitAttrs::default();
-    if (!did.is_local() && tcx.crate_name(did.krate).as_str() == "core")
-        // Calling get_all_attrs on an unsupported DefKind will panic, so we check beforehand.
-        || !supports_attrs(tcx.def_kind(did))
-    {
+    if !did.is_local() && tcx.crate_name(did.krate) == sym::core {
         // TODO: cramertj - calling `get_all_attrs` on `did` values from `core` crashes like:
         //
         // compiler/rustc_metadata/src/rmeta/decoder.rs:1396:17:
@@ -384,53 +428,21 @@ pub fn get_attrs(tcx: TyCtxt, did: DefId) -> Result<CrubitAttrs> {
         //   right: Ctor
         return Ok(crubit_attrs);
     }
-    // This method has been deprecated to direct folks towards `find_attr!`. But our use case is not
-    // met by `find_attr!`. There are no plans to remove the `get_all_attrs` method, so we silence
-    // the warning here.
-    #[allow(deprecated)]
-    for attr in tcx.get_all_attrs(did) {
-        let Attribute::Parsed(AttributeKind::DocComment { comment, .. }) = attr else { continue };
+    let def_kind = tcx.def_kind(did);
+    // Calling get_all_attrs on an unsupported DefKind will panic, so we check beforehand.
+    if !supports_attrs(def_kind) {
+        return Ok(crubit_attrs);
+    }
+    for comment in doc_comments(tcx, did) {
         let Some(key_value) = comment.as_str().trim_start().strip_prefix("CRUBIT_ANNOTATE:") else {
             continue;
         };
-        let Some((key, value)) = key_value.split_once("=") else {
+        let Some((key, value)) = key_value.split_once('=') else {
             bail!("Invalid CRUBIT_ANNOTATE attribute: `{comment}`. Expected `key=value`")
         };
         // Remove optional whitespace (e.g. `key = "value"` vs. `key="value"`).
-        let key = key.trim();
-        let value = value.trim();
-        crubit_attrs.add_attr(key, Symbol::intern(value))?;
+        crubit_attrs.add_attr(key.trim(), Symbol::intern(value.trim()))?;
     }
-    if crubit_attrs.do_not_bind {
-        ensure!(
-            matches!(tcx.def_kind(did), DefKind::Fn | DefKind::AssocFn),
-            "`do_not_bind` is explicitly only permitted on functions and methods"
-        )
-    }
-    if crubit_attrs.field_drop_order_does_not_matter {
-        ensure!(
-            matches!(tcx.def_kind(did), DefKind::Struct),
-            "`field_drop_order_does_not_matter` is only permitted on structs"
-        )
-    }
-    if crubit_attrs.allow_unbindable_type {
-        ensure!(
-            matches!(tcx.def_kind(did), DefKind::Struct | DefKind::Enum | DefKind::Union),
-            "`allow_unbindable_type` is only permitted on structs, enums, and unions"
-        )
-    }
-    if crubit_attrs.derive_rust_movable {
-        ensure!(
-            matches!(
-                tcx.def_kind(did),
-                DefKind::Struct | DefKind::Enum | DefKind::Union | DefKind::TyAlias
-            ),
-            "`derive_rust_movable` is only permitted on structs, enums, unions, and type aliases"
-        );
-        ensure!(
-            !crubit_attrs.cpp_move_constructible,
-            "`cpp_move_constructible` and `derive_rust_movable` cannot both be specified"
-        );
-    }
+    crubit_attrs.validate_for_def_kind(def_kind)?;
     Ok(crubit_attrs)
 }

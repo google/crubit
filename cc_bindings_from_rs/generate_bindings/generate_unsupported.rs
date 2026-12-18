@@ -32,6 +32,31 @@ pub fn non_lifetime_args<'tcx>(args: GenericArgs<'tcx>) -> GenericArgs<'tcx> {
     }
 }
 
+fn compute_item_id<'tcx>(tcx: ty::TyCtxt<'tcx>, def_id: DefId, args: GenericArgs<'tcx>) -> u64 {
+    if args.is_empty() {
+        return ((def_id.index.as_u32() as u64) << 32) | def_id.krate.as_u32() as u64;
+    }
+    #[cfg_accessible(rustc_data_structures::stable_hash)]
+    use rustc_data_structures::stable_hash;
+    #[cfg_accessible(rustc_data_structures::stable_hasher)]
+    use rustc_data_structures::stable_hasher as stable_hash;
+
+    tcx.with_stable_hashing_context(|mut hcx| {
+        let mut hasher = stable_hash::StableHasher::new();
+        let key = (def_id, args.as_slice());
+
+        #[cfg_accessible(stable_hash::HashStable)]
+        stable_hash::HashStable::hash_stable(&key, &mut hcx, &mut hasher);
+        #[cfg_accessible(stable_hash::StableHash)]
+        stable_hash::StableHash::stable_hash(&key, &mut hcx, &mut hasher);
+
+        hasher
+            .finish::<rustc_data_structures::fingerprint::Fingerprint>()
+            .to_smaller_hash()
+            .as_u64()
+    })
+}
+
 #[doc(hidden)]
 pub fn item_name_for_error_report<'tcx>(
     db: &BindingsGenerator<'tcx>,
@@ -47,34 +72,9 @@ pub fn item_name_for_error_report<'tcx>(
     } else {
         def_path.into()
     };
-    let id = if args.is_empty() {
-        ((def_id.index.as_u32() as u64) << 32) | def_id.krate.as_u32() as u64
-    } else {
-        #[cfg_accessible(rustc_data_structures::stable_hash)]
-        use rustc_data_structures::stable_hash;
-        #[cfg_accessible(rustc_data_structures::stable_hasher)]
-        use rustc_data_structures::stable_hasher as stable_hash;
-
-        tcx.with_stable_hashing_context(|mut hcx| {
-            let mut hasher = stable_hash::StableHasher::new();
-            let key = (def_id, args.as_slice());
-
-            #[cfg_accessible(stable_hash::HashStable)]
-            stable_hash::HashStable::hash_stable(&key, &mut hcx, &mut hasher);
-            #[cfg_accessible(stable_hash::StableHash)]
-            stable_hash::StableHash::stable_hash(&key, &mut hcx, &mut hasher);
-
-            hasher
-                .finish::<rustc_data_structures::fingerprint::Fingerprint>()
-                .to_smaller_hash()
-                .as_u64()
-        })
-    };
-    let defining_target = if def_id.krate == db.source_crate_num() {
-        None
-    } else {
-        Some(crate_name.to_string().into())
-    };
+    let id = compute_item_id(tcx, def_id, args);
+    let defining_target =
+        (def_id.krate != db.source_crate_num()).then(|| crate_name.to_string().into());
     error_report::ItemName { name, id, unique_name: None, defining_target, source_loc: None }
 }
 
@@ -138,13 +138,12 @@ pub fn unsupported_def_error_message<'tcx>(
     let name = tcx.def_path_str_with_args(def_id, args);
     let def_kind = tcx.def_kind(def_id);
     let kind_str = def_kind.descr(def_id);
-    let err_msg = if let ErrorStyle::Terminal = style {
-        format!("\n  {err:#}").replace('\n', "\n  ")
-    } else {
-        format!(" {err:#}")
+    let (bold, reset, err_msg) = match style {
+        ErrorStyle::Terminal => {
+            ("\x1B[1m", "\x1B[0m", format!("\n  {err:#}").replace('\n', "\n  "))
+        }
+        ErrorStyle::Comment => ("", "", format!(" {err:#}")),
     };
-    let bold = if let ErrorStyle::Terminal = style { "\x1B[1m" } else { "" };
-    let reset = if let ErrorStyle::Terminal = style { "\x1B[0m" } else { "" };
 
     // https://docs.rs/anyhow/latest/anyhow/struct.Error.html#display-representations
     // says: To print causes as well [...], use the alternate selector “{:#}”.

@@ -52,7 +52,7 @@ rustversion::select! {
 /// Whether the layout is from a type that implements [`std::marker::PointerLike`].
 ///
 /// Currently, that means that the type is pointer-sized, pointer-aligned,
-/// and has a initialized (non-union), scalar ABI.
+/// and has an initialized (non-union), scalar ABI.
 pub fn has_pointer_abi(from: Layout, data_layout: &TargetDataLayout) -> bool {
     from.size() == data_layout.pointer_size()
         && from.align() == data_layout.pointer_align()
@@ -103,6 +103,34 @@ fn is_c_abi_compatible_unbridged_adt<'tcx>(
     is_c_abi_compatible_by_value(db, ty)
 }
 
+fn is_c_abi_compatible_cpp_type<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    adt: ty::AdtDef<'tcx>,
+    attrs: &crubit_attr::CrubitAttrs,
+) -> bool {
+    if !db.is_cpp_move_constructible(ty) || !db.is_bitwise_relocatable(ty) {
+        return false;
+    }
+    if attrs.same_abi {
+        return true;
+    }
+    let Some(layout_equiv) =
+        attrs.get_cpp_layout_equivalent_attrs(db.crubit_support_path_format()).ok().flatten()
+    else {
+        return false;
+    };
+    let is_cpp_pointer = layout_equiv
+        .cpp_type
+        .as_str()
+        .parse()
+        .is_ok_and(|ts| database::is_cpp_pointer_type(ts).is_some());
+    let tcx = db.tcx();
+    is_cpp_pointer
+        && adt.repr().transparent()
+        && get_layout(tcx, ty).is_ok_and(|layout| has_pointer_abi(layout, tcx.data_layout()))
+}
+
 fn is_rvalue_reference(db: &BindingsGenerator<'_>, did: DefId) -> bool {
     matches_qualified_name(db, did, &["ctor", "RvalueReference"])
         || matches_qualified_name(db, did, &["rust_out", "ctor", "RvalueReference"])
@@ -126,6 +154,91 @@ fn is_std_ptr_non_null(tcx: TyCtxt<'_>, did: DefId) -> bool {
     }
 }
 
+fn classify_box<'tcx>(tcx: TyCtxt<'tcx>, pointee: Ty<'tcx>) -> AdtCategory<'tcx> {
+    match ty_kind(pointee) {
+        ty::TyKind::Slice(element_ty) => AdtCategory::Box(BoxKind::SliceBox { element_ty }),
+        ty::TyKind::Str => AdtCategory::Box(BoxKind::StrBox),
+        _ if pointee.is_sized(tcx, ty::TypingEnv::fully_monomorphized()) => {
+            AdtCategory::Box(BoxKind::Box { pointee })
+        }
+        _ => AdtCategory::UnsizedBox { pointee },
+    }
+}
+
+fn classify_pin<'tcx>(tcx: TyCtxt<'tcx>, inner: Ty<'tcx>) -> AdtCategory<'tcx> {
+    if let ty::TyKind::Ref(region, referent, mutability) = ty_kind(inner) {
+        return AdtCategory::PinRef { region, referent, mutability, inner };
+    }
+    if let Some(pointee) = inner.boxed_ty()
+        && pointee.is_sized(tcx, ty::TypingEnv::fully_monomorphized())
+    {
+        return AdtCategory::Box(BoxKind::PinBox { pointee });
+    }
+    AdtCategory::OtherPin { inner }
+}
+
+/// Classifies special standard-library and support-crate ADTs that take priority over
+/// template specialization.
+fn classify_special_adt<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    adt: ty::AdtDef<'tcx>,
+    substs: GenericArgs<'tcx>,
+) -> Option<AdtCategory<'tcx>> {
+    let tcx = db.tcx();
+    let did = adt.did();
+
+    if let Some(kind) = is_ctor_wrapper(db, did)
+        && let Some(region) = substs.first().and_then(|t| t.as_region())
+        && let Some(referent) = substs.get(1).and_then(|t| t.as_type())
+    {
+        return Some(AdtCategory::CtorWrapper { kind, region, referent });
+    }
+    if is_std_ptr_non_null(tcx, did) {
+        return Some(AdtCategory::NonNull { pointee: substs.type_at(0) });
+    }
+    if tcx.is_lang_item(did, LangItem::OwnedBox) {
+        return Some(classify_box(tcx, substs.type_at(0)));
+    }
+    if adt.is_pin() {
+        return Some(classify_pin(tcx, substs.type_at(0)));
+    }
+    if is_support_crate_item(db, did, "Coproduct") {
+        let head_and_tail =
+            (substs.len() == 2).then(|| substs[0].as_type().zip(substs[1].as_type())).flatten();
+        return Some(AdtCategory::Coproduct { head_and_tail });
+    }
+    if is_support_crate_item(db, did, "CNil") {
+        return Some(AdtCategory::CNil);
+    }
+    None
+}
+
+/// Classifies standard-library generic ADTs (`Vec`, `Option`, `Result`) that receive built-in
+/// template specializations.
+fn classify_std_specializable<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    adt: ty::AdtDef<'tcx>,
+    substs: GenericArgs<'tcx>,
+) -> Option<SpecializableKind<'tcx>> {
+    let tcx = db.tcx();
+    let did = adt.did();
+    if adt.is_struct() {
+        let is_vec = tcx.is_diagnostic_item(rustc_span::symbol::sym::Vec, did)
+            || matches_qualified_name(db, did, &["alloc", "vec", "Vec"]);
+        return is_vec.then(|| SpecializableKind::Vec { element_ty: substs.type_at(0) });
+    }
+    let variant = adt.variants().iter().next()?;
+    match tcx.lang_items().from_def_id(variant.def_id)? {
+        LangItem::OptionSome | LangItem::OptionNone => {
+            Some(SpecializableKind::Option { some_ty: substs.type_at(0) })
+        }
+        LangItem::ResultOk | LangItem::ResultErr => {
+            Some(SpecializableKind::Result { ok_ty: substs.type_at(0), err_ty: substs.type_at(1) })
+        }
+        _ => None,
+    }
+}
+
 /// Classifies a Rust `Ty` (implementation of `BindingsGenerator::classify_ty`).
 ///
 /// This is the single, location-independent classification used by the formatters and the
@@ -138,116 +251,36 @@ fn is_std_ptr_non_null(tcx: TyCtxt<'_>, did: DefId) -> bool {
 pub fn classify_ty<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> TyCategory<'tcx> {
     let (adt, substs) = match ty_kind(ty) {
         ty::TyKind::Adt(adt, substs) => (adt, substs),
+        ty::TyKind::Tuple(types) if types.is_empty() => return TyCategory::Unit,
         ty::TyKind::Tuple(types) => {
-            return if types.is_empty() {
-                TyCategory::Unit
-            } else {
-                TyCategory::Specialized { kind: SpecializableKind::Tuple { types } }
-            }
+            return TyCategory::Specialized { kind: SpecializableKind::Tuple { types } };
         }
         _ => return TyCategory::Other,
     };
+
+    if let Some(category) = classify_special_adt(db, adt, substs) {
+        return TyCategory::Adt { adt, substs, category };
+    }
+    if let Some(kind) = classify_std_specializable(db, adt, substs) {
+        return TyCategory::Specialized { kind };
+    }
+
     let tcx = db.tcx();
     let did = adt.did();
-    let not_specialized = |category: AdtCategory<'tcx>| TyCategory::Adt { adt, substs, category };
-
-    if let Some(kind) = is_ctor_wrapper(db, did)
-        && let Some(region) = substs.first().and_then(|t| t.as_region())
-        && let Some(referent) = substs.get(1).and_then(|t| t.as_type())
-    {
-        return not_specialized(AdtCategory::CtorWrapper { kind, region, referent });
-    }
-
-    if is_std_ptr_non_null(tcx, did) {
-        return not_specialized(AdtCategory::NonNull { pointee: substs.type_at(0) });
-    }
-
-    if tcx.is_lang_item(did, LangItem::OwnedBox) {
-        let pointee = substs.type_at(0);
-        return not_specialized(match ty_kind(pointee) {
-            ty::TyKind::Slice(element_ty) => AdtCategory::Box(BoxKind::SliceBox { element_ty }),
-            ty::TyKind::Str => AdtCategory::Box(BoxKind::StrBox),
-            _ if pointee.is_sized(tcx, ty::TypingEnv::fully_monomorphized()) => {
-                AdtCategory::Box(BoxKind::Box { pointee })
-            }
-            _ => AdtCategory::UnsizedBox { pointee },
-        });
-    }
-
-    if adt.is_pin() {
-        let inner = substs.type_at(0);
-        if let ty::TyKind::Ref(region, referent, mutability) = ty_kind(inner) {
-            return not_specialized(AdtCategory::PinRef { region, referent, mutability, inner });
-        }
-        if let ty::TyKind::Adt(inner_adt, inner_substs) = ty_kind(inner)
-            && tcx.is_lang_item(inner_adt.did(), LangItem::OwnedBox)
-            && let box_pointee = inner_substs.type_at(0)
-            && box_pointee.is_sized(tcx, ty::TypingEnv::fully_monomorphized())
-        {
-            return not_specialized(AdtCategory::Box(BoxKind::PinBox { pointee: box_pointee }));
-        }
-        return not_specialized(AdtCategory::OtherPin { inner });
-    }
-
-    if is_support_crate_item(db, did, "Coproduct") {
-        let head_and_tail = if substs.len() == 2
-            && let (ty::GenericArgKind::Type(head), ty::GenericArgKind::Type(tail)) =
-                (substs[0].kind(), substs[1].kind())
-        {
-            Some((head, tail))
-        } else {
-            None
-        };
-        return not_specialized(AdtCategory::Coproduct { head_and_tail });
-    }
-    if is_support_crate_item(db, did, "CNil") {
-        return not_specialized(AdtCategory::CNil);
-    }
-
-    if adt.is_struct() {
-        if tcx.is_diagnostic_item(rustc_span::symbol::sym::Vec, did)
-            || matches_qualified_name(db, did, &["alloc", "vec", "Vec"])
-        {
-            return TyCategory::Specialized {
-                kind: SpecializableKind::Vec { element_ty: substs.type_at(0) },
-            };
-        }
-    } else if let Some(variant) = adt.variants().iter().next() {
-        match tcx.lang_items().from_def_id(variant.def_id) {
-            Some(LangItem::OptionSome | LangItem::OptionNone) => {
-                return TyCategory::Specialized {
-                    kind: SpecializableKind::Option { some_ty: substs.type_at(0) },
-                };
-            }
-            Some(LangItem::ResultOk | LangItem::ResultErr) => {
-                return TyCategory::Specialized {
-                    kind: SpecializableKind::Result {
-                        ok_ty: substs.type_at(0),
-                        err_ty: substs.type_at(1),
-                    },
-                };
-            }
-            _ => {}
-        }
-    }
-
     if let Ok(attrs) = crubit_attr::get_attrs(tcx, did)
         && let Some(cpp_type) = attrs.cpp_type
     {
-        return not_specialized(AdtCategory::CppType { cpp_type, attrs });
+        return TyCategory::Adt { adt, substs, category: AdtCategory::CppType { cpp_type, attrs } };
+    }
+    if has_non_lifetime_generics(tcx, did)
+        && db.are_generics_enabled(
+            db.symbol_canonical_name(did).map_or(did.krate, |name| name.krate_num),
+        )
+    {
+        return TyCategory::Specialized { kind: SpecializableKind::UserDefined { adt, substs } };
     }
 
-    if has_non_lifetime_generics(tcx, did) {
-        let canonical_krate =
-            db.symbol_canonical_name(did).map_or(did.krate, |name| name.krate_num);
-        if db.are_generics_enabled(canonical_krate) {
-            return TyCategory::Specialized {
-                kind: SpecializableKind::UserDefined { adt, substs },
-            };
-        }
-    }
-
-    not_specialized(AdtCategory::Other)
+    TyCategory::Adt { adt, substs, category: AdtCategory::Other }
 }
 
 /// Returns the region, referent, and mutability of `ty` if it is a reference (`&T` / `&mut T`) or
@@ -272,52 +305,39 @@ pub fn as_ref_or_pinned_ref<'tcx>(
 /// Whether functions using `extern "C"` ABI can safely handle values of type
 /// `ty` (e.g. when passing by value arguments or return values of such type).
 pub fn is_c_abi_compatible_by_value<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> bool {
-    let tcx = db.tcx();
     match db.classify_ty(ty) {
         TyCategory::Unit => true,
-        TyCategory::Specialized { kind } => match kind {
-            SpecializableKind::Option { .. }
-            | SpecializableKind::Result { .. }
-            | SpecializableKind::Vec { .. }
-            | SpecializableKind::Tuple { .. } => false,
-            SpecializableKind::UserDefined { adt, substs } => {
-                is_c_abi_compatible_unbridged_adt(db, ty, *adt, *substs)
-            }
-        },
-        TyCategory::Adt { adt, substs, category } => match category {
-            AdtCategory::PinRef { referent, .. } | AdtCategory::NonNull { pointee: referent } => {
-                is_abi_compatible_pointee(db, *referent)
-            }
-            AdtCategory::Box(_) | AdtCategory::UnsizedBox { .. } => false,
-            AdtCategory::CppType { attrs, .. } => {
-                if !db.is_cpp_move_constructible(ty) || !db.is_bitwise_relocatable(ty) {
-                    return false;
-                }
-                if attrs.same_abi {
-                    return true;
-                }
-                if let Some(layout_equiv) = attrs
-                    .get_cpp_layout_equivalent_attrs(db.crubit_support_path_format())
-                    .ok()
-                    .flatten()
-                    && layout_equiv
-                        .cpp_type
-                        .as_str()
-                        .parse()
-                        .is_ok_and(|ts| database::is_cpp_pointer_type(ts).is_some())
-                {
-                    return adt.repr().transparent()
-                        && get_layout(tcx, ty)
-                            .is_ok_and(|layout| has_pointer_abi(layout, tcx.data_layout()));
-                }
-                false
-            }
-            AdtCategory::CtorWrapper { .. }
-            | AdtCategory::OtherPin { .. }
-            | AdtCategory::Coproduct { .. }
-            | AdtCategory::CNil
-            | AdtCategory::Other => is_c_abi_compatible_unbridged_adt(db, ty, *adt, *substs),
-        },
+        TyCategory::Specialized {
+            kind:
+                SpecializableKind::Option { .. }
+                | SpecializableKind::Result { .. }
+                | SpecializableKind::Vec { .. }
+                | SpecializableKind::Tuple { .. },
+        } => false,
+        TyCategory::Specialized { kind: SpecializableKind::UserDefined { adt, substs } } => {
+            is_c_abi_compatible_unbridged_adt(db, ty, *adt, *substs)
+        }
+        TyCategory::Adt {
+            category:
+                AdtCategory::PinRef { referent, .. } | AdtCategory::NonNull { pointee: referent },
+            ..
+        } => is_abi_compatible_pointee(db, *referent),
+        TyCategory::Adt {
+            category: AdtCategory::Box(_) | AdtCategory::UnsizedBox { .. }, ..
+        } => false,
+        TyCategory::Adt { adt, category: AdtCategory::CppType { attrs, .. }, .. } => {
+            is_c_abi_compatible_cpp_type(db, ty, *adt, attrs)
+        }
+        TyCategory::Adt {
+            adt,
+            substs,
+            category:
+                AdtCategory::CtorWrapper { .. }
+                | AdtCategory::OtherPin { .. }
+                | AdtCategory::Coproduct { .. }
+                | AdtCategory::CNil
+                | AdtCategory::Other,
+        } => is_c_abi_compatible_unbridged_adt(db, ty, *adt, *substs),
         TyCategory::Other => match ty_kind(ty) {
             // `improper_ctypes_definitions` warning doesn't complain about the following types:
             ty::TyKind::Bool
@@ -446,33 +466,24 @@ fn has_unrevealed_opaque_type<'tcx>(
     seen: &mut HashSet<DefId>,
 ) -> bool {
     let ty = try_normalize(tcx, ty::TypingEnv::fully_monomorphized(), ty).unwrap_or(ty);
-    for generic_arg in ty.walk() {
-        if let Some(inner_ty) = generic_arg.as_type() {
-            if matches!(ty_kind(inner_ty), ty::TyKind::Alias(..)) {
-                return true;
-            }
-            if let ty::TyKind::Adt(adt_def, substs) = ty_kind(inner_ty) {
-                if !seen.insert(adt_def.did()) || adt_def.is_phantom_data() {
-                    continue;
-                }
-                for variant in adt_def.variants() {
-                    for field in &variant.fields {
-                        let field_ty = field.ty(tcx, substs).skip_norm_wip();
-                        if has_unrevealed_opaque_type(tcx, field_ty, seen) {
-                            return true;
-                        }
-                    }
-                }
-            }
+    ty.walk().filter_map(GenericArg::as_type).any(|inner_ty| match ty_kind(inner_ty) {
+        ty::TyKind::Alias(..) => true,
+        ty::TyKind::Adt(adt_def, substs) => {
+            seen.insert(adt_def.did())
+                && !adt_def.is_phantom_data()
+                && adt_def.all_fields().any(|field| {
+                    has_unrevealed_opaque_type(tcx, field.ty(tcx, substs).skip_norm_wip(), seen)
+                })
         }
-    }
-    false
+        _ => false,
+    })
 }
 
 pub fn get_layout<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Result<Layout<'tcx>> {
-    if has_unrevealed_opaque_type(tcx, ty, &mut HashSet::new()) {
-        return Err(anyhow!("Cannot compute layout for type with unrevealed opaque types: {ty}"));
-    }
+    ensure!(
+        !has_unrevealed_opaque_type(tcx, ty, &mut HashSet::new()),
+        "Cannot compute layout for type with unrevealed opaque types: {ty}"
+    );
     tcx.layout_of(ty::TypingEnv::fully_monomorphized().as_query_input(ty))
         .map(|ty_and_layout| ty_and_layout.layout)
         .map_err(|layout_err| {
@@ -495,34 +506,31 @@ pub fn get_validated_layout<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Result<Lay
 // Accounts for the offset in the front of a repr(C) enum with multiple
 // variants. If given a layout with a single variant, returns 0.
 pub fn get_tag_size_with_padding(layout: Layout<'_>) -> u64 {
-    match layout.variants() {
-        Variants::Single { .. } | Variants::Empty => 0,
-        Variants::Multiple { tag: _, tag_encoding: _, tag_field: _, variants } => {
-            let mut variant_offsets = variants.iter().filter_map(|variant| {
-                variant.field_offsets.get(FieldIdx::from_usize(0)).map(|offset| offset.bytes())
-            });
+    let Variants::Multiple { variants, .. } = layout.variants() else {
+        return 0;
+    };
+    let mut variant_offsets = variants.iter().filter_map(|variant| {
+        variant.field_offsets.get(FieldIdx::from_usize(0)).map(|offset| offset.bytes())
+    });
 
-            // There are two equivalent ways to express a rust enum:
-            // 1. A struct that contains the discriminant and a union of the variants
-            // 2. A union where each field begins with a discriminant.
-            //
-            // Rust internally uses the second representation, and we extract out the
-            // discriminant to produce the first.
-            //
-            //
-            // See https://doc.rust-lang.org/beta/nightly-rustc/rustc_abi/enum.FieldsShape.html#variant.Arbitrary
-            // and https://doc.rust-lang.org/reference/type-layout.html#reprc-enums-with-fields
-            let Some(expected_offset) = variant_offsets.next() else {
-                return 0;
-            };
-            for variant_offset in variant_offsets {
-                if variant_offset != expected_offset {
-                    panic!("Internal Error - Detected an enum with different tag offsets.")
-                }
-            }
-            expected_offset
-        }
-    }
+    // There are two equivalent ways to express a rust enum:
+    // 1. A struct that contains the discriminant and a union of the variants
+    // 2. A union where each field begins with a discriminant.
+    //
+    // Rust internally uses the second representation, and we extract out the
+    // discriminant to produce the first.
+    //
+    //
+    // See https://doc.rust-lang.org/beta/nightly-rustc/rustc_abi/enum.FieldsShape.html#variant.Arbitrary
+    // and https://doc.rust-lang.org/reference/type-layout.html#reprc-enums-with-fields
+    let Some(expected_offset) = variant_offsets.next() else {
+        return 0;
+    };
+    assert!(
+        variant_offsets.all(|variant_offset| variant_offset == expected_offset),
+        "Internal Error - Detected an enum with different tag offsets."
+    );
+    expected_offset
 }
 
 fn does_type_implement_trait_substs<'tcx>(
@@ -667,35 +675,32 @@ pub fn matches_qualified_name(db: &BindingsGenerator<'_>, item_did: DefId, name:
         .all(|(sym, expected)| sym.as_str() == expected)
 }
 
+fn def_path_data_sort_key(data: &rustc_hir::definitions::DefPathData) -> (Option<&str>, u8) {
+    use rustc_hir::definitions::DefPathData;
+    match data {
+        DefPathData::TypeNs(_) => (None, 0),
+        DefPathData::ValueNs(_) => (None, 1),
+        DefPathData::MacroNs(_) => (None, 2),
+        DefPathData::LifetimeNs(_) => (None, 3),
+        DefPathData::OpaqueLifetime(_) => (None, 4),
+        DefPathData::AnonAssocTy(sym) => (Some(sym.as_str()), 5),
+        _ => (None, 5),
+    }
+}
+
 fn cmp_def_path_segment(
     lhs: &rustc_hir::definitions::DisambiguatedDefPathData,
     rhs: &rustc_hir::definitions::DisambiguatedDefPathData,
 ) -> Ordering {
-    use rustc_hir::definitions::{DefPathData, DefPathDataName};
+    use rustc_hir::definitions::DefPathDataName;
     let (DefPathDataName::Named(lhs_name) | DefPathDataName::Anon { namespace: lhs_name }) =
         lhs.data.name();
     let (DefPathDataName::Named(rhs_name) | DefPathDataName::Anon { namespace: rhs_name }) =
         rhs.data.name();
-    let ns_rank = |data: &DefPathData| match data {
-        DefPathData::TypeNs(_) => 0,
-        DefPathData::ValueNs(_) => 1,
-        DefPathData::MacroNs(_) => 2,
-        DefPathData::LifetimeNs(_) => 3,
-        DefPathData::OpaqueLifetime(_) => 4,
-        _ => 5,
-    };
     lhs_name
         .as_str()
         .cmp(rhs_name.as_str())
-        .then_with(|| match (&lhs.data, &rhs.data) {
-            (DefPathData::AnonAssocTy(lhs_m), DefPathData::AnonAssocTy(rhs_m)) => {
-                lhs_m.as_str().cmp(rhs_m.as_str())
-            }
-            (DefPathData::AnonAssocTy(_), _) => Ordering::Greater,
-            (_, DefPathData::AnonAssocTy(_)) => Ordering::Less,
-            _ => Ordering::Equal,
-        })
-        .then_with(|| ns_rank(&lhs.data).cmp(&ns_rank(&rhs.data)))
+        .then_with(|| def_path_data_sort_key(&lhs.data).cmp(&def_path_data_sort_key(&rhs.data)))
         .then_with(|| lhs.disambiguator.cmp(&rhs.disambiguator))
 }
 
