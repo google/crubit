@@ -4,7 +4,7 @@
 
 use arc_anyhow::Result;
 use googletest::gtest;
-use ir::{ir_generated, MemberFuncSemantic};
+use ir::{ir_generated, RustBody};
 use ir_testing::make_test_ir;
 use multiplatform_ir_testing::ir_proto_from_cc;
 use multiplatform_testing::test_platform;
@@ -223,34 +223,34 @@ fn test_type_alias_proto() -> Result<()> {
 }
 
 #[gtest]
-fn test_member_func_semantic_proto() -> Result<()> {
-    let semantic_setter = ir::proto!(ir_generated::MemberFuncSemantic {
-        setter: __ {
+fn test_rust_body_proto() -> Result<()> {
+    let write_field = ir::proto!(ir_generated::RustBody {
+        write_field: __ {
             r#type: __ { variant: __ { primitive: ir::Primitive::Int } },
             offset: 32usize
         },
     });
-    let MemberFuncSemantic::Setter(s) = semantic_setter else {
-        panic!("expected Setter");
+    let RustBody::WriteField(s) = write_field else {
+        panic!("expected WriteField");
     };
     assert_eq!(s.offset, 32);
     assert!(matches!(s.type_.variant(), ir::CcTypeVariant::Primitive(ir::Primitive::Int)));
 
-    let semantic_getter = ir::proto!(ir_generated::MemberFuncSemantic {
-        getter: __ {
+    let read_field = ir::proto!(ir_generated::RustBody {
+        read_field: __ {
             r#type: __ { variant: __ { primitive: ir::Primitive::Int } },
             offset: 32usize
         },
     });
-    let MemberFuncSemantic::Getter(g) = semantic_getter else {
-        panic!("expected Getter");
+    let RustBody::ReadField(g) = read_field else {
+        panic!("expected ReadField");
     };
     assert_eq!(g.offset, 32);
     assert!(matches!(g.type_.variant(), ir::CcTypeVariant::Primitive(ir::Primitive::Int)));
 
-    let mut semantic_constructor = MemberFuncSemantic::EMPTY;
-    semantic_constructor.set_constructor();
-    assert_eq!(semantic_constructor, MemberFuncSemantic::Constructor);
+    let mut zero_init = RustBody::EMPTY;
+    zero_init.set_zero_init();
+    assert_eq!(zero_init, RustBody::ZeroInit);
     Ok(())
 }
 

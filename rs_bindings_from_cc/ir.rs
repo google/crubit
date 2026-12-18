@@ -28,7 +28,7 @@ pub use ir_generated::cc_type::{
 };
 pub use ir_generated::constant::{Kind as ConstantValue, MacroKind};
 pub use ir_generated::instance_method_metadata::ReferenceQualification;
-pub use ir_generated::member_func_semantic::{Getter, Setter};
+pub use ir_generated::rust_body::{ReadField, WriteField};
 pub use ir_generated::template_specialization::Kind as TemplateSpecializationKind;
 pub use ir_generated::unsupported_item::{
     Kind as UnsupportedItemKind, Path as UnsupportedItemPath,
@@ -37,11 +37,11 @@ pub use ir_generated::{
     AccessSpecifier, ArrayValue, BaseClass, Blocker, BridgeType, CallingConv as CcCallingConv,
     CcType, Comment, Constant, DeclLocation, DetectedHasher, Enum, Enumerator, ExistingRustType,
     Field, FloatConstant, FormattedError, Func, FuncParam, GlobalVar, HeaderName, Identifier,
-    IncompleteRecord, InstanceMethodMetadata, IntegerConstant, Item, LifetimeName,
-    MemberFuncSemantic, Namespace, Operator, OwnedPtrConfig, PointerTypeKind, Primitive, Record,
-    RecordType, SafetyAnnotation, SizeAlign, SourceLocation, SpecialMemberFunc,
-    StatusOrOptionalString, TemplateArg, TemplateSpecialization, TraitDerives, TraitImplPolarity,
-    TypeAlias, UnqualifiedIdentifier, UnsupportedItem, UseMod,
+    IncompleteRecord, InstanceMethodMetadata, IntegerConstant, Item, LifetimeName, Namespace,
+    Operator, OwnedPtrConfig, PointerTypeKind, Primitive, Record, RecordType, RustBody,
+    SafetyAnnotation, SizeAlign, SourceLocation, SpecialMemberFunc, StatusOrOptionalString,
+    TemplateArg, TemplateSpecialization, TraitDerives, TraitImplPolarity, TypeAlias,
+    UnqualifiedIdentifier, UnsupportedItem, UseMod,
 };
 
 /// Common data about all items.

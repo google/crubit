@@ -170,7 +170,7 @@ bool AstConsumer::shouldSkipFunctionBody(clang::Decl* decl) {
     return false;
   }
   // Keep the bodies of functions that the importer may import as part of the
-  // current target, so that `GetMemberFuncSemantic`, `GetFunctionSourceText`
+  // current target, so that `GetRustBody`, `GetFunctionSourceText`
   // (`--carcinize`), and current-target diagnostics still see them. These
   // include the members of full class template specializations wherever they
   // are written (see `GetOwningTarget`). The importer usually imports the

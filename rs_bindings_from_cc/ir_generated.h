@@ -40,9 +40,9 @@ struct CRUBIT_FFI_TRIVIAL_ABI Operator;
 struct CRUBIT_FFI_TRIVIAL_ABI UnqualifiedIdentifier;
 struct CRUBIT_FFI_TRIVIAL_ABI FuncParam;
 struct CRUBIT_FFI_TRIVIAL_ABI InstanceMethodMetadata;
-namespace member_func_semantic { struct CRUBIT_FFI_TRIVIAL_ABI Setter; }
-namespace member_func_semantic { struct CRUBIT_FFI_TRIVIAL_ABI Getter; }
-struct CRUBIT_FFI_TRIVIAL_ABI MemberFuncSemantic;
+namespace rust_body { struct CRUBIT_FFI_TRIVIAL_ABI WriteField; }
+namespace rust_body { struct CRUBIT_FFI_TRIVIAL_ABI ReadField; }
+struct CRUBIT_FFI_TRIVIAL_ABI RustBody;
 struct CRUBIT_FFI_TRIVIAL_ABI Func;
 struct CRUBIT_FFI_TRIVIAL_ABI StatusOrOptionalString;
 struct CRUBIT_FFI_TRIVIAL_ABI Field;
@@ -782,89 +782,89 @@ struct CRUBIT_FFI_TRIVIAL_ABI InstanceMethodMetadata {
   bool is_virtual_{};
 };
 
-namespace member_func_semantic {
-struct CRUBIT_FFI_TRIVIAL_ABI Setter {
+namespace rust_body {
+struct CRUBIT_FFI_TRIVIAL_ABI WriteField {
   const ::crubit::ffi::CcType& type() const { return type_; }
   ::crubit::ffi::CcType* mutable_type() { return &type_; }
   size_t offset() const { return offset_; }
   void set_offset(size_t value) { offset_ = value; }
-  friend bool operator==(const Setter&, const Setter&) = default;
+  friend bool operator==(const WriteField&, const WriteField&) = default;
   ::crubit::ffi::CcType type_{};
   size_t offset_{};
 };
-}  // namespace member_func_semantic
+}  // namespace rust_body
 
-namespace member_func_semantic {
-struct CRUBIT_FFI_TRIVIAL_ABI Getter {
+namespace rust_body {
+struct CRUBIT_FFI_TRIVIAL_ABI ReadField {
   const ::crubit::ffi::CcType& type() const { return type_; }
   ::crubit::ffi::CcType* mutable_type() { return &type_; }
   size_t offset() const { return offset_; }
   void set_offset(size_t value) { offset_ = value; }
-  friend bool operator==(const Getter&, const Getter&) = default;
+  friend bool operator==(const ReadField&, const ReadField&) = default;
   ::crubit::ffi::CcType type_{};
   size_t offset_{};
 };
-}  // namespace member_func_semantic
+}  // namespace rust_body
 
-struct CRUBIT_FFI_TRIVIAL_ABI MemberFuncSemantic {
-  using Setter = ::crubit::ffi::member_func_semantic::Setter;
-  using Getter = ::crubit::ffi::member_func_semantic::Getter;
+struct CRUBIT_FFI_TRIVIAL_ABI RustBody {
+  using WriteField = ::crubit::ffi::rust_body::WriteField;
+  using ReadField = ::crubit::ffi::rust_body::ReadField;
   enum Case : uint32_t {
-    kSetter = 0,
-    kGetter = 1,
-    kConstructor = 2,
+    kWriteField = 0,
+    kReadField = 1,
+    kZeroInit = 2,
   };
-  MemberFuncSemantic() : tag_(kSetter), payload_() {}
-  MemberFuncSemantic(const MemberFuncSemantic& other) : tag_(kSetter), payload_() { CopyFrom(other); }
-  MemberFuncSemantic(MemberFuncSemantic&& other) noexcept : tag_(kSetter), payload_() { MoveFrom(std::move(other)); }
-  MemberFuncSemantic& operator=(const MemberFuncSemantic& other) {
-    if (this != &other) { MemberFuncSemantic tmp(other); MoveFrom(std::move(tmp)); }
+  RustBody() : tag_(kWriteField), payload_() {}
+  RustBody(const RustBody& other) : tag_(kWriteField), payload_() { CopyFrom(other); }
+  RustBody(RustBody&& other) noexcept : tag_(kWriteField), payload_() { MoveFrom(std::move(other)); }
+  RustBody& operator=(const RustBody& other) {
+    if (this != &other) { RustBody tmp(other); MoveFrom(std::move(tmp)); }
     return *this;
   }
-  MemberFuncSemantic& operator=(MemberFuncSemantic&& other) noexcept {
+  RustBody& operator=(RustBody&& other) noexcept {
     if (this != &other) { MoveFrom(std::move(other)); }
     return *this;
   }
-  ~MemberFuncSemantic() { Destroy(); }
+  ~RustBody() { Destroy(); }
   // NOLINTNEXTLINE(google-explicit-constructor)
-  MemberFuncSemantic(::crubit::ffi::member_func_semantic::Setter value) : tag_(kSetter), payload_(kSetter) { new (&payload_.setter_) ::crubit::ffi::member_func_semantic::Setter(std::move(value)); }
+  RustBody(::crubit::ffi::rust_body::WriteField value) : tag_(kWriteField), payload_(kWriteField) { new (&payload_.write_field_) ::crubit::ffi::rust_body::WriteField(std::move(value)); }
   // NOLINTNEXTLINE(google-explicit-constructor)
-  MemberFuncSemantic(::crubit::ffi::member_func_semantic::Getter value) : tag_(kGetter), payload_(kGetter) { new (&payload_.getter_) ::crubit::ffi::member_func_semantic::Getter(std::move(value)); }
-  static MemberFuncSemantic Constructor() { MemberFuncSemantic res; res.set_constructor(); return res; }
+  RustBody(::crubit::ffi::rust_body::ReadField value) : tag_(kReadField), payload_(kReadField) { new (&payload_.read_field_) ::crubit::ffi::rust_body::ReadField(std::move(value)); }
+  static RustBody ZeroInit() { RustBody res; res.set_zero_init(); return res; }
   void Clear() {
     Destroy();
-    tag_ = kSetter;
-    new (&payload_.setter_) ::crubit::ffi::member_func_semantic::Setter();
+    tag_ = kWriteField;
+    new (&payload_.write_field_) ::crubit::ffi::rust_body::WriteField();
   }
   Case kind() const { return tag_; }
-  bool has_setter() const { return tag_ == kSetter; }
-  const ::crubit::ffi::member_func_semantic::Setter& setter() const { return has_setter() ? payload_.setter_ : DefaultValue<::crubit::ffi::member_func_semantic::Setter>(); }
-  ::crubit::ffi::member_func_semantic::Setter* mutable_setter() {
-    if (!has_setter()) {
+  bool has_write_field() const { return tag_ == kWriteField; }
+  const ::crubit::ffi::rust_body::WriteField& write_field() const { return has_write_field() ? payload_.write_field_ : DefaultValue<::crubit::ffi::rust_body::WriteField>(); }
+  ::crubit::ffi::rust_body::WriteField* mutable_write_field() {
+    if (!has_write_field()) {
       Destroy();
-      tag_ = kSetter;
-      new (&payload_.setter_) ::crubit::ffi::member_func_semantic::Setter();
+      tag_ = kWriteField;
+      new (&payload_.write_field_) ::crubit::ffi::rust_body::WriteField();
     }
-    return &payload_.setter_;
+    return &payload_.write_field_;
   }
-  bool has_getter() const { return tag_ == kGetter; }
-  const ::crubit::ffi::member_func_semantic::Getter& getter() const { return has_getter() ? payload_.getter_ : DefaultValue<::crubit::ffi::member_func_semantic::Getter>(); }
-  ::crubit::ffi::member_func_semantic::Getter* mutable_getter() {
-    if (!has_getter()) {
+  bool has_read_field() const { return tag_ == kReadField; }
+  const ::crubit::ffi::rust_body::ReadField& read_field() const { return has_read_field() ? payload_.read_field_ : DefaultValue<::crubit::ffi::rust_body::ReadField>(); }
+  ::crubit::ffi::rust_body::ReadField* mutable_read_field() {
+    if (!has_read_field()) {
       Destroy();
-      tag_ = kGetter;
-      new (&payload_.getter_) ::crubit::ffi::member_func_semantic::Getter();
+      tag_ = kReadField;
+      new (&payload_.read_field_) ::crubit::ffi::rust_body::ReadField();
     }
-    return &payload_.getter_;
+    return &payload_.read_field_;
   }
-  bool has_constructor() const { return tag_ == kConstructor; }
-  void set_constructor() { Destroy(); tag_ = kConstructor; }
-  friend bool operator==(const MemberFuncSemantic& lhs, const MemberFuncSemantic& rhs) {
+  bool has_zero_init() const { return tag_ == kZeroInit; }
+  void set_zero_init() { Destroy(); tag_ = kZeroInit; }
+  friend bool operator==(const RustBody& lhs, const RustBody& rhs) {
     if (lhs.tag_ != rhs.tag_) return false;
     switch (lhs.tag_) {
-      case kSetter: return lhs.payload_.setter_ == rhs.payload_.setter_;
-      case kGetter: return lhs.payload_.getter_ == rhs.payload_.getter_;
-      case kConstructor: return true;
+      case kWriteField: return lhs.payload_.write_field_ == rhs.payload_.write_field_;
+      case kReadField: return lhs.payload_.read_field_ == rhs.payload_.read_field_;
+      case kZeroInit: return true;
       default: CRUBIT_CHECK(false);
     }
     return false;
@@ -872,43 +872,43 @@ struct CRUBIT_FFI_TRIVIAL_ABI MemberFuncSemantic {
  private:
   void Destroy() {
     switch (tag_) {
-      case kSetter: std::destroy_at(&payload_.setter_); break;
-      case kGetter: std::destroy_at(&payload_.getter_); break;
-      case kConstructor: break;
+      case kWriteField: std::destroy_at(&payload_.write_field_); break;
+      case kReadField: std::destroy_at(&payload_.read_field_); break;
+      case kZeroInit: break;
       default: CRUBIT_CHECK(false);
     }
   }
-  void CopyFrom(const MemberFuncSemantic& other) {
+  void CopyFrom(const RustBody& other) {
     Destroy();
     tag_ = other.tag_;
     switch (tag_) {
-      case kSetter: new (&payload_.setter_) ::crubit::ffi::member_func_semantic::Setter(other.payload_.setter_); break;
-      case kGetter: new (&payload_.getter_) ::crubit::ffi::member_func_semantic::Getter(other.payload_.getter_); break;
-      case kConstructor: break;
+      case kWriteField: new (&payload_.write_field_) ::crubit::ffi::rust_body::WriteField(other.payload_.write_field_); break;
+      case kReadField: new (&payload_.read_field_) ::crubit::ffi::rust_body::ReadField(other.payload_.read_field_); break;
+      case kZeroInit: break;
       default: CRUBIT_CHECK(false);
     }
   }
-  void MoveFrom(MemberFuncSemantic&& other) noexcept {
+  void MoveFrom(RustBody&& other) noexcept {
     Destroy();
     tag_ = other.tag_;
     switch (tag_) {
-      case kSetter: new (&payload_.setter_) ::crubit::ffi::member_func_semantic::Setter(std::move(other.payload_.setter_)); break;
-      case kGetter: new (&payload_.getter_) ::crubit::ffi::member_func_semantic::Getter(std::move(other.payload_.getter_)); break;
-      case kConstructor: break;
+      case kWriteField: new (&payload_.write_field_) ::crubit::ffi::rust_body::WriteField(std::move(other.payload_.write_field_)); break;
+      case kReadField: new (&payload_.read_field_) ::crubit::ffi::rust_body::ReadField(std::move(other.payload_.read_field_)); break;
+      case kZeroInit: break;
       default: CRUBIT_CHECK(false);
     }
     other.Clear();
   }
   Case tag_;
   union CRUBIT_FFI_TRIVIAL_ABI Payload {
-    Payload() : setter_() {}
+    Payload() : write_field_() {}
     explicit Payload(Case) : empty_(0) {}
     Payload(const Payload&) {}
     Payload(Payload&&) noexcept {}
     ~Payload() {}
     char empty_;
-    ::crubit::ffi::member_func_semantic::Setter setter_;
-    ::crubit::ffi::member_func_semantic::Getter getter_;
+    ::crubit::ffi::rust_body::WriteField write_field_;
+    ::crubit::ffi::rust_body::ReadField read_field_;
   } payload_;
 };
 
@@ -997,10 +997,10 @@ struct CRUBIT_FFI_TRIVIAL_ABI Func {
   FfiVec<FfiString>* mutable_lifetime_inputs() { return &lifetime_inputs_; }
   void clear_lifetime_inputs() { lifetime_inputs_.clear(); }
   void add_lifetime_inputs(std::string_view value) { lifetime_inputs_.push_back(FfiString(value)); }
-  bool has_semantic() const { return (has_bits_ & 0x400ULL) != 0; }
-  void clear_semantic() { has_bits_ &= ~0x400ULL; semantic_ = {}; }
-  const ::crubit::ffi::MemberFuncSemantic& semantic() const { return semantic_; }
-  ::crubit::ffi::MemberFuncSemantic* mutable_semantic() { has_bits_ |= 0x400ULL; return &semantic_; }
+  bool has_rust_body() const { return (has_bits_ & 0x400ULL) != 0; }
+  void clear_rust_body() { has_bits_ &= ~0x400ULL; rust_body_ = {}; }
+  const ::crubit::ffi::RustBody& rust_body() const { return rust_body_; }
+  ::crubit::ffi::RustBody* mutable_rust_body() { has_bits_ |= 0x400ULL; return &rust_body_; }
   bool is_pub_crate() const { return is_pub_crate_; }
   void set_is_pub_crate(bool value) { is_pub_crate_ = value; }
   friend bool operator==(const Func&, const Func&) = default;
@@ -1034,7 +1034,7 @@ struct CRUBIT_FFI_TRIVIAL_ABI Func {
   bool must_bind_{};
   FfiString inline_cpp_source_text_{};
   FfiVec<FfiString> lifetime_inputs_{};
-  ::crubit::ffi::MemberFuncSemantic semantic_{};
+  ::crubit::ffi::RustBody rust_body_{};
   bool is_pub_crate_{};
 };
 
@@ -3701,37 +3701,37 @@ static_assert(
   sizeof(size_t) != 8 ||
   offsetof(InstanceMethodMetadata, is_virtual_) ==
     5);
-static_assert(std::is_standard_layout_v<member_func_semantic::Setter>);
+static_assert(std::is_standard_layout_v<rust_body::WriteField>);
 static_assert(
   sizeof(size_t) != 8 ||
-  (sizeof(member_func_semantic::Setter) == 144 &&
-    alignof(member_func_semantic::Setter) == 8));
+  (sizeof(rust_body::WriteField) == 144 &&
+    alignof(rust_body::WriteField) == 8));
 static_assert(
   sizeof(size_t) != 8 ||
-  offsetof(member_func_semantic::Setter, type_) ==
+  offsetof(rust_body::WriteField, type_) ==
     0);
 static_assert(
   sizeof(size_t) != 8 ||
-  offsetof(member_func_semantic::Setter, offset_) ==
+  offsetof(rust_body::WriteField, offset_) ==
     136);
-static_assert(std::is_standard_layout_v<member_func_semantic::Getter>);
+static_assert(std::is_standard_layout_v<rust_body::ReadField>);
 static_assert(
   sizeof(size_t) != 8 ||
-  (sizeof(member_func_semantic::Getter) == 144 &&
-    alignof(member_func_semantic::Getter) == 8));
+  (sizeof(rust_body::ReadField) == 144 &&
+    alignof(rust_body::ReadField) == 8));
 static_assert(
   sizeof(size_t) != 8 ||
-  offsetof(member_func_semantic::Getter, type_) ==
+  offsetof(rust_body::ReadField, type_) ==
     0);
 static_assert(
   sizeof(size_t) != 8 ||
-  offsetof(member_func_semantic::Getter, offset_) ==
+  offsetof(rust_body::ReadField, offset_) ==
     136);
-static_assert(std::is_standard_layout_v<MemberFuncSemantic>);
+static_assert(std::is_standard_layout_v<RustBody>);
 static_assert(
   sizeof(size_t) != 8 ||
-  (sizeof(MemberFuncSemantic) == 152 &&
-    alignof(MemberFuncSemantic) == 8));
+  (sizeof(RustBody) == 152 &&
+    alignof(RustBody) == 8));
 static_assert(std::is_standard_layout_v<Func>);
 static_assert(
   sizeof(size_t) != 8 ||
@@ -3855,7 +3855,7 @@ static_assert(
     496);
 static_assert(
   sizeof(size_t) != 8 ||
-  offsetof(Func, semantic_) ==
+  offsetof(Func, rust_body_) ==
     520);
 static_assert(
   sizeof(size_t) != 8 ||

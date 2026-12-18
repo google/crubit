@@ -437,7 +437,7 @@ std::optional<PropertyFieldInfo> GetPropertyFieldInfo(
       record_decl->getASTContext().getASTRecordLayout(record_decl);
   size_t offset = layout.getFieldOffset(field_decl->getFieldIndex());
 
-  // A consumer of `MemberFuncSemantic` may read or write the field with a typed
+  // A consumer of `RustBody` may read or write the field with a typed
   // access, which requires the field to be aligned for its type in every object
   // of this record type. That is the case only if both the offset of the field
   // and the alignment of the record are multiples of the alignment of the
@@ -517,13 +517,13 @@ bool ZeroInitIsAllZeroBytes(const clang::ASTContext& ast_context,
   return true;
 }
 
-// Returns the semantic of a constructor, if any.
+// Returns the Rust body of a constructor, if any.
 //
 // A trivial default constructor leaves the object uninitialized. The C++ thunk
 // for it value-initializes the object instead (`crubit::construct_at(p)`),
 // which zero-initializes it. If that produces all zero bytes, the constructor
 // can be implemented without a thunk, by filling the object with zero bytes.
-std::optional<crubit::ffi::MemberFuncSemantic> GetConstructorSemantic(
+std::optional<crubit::ffi::RustBody> GetConstructorRustBody(
     const clang::CXXConstructorDecl* ctor_decl) {
   if (!ctor_decl->isDefaultConstructor() || !ctor_decl->isTrivial() ||
       ctor_decl->isDeleted()) {
@@ -533,19 +533,19 @@ std::optional<crubit::ffi::MemberFuncSemantic> GetConstructorSemantic(
   if (!ZeroInitIsAllZeroBytes(record_decl->getASTContext(), *record_decl)) {
     return std::nullopt;
   }
-  crubit::ffi::MemberFuncSemantic semantic;
-  semantic.set_constructor();
-  return semantic;
+  crubit::ffi::RustBody rust_body;
+  rust_body.set_zero_init();
+  return rust_body;
 }
 
-std::optional<crubit::ffi::MemberFuncSemantic> GetMemberFuncSemantic(
+std::optional<crubit::ffi::RustBody> GetRustBody(
     ImportContext& ictx, const clang::FunctionDecl* function_decl) {
   // A constructor initializes a new object rather than updating an existing
   // one, so it is never a getter or setter, even if its body has the same shape
   // as a setter's: `S(int x) { x_ = x; }`.
   if (const auto* ctor_decl =
           clang::dyn_cast<clang::CXXConstructorDecl>(function_decl)) {
-    return GetConstructorSemantic(ctor_decl);
+    return GetConstructorRustBody(ctor_decl);
   }
   auto* method_decl = clang::dyn_cast<clang::CXXMethodDecl>(function_decl);
   bool is_instance_method = method_decl && method_decl->isInstance();
@@ -664,10 +664,11 @@ std::optional<crubit::ffi::MemberFuncSemantic> GetMemberFuncSemantic(
         field_info->qual_type.getCanonicalType()) {
       return std::nullopt;
     }
-    crubit::ffi::MemberFuncSemantic semantic;
-    *semantic.mutable_getter()->mutable_type() = std::move(field_info->type);
-    semantic.mutable_getter()->set_offset(field_info->offset);
-    return semantic;
+    crubit::ffi::RustBody rust_body;
+    *rust_body.mutable_read_field()->mutable_type() =
+        std::move(field_info->type);
+    rust_body.mutable_read_field()->set_offset(field_info->offset);
+    return rust_body;
   } else {
     const clang::Expr* expr =
         clang::dyn_cast<clang::Expr>(compound_stmt->body_back());
@@ -726,10 +727,11 @@ std::optional<crubit::ffi::MemberFuncSemantic> GetMemberFuncSemantic(
         field_info->qual_type.getCanonicalType()) {
       return std::nullopt;
     }
-    crubit::ffi::MemberFuncSemantic semantic;
-    *semantic.mutable_setter()->mutable_type() = std::move(field_info->type);
-    semantic.mutable_setter()->set_offset(field_info->offset);
-    return semantic;
+    crubit::ffi::RustBody rust_body;
+    *rust_body.mutable_write_field()->mutable_type() =
+        std::move(field_info->type);
+    rust_body.mutable_write_field()->set_offset(field_info->offset);
+    return rust_body;
   }
 }
 
@@ -1450,9 +1452,9 @@ std::unique_ptr<crubit::ffi::Item> FunctionDeclImporter::Import(
   if (source_text.has_value()) {
     func->set_inline_cpp_source_text(*source_text);
   }
-  auto semantic = GetMemberFuncSemantic(ictx_, function_decl);
-  if (semantic.has_value()) {
-    *func->mutable_semantic() = std::move(*semantic);
+  auto rust_body = GetRustBody(ictx_, function_decl);
+  if (rust_body.has_value()) {
+    *func->mutable_rust_body() = std::move(*rust_body);
   }
   return item;
 }

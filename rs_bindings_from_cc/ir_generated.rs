@@ -100,7 +100,6 @@ macro_rules! __proto_call_setter {
     ($msg:ident, func, $($arg:tt)*) => { $msg.set_func($($arg)*) };
     ($msg:ident, func_pointer, $($arg:tt)*) => { $msg.set_func_pointer($($arg)*) };
     ($msg:ident, generate_error_report, $($arg:tt)*) => { $msg.set_generate_error_report($($arg)*) };
-    ($msg:ident, getter, $($arg:tt)*) => { $msg.set_getter($($arg)*) };
     ($msg:ident, global_var, $($arg:tt)*) => { $msg.set_global_var($($arg)*) };
     ($msg:ident, has_private_or_deleted_operator_delete, $($arg:tt)*) => { $msg.set_has_private_or_deleted_operator_delete($($arg)*) };
     ($msg:ident, has_private_pointer_or_reference_fields, $($arg:tt)*) => { $msg.set_has_private_pointer_or_reference_fields($($arg)*) };
@@ -192,6 +191,7 @@ macro_rules! __proto_call_setter {
     ($msg:ident, proto_message_bridge, $($arg:tt)*) => { $msg.set_proto_message_bridge($($arg)*) };
     ($msg:ident, public_headers, $($arg:tt)*) => { $msg.set_public_headers($($arg)*) };
     ($msg:ident, r#type, $($arg:tt)*) => { $msg.set_type($($arg)*) };
+    ($msg:ident, read_field, $($arg:tt)*) => { $msg.set_read_field($($arg)*) };
     ($msg:ident, record, $($arg:tt)*) => { $msg.set_record($($arg)*) };
     ($msg:ident, record_type, $($arg:tt)*) => { $msg.set_record_type($($arg)*) };
     ($msg:ident, reexported_namespaces, $($arg:tt)*) => { $msg.set_reexported_namespaces($($arg)*) };
@@ -200,15 +200,14 @@ macro_rules! __proto_call_setter {
     ($msg:ident, rs_api, $($arg:tt)*) => { $msg.set_rs_api($($arg)*) };
     ($msg:ident, rs_api_impl, $($arg:tt)*) => { $msg.set_rs_api_impl($($arg)*) };
     ($msg:ident, rs_name, $($arg:tt)*) => { $msg.set_rs_name($($arg)*) };
+    ($msg:ident, rust_body, $($arg:tt)*) => { $msg.set_rust_body($($arg)*) };
     ($msg:ident, rust_identifier, $($arg:tt)*) => { $msg.set_rust_identifier($($arg)*) };
     ($msg:ident, rust_name, $($arg:tt)*) => { $msg.set_rust_name($($arg)*) };
     ($msg:ident, rustfmt_config_path, $($arg:tt)*) => { $msg.set_rustfmt_config_path($($arg)*) };
     ($msg:ident, rustfmt_exe_path, $($arg:tt)*) => { $msg.set_rustfmt_exe_path($($arg)*) };
     ($msg:ident, safety_annotation, $($arg:tt)*) => { $msg.set_safety_annotation($($arg)*) };
     ($msg:ident, second_type, $($arg:tt)*) => { $msg.set_second_type($($arg)*) };
-    ($msg:ident, semantic, $($arg:tt)*) => { $msg.set_semantic($($arg)*) };
     ($msg:ident, send, $($arg:tt)*) => { $msg.set_send($($arg)*) };
-    ($msg:ident, setter, $($arg:tt)*) => { $msg.set_setter($($arg)*) };
     ($msg:ident, size, $($arg:tt)*) => { $msg.set_size($($arg)*) };
     ($msg:ident, size_align, $($arg:tt)*) => { $msg.set_size_align($($arg)*) };
     ($msg:ident, spelling, $($arg:tt)*) => { $msg.set_spelling($($arg)*) };
@@ -243,6 +242,8 @@ macro_rules! __proto_call_setter {
     ($msg:ident, value_type, $($arg:tt)*) => { $msg.set_value_type($($arg)*) };
     ($msg:ident, variant, $($arg:tt)*) => { $msg.set_variant($($arg)*) };
     ($msg:ident, wrapped_value, $($arg:tt)*) => { $msg.set_wrapped_value($($arg)*) };
+    ($msg:ident, write_field, $($arg:tt)*) => { $msg.set_write_field($($arg)*) };
+    ($msg:ident, zero_init, $($arg:tt)*) => { $msg.set_zero_init($($arg)*) };
 }
 
 #[rustfmt::skip]
@@ -1318,39 +1319,39 @@ mod __defs {
 
     #[repr(C, u32)]
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-    pub enum MemberFuncSemantic {
-        Setter(member_func_semantic::Setter) = 0,
-        Getter(member_func_semantic::Getter) = 1,
-        Constructor = 2,
+    pub enum RustBody {
+        WriteField(rust_body::WriteField) = 0,
+        ReadField(rust_body::ReadField) = 1,
+        ZeroInit = 2,
     }
 
-    impl Default for MemberFuncSemantic {
+    impl Default for RustBody {
         fn default() -> Self {
             Self::EMPTY
         }
     }
-    impl FfiDefault for MemberFuncSemantic {
+    impl FfiDefault for RustBody {
         const EMPTY_REF: &'static Self = &Self::EMPTY;
     }
 
-    impl MemberFuncSemantic {
-        pub const EMPTY: Self = Self::Setter(member_func_semantic::Setter::EMPTY);
-        pub fn set_setter(&mut self, val: member_func_semantic::Setter) -> &mut member_func_semantic::Setter {
-            *self = Self::Setter(val);
-            let Self::Setter(ref mut inner) = *self else {
+    impl RustBody {
+        pub const EMPTY: Self = Self::WriteField(rust_body::WriteField::EMPTY);
+        pub fn set_write_field(&mut self, val: rust_body::WriteField) -> &mut rust_body::WriteField {
+            *self = Self::WriteField(val);
+            let Self::WriteField(ref mut inner) = *self else {
                 unreachable!()
             };
             inner
         }
-        pub fn set_getter(&mut self, val: member_func_semantic::Getter) -> &mut member_func_semantic::Getter {
-            *self = Self::Getter(val);
-            let Self::Getter(ref mut inner) = *self else {
+        pub fn set_read_field(&mut self, val: rust_body::ReadField) -> &mut rust_body::ReadField {
+            *self = Self::ReadField(val);
+            let Self::ReadField(ref mut inner) = *self else {
                 unreachable!()
             };
             inner
         }
-        pub fn set_constructor(&mut self) {
-            *self = Self::Constructor;
+        pub fn set_zero_init(&mut self) {
+            *self = Self::ZeroInit;
         }
     }
 
@@ -1387,7 +1388,7 @@ mod __defs {
         pub must_bind: bool,
         pub inline_cpp_source_text: FfiString,
         pub lifetime_inputs: FfiVec<FfiString>,
-        pub semantic: MemberFuncSemantic,
+        pub rust_body: RustBody,
         pub is_pub_crate: bool,
     }
 
@@ -1424,7 +1425,7 @@ mod __defs {
                     && self.must_bind == other.must_bind
                     && self.inline_cpp_source_text == other.inline_cpp_source_text
                     && self.lifetime_inputs == other.lifetime_inputs
-                    && self.semantic == other.semantic
+                    && self.rust_body == other.rust_body
                     && self.is_pub_crate == other.is_pub_crate)
         }
     }
@@ -1466,7 +1467,7 @@ mod __defs {
                 .field("must_bind", &self.must_bind)
                 .field("inline_cpp_source_text", &self.inline_cpp_source_text())
                 .field("lifetime_inputs", &self.lifetime_inputs)
-                .field("semantic", &self.semantic())
+                .field("rust_body", &self.rust_body())
                 .field("is_pub_crate", &self.is_pub_crate)
                 .finish()
         }
@@ -1513,7 +1514,7 @@ mod __defs {
             must_bind: false,
             inline_cpp_source_text: FfiString::EMPTY,
             lifetime_inputs: FfiVec::EMPTY,
-            semantic: MemberFuncSemantic::EMPTY,
+            rust_body: RustBody::EMPTY,
             is_pub_crate: false,
         };
         pub fn cc_name(&self) -> &UnqualifiedIdentifier {
@@ -1673,15 +1674,15 @@ mod __defs {
         pub fn lifetime_inputs(&self) -> &[FfiString] {
             self.lifetime_inputs.as_slice()
         }
-        pub fn has_semantic(&self) -> bool {
+        pub fn has_rust_body(&self) -> bool {
             (self.has_bits & 0x400) != 0
         }
-        pub fn clear_semantic(&mut self) {
+        pub fn clear_rust_body(&mut self) {
             self.has_bits &= !0x400;
-            self.semantic = MemberFuncSemantic::EMPTY;
+            self.rust_body = RustBody::EMPTY;
         }
-        pub fn semantic(&self) -> Option<&MemberFuncSemantic> {
-            self.has_semantic().then(|| &self.semantic)
+        pub fn rust_body(&self) -> Option<&RustBody> {
+            self.has_rust_body().then(|| &self.rust_body)
         }
         pub fn is_pub_crate(&self) -> bool {
             self.is_pub_crate
@@ -1807,10 +1808,10 @@ mod __defs {
         pub fn set_lifetime_inputs(&mut self, val: FfiVec<FfiString>) {
             self.lifetime_inputs = val;
         }
-        pub fn set_semantic(&mut self, val: MemberFuncSemantic) -> &mut MemberFuncSemantic {
+        pub fn set_rust_body(&mut self, val: RustBody) -> &mut RustBody {
             self.has_bits |= 0x400;
-            self.semantic = val;
-            &mut self.semantic
+            self.rust_body = val;
+            &mut self.rust_body
         }
         pub fn set_is_pub_crate(&mut self, val: bool) -> &mut bool {
             self.is_pub_crate = val;
@@ -6390,26 +6391,26 @@ mod __defs {
         }
     }
 
-    pub mod member_func_semantic {
+    pub mod rust_body {
         use super::*;
 
         #[repr(C)]
         #[derive(Debug,Clone, PartialEq, Eq, Hash)]
-        pub struct Setter {
+        pub struct WriteField {
             pub type_: super::CcType,
             pub offset: usize,
         }
 
-        impl super::FfiDefault for Setter {
+        impl super::FfiDefault for WriteField {
             const EMPTY_REF: &'static Self = &Self::EMPTY;
         }
-        impl Default for Setter {
+        impl Default for WriteField {
             fn default() -> Self {
                 Self::EMPTY
             }
         }
 
-        impl Setter {
+        impl WriteField {
             pub const EMPTY: Self = Self {
                 type_: super::CcType::EMPTY,
                 offset: 0,
@@ -6432,21 +6433,21 @@ mod __defs {
 
         #[repr(C)]
         #[derive(Debug,Clone, PartialEq, Eq, Hash)]
-        pub struct Getter {
+        pub struct ReadField {
             pub type_: super::CcType,
             pub offset: usize,
         }
 
-        impl super::FfiDefault for Getter {
+        impl super::FfiDefault for ReadField {
             const EMPTY_REF: &'static Self = &Self::EMPTY;
         }
-        impl Default for Getter {
+        impl Default for ReadField {
             fn default() -> Self {
                 Self::EMPTY
             }
         }
 
-        impl Getter {
+        impl ReadField {
             pub const EMPTY: Self = Self {
                 type_: super::CcType::EMPTY,
                 offset: 0,

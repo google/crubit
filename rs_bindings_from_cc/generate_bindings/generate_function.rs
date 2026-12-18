@@ -1983,22 +1983,22 @@ fn thunkless_impl(
     {
         return None;
     }
-    match func.semantic()? {
-        MemberFuncSemantic::Getter(getter) => {
+    match func.rust_body()? {
+        RustBody::ReadField(getter) => {
             let field_type = db.rs_type_kind(getter.type_.clone()).ok()?;
             if !can_use_thunkless_getter(&field_type, return_type) {
                 return None;
             }
             Some(ThunklessImpl::Getter { offset: getter.offset })
         }
-        MemberFuncSemantic::Setter(setter) => {
+        RustBody::WriteField(setter) => {
             let field_type = db.rs_type_kind(setter.type_.clone()).ok()?;
             if !can_use_thunkless_setter(&field_type, param_types.get(1)?) {
                 return None;
             }
             Some(ThunklessImpl::Setter { field_type, offset: setter.offset })
         }
-        MemberFuncSemantic::Constructor => Some(ThunklessImpl::ZeroedConstructor),
+        RustBody::ZeroInit => Some(ThunklessImpl::ZeroedConstructor),
     }
 }
 

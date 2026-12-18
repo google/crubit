@@ -255,20 +255,28 @@ pub(crate) fn schema() -> Schema {
             is_const: Bool,
             is_virtual: Bool,
         }
-        #[scope("MemberFuncSemantic")]
-        struct Setter {
+        // A `RustBody` describes what a C++ function does precisely enough for its Rust binding to
+        // be implemented in Rust, without calling a C++ thunk.
+        //
+        // Writes the function's (only) non-receiver argument to the field of type `type` at
+        // `offset` bits into the receiver.
+        #[scope("RustBody")]
+        struct WriteField {
             type: CcType,
             offset: Usize,
         }
-        #[scope("MemberFuncSemantic")]
-        struct Getter {
+        // Returns the field of type `type` at `offset` bits into the receiver (for a free function,
+        // its only parameter).
+        #[scope("RustBody")]
+        struct ReadField {
             type: CcType,
             offset: Usize,
         }
-        enum MemberFuncSemantic {
-            Setter(member_func_semantic::Setter),
-            Getter(member_func_semantic::Getter),
-            Constructor,
+        enum RustBody {
+            WriteField(rust_body::WriteField),
+            ReadField(rust_body::ReadField),
+            // Fills the object under construction with zero bytes.
+            ZeroInit,
         }
         struct Func {
             cc_name: UnqualifiedIdentifier,
@@ -311,7 +319,7 @@ pub(crate) fn schema() -> Schema {
             inline_cpp_source_text: Str,
             lifetime_inputs: Vec(Str),
             #[optional]
-            semantic: MemberFuncSemantic,
+            rust_body: RustBody,
             is_pub_crate: Bool,
         }
         enum StatusOrOptionalString {

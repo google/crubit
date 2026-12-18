@@ -194,26 +194,26 @@ const _: () = {
 #[rustfmt::skip]
 #[cfg(target_pointer_width = "64")]
 const _: () = {
-    assert!(core::mem::size_of::<ir::ir_generated::member_func_semantic::Setter>() == 144);
-    assert!(core::mem::align_of::<ir::ir_generated::member_func_semantic::Setter>() == 8);
-    assert!(core::mem::offset_of!(ir::ir_generated::member_func_semantic::Setter, type_) == 0);
-    assert!(core::mem::offset_of!(ir::ir_generated::member_func_semantic::Setter, offset) == 136);
+    assert!(core::mem::size_of::<ir::ir_generated::rust_body::WriteField>() == 144);
+    assert!(core::mem::align_of::<ir::ir_generated::rust_body::WriteField>() == 8);
+    assert!(core::mem::offset_of!(ir::ir_generated::rust_body::WriteField, type_) == 0);
+    assert!(core::mem::offset_of!(ir::ir_generated::rust_body::WriteField, offset) == 136);
 };
 
 #[rustfmt::skip]
 #[cfg(target_pointer_width = "64")]
 const _: () = {
-    assert!(core::mem::size_of::<ir::ir_generated::member_func_semantic::Getter>() == 144);
-    assert!(core::mem::align_of::<ir::ir_generated::member_func_semantic::Getter>() == 8);
-    assert!(core::mem::offset_of!(ir::ir_generated::member_func_semantic::Getter, type_) == 0);
-    assert!(core::mem::offset_of!(ir::ir_generated::member_func_semantic::Getter, offset) == 136);
+    assert!(core::mem::size_of::<ir::ir_generated::rust_body::ReadField>() == 144);
+    assert!(core::mem::align_of::<ir::ir_generated::rust_body::ReadField>() == 8);
+    assert!(core::mem::offset_of!(ir::ir_generated::rust_body::ReadField, type_) == 0);
+    assert!(core::mem::offset_of!(ir::ir_generated::rust_body::ReadField, offset) == 136);
 };
 
 #[rustfmt::skip]
 #[cfg(target_pointer_width = "64")]
 const _: () = {
-    assert!(core::mem::size_of::<ir::ir_generated::MemberFuncSemantic>() == 152);
-    assert!(core::mem::align_of::<ir::ir_generated::MemberFuncSemantic>() == 8);
+    assert!(core::mem::size_of::<ir::ir_generated::RustBody>() == 152);
+    assert!(core::mem::align_of::<ir::ir_generated::RustBody>() == 8);
 };
 
 #[rustfmt::skip]
@@ -250,7 +250,7 @@ const _: () = {
     assert!(core::mem::offset_of!(ir::ir_generated::Func, must_bind) == 472);
     assert!(core::mem::offset_of!(ir::ir_generated::Func, inline_cpp_source_text) == 480);
     assert!(core::mem::offset_of!(ir::ir_generated::Func, lifetime_inputs) == 496);
-    assert!(core::mem::offset_of!(ir::ir_generated::Func, semantic) == 520);
+    assert!(core::mem::offset_of!(ir::ir_generated::Func, rust_body) == 520);
     assert!(core::mem::offset_of!(ir::ir_generated::Func, is_pub_crate) == 672);
 };
 

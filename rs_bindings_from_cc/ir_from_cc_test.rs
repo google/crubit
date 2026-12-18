@@ -88,7 +88,7 @@ fn test_function() {
                 must_bind: false,
                 inline_cpp_source_text: None,
                 lifetime_inputs: [],
-                semantic: None,
+                rust_body: None,
                 is_pub_crate: false,
             }
         }
@@ -8327,7 +8327,7 @@ fn test_impl_debug_default_true() {
 }
 
 #[gtest]
-fn test_getter_semantic() {
+fn test_read_field_rust_body() {
     let proto = ir_proto_from_cc(
         "
         struct Inner { int v; };
@@ -8353,8 +8353,8 @@ fn test_getter_semantic() {
 
     let ir = make_test_ir(&proto).unwrap();
     let func_x = ir.functions().find(|f| f.rs_name() == "x").expect("should find x()");
-    let semantic_x = func_x.semantic().expect("x() should have Getter semantic");
-    let MemberFuncSemantic::Getter(g_x) = semantic_x else {
+    let body_x = func_x.rust_body().expect("x() should have a ReadField body");
+    let RustBody::ReadField(g_x) = body_x else {
         panic!("expected Getter");
     };
 
@@ -8362,8 +8362,8 @@ fn test_getter_semantic() {
         .functions()
         .find(|f| f.rs_name() == "explicit_this_x")
         .expect("should find explicit_this_x()");
-    let semantic_exp = func_exp.semantic().expect("explicit_this_x() should have Getter semantic");
-    let MemberFuncSemantic::Getter(g_exp) = semantic_exp else {
+    let body_exp = func_exp.rust_body().expect("explicit_this_x() should have a ReadField body");
+    let RustBody::ReadField(g_exp) = body_exp else {
         panic!("expected Getter");
     };
     assert_eq!(g_x.offset, g_exp.offset);
@@ -8371,40 +8371,40 @@ fn test_getter_semantic() {
 
     let func_free =
         ir.functions().find(|f| f.rs_name() == "free_get_x").expect("should find free_get_x()");
-    let semantic_free = func_free.semantic().expect("free_get_x() should have Getter semantic");
-    let MemberFuncSemantic::Getter(g_free) = semantic_free else {
+    let body_free = func_free.rust_body().expect("free_get_x() should have a ReadField body");
+    let RustBody::ReadField(g_free) = body_free else {
         panic!("expected Getter");
     };
     assert_eq!(g_x.offset, g_free.offset);
     assert_eq!(g_x.type_, g_free.type_);
 
     let func_inner = ir.functions().find(|f| f.rs_name() == "inner").expect("should find inner()");
-    let semantic_inner = func_inner.semantic().expect("inner() should have Getter semantic");
-    assert!(matches!(semantic_inner, MemberFuncSemantic::Getter(_)));
+    let body_inner = func_inner.rust_body().expect("inner() should have a ReadField body");
+    assert!(matches!(body_inner, RustBody::ReadField(_)));
 
     let func_by_val = ir
         .functions()
         .find(|f| f.rs_name() == "free_get_x_by_value")
         .expect("should find free_get_x_by_value()");
-    assert_eq!(func_by_val.semantic(), None);
+    assert_eq!(func_by_val.rust_body(), None);
 
     let func_inherited =
         ir.functions().find(|f| f.rs_name() == "inherited_x").expect("should find inherited_x()");
-    assert_eq!(func_inherited.semantic(), None);
+    assert_eq!(func_inherited.rust_body(), None);
 
     let func_free_inherited = ir
         .functions()
         .find(|f| f.rs_name() == "free_inherited_x")
         .expect("should find free_inherited_x()");
-    assert_eq!(func_free_inherited.semantic(), None);
+    assert_eq!(func_free_inherited.rust_body(), None);
 
     let func_not =
         ir.functions().find(|f| f.rs_name() == "not_getter").expect("should find not_getter()");
-    assert_eq!(func_not.semantic(), None);
+    assert_eq!(func_not.rust_body(), None);
 }
 
 #[gtest]
-fn test_setter_semantic() {
+fn test_write_field_rust_body() {
     let proto = ir_proto_from_cc(
         "
         class S {
@@ -8422,8 +8422,8 @@ fn test_setter_semantic() {
 
     let ir = make_test_ir(&proto).unwrap();
     let func_x = ir.functions().find(|f| f.rs_name() == "set_x").expect("should find set_x()");
-    let semantic_x = func_x.semantic().expect("set_x() should have Setter semantic");
-    let MemberFuncSemantic::Setter(s_x) = semantic_x else {
+    let body_x = func_x.rust_body().expect("set_x() should have a WriteField body");
+    let RustBody::WriteField(s_x) = body_x else {
         panic!("expected Setter");
     };
 
@@ -8431,9 +8431,9 @@ fn test_setter_semantic() {
         .functions()
         .find(|f| f.rs_name() == "explicit_this_set_x")
         .expect("should find explicit_this_set_x()");
-    let semantic_exp =
-        func_exp.semantic().expect("explicit_this_set_x() should have Setter semantic");
-    let MemberFuncSemantic::Setter(s_exp) = semantic_exp else {
+    let body_exp =
+        func_exp.rust_body().expect("explicit_this_set_x() should have a WriteField body");
+    let RustBody::WriteField(s_exp) = body_exp else {
         panic!("expected Setter");
     };
     assert_eq!(s_x.offset, s_exp.offset);
@@ -8443,13 +8443,13 @@ fn test_setter_semantic() {
         .functions()
         .find(|f| f.rs_name() == "not_setter_const")
         .expect("should find not_setter_const()");
-    assert_eq!(func_not_const.semantic(), None);
+    assert_eq!(func_not_const.rust_body(), None);
 
     let func_not_param = ir
         .functions()
         .find(|f| f.rs_name() == "not_setter_wrong_param_count")
         .expect("should find not_setter_wrong_param_count()");
-    assert_eq!(func_not_param.semantic(), None);
+    assert_eq!(func_not_param.rust_body(), None);
 }
 
 #[gtest]
