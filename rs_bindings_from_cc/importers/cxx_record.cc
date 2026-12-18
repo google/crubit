@@ -1348,7 +1348,6 @@ std::unique_ptr<crubit::ffi::Item> CXXRecordDeclImporter::Import(
                 "preferred_name is not supported",
                 llvm::toString(alias_name.takeError()))});
       }
-      owning_target = ictx_.GetOwningTarget(*alias_decl);
       rs_name = alias_name->rs_identifier().Ident();
       cc_name = alias_name->cc_identifier.Ident();
       is_canonical_template_alias = true;
