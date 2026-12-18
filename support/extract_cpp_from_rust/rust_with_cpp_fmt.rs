@@ -336,13 +336,13 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use googletest::assert_that;
     use googletest::expect_that;
     use googletest::gtest;
     use googletest::matchers::{anything, contains_substring, eq, err, gt, ok};
+    use googletest::verify_that;
 
     #[gtest]
-    fn test_args_parse_emit_stdout() {
+    fn test_args_parse_emit_stdout() -> googletest::Result<()> {
         let args = Args::try_parse_from([
             "rust_with_cpp_fmt",
             "--emit",
@@ -350,33 +350,36 @@ mod tests {
             "--config-path",
             "foo.toml",
         ]);
-        assert_that!(args, ok(anything()));
+        verify_that!(args, ok(anything()))?;
         let args = args.unwrap();
-        assert_that!(args.emit, eq(Some(EmitMode::Stdout)));
-        assert_that!(args.rustfmt_config_path.as_deref(), eq(Some(Path::new("foo.toml"))));
+        expect_that!(args.emit, eq(Some(EmitMode::Stdout)));
+        expect_that!(args.rustfmt_config_path.as_deref(), eq(Some(Path::new("foo.toml"))));
+        Ok(())
     }
 
     #[gtest]
-    fn test_args_parse_emit_files() {
+    fn test_args_parse_emit_files() -> googletest::Result<()> {
         let args = Args::try_parse_from(["rust_with_cpp_fmt", "--emit=files", "a.rs", "b.rs"]);
-        assert_that!(args, ok(anything()));
+        verify_that!(args, ok(anything()))?;
         let args = args.unwrap();
-        assert_that!(args.emit, eq(Some(EmitMode::Files)));
-        assert_that!(&args.files[..], eq(&[PathBuf::from("a.rs"), PathBuf::from("b.rs")]));
+        expect_that!(args.emit, eq(Some(EmitMode::Files)));
+        expect_that!(&args.files[..], eq(&[PathBuf::from("a.rs"), PathBuf::from("b.rs")]));
+        Ok(())
     }
 
     #[gtest]
     fn test_args_parse_invalid_emit() {
         let args = Args::try_parse_from(["rust_with_cpp_fmt", "--emit", "invalid_mode"]);
-        assert_that!(args, err(anything()));
+        expect_that!(args, err(anything()));
     }
 
     #[gtest]
-    fn test_format_file_or_stdin_stdin_files_emit() {
+    fn test_format_file_or_stdin_stdin_files_emit() -> googletest::Result<()> {
         let args = Args::try_parse_from(["rust_with_cpp_fmt", "--emit", "files"]);
-        assert_that!(args, ok(anything()));
+        verify_that!(args, ok(anything()))?;
         let result = format_file_or_stdin(&args.unwrap());
-        assert_that!(result, err(anything()));
+        expect_that!(result, err(anything()));
+        Ok(())
     }
 
     #[gtest]

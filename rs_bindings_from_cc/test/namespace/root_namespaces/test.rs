@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::assert_that;
+use googletest::expect_that;
 use googletest::gtest;
 use googletest::matchers::eq;
 
@@ -10,7 +10,7 @@ use googletest::matchers::eq;
 fn test_root_namespaces() {
     // Verify that Foo is available at the root of the crate.
     let mut foo = root_namespaces_cc::Foo { x: 42 };
-    assert_that!(foo.x, eq(42));
+    expect_that!(foo.x, eq(42));
     foo.x = 43;
-    assert_that!(foo.x, eq(43));
+    expect_that!(foo.x, eq(43));
 }

@@ -8,7 +8,7 @@ use database::code_snippet::BindingsTokens;
 use database::rs_snippet::{format_generic_params, Lifetime};
 use generate_function_thunk::{generate_function_thunk_impl, thunk_ident};
 use googletest::prelude::{
-    assert_that, contains_substring, eq, expect_that, gtest, matches_regex, not, OrFail as _,
+    contains_substring, eq, expect_that, gtest, matches_regex, not, OrFail as _,
 };
 
 use ir::{Func, Item, UnqualifiedIdentifier};
@@ -4176,7 +4176,7 @@ fn test_invalid_unsafe_annotation_causes_fatal_error() -> googletest::Result<()>
 
     let ir = make_test_ir(&proto).or_fail()?;
     let error_message = generate_bindings_tokens_for_test(ir).err().or_fail()?.to_string();
-    assert_that!(
+    expect_that!(
         error_message,
         contains_substring("Unsafe annotations on destructors are not supported")
     );

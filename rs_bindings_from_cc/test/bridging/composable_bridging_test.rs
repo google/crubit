@@ -69,7 +69,7 @@ fn test_string_view_by_value() {
 }
 
 #[gtest]
-fn test_return_slice_ref_string_view() {
+fn test_return_slice_ref_string_view() -> googletest::Result<()> {
     let value: &[cc_std::std::raw_string_view] =
         &[cc_std::std::raw_string_view::from("return slice ref string view test")];
 
@@ -79,11 +79,12 @@ fn test_return_slice_ref_string_view() {
 
     let result: &[cc_std::std::raw_string_view] = unsafe { &*result };
 
-    assert_that!(result.len(), eq(1));
+    verify_that!(result.len(), eq(1))?;
 
     let value: &[u8] = unsafe { &*value[0].as_raw_bytes() };
     let result: &[u8] = unsafe { &*result[0].as_raw_bytes() };
-    expect_that!(result, eq(value))
+    expect_that!(result, eq(value));
+    Ok(())
 }
 
 #[gtest]

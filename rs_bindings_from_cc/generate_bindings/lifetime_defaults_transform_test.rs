@@ -8,7 +8,7 @@ use cc_api::new_database;
 use database::db::Interner;
 use error_report::{ErrorReport, FatalErrors, SourceLanguage};
 use googletest::matchers::contains_substring;
-use googletest::{assert_that, expect_that, expect_true, gtest};
+use googletest::{expect_that, expect_true, gtest};
 use ir_matchers::assert_ir_matches;
 use ir_testing::{make_test_ir_dependency, retrieve_record};
 use lifetime_defaults_transform::{
@@ -1543,7 +1543,7 @@ fn test_lifetimebound_cycle_with_view() -> Result<()> {
       "#,
     )?;
     let error_message = transform_from_proto(&proto).expect_err("Expected an error").to_string();
-    assert_that!(error_message, contains_substring("Cycle detected: decl_lifetime_arity"));
+    expect_that!(error_message, contains_substring("Cycle detected: decl_lifetime_arity"));
     Ok(())
 }
 
@@ -1753,7 +1753,7 @@ fn test_this_lifetimebound_with_two_written_result_lifetimes_is_rejected() -> Re
       "#,
     )?;
     let error_message = transform_from_proto(&proto).expect_err("Expected an error").to_string();
-    assert_that!(error_message, contains_substring("has more than one lifetime"));
+    expect_that!(error_message, contains_substring("has more than one lifetime"));
     Ok(())
 }
 
@@ -1976,7 +1976,7 @@ fn test_unconstrained_ctors_of_class_template_with_argument_lifetime_are_rejecte
         ))?;
         let error_message =
             transform_from_proto(&proto).expect_err("Expected an error").to_string();
-        assert_that!(
+        expect_that!(
             error_message,
             contains_substring(format!(
                 "constructor parameter `{param}` of `Box<int &>` may carry a lifetime"

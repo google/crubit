@@ -5,7 +5,7 @@
 use cc_std::std::raw_string_view;
 use cc_std::std::string_view;
 use googletest::matchers::{contains_substring, eq, ok, StrMatcherConfigurator};
-use googletest::{assert_that, expect_eq, expect_that, expect_true, gtest};
+use googletest::{expect_eq, expect_that, expect_true, gtest};
 use string_view_cc_apis::crubit_string_view::GetDefault;
 use string_view_cc_apis::crubit_string_view::GetHelloWorld;
 use string_view_cc_apis::crubit_string_view::GetInvalidUTF;
@@ -233,7 +233,7 @@ fn test_invalid_utf8() {
     // SAFETY: `GetInvalidUTF()` returns a `raw_string_view` pointing to static data.
     let sv: Result<&str, _> = unsafe { rsv.to_str() };
     assert_eq!(sv.is_err(), true);
-    assert_that!(
+    expect_that!(
         sv.err().unwrap().to_string(),
         contains_substring("utf-8").ignoring_unicode_case()
     );
@@ -317,10 +317,10 @@ fn test_default() {
 #[gtest]
 fn test_partial_eq_with_str_and_byte_slice_references() {
     let sv = string_view::from("foo");
-    assert_that!(sv == "foo", eq(true));
-    assert_that!("foo" == sv, eq(true));
-    assert_that!(sv == b"foo".as_slice(), eq(true));
-    assert_that!(b"foo".as_slice() == sv, eq(true));
-    assert_that!(sv == "bar", eq(false));
-    assert_that!(sv == b"bar".as_slice(), eq(false));
+    expect_that!(sv == "foo", eq(true));
+    expect_that!("foo" == sv, eq(true));
+    expect_that!(sv == b"foo".as_slice(), eq(true));
+    expect_that!(b"foo".as_slice() == sv, eq(true));
+    expect_that!(sv == "bar", eq(false));
+    expect_that!(sv == b"bar".as_slice(), eq(false));
 }

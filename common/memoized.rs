@@ -596,7 +596,8 @@ pub mod internal {
 
 #[cfg(test)]
 pub mod tests {
-    use googletest::{assert_that, gtest, matchers::eq};
+    use googletest::matchers::eq;
+    use googletest::{expect_that, gtest, verify_that};
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
     use std::rc::Rc;
@@ -854,7 +855,7 @@ pub mod tests {
     struct NonCloneValue<'a>(&'a str, HashMap<i32, usize>, Arc<()>);
 
     #[gtest]
-    fn test_return_ref_memoization_reallocation_and_cycles() {
+    fn test_return_ref_memoization_reallocation_and_cycles() -> googletest::Result<()> {
         type CustomResult<T, E = i32> = core::result::Result<T, E>;
         crate::query_group! {
             pub struct RefDb<'a> {
@@ -919,26 +920,26 @@ pub mod tests {
             for i in 1..=2000 {
                 db.opt(i);
             }
-            assert_that!(db.chain(64).1[&0], eq(64 * 65 / 2));
-            assert_that!(core::ptr::eq(first, db.chain(0)), eq(true));
-            assert_that!(db.res_err_ref(10), eq(Ok(())));
-            assert_that!(db.res_err_ref(-10).is_err(), eq(true));
-            assert_that!(
+            expect_that!(db.chain(64).1[&0], eq(64 * 65 / 2));
+            expect_that!(core::ptr::eq(first, db.chain(0)), eq(true));
+            expect_that!(db.res_err_ref(10), eq(Ok(())));
+            verify_that!(db.res_err_ref(-10).is_err(), eq(true))?;
+            expect_that!(
                 core::ptr::eq(db.res_err_ref(-10).unwrap_err(), db.res_err_ref(-10).unwrap_err()),
                 eq(true)
             );
-            assert_that!(core::ptr::eq(db.opt(8).unwrap(), db.opt(8).unwrap()), eq(true));
-            assert_that!(core::ptr::eq(db.res(7).unwrap(), db.res(7).unwrap()), eq(true));
-            assert_that!((db.opt(0), db.res(-5), db.calls().get()), eq((None, Err(-5), 2002)));
-            assert_that!(db.check("A"), eq(true));
+            expect_that!(core::ptr::eq(db.opt(8).unwrap(), db.opt(8).unwrap()), eq(true));
+            expect_that!(core::ptr::eq(db.res(7).unwrap(), db.res(7).unwrap()), eq(true));
+            expect_that!((db.opt(0), db.res(-5), db.calls().get()), eq((None, Err(-5), 2002)));
+            expect_that!(db.check("A"), eq(true));
             let b = db.details("B");
-            assert_that!((b.1[&0], core::ptr::eq(b, db.details("B"))), eq((1, true)));
-            assert_that!(db.slc(), eq(&[1, 2, 3]));
-            assert_that!(db.opt_str(), eq(Some("hello")));
-            assert_that!(core::ptr::eq(db.opt_str().unwrap(), db.opt_str().unwrap()), eq(true));
-            assert_that!(db.res_opt_ref(0), eq(Err(0)));
-            assert_that!(db.res_opt_ref(-1), eq(Ok(None)));
-            assert_that!(
+            expect_that!((b.1[&0], core::ptr::eq(b, db.details("B"))), eq((1, true)));
+            expect_that!(db.slc(), eq(&[1, 2, 3]));
+            verify_that!(db.opt_str(), eq(Some("hello")))?;
+            expect_that!(core::ptr::eq(db.opt_str().unwrap(), db.opt_str().unwrap()), eq(true));
+            expect_that!(db.res_opt_ref(0), eq(Err(0)));
+            expect_that!(db.res_opt_ref(-1), eq(Ok(None)));
+            expect_that!(
                 core::ptr::eq(
                     db.res_opt_ref(9).unwrap().unwrap(),
                     db.res_opt_ref(9).unwrap().unwrap()
@@ -946,7 +947,8 @@ pub mod tests {
                 eq(true)
             );
         }
-        assert_that!(Arc::strong_count(&tracker), eq(1));
+        expect_that!(Arc::strong_count(&tracker), eq(1));
+        Ok(())
     }
 }
 
