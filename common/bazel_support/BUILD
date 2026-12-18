@@ -24,6 +24,13 @@ bzl_library(
     visibility = ["//visibility:private"],
 )
 
+bzl_library(
+    name = "scoped_label_flag_bzl",
+    srcs = ["scoped_label_flag.bzl"],
+    visibility = ["//:__subpackages__"],
+    deps = ["@bazel_features//:features"],
+)
+
 # FLAGS
 # =====
 #
