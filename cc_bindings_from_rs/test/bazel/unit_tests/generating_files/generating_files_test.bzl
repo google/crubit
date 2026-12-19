@@ -181,6 +181,18 @@ def _header_generation_test_impl(ctx):
                 cc_info_links_rustc_output = True
     asserts.true(env, cc_info_links_rustc_output)
 
+    remap_actions = [
+        action
+        for action in target_under_test[ActionsInfo].actions
+        if any([f.basename.endswith(".remap_paths") for f in action.outputs.to_list()])
+    ]
+    asserts.equals(
+        env,
+        [],
+        remap_actions,
+        "Expected no .remap_paths FileWrite action for cc_bindings_from_rs impl crate",
+    )
+
     return analysistest.end(env)
 
 header_generation_test = crubit_make_analysis_test(_header_generation_test_impl)

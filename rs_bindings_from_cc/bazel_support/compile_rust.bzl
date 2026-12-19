@@ -165,12 +165,17 @@ def compile_rust(
     for symlink, source in remap_path_prefix.items():
         remapped_flags.append(("--remap-path-prefix=%s=" + source.replace("%", "%%"), symlink))
 
-    # Named after `src`, which is unique per target (unlike `crate_name`).
-    remap_paths_file = ctx.actions.declare_file(src.basename.removesuffix("." + src.extension) + ".remap_paths")
-    ctx.actions.write(
-        output = remap_paths_file,
-        content = "\n".join(["{}={}".format(k.path, v) for k, v in remap_path_prefix.items()]),
-    )
+    remap_paths_files = []
+    if remap_path_prefix:
+        # Named after `src`, which is unique per target (unlike `crate_name`).
+        # Only emitted when there are symlinked sources to remap, avoiding an empty FileWrite
+        # action on targets without extra Rust sources.
+        remap_paths_file = ctx.actions.declare_file(src.basename.removesuffix("." + src.extension) + ".remap_paths")
+        ctx.actions.write(
+            output = remap_paths_file,
+            content = "\n".join(["{}={}".format(k.path, v) for k, v in remap_path_prefix.items()]),
+        )
+        remap_paths_files.append(remap_paths_file)
 
     providers = rustc_compile_action(
         ctx = ctx,
@@ -191,7 +196,7 @@ def compile_rust(
             is_test = False,
             rustc_env = rustc_env,
             rustc_env_files = rustc_env_files,
-            compile_data = depset([remap_paths_file] + compile_data),
+            compile_data = depset(remap_paths_files + compile_data),
             compile_data_targets = depset(compile_data_targets),
             owner = ctx.label,
         ),
