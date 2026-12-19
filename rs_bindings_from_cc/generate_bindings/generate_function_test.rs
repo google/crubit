@@ -10,6 +10,7 @@ use generate_function_thunk::{generate_function_thunk_impl, thunk_ident};
 use googletest::prelude::{
     contains_substring, eq, expect_that, gtest, matches_regex, not, OrFail as _,
 };
+use googletest::{expect_eq, expect_true};
 
 use ir::{Func, Item, UnqualifiedIdentifier};
 use ir_testing::{make_test_ir, make_test_ir_dependency, retrieve_func, with_lifetime_macros};
@@ -799,7 +800,7 @@ fn test_impl_clone_that_propagates_lifetime() -> Result<()> {
             ctor.params()[0].type_().variant().as_pointer().unwrap().lifetime().unwrap();
         let i_lifetime =
             ctor.params()[1].type_().variant().as_pointer().unwrap().lifetime().unwrap();
-        assert_eq!(i_lifetime, this_lifetime);
+        expect_eq!(i_lifetime, this_lifetime);
     }
 
     // Before cl/423346348 the generated Rust code would incorrectly look
@@ -3285,7 +3286,7 @@ fn test_thunk_ident_function() -> Result<()> {
     } else {
         "__rust_thunk___Z3foov"
     };
-    assert_eq!(thunk_ident(&db, func), make_rs_ident(expected));
+    expect_eq!(thunk_ident(&db, func), make_rs_ident(expected));
     Ok(())
 }
 
@@ -3324,7 +3325,7 @@ fn test_thunk_ident_special_names() -> Result<()> {
     } else {
         "__rust_thunk___ZN5ClassC1Ev".to_string()
     };
-    assert_eq!(thunk_ident(&db, default_constructor), make_rs_ident(&expected));
+    expect_eq!(thunk_ident(&db, default_constructor), make_rs_ident(&expected));
     Ok(())
 }
 
@@ -3455,7 +3456,7 @@ fn test_this_lifetimebound_with_two_written_result_lifetimes_is_not_bound() -> R
 
 #[gtest]
 fn test_format_generic_params() -> Result<()> {
-    assert!(format_generic_params(/* lifetimes= */ &[], /* types= */ &[]).is_empty());
+    expect_true!(format_generic_params(/* lifetimes= */ &[], /* types= */ &[]).is_empty());
 
     let idents = ["T1", "T2"].map(|s| {
         let ident = make_rs_ident(s);
@@ -5480,10 +5481,10 @@ fn test_function_with_unsafe_template_param_std_vector() -> Result<()> {
         }
     );
     let doc = rs_api.to_string();
-    assert!(doc.contains(
+    expect_true!(doc.contains(
         "The caller must ensure that the following unsafe arguments are not misused by the function"
     ));
-    assert!(doc.contains("`vec`: template parameter is unsafe: raw pointer"));
+    expect_true!(doc.contains("`vec`: template parameter is unsafe: raw pointer"));
     Ok(())
 }
 
@@ -5600,10 +5601,10 @@ fn test_function_with_unsafe_template_param_existing_rust_type() -> Result<()> {
         }
     );
     let doc = rs_api.to_string();
-    assert!(doc.contains(
+    expect_true!(doc.contains(
         "The caller must ensure that the following unsafe arguments are not misused by the function"
     ));
-    assert!(doc.contains("`c`: template parameter is unsafe: raw pointer"));
+    expect_true!(doc.contains("`c`: template parameter is unsafe: raw pointer"));
     Ok(())
 }
 
@@ -5857,7 +5858,7 @@ fn test_existing_rust_type_lifetimes_no_assumed_lifetimes() -> Result<()> {
     // A function is `unsafe` only because of its result: the safety doc says what the caller
     // must ensure about the result.
     let doc = rs_api.to_string();
-    assert!(doc.contains(
+    expect_true!(doc.contains(
         "The return value borrows data whose lifetime Crubit does not know. The caller must ensure \
          that the borrowed data outlives the return value: unwrap it \
          (`::crubit_support::Unsafe::into_inner`) or drop it while that data is still alive."
@@ -6860,7 +6861,7 @@ fn test_non_trivially_copyable_existing_rust_type_param_includes_slot_header() -
     let func = retrieve_func(factory.ir(), "TakeContainer");
     let thunk = generate_function_thunk_impl(&db, &func)?
         .expect("TakeContainer should generate a C++ thunk");
-    assert!(thunk.needs_slot_header());
+    expect_true!(thunk.needs_slot_header());
 
     let BindingsTokens { rs_api_impl, .. } =
         generate_bindings_tokens_for_test(make_test_ir(&proto)?)?;

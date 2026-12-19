@@ -6,7 +6,9 @@
 use arc_anyhow::Result;
 use googletest::matcher::Matcher;
 use googletest::matchers::{contains, eq, is_empty, none, not, pat, some};
-use googletest::{expect_eq, expect_that, expect_true, fail, gtest, OrFail};
+use googletest::{
+    expect_eq, expect_false, expect_ne, expect_that, expect_true, fail, gtest, OrFail,
+};
 use ir::FfiRc as Rc;
 use ir::*;
 use ir_matchers::{assert_ir_matches, assert_ir_not_matches, assert_items_match};
@@ -299,8 +301,8 @@ fn test_unescapable_rust_keywords_in_field_name() {
     let record = ir.records().find(|record| record.rs_name() == "SomeStruct").unwrap();
     assert_eq!(record.fields().len(), 1);
     let field = &record.fields()[0];
-    assert_eq!(field.rust_identifier().as_ref().map(|x| x.as_str()), Some("__field_0"));
-    assert_eq!(field.cpp_identifier().as_ref().map(|x| x.as_str()), Some("self"));
+    expect_eq!(field.rust_identifier().as_ref().map(|x| x.as_str()), Some("__field_0"));
+    expect_eq!(field.cpp_identifier().as_ref().map(|x| x.as_str()), Some("self"));
 }
 
 #[gtest]
@@ -1133,7 +1135,7 @@ fn test_crubit_internal_rust_type_annotation_with_const_generic() {
 
     let ty = ir.existing_rust_types().find(|t| t.rs_name() == "MyType").unwrap();
     let template_args = ty.template_args();
-    assert!(matches!(
+    expect_true!(matches!(
         &template_args[..],
         [
             TemplateArg::Bool(true),
@@ -1930,7 +1932,7 @@ fn test_doc_comment() -> Result<()> {
     // TODO(forster): The bullet point is not retained in this
     // case. Instead we get the space at the end. Not sure if this
     // can be fixed easily...
-    assert_eq!(comments["MultilineOneStar"], "Multiline comment\n\n with one star ");
+    expect_eq!(comments["MultilineOneStar"], "Multiline comment\n\n with one star ");
 
     Ok(())
 }
@@ -1979,12 +1981,12 @@ fn test_doc_comment_vs_tooling_directives() -> Result<()> {
     assert_eq!(comments["f1"], Some("Doc comment for `f1`"));
     assert_eq!(comments["f2"], Some("Doc comment for `f2`"));
     assert_eq!(comments["f3"], None);
-    assert_eq!(
+    expect_eq!(
         comments["f4"],
         Some("Mid-sentence usage: [...] this is why we need NOLINT / virtual [...].")
     );
     assert_eq!(comments["f5"], Some("No closing paren still suppresses"));
-    assert_eq!(comments["f6"], Some("Multiple, comma-separated directives listed in parens"));
+    expect_eq!(comments["f6"], Some("Multiple, comma-separated directives listed in parens"));
     Ok(())
 }
 
@@ -2446,7 +2448,7 @@ fn test_typedef_of_full_template_specialization() -> Result<()> {
     let record_id = retrieve_record(&ir, "test_namespace_bindings::MyStruct<int>").id();
     // The instantiation of the class template is named after `MyTypeAlias`, so it is placed in
     // the namespace of the alias instead of in the `top_level_items`.
-    assert_eq!(0, ir.top_level_items().iter().filter(|item| item.id() == record_id).count());
+    expect_eq!(0, ir.top_level_items().iter().filter(|item| item.id() == record_id).count());
     // Type alias for the class template specialization.
     assert_ir_matches!(
         ir,
@@ -2602,7 +2604,7 @@ fn test_multiple_typedefs_to_same_specialization() -> Result<()> {
     assert_eq!(2, functions.len());
     let rec_id1 = functions[0].enclosing_item_id().unwrap();
     let rec_id2 = functions[1].enclosing_item_id().unwrap();
-    assert_ne!(rec_id1, rec_id2);
+    expect_ne!(rec_id1, rec_id2);
     Ok(())
 }
 
@@ -2642,7 +2644,7 @@ fn test_implicit_specialization_items_are_deterministically_ordered() -> Result<
             _ => None,
         })
         .collect_vec();
-    assert_eq!(
+    expect_eq!(
         vec![
             "__CcTemplateInst8MyStructI3StrE",
             "__CcTemplateInst8MyStructIS_IiEE",
@@ -2665,7 +2667,7 @@ fn test_implicit_specialization_items_are_deterministically_ordered() -> Result<
             r.rs_name().as_str()
         })
         .collect_vec();
-    assert_eq!(class_template_specialization_names, method_record_names);
+    expect_eq!(class_template_specialization_names, method_record_names);
 
     Ok(())
 }
@@ -2704,7 +2706,7 @@ fn test_templates_inheritance() -> Result<()> {
 
     // ClassTemplateDerivedFromClassTemplate is instantiated because of
     // TypeAliasForClassTemplateDerivedFromClassTemplate..
-    assert_eq!(
+    expect_eq!(
         1,
         ir.records()
             .filter(|r| r.cc_name().as_str().contains("ClassTemplateDerivedFromClassTemplate"))
@@ -2714,7 +2716,7 @@ fn test_templates_inheritance() -> Result<()> {
     // BaseTemplate is *not* instantiated in the generated bindings/IR.  The derived
     // class's bindings work fine without the bindings for the base class (this
     // is also true for non-templated base/derived classes).
-    assert_eq!(0, ir.records().filter(|r| r.cc_name().as_str().contains("BaseTemplate")).count());
+    expect_eq!(0, ir.records().filter(|r| r.cc_name().as_str().contains("BaseTemplate")).count());
     Ok(())
 }
 
@@ -4334,7 +4336,7 @@ fn test_dont_import_injected_class_name() {
     let ir = ir_testing::make_test_ir(&proto).unwrap();
     let names = ir.records().map(|r| r.rs_name().as_str()).filter(|n| n.contains("SomeStruct"));
     // we support nested structs, so we should not emit record for injected class name
-    assert_eq!(names.count(), 1);
+    expect_eq!(names.count(), 1);
 }
 
 #[gtest]
@@ -4678,7 +4680,7 @@ fn test_struct_forward_declaration() {
     let proto = ir_proto_from_cc("struct Struct;").unwrap();
 
     let ir = ir_testing::make_test_ir(&proto).unwrap();
-    assert!(!ir.records().any(|r| r.rs_name().as_str() == "Struct"));
+    expect_false!(ir.records().any(|r| r.rs_name().as_str() == "Struct"));
 }
 
 #[gtest]
@@ -4815,7 +4817,7 @@ fn test_member_function_params() {
     let ir = ir_testing::make_test_ir(&proto).unwrap();
     let foo_func = ir.functions().find(|f| *f.rs_name() == "Foo").unwrap();
     let param_names: Vec<_> = foo_func.params().iter().map(|p| p.identifier().as_str()).collect();
-    assert_eq!(param_names, vec!["__this", "x", "y"]);
+    expect_eq!(param_names, vec!["__this", "x", "y"]);
 }
 
 fn assert_member_function_with_predicate_has_instance_method_metadata<F: FnMut(&Func) -> bool>(
@@ -4827,8 +4829,8 @@ fn assert_member_function_with_predicate_has_instance_method_metadata<F: FnMut(&
     let record =
         ir.records().find(|r| r.rs_name().as_str() == record_name).expect("Struct not found");
     let function = ir.functions().find(|f| func_predicate(f)).expect("Function not found");
-    assert_eq!(function.enclosing_item_id(), Some(record.id()));
-    assert_eq!(function.instance_method_metadata(), Some(expected_metadata));
+    expect_eq!(function.enclosing_item_id(), Some(record.id()));
+    expect_eq!(function.instance_method_metadata(), Some(expected_metadata));
 }
 
 fn assert_member_function_has_instance_method_metadata(
@@ -4857,7 +4859,7 @@ fn test_member_function_static() {
     let proto = ir_proto_from_cc("struct Struct {\n  static void Function();\n};").unwrap();
     let ir = ir_testing::make_test_ir(&proto).unwrap();
     let function = ir.functions().find(|f| *f.rs_name() == "Function").expect("Function not found");
-    assert_eq!(function.instance_method_metadata(), None);
+    expect_eq!(function.instance_method_metadata(), None);
 }
 
 #[gtest]
@@ -4929,8 +4931,8 @@ fn test_member_function_rvalue_ref_qualified_this_param_type() {
         ir.functions().find(|f| *f.rs_name() == "rvalue_ref_const_qualified_method").unwrap();
     let const_this_param =
         rvalue_ref_const_method.params()[0].type_().variant().as_pointer().unwrap();
-    assert_eq!(const_this_param.kind(), PointerTypeKind::RValueRef);
-    assert!(const_this_param.pointee_type().is_const());
+    expect_eq!(const_this_param.kind(), PointerTypeKind::RValueRef);
+    expect_true!(const_this_param.pointee_type().is_const());
 }
 
 #[gtest]
@@ -4985,19 +4987,19 @@ fn test_identifier_function_name() {
     let proto = ir_proto_from_cc("void Function();").unwrap();
     let func_names = get_func_names(&proto);
     assert_eq!(func_names.len(), 1);
-    assert_eq!(func_names[0], "Function");
+    expect_eq!(func_names[0], "Function");
 }
 
 #[gtest]
 fn test_constructor_function_name() {
     let proto = ir_proto_from_cc("struct Struct {Struct();};").unwrap();
-    assert!(get_func_names(&proto).contains(&ir::UnqualifiedIdentifier::Constructor));
+    expect_true!(get_func_names(&proto).contains(&ir::UnqualifiedIdentifier::Constructor));
 }
 
 #[gtest]
 fn test_destructor_function_name() {
     let proto = ir_proto_from_cc("struct Struct {~Struct();};").unwrap();
-    assert!(get_func_names(&proto).contains(&ir::UnqualifiedIdentifier::Destructor));
+    expect_true!(get_func_names(&proto).contains(&ir::UnqualifiedIdentifier::Destructor));
 }
 
 #[gtest]
@@ -5058,7 +5060,7 @@ fn test_user_of_unsupported_type_is_unsupported() -> Result<()> {
 }
 
 fn assert_strings_contain(strings: &[&str], expected_string: &str) {
-    assert!(
+    expect_true!(
         strings.contains(&expected_string),
         "Value '{}' was unexpectedly missing from {:?}",
         expected_string,
@@ -5067,7 +5069,7 @@ fn assert_strings_contain(strings: &[&str], expected_string: &str) {
 }
 
 fn assert_strings_dont_contain(strings: &[&str], unexpected_pattern: &str) {
-    assert!(
+    expect_true!(
         strings.iter().all(|s| !s.contains(unexpected_pattern)),
         "Pattern {:?} was unexpectedly found in {:?}",
         unexpected_pattern,
@@ -5101,7 +5103,7 @@ fn test_elided_lifetimes() {
     assert_eq!(func.params()[1].identifier(), "i");
     let ptr = &func.params()[1].type_().variant().as_pointer().unwrap();
     assert!(!ptr.pointee_type().is_const());
-    assert_eq!(ptr.lifetime().unwrap(), b_id);
+    expect_eq!(ptr.lifetime().unwrap(), b_id);
 }
 
 fn verify_elided_lifetimes_in_default_constructor(ir: &IR) {
@@ -5121,8 +5123,8 @@ fn verify_elided_lifetimes_in_default_constructor(ir: &IR) {
     assert_eq!(p.identifier(), "__this");
 
     let p_ptr = p.type_().variant().as_pointer().unwrap();
-    assert_eq!(p_ptr.lifetime().unwrap(), f.lifetime_params()[0].id());
-    assert!(!p_ptr.pointee_type().is_const());
+    expect_eq!(p_ptr.lifetime().unwrap(), f.lifetime_params()[0].id());
+    expect_false!(p_ptr.pointee_type().is_const());
 }
 
 #[gtest]
@@ -5165,10 +5167,10 @@ fn test_operator_names() {
             }
         })
         .collect();
-    assert!(operator_names.contains("="));
-    assert!(operator_names.contains("new"));
-    assert!(operator_names.contains("new[]"));
-    assert!(operator_names.contains("=="));
+    expect_true!(operator_names.contains("="));
+    expect_true!(operator_names.contains("new"));
+    expect_true!(operator_names.contains("new[]"));
+    expect_true!(operator_names.contains("=="));
 }
 
 #[gtest]
@@ -5369,7 +5371,7 @@ fn test_unsupported_item_has_item_id() {
 
     let ir = ir_testing::make_test_ir(&proto).unwrap();
     let unsupported = ir.unsupported_items().find(|i| i.name() == "Self").unwrap();
-    assert_ne!(unsupported.id(), ItemId::new_for_testing(0));
+    expect_ne!(unsupported.id(), ItemId::new_for_testing(0));
 }
 
 #[gtest]
@@ -5378,7 +5380,7 @@ fn test_comment_has_item_id() {
 
     let ir = ir_testing::make_test_ir(&proto).unwrap();
     let comment = ir.comments().find(|i| i.text() == "Comment").unwrap();
-    assert_ne!(comment.id(), ItemId::new_for_testing(0));
+    expect_ne!(comment.id(), ItemId::new_for_testing(0));
 }
 
 #[gtest]
@@ -5387,7 +5389,7 @@ fn test_function_has_item_id() {
 
     let ir = ir_testing::make_test_ir(&proto).unwrap();
     let function = ir.functions().find(|i| *i.rs_name() == "foo").unwrap();
-    assert_ne!(function.id(), ItemId::new_for_testing(0));
+    expect_ne!(function.id(), ItemId::new_for_testing(0));
 }
 
 #[gtest]
@@ -5667,7 +5669,7 @@ fn test_enclosing_item_ids() {
             Item::UnsupportedItem(_) => {}
             Item::Comment(_) => {}
             _ => {
-                assert!(item.enclosing_item_id() == Some(record.id()));
+                expect_eq!(item.enclosing_item_id(), Some(record.id()));
             }
         }
     }
@@ -5706,7 +5708,7 @@ fn test_namespace_canonical_id() {
     let namespaces = ir.namespaces().collect_vec();
     assert_eq!(namespaces.len(), 2);
     assert_eq!(namespaces[0].id(), namespaces[0].canonical_namespace_id());
-    assert_eq!(namespaces[0].canonical_namespace_id(), namespaces[1].canonical_namespace_id());
+    expect_eq!(namespaces[0].canonical_namespace_id(), namespaces[1].canonical_namespace_id());
 }
 
 #[gtest]
@@ -5812,7 +5814,7 @@ fn test_namespace_stored_data_in_ir() {
             inner_namespaces[1].canonical_namespace_id()
         )
         .unwrap());
-    assert!(ir
+    expect_true!(ir
         .is_last_reopened_namespace(
             inner_namespaces[2].id(),
             inner_namespaces[2].canonical_namespace_id()
@@ -5978,7 +5980,7 @@ fn test_friend_not_definition_not_redeclared() {
     let ir = ir_testing::make_test_ir(&proto).unwrap();
 
     let functions = ir.functions().filter(|f| *f.rs_name() == "some_friend_func").collect_vec();
-    assert_eq!(1, functions.len());
+    expect_eq!(1, functions.len());
 }
 
 #[gtest]
@@ -8238,7 +8240,7 @@ fn test_anonymous_enum_in_record() {
     let ir = ir_testing::make_test_ir(&proto).unwrap();
     let record = retrieve_record(&ir, "S");
     let constant = ir.constants().find(|c| c.cc_name() == "kFoo").unwrap();
-    assert_eq!(constant.enclosing_item_id(), Some(record.id()));
+    expect_eq!(constant.enclosing_item_id(), Some(record.id()));
     expect_that!(constant.value(), integer_constant_value(1));
 }
 
@@ -8256,13 +8258,13 @@ fn test_has_private_or_deleted_operator_delete() {
 
     let ir = ir_testing::make_test_ir(&proto).unwrap();
     let s1 = retrieve_record(&ir, "S1");
-    assert!(s1.has_private_or_deleted_operator_delete());
+    expect_true!(s1.has_private_or_deleted_operator_delete());
     let s2 = retrieve_record(&ir, "S2");
-    assert!(s2.has_private_or_deleted_operator_delete());
+    expect_true!(s2.has_private_or_deleted_operator_delete());
     let s3 = retrieve_record(&ir, "S3");
-    assert!(!s3.has_private_or_deleted_operator_delete());
+    expect_false!(s3.has_private_or_deleted_operator_delete());
     let s4 = retrieve_record(&ir, "S4");
-    assert!(s4.has_private_or_deleted_operator_delete());
+    expect_true!(s4.has_private_or_deleted_operator_delete());
 }
 #[gtest]
 fn test_absl_container_template_specialization_kind() {
@@ -8323,7 +8325,7 @@ fn test_impl_debug_default_true() {
 
     let ir = ir_testing::make_test_ir_dependency(&proto, Some("record_impl_debug")).unwrap();
     let s = retrieve_record(&ir, "S");
-    assert!(s.impl_debug());
+    expect_true!(s.impl_debug());
 }
 
 #[gtest]
@@ -8366,8 +8368,8 @@ fn test_read_field_rust_body() {
     let RustBody::ReadField(g_exp) = body_exp else {
         panic!("expected Getter");
     };
-    assert_eq!(g_x.offset, g_exp.offset);
-    assert_eq!(g_x.type_, g_exp.type_);
+    expect_eq!(g_x.offset, g_exp.offset);
+    expect_eq!(g_x.type_, g_exp.type_);
 
     let func_free =
         ir.functions().find(|f| f.rs_name() == "free_get_x").expect("should find free_get_x()");
@@ -8375,32 +8377,32 @@ fn test_read_field_rust_body() {
     let RustBody::ReadField(g_free) = body_free else {
         panic!("expected Getter");
     };
-    assert_eq!(g_x.offset, g_free.offset);
-    assert_eq!(g_x.type_, g_free.type_);
+    expect_eq!(g_x.offset, g_free.offset);
+    expect_eq!(g_x.type_, g_free.type_);
 
     let func_inner = ir.functions().find(|f| f.rs_name() == "inner").expect("should find inner()");
     let body_inner = func_inner.rust_body().expect("inner() should have a ReadField body");
-    assert!(matches!(body_inner, RustBody::ReadField(_)));
+    expect_true!(matches!(body_inner, RustBody::ReadField(_)));
 
     let func_by_val = ir
         .functions()
         .find(|f| f.rs_name() == "free_get_x_by_value")
         .expect("should find free_get_x_by_value()");
-    assert_eq!(func_by_val.rust_body(), None);
+    expect_eq!(func_by_val.rust_body(), None);
 
     let func_inherited =
         ir.functions().find(|f| f.rs_name() == "inherited_x").expect("should find inherited_x()");
-    assert_eq!(func_inherited.rust_body(), None);
+    expect_eq!(func_inherited.rust_body(), None);
 
     let func_free_inherited = ir
         .functions()
         .find(|f| f.rs_name() == "free_inherited_x")
         .expect("should find free_inherited_x()");
-    assert_eq!(func_free_inherited.rust_body(), None);
+    expect_eq!(func_free_inherited.rust_body(), None);
 
     let func_not =
         ir.functions().find(|f| f.rs_name() == "not_getter").expect("should find not_getter()");
-    assert_eq!(func_not.rust_body(), None);
+    expect_eq!(func_not.rust_body(), None);
 }
 
 #[gtest]
@@ -8436,20 +8438,20 @@ fn test_write_field_rust_body() {
     let RustBody::WriteField(s_exp) = body_exp else {
         panic!("expected Setter");
     };
-    assert_eq!(s_x.offset, s_exp.offset);
-    assert_eq!(s_x.type_, s_exp.type_);
+    expect_eq!(s_x.offset, s_exp.offset);
+    expect_eq!(s_x.type_, s_exp.type_);
 
     let func_not_const = ir
         .functions()
         .find(|f| f.rs_name() == "not_setter_const")
         .expect("should find not_setter_const()");
-    assert_eq!(func_not_const.rust_body(), None);
+    expect_eq!(func_not_const.rust_body(), None);
 
     let func_not_param = ir
         .functions()
         .find(|f| f.rs_name() == "not_setter_wrong_param_count")
         .expect("should find not_setter_wrong_param_count()");
-    assert_eq!(func_not_param.rust_body(), None);
+    expect_eq!(func_not_param.rust_body(), None);
 }
 
 #[gtest]
@@ -8687,7 +8689,7 @@ fn test_zero_length_and_incomplete_array_rejected_as_error() {
         .iter()
         .find(|f| f.rust_identifier().map(|i| i.as_str()) == Some("flex"))
         .unwrap();
-    assert!(
+    expect_true!(
         matches!(flex_field.type_().variant(), ir::CcTypeVariant::Error(_)),
         "expected Error for flex[], got {:?}",
         flex_field.type_()
@@ -8740,7 +8742,7 @@ fn test_array_parameter_decay_vs_array_ref_and_multidim_param() {
     let ir::CcTypeVariant::Pointer(multi_ptr) = f_multi.params()[0].type_().variant() else {
         panic!("expected outer Pointer to inner ConstantArray");
     };
-    assert!(matches!(multi_ptr.pointee_type().variant(), ir::CcTypeVariant::ConstantArray(_)));
+    expect_true!(matches!(multi_ptr.pointee_type().variant(), ir::CcTypeVariant::ConstantArray(_)));
 }
 
 #[gtest]

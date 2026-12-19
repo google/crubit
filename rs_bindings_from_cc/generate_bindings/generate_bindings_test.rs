@@ -10,7 +10,7 @@ use database::rs_snippet::{
     RsTypeKind,
 };
 use googletest::matchers::{all, contains_substring, eq, not};
-use googletest::{expect_death, expect_eq, expect_that, gtest};
+use googletest::{expect_death, expect_eq, expect_false, expect_that, expect_true, gtest};
 use ir::{BazelLabel, IR};
 use ir_matchers::assert_ir_matches;
 use ir_testing::{make_test_ir, make_test_ir_dependency, retrieve_func, DEPENDENCY_TARGET};
@@ -485,11 +485,11 @@ fn test_item_order() -> Result<()> {
     let t1 = idx_in_detail("first_func")?;
     let t2 = idx_in_detail("second_func")?;
 
-    assert!(f1 < s1);
-    assert!(s1 < f2);
-    assert!(f2 < s2);
-    assert!(s2 < t1);
-    assert!(t1 < t2);
+    expect_true!(f1 < s1);
+    expect_true!(s1 < f2);
+    expect_true!(f2 < s2);
+    expect_true!(s2 < t1);
+    expect_true!(t1 < t2);
 
     Ok(())
 }
@@ -779,10 +779,10 @@ fn test_rs_type_kind_is_shared_ref_to_with_lifetimes() -> Result<()> {
     // non-const-ref + lifetimes in C++  ===>  mutable-ref in Rust
     assert_eq!(bar_func.params().len(), 1);
     let bar_param = &bar_func.params()[0];
-    assert_eq!(bar_param.identifier().as_str(), "bar_param");
+    expect_eq!(bar_param.identifier().as_str(), "bar_param");
     let bar_type = db.rs_type_kind(bar_param.type_().clone())?;
-    assert!(!bar_type.is_shared_ref_to(record));
-    assert!(matches!(bar_type, RsTypeKind::Reference { mutability: Mutability::Mut, .. }));
+    expect_false!(bar_type.is_shared_ref_to(record));
+    expect_true!(matches!(bar_type, RsTypeKind::Reference { mutability: Mutability::Mut, .. }));
 
     Ok(())
 }
@@ -804,10 +804,10 @@ fn test_rs_type_kind_is_shared_ref_to_without_lifetimes() -> Result<()> {
     // const-ref + *no* lifetimes in C++  ===>  const-pointer in Rust
     assert_eq!(foo_func.params().len(), 1);
     let foo_param = &foo_func.params()[0];
-    assert_eq!(foo_param.identifier().as_str(), "foo_param");
+    expect_eq!(foo_param.identifier().as_str(), "foo_param");
     let foo_type = db.rs_type_kind(foo_param.type_().clone())?;
-    assert!(!foo_type.is_shared_ref_to(record));
-    assert!(matches!(foo_type, RsTypeKind::Pointer { mutability: Mutability::Const, .. }));
+    expect_false!(foo_type.is_shared_ref_to(record));
+    expect_true!(matches!(foo_type, RsTypeKind::Pointer { mutability: Mutability::Const, .. }));
 
     Ok(())
 }
@@ -859,7 +859,7 @@ fn test_rs_type_kind_lifetimes_raw_ptr() -> Result<()> {
     let ir = db.ir();
     let f = retrieve_func(ir, "foo");
     let a = db.rs_type_kind(f.params()[0].type_().clone())?;
-    assert_eq!(0, a.lifetimes().count()); // No lifetimes on `int*`.
+    expect_eq!(0, a.lifetimes().count()); // No lifetimes on `int*`.
     Ok(())
 }
 
@@ -884,7 +884,7 @@ fn test_rs_type_kind_rejects_func_ptr_that_returns_struct_by_value() -> Result<(
     // function pointers don't have a thunk.
     let err = db.rs_type_kind(f.return_type().clone()).unwrap_err();
     let msg = err.to_string();
-    assert_eq!(
+    expect_eq!(
         msg,
         "Function pointer return type `SomeStruct` requires \
                 an FFI thunk (and function pointers don't have a thunk)",
@@ -913,7 +913,7 @@ fn test_rs_type_kind_rejects_func_ptr_that_takes_struct_by_value() -> Result<()>
     // function pointers don't have a thunk.
     let err = db.rs_type_kind(f.return_type().clone()).unwrap_err();
     let msg = err.to_string();
-    assert_eq!(
+    expect_eq!(
         msg,
         "Function pointer parameter #0 of type `SomeStruct` requires \
                 an FFI thunk (and function pointers don't have a thunk)",
@@ -2629,7 +2629,7 @@ fn test_cc_type_debug_name_for_c_arrays() -> Result<()> {
     assert_eq!(db.cc_type_debug_name(rec.fields()[0].type_()), "int[2][4]");
     assert_eq!(db.cc_type_debug_name(rec.fields()[1].type_()), "const int[3]");
     assert_eq!(db.cc_type_debug_name(rec.fields()[2].type_()), "int (*)[4]");
-    assert_eq!(db.cc_type_debug_name(rec.fields()[3].type_()), "const int (&)[2][4]");
+    expect_eq!(db.cc_type_debug_name(rec.fields()[3].type_()), "const int (&)[2][4]");
     Ok(())
 }
 
@@ -2790,7 +2790,7 @@ fn test_c_array_template_args() -> Result<()> {
         }
     );
     assert_rs_not_matches!(rs_api, quote! { pub unsafe fn use_generic_container });
-    assert!(
+    expect_true!(
         rs_api.to_string().contains("uses C-style array type `int[4]`"),
         "expected diagnostic mentioning C-style array type in generic container: {rs_api}"
     );
@@ -3186,7 +3186,7 @@ fn test_std_variant_with_incomplete_type_fails() -> Result<()> {
     )?
     .rs_api;
     assert_rs_not_matches!(rs_api, quote! { pub fn f });
-    assert!(rs_api.to_string().contains("uses forward-declared type"));
+    expect_true!(rs_api.to_string().contains("uses forward-declared type"));
     Ok(())
 }
 
@@ -3224,7 +3224,7 @@ fn test_std_variant_ebo_failure() -> Result<()> {
         );
     } else {
         assert_rs_not_matches!(rs_api, quote! { pub fn f });
-        assert!(rs_api
+        expect_true!(rs_api
             .to_string()
             .contains("std::variant fails Itanium ABI empty base optimization"));
     }

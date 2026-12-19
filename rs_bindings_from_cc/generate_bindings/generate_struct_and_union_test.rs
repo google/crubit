@@ -7,7 +7,7 @@ use code_gen_utils::make_rs_ident;
 use database::code_snippet::BindingsTokens;
 use generate_struct_and_union::generate_derives;
 use googletest::matchers::{contains_substring, eq, not};
-use googletest::{expect_false, expect_that, expect_true, gtest};
+use googletest::{expect_eq, expect_false, expect_that, expect_true, gtest};
 use ir_testing::{make_test_ir, make_test_ir_dependency, retrieve_record, with_lifetime_macros};
 use multiplatform_ir_testing::{ir_proto_from_cc, ir_proto_from_record_impl_debug_cc};
 use multiplatform_testing::test_platform;
@@ -761,7 +761,7 @@ fn assert_derives(cc_src: &str, record_name: &str, expected: &[&str]) {
     let derives: Vec<TokenStream> = generate_derives(record).0;
     let formatted_derives: Vec<String> =
         derives.into_iter().map(|d| tokens_to_string(d).unwrap()).collect();
-    assert_eq!(formatted_derives, expected);
+    expect_eq!(formatted_derives, expected);
 }
 
 #[gtest]
@@ -3977,7 +3977,7 @@ fn test_nested_types_in_existing_rust_type_omitted_without_unsupported_items() -
         "#,
     )?;
     let ir = make_test_ir(&proto)?;
-    assert_eq!(ir.unsupported_items().count(), 0);
+    expect_eq!(ir.unsupported_items().count(), 0);
     let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
     assert_rs_matches!(
         rs_api,

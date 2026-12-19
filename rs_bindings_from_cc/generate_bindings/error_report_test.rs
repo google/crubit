@@ -22,7 +22,7 @@ fn parse_report(json: &str) -> Vec<ErrorReportEntry> {
 fn find_entry<'a>(entries: &'a [ErrorReportEntry], name: &str) -> &'a ErrorReportEntry {
     let mut matching = entries.iter().filter(|e| &*e.name == name);
     let entry = matching.next().unwrap_or_else(|| panic!("no entry named {name}: {entries:#?}"));
-    assert!(matching.next().is_none(), "more than one entry named {name}: {entries:#?}");
+    expect_true!(matching.next().is_none(), "more than one entry named {name}: {entries:#?}");
     entry
 }
 

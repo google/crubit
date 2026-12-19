@@ -4659,7 +4659,7 @@ mod tests {
     use code_gen_utils::CommonTokens;
     use error_report::{anyhow, FatalErrors, IgnoreErrors};
     use googletest::matchers::eq;
-    use googletest::{expect_that, gtest};
+    use googletest::{expect_eq, expect_that, gtest};
     use token_stream_matchers::assert_rs_matches;
 
     struct EmptyDatabase {
@@ -4775,7 +4775,7 @@ mod tests {
                 _ => unreachable!("Only FuncPtr and ExistingRustType kinds are used in this test"),
             })
             .collect();
-        assert_eq!(vec!["fn", "::A", "::B", "::C"], dfs_names);
+        expect_eq!(vec!["fn", "::A", "::B", "::C"], dfs_names);
     }
 
     #[gtest]
@@ -4816,7 +4816,7 @@ mod tests {
         }
         .format_as_self_param()?;
         assert_rs_matches!(result.tokens, quote! {self: ::ctor::RvalueReference<'a, Self>});
-        assert_eq!(result.features, Feature::arbitrary_self_types);
+        expect_eq!(result.features, Feature::arbitrary_self_types);
         Ok(())
     }
 
@@ -4830,7 +4830,7 @@ mod tests {
         }
         .format_as_self_param()?;
         assert_rs_matches!(result.tokens, quote! {self: ::ctor::ConstRvalueReference<'a, Self>});
-        assert_eq!(result.features, Feature::arbitrary_self_types);
+        expect_eq!(result.features, Feature::arbitrary_self_types);
         Ok(())
     }
 
@@ -4868,7 +4868,7 @@ mod tests {
                 &BazelLabel::from("//fake:current"),
             );
             let reasons: Vec<String> = reasons.iter().map(ToString::to_string).collect();
-            assert_eq!(reasons, vec!["references are not yet supported"]);
+            expect_eq!(reasons, vec!["references are not yet supported"]);
         }
     }
 
@@ -5131,45 +5131,45 @@ mod tests {
         let ir = proto_to_ir(&proto).unwrap();
 
         // 1. No hint
-        assert_eq!(
+        expect_eq!(
             resolve_bridge_rust_name("::status::absl::StatusOr", &None, &ir),
             "::status::absl::StatusOr"
         );
 
         // 2. Hint present, crate_name matches, but label not in crate_names
         let hint_missing_label = Some(BazelLabel::from("//not/in/crate_names:status"));
-        assert_eq!(
+        expect_eq!(
             resolve_bridge_rust_name("::status::absl::StatusOr", &hint_missing_label, &ir),
             "::status::absl::StatusOr"
         );
 
         // 3. Hint present, crate_name matches, label in crate_names
         let hint_ok = Some(BazelLabel::from("@abseil-cpp//absl/status:status"));
-        assert_eq!(
+        expect_eq!(
             resolve_bridge_rust_name("::status::absl::StatusOr", &hint_ok, &ir),
             "::absl_status::absl::StatusOr"
         );
 
         // 4. Path doesn't start with :: and resolves
-        assert_eq!(
+        expect_eq!(
             resolve_bridge_rust_name("status::absl::StatusOr", &hint_ok, &ir),
             "absl_status::absl::StatusOr"
         );
 
         // 5. Hint points to current target (resolves to relative path)
         let hint_current = Some(BazelLabel::from("//foo:bar"));
-        assert_eq!(
+        expect_eq!(
             resolve_bridge_rust_name("::bar::absl::StatusOr", &hint_current, &ir),
             "absl::StatusOr"
         );
-        assert_eq!(
+        expect_eq!(
             resolve_bridge_rust_name("bar::absl::StatusOr", &hint_current, &ir),
             "absl::StatusOr"
         );
 
         // 6. Shorthand hint (no :target, defaults to last package component)
         let hint_shorthand = Some(BazelLabel::from("@abseil-cpp//absl/status"));
-        assert_eq!(
+        expect_eq!(
             resolve_bridge_rust_name("::status::absl::StatusOr", &hint_shorthand, &ir),
             "::absl_status::absl::StatusOr"
         );
@@ -5230,7 +5230,7 @@ mod tests {
             "Rust ABI path",
         )
         .unwrap_err();
-        assert_eq!(
+        expect_eq!(
             err2.to_string(),
             "CRUBIT_BRIDGE error: crate name `status` in Rust ABI path `status::absl::StatusOr` does not match target name `other` in hint `@abseil-cpp//absl/status:other`"
         );
@@ -5281,7 +5281,7 @@ mod tests {
             "CRUBIT_INTERNAL_RUST_TYPE_LABEL_HINT",
         )
         .unwrap_err();
-        assert_eq!(
+        expect_eq!(
             err2.to_string(),
             "CRUBIT_INTERNAL_RUST_TYPE_LABEL_HINT error: crate name `status` in label_hint `status::absl::NewStatusOr` does not match target name `other` in hint `@abseil-cpp//absl/status:other`"
         );

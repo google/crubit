@@ -8,6 +8,7 @@ use arc_anyhow::Result;
 use database::code_snippet;
 use generate_comment::{generate_doc_comment, generate_unsupported};
 use googletest::prelude::gtest;
+use googletest::{expect_eq, expect_false, expect_true};
 use ir::{BazelLabel, DeclLocation, ItemId, UnsupportedItem, UnsupportedItemKind};
 use ir_testing::make_ir_from_items;
 use quote::quote;
@@ -17,7 +18,7 @@ use token_stream_matchers::{assert_rs_matches, assert_rs_not_matches};
 #[gtest]
 fn test_generate_doc_comment_with_no_comment_with_no_source_loc_with_environment_production() {
     let actual = generate_doc_comment(None, None, None, false, false);
-    assert!(actual.is_none());
+    expect_true!(actual.is_none());
 }
 
 #[gtest]
@@ -46,14 +47,14 @@ fn test_generate_doc_comment_with_comment_with_no_source_loc_with_environment_pr
 #[gtest]
 fn test_no_generate_doc_comment_with_no_comment_with_no_source_loc_with_environment_golden_test() {
     let actual = generate_doc_comment(None, None, None, true, false);
-    assert!(actual.is_none());
+    expect_true!(actual.is_none());
 }
 
 #[gtest]
 fn test_no_generate_doc_comment_with_no_comment_with_source_loc_with_environment_golden_test() {
     let decl_loc = test_decl_loc();
     let actual = generate_doc_comment(None, None, Some(&decl_loc), true, false);
-    assert!(actual.is_none());
+    expect_true!(actual.is_none());
 }
 
 #[gtest]
@@ -331,7 +332,7 @@ fn test_generate_unsupported_function_template_with_global_cpp() -> Result<()> {
         }
     };
     assert_rs_matches!(quote! { #actual }, expected);
-    assert!(factory.fatal_errors().take_string().is_empty());
+    expect_true!(factory.fatal_errors().take_string().is_empty());
     Ok(())
 }
 
@@ -358,7 +359,7 @@ fn test_generate_unsupported_function_template_strict_mode_fatal_error() -> Resu
         "template <typename T> T Add(T a, T b) { return a + b; }".into(),
     );
     let _ = generate_unsupported(&db, unsupported_item.into());
-    assert!(!factory.fatal_errors().take_string().is_empty());
+    expect_false!(factory.fatal_errors().take_string().is_empty());
     Ok(())
 }
 
@@ -402,7 +403,7 @@ fn test_generate_unsupported_item_reports_cause() -> Result<()> {
         serde_json::from_str(&factory.errors().to_json_string())?;
     let errors: Vec<(&str, &str)> =
         entries[0].errors.iter().map(|e| (e.fmt(), e.full_error())).collect();
-    assert_eq!(errors, [("first {}", "first reason"), ("second reason", "")]);
+    expect_eq!(errors, [("first {}", "first reason"), ("second reason", "")]);
     Ok(())
 }
 
@@ -437,7 +438,7 @@ fn test_generate_unsupported_do_not_bind_item_reports_error_without_comment() ->
     let entries: Vec<error_report::ErrorReportEntry> =
         serde_json::from_str(&factory.errors().to_json_string())?;
     let errors: Vec<&str> = entries[0].errors.iter().map(|e| e.fmt()).collect();
-    assert_eq!(errors, ["unsupported_message"]);
+    expect_eq!(errors, ["unsupported_message"]);
     Ok(())
 }
 
@@ -460,7 +461,7 @@ fn test_generate_unsupported_item_without_do_not_bind_gets_comment() -> Result<(
         /* path= */ None,
         "unsupported_message",
     );
-    assert!(unsupported_item.do_not_bind().is_empty());
+    expect_true!(unsupported_item.do_not_bind().is_empty());
     let actual = generate_unsupported(&db, unsupported_item.into()).generated_items;
     let actual = code_snippet::generated_items_to_token_stream(&actual, &db, &[TEST_ITEM_ID]);
     let expected = "error: item `test_item` could not be bound\n  unsupported_message";

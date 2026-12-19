@@ -357,13 +357,13 @@ mod tests {
         let ir::ir_generated::Item::Func(func) = item else {
             panic!("Expected Func item");
         };
-        assert_eq!(func.id(), ir::ItemId::new_for_testing(42));
-        assert!(func.is_inline());
-        assert_eq!(func.unique_name.as_str(), "c:@F@root_node");
+        expect_eq!(func.id(), ir::ItemId::new_for_testing(42));
+        expect_true!(func.is_inline());
+        expect_eq!(func.unique_name.as_str(), "c:@F@root_node");
         let ir::ir_generated::UnqualifiedIdentifier::Operator(op) = func.rs_name() else {
             panic!("Expected Operator identifier");
         };
-        assert_eq!(op.name(), "+=");
+        expect_eq!(op.name(), "+=");
     }
 
     /// Tests C++-side comma splitting of `extra_features` in `ir_from_cc_dependency.cc`

@@ -8,7 +8,7 @@ use cc_api::new_database;
 use database::db::Interner;
 use error_report::{ErrorReport, FatalErrors, SourceLanguage};
 use googletest::matchers::contains_substring;
-use googletest::{expect_that, expect_true, gtest};
+use googletest::{expect_eq, expect_false, expect_that, expect_true, gtest};
 use ir_matchers::assert_ir_matches;
 use ir_testing::{make_test_ir_dependency, retrieve_record};
 use lifetime_defaults_transform::{
@@ -471,7 +471,7 @@ fn test_lifetimebound_param_with_fnptr_type() -> Result<()> {
     )?;
 
     let dir = transform_from_proto(&proto);
-    assert!(dir.is_err());
+    expect_true!(dir.is_err());
     Ok(())
 }
 
@@ -965,23 +965,23 @@ fn test_undeclared_this_lifetime_with_lifetimebound_ctor_param_is_fatal_error() 
 fn test_binding_context_has_builtin_lifetimes() -> Result<()> {
     let mut ctx = BindingContext::new();
     let mut called = false;
-    assert_eq!(
+    expect_eq!(
         ctx.get_or_push_new_binding(&Rc::from("static"), |_| called = true),
         "static".into()
     );
-    assert!(!called);
-    assert_eq!(
+    expect_false!(called);
+    expect_eq!(
         ctx.get_or_push_new_binding(&Rc::from("unknown"), |_| called = true),
         "unknown".into()
     );
-    assert!(!called);
+    expect_false!(called);
     Ok(())
 }
 
 #[gtest]
 fn test_binding_context_shadows_static() -> Result<()> {
     let mut ctx = BindingContext::new();
-    assert_eq!(ctx.push_new_binding(&Rc::from("static")), "static_0".into());
+    expect_eq!(ctx.push_new_binding(&Rc::from("static")), "static_0".into());
     Ok(())
 }
 
@@ -989,39 +989,39 @@ fn test_binding_context_shadows_static() -> Result<()> {
 fn test_binding_context_push_and_pop_unique_names() -> Result<()> {
     let mut ctx = BindingContext::new();
     let mut called = false;
-    assert_eq!(ctx.get_or_push_new_binding(&Rc::from("a"), |a| called = **a == *"a"), "a".into());
-    assert!(called);
+    expect_eq!(ctx.get_or_push_new_binding(&Rc::from("a"), |a| called = **a == *"a"), "a".into());
+    expect_true!(called);
     called = false;
-    assert_eq!(ctx.get_or_push_new_binding(&Rc::from("a"), |_| called = true), "a".into());
-    assert!(!called);
-    assert_eq!(ctx.push_new_binding(&Rc::from("a")), "a_0".into());
-    assert_eq!(ctx.get_or_push_new_binding(&Rc::from("a"), |_| called = true), "a_0".into());
-    assert!(!called);
+    expect_eq!(ctx.get_or_push_new_binding(&Rc::from("a"), |_| called = true), "a".into());
+    expect_false!(called);
+    expect_eq!(ctx.push_new_binding(&Rc::from("a")), "a_0".into());
+    expect_eq!(ctx.get_or_push_new_binding(&Rc::from("a"), |_| called = true), "a_0".into());
+    expect_false!(called);
     ctx.pop_binding(&Rc::from("a"));
-    assert_eq!(ctx.get_or_push_new_binding(&Rc::from("a"), |_| called = true), "a".into());
-    assert!(!called);
-    assert_eq!(ctx.push_new_binding(&Rc::from("a")), "a_1".into());
+    expect_eq!(ctx.get_or_push_new_binding(&Rc::from("a"), |_| called = true), "a".into());
+    expect_false!(called);
+    expect_eq!(ctx.push_new_binding(&Rc::from("a")), "a_1".into());
     ctx.pop_binding(&Rc::from("a"));
     ctx.pop_binding(&Rc::from("a"));
-    assert_eq!(
+    expect_eq!(
         ctx.get_or_push_new_binding(&Rc::from("a"), |a| called = **a == *"a_2"),
         "a_2".into()
     );
-    assert!(called);
+    expect_true!(called);
     Ok(())
 }
 
 #[gtest]
 fn test_binding_context_pushes_fresh_names() -> Result<()> {
     let mut ctx = BindingContext::new();
-    assert_eq!(ctx.push_fresh_binding(None), "lt".into());
-    assert_eq!(ctx.push_fresh_binding(None), "lt_0".into());
-    assert_eq!(ctx.push_fresh_binding(None), "lt_1".into());
+    expect_eq!(ctx.push_fresh_binding(None), "lt".into());
+    expect_eq!(ctx.push_fresh_binding(None), "lt_0".into());
+    expect_eq!(ctx.push_fresh_binding(None), "lt_1".into());
     let mut called = false;
-    assert_eq!(ctx.get_or_push_new_binding(&Rc::from("lt"), |_| called = true), "lt".into());
-    assert_eq!(ctx.get_or_push_new_binding(&Rc::from("lt_0"), |_| called = true), "lt_0".into());
-    assert_eq!(ctx.get_or_push_new_binding(&Rc::from("lt_1"), |_| called = true), "lt_1".into());
-    assert!(!called);
+    expect_eq!(ctx.get_or_push_new_binding(&Rc::from("lt"), |_| called = true), "lt".into());
+    expect_eq!(ctx.get_or_push_new_binding(&Rc::from("lt_0"), |_| called = true), "lt_0".into());
+    expect_eq!(ctx.get_or_push_new_binding(&Rc::from("lt_1"), |_| called = true), "lt_1".into());
+    expect_false!(called);
     Ok(())
 }
 
@@ -1378,9 +1378,9 @@ fn test_arity_of_noparam_struct_is_zero() -> Result<()> {
     )?;
 
     let ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
-    assert_eq!(arity_of_record(&ir, "S"), Ok(0));
+    expect_eq!(arity_of_record(&ir, "S"), Ok(0));
     let dir = transform_ir(ir)?;
-    assert_eq!(arity_of_record(&dir, "S"), Ok(0));
+    expect_eq!(arity_of_record(&dir, "S"), Ok(0));
     Ok(())
 }
 
@@ -1393,9 +1393,9 @@ fn test_arity_of_explicit_param_struct() -> Result<()> {
     )?;
 
     let ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
-    assert_eq!(arity_of_record(&ir, "S"), Ok(2));
+    expect_eq!(arity_of_record(&ir, "S"), Ok(2));
     let dir = transform_ir(ir)?;
-    assert_eq!(arity_of_record(&dir, "S"), Ok(2));
+    expect_eq!(arity_of_record(&dir, "S"), Ok(2));
     Ok(())
 }
 
@@ -1409,9 +1409,9 @@ fn test_arity_of_simple_lifetimebound_constructor() -> Result<()> {
     )?;
 
     let ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
-    assert_eq!(arity_of_record(&ir, "S"), Ok(2));
+    expect_eq!(arity_of_record(&ir, "S"), Ok(2));
     let dir = transform_ir(ir)?;
-    assert_eq!(arity_of_record(&dir, "S"), Ok(2));
+    expect_eq!(arity_of_record(&dir, "S"), Ok(2));
     Ok(())
 }
 
@@ -1425,9 +1425,9 @@ fn test_arity_of_simple_lifetimebound_return() -> Result<()> {
     )?;
 
     let ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
-    assert_eq!(arity_of_record(&ir, "S"), Ok(2));
+    expect_eq!(arity_of_record(&ir, "S"), Ok(2));
     let dir = transform_ir(ir)?;
-    assert_eq!(arity_of_record(&dir, "S"), Ok(2));
+    expect_eq!(arity_of_record(&dir, "S"), Ok(2));
     Ok(())
 }
 
@@ -1440,9 +1440,9 @@ fn test_arity_of_lifetimebound_without_lifetime_members_is_zero() -> Result<()> 
       "#,
     )?;
     let ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
-    assert_eq!(arity_of_record(&ir, "S"), Ok(0));
+    expect_eq!(arity_of_record(&ir, "S"), Ok(0));
     let dir = transform_ir(ir)?;
-    assert_eq!(arity_of_record(&dir, "S"), Ok(0));
+    expect_eq!(arity_of_record(&dir, "S"), Ok(0));
     Ok(())
 }
 
@@ -1454,9 +1454,9 @@ fn test_arity_of_lifetimebound_with_pointer_member() -> Result<()> {
       "#,
     )?;
     let ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
-    assert_eq!(arity_of_record(&ir, "S"), Ok(1));
+    expect_eq!(arity_of_record(&ir, "S"), Ok(1));
     let dir = transform_ir(ir)?;
-    assert_eq!(arity_of_record(&dir, "S"), Ok(1));
+    expect_eq!(arity_of_record(&dir, "S"), Ok(1));
     Ok(())
 }
 
@@ -1469,9 +1469,9 @@ fn test_arity_of_lifetimebound_with_indirect_pointer_member() -> Result<()> {
       "#,
     )?;
     let ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
-    assert_eq!(arity_of_record(&ir, "C"), Ok(0));
+    expect_eq!(arity_of_record(&ir, "C"), Ok(0));
     let dir = transform_ir(ir)?;
-    assert_eq!(arity_of_record(&dir, "C"), Ok(0));
+    expect_eq!(arity_of_record(&dir, "C"), Ok(0));
     Ok(())
 }
 
@@ -1522,7 +1522,7 @@ fn test_lifetimebound_cycle_with_owner() -> Result<()> {
       "#,
     )?;
     let ir_out = transform_from_proto(&proto);
-    assert!(ir_out.is_ok());
+    expect_true!(ir_out.is_ok());
     Ok(())
 }
 

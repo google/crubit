@@ -99,13 +99,13 @@ mod tests {
 
     #[gtest]
     fn test_noop() {
-        assert!(collect_instantiations_impl(vec![]).unwrap().is_empty());
+        expect_true!(collect_instantiations_impl(vec![]).unwrap().is_empty());
     }
 
     #[gtest]
     fn test_file_does_not_exist() {
         let err = collect_instantiations_impl(vec!["does/not/exist".into()]).unwrap_err();
-        assert_eq!(
+        expect_eq!(
             format!("{:#}", err),
             "Couldn't read 'does/not/exist': No such file or directory (os error 2)"
         );
@@ -138,7 +138,7 @@ mod tests {
         let result =
             write_file_and_collect_instantiations(quote! { cc_template!(MyTemplate<int>) })
                 .unwrap();
-        assert_eq!(result, vec!["MyTemplate<int>".to_string()]);
+        expect_eq!(result, vec!["MyTemplate<int>".to_string()]);
     }
 
     #[gtest]
@@ -146,7 +146,7 @@ mod tests {
         let result =
             write_file_and_collect_instantiations(quote! { cc_template![MyTemplate<int>] })
                 .unwrap();
-        assert_eq!(result, vec!["MyTemplate<int>".to_string()]);
+        expect_eq!(result, vec!["MyTemplate<int>".to_string()]);
     }
 
     #[gtest]
@@ -154,7 +154,7 @@ mod tests {
         let result =
             write_file_and_collect_instantiations(quote! { cc_template!{MyTemplate<int>} })
                 .unwrap();
-        assert_eq!(result, vec!["MyTemplate<int>".to_string()]);
+        expect_eq!(result, vec!["MyTemplate<int>".to_string()]);
     }
 
     #[gtest]
@@ -165,7 +165,7 @@ mod tests {
             cc_template![MyTemplate<long>];
         })
         .unwrap();
-        assert_eq!(
+        expect_eq!(
             result,
             vec![
                 "MyTemplate<int>".to_string(),
@@ -184,7 +184,7 @@ mod tests {
             }
         })
         .unwrap();
-        assert_eq!(
+        expect_eq!(
             result,
             vec![
                 "MyTemplate<42>".to_string(),
@@ -203,7 +203,7 @@ mod tests {
             }
         })
         .unwrap();
-        assert_eq!(result, vec!["std::vector<Foo>".to_string(),]);
+        expect_eq!(result, vec!["std::vector<Foo>".to_string(),]);
     }
 
     fn collect_instantiations_from_json(json: &str) -> String {
@@ -219,7 +219,7 @@ mod tests {
             "json",
             "cc_template!(std::vector<int>); cc_template!(std::vector<bool>);",
         );
-        assert_eq!(
+        expect_eq!(
             collect_instantiations_from_json(&format!("[\"{}\"]", filename.display())),
             "[\"std::vector<bool>\",\"std::vector<int>\"]"
         );

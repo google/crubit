@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use arc_anyhow::Result;
-use googletest::gtest;
+use googletest::{expect_eq, expect_true, gtest};
 use ir::{ir_generated, RustBody};
 use ir_testing::make_test_ir;
 use multiplatform_ir_testing::ir_proto_from_cc;
@@ -23,7 +23,7 @@ fn test_func_proto() -> Result<()> {
         func.params().first().expect("should have parameter 'a'").identifier().as_str(),
         "a"
     );
-    assert_eq!(func.params().get(1).expect("should have parameter 'b'").identifier().as_str(), "b");
+    expect_eq!(func.params().get(1).expect("should have parameter 'b'").identifier().as_str(), "b");
     Ok(())
 }
 
@@ -37,7 +37,7 @@ fn test_record_proto() -> Result<()> {
         .expect("should find struct MyStruct from the source code");
     assert_eq!(record.cc_name().as_str(), "MyStruct");
     assert_eq!(record.fields().len(), 1);
-    assert_eq!(
+    expect_eq!(
         record
             .fields()
             .first()
@@ -60,10 +60,10 @@ fn test_function_with_asm_label_proto() -> Result<()> {
         .find(|f| f.rs_name() == "f")
         .expect("should find func f from the source code");
     assert_eq!(func.cc_name().as_identifier().unwrap().as_str(), "f");
-    assert_eq!(func.rs_name().as_identifier().unwrap().as_str(), "f");
+    expect_eq!(func.rs_name().as_identifier().unwrap().as_str(), "f");
 
     let expected_mangled_name = format!("{}foo", test_platform().asm_label_mangled_name_prefix());
-    assert_eq!(func.mangled_name(), expected_mangled_name);
+    expect_eq!(func.mangled_name(), expected_mangled_name);
     Ok(())
 }
 
@@ -80,7 +80,7 @@ fn test_function_with_unnamed_parameters_proto() -> Result<()> {
         func.params().first().expect("should have parameter 0").identifier().as_str(),
         "__param_0"
     );
-    assert_eq!(
+    expect_eq!(
         func.params().get(1).expect("should have parameter 1").identifier().as_str(),
         "__param_1"
     );
@@ -104,7 +104,7 @@ fn test_unescapable_rust_keywords_in_function_parameters_proto() -> Result<()> {
         func.params().get(1).expect("should have parameter 1").identifier().as_str(),
         "__param_1"
     );
-    assert_eq!(
+    expect_eq!(
         func.params().get(2).expect("should have parameter 2").identifier().as_str(),
         "__param_2"
     );
@@ -121,7 +121,7 @@ fn test_unescapable_rust_keywords_in_struct_name_proto() -> Result<()> {
         .expect("should find an unsupported item due to keyword collision from the source code");
     assert_eq!(unsupported.name(), "Self");
     assert_eq!(unsupported.errors().len(), 1);
-    assert!(unsupported
+    expect_true!(unsupported
         .errors()
         .first()
         .expect("should have an error for unescapable identifier")
@@ -179,8 +179,8 @@ fn test_record_member_variable_access_specifiers_proto() -> Result<()> {
         .expect("should find class SomeClass from the source code");
     assert_eq!(some_class.fields().len(), 1);
     let cf0 = some_class.fields().first().expect("should have field 'default_access_int'");
-    assert_eq!(cf0.rust_identifier().as_ref().unwrap().as_str(), "default_access_int");
-    assert_eq!(cf0.access(), ir::AccessSpecifier::Private);
+    expect_eq!(cf0.rust_identifier().as_ref().unwrap().as_str(), "default_access_int");
+    expect_eq!(cf0.access(), ir::AccessSpecifier::Private);
     Ok(())
 }
 
@@ -201,10 +201,10 @@ fn test_enum_proto() -> Result<()> {
     assert!(!k_a.value().is_negative());
 
     let k_b = enum_decl.enumerators().unwrap().get(1).expect("should have enumerator 'kB'");
-    assert_eq!(k_b.identifier().as_str(), "kB");
+    expect_eq!(k_b.identifier().as_str(), "kB");
     // In proto, wrapped_value is int64, so -1 cast to int64 is -1.
-    assert_eq!(k_b.value().wrapped_value() as i64, -1);
-    assert!(k_b.value().is_negative());
+    expect_eq!(k_b.value().wrapped_value() as i64, -1);
+    expect_true!(k_b.value().is_negative());
     Ok(())
 }
 
@@ -216,8 +216,8 @@ fn test_type_alias_proto() -> Result<()> {
         .type_aliases()
         .find(|t| t.cc_name() == "MyInt")
         .expect("should find type alias MyInt from the source code");
-    assert_eq!(type_alias.cc_name().as_str(), "MyInt");
-    assert_eq!(type_alias.rs_name().as_str(), "MyInt");
+    expect_eq!(type_alias.cc_name().as_str(), "MyInt");
+    expect_eq!(type_alias.rs_name().as_str(), "MyInt");
 
     Ok(())
 }
@@ -233,8 +233,8 @@ fn test_rust_body_proto() -> Result<()> {
     let RustBody::WriteField(s) = write_field else {
         panic!("expected WriteField");
     };
-    assert_eq!(s.offset, 32);
-    assert!(matches!(s.type_.variant(), ir::CcTypeVariant::Primitive(ir::Primitive::Int)));
+    expect_eq!(s.offset, 32);
+    expect_true!(matches!(s.type_.variant(), ir::CcTypeVariant::Primitive(ir::Primitive::Int)));
 
     let read_field = ir::proto!(ir_generated::RustBody {
         read_field: __ {
@@ -245,12 +245,12 @@ fn test_rust_body_proto() -> Result<()> {
     let RustBody::ReadField(g) = read_field else {
         panic!("expected ReadField");
     };
-    assert_eq!(g.offset, 32);
-    assert!(matches!(g.type_.variant(), ir::CcTypeVariant::Primitive(ir::Primitive::Int)));
+    expect_eq!(g.offset, 32);
+    expect_true!(matches!(g.type_.variant(), ir::CcTypeVariant::Primitive(ir::Primitive::Int)));
 
     let mut zero_init = RustBody::EMPTY;
     zero_init.set_zero_init();
-    assert_eq!(zero_init, RustBody::ZeroInit);
+    expect_eq!(zero_init, RustBody::ZeroInit);
     Ok(())
 }
 
@@ -284,13 +284,13 @@ fn test_record_with_constant_array_member_proto() -> Result<()> {
     let ir::CcTypeVariant::ConstantArray(arr_2d_outer) = fields[1].type_().variant() else {
         panic!("expected outer ConstantArray for arr_2d, got {:?}", fields[1].type_());
     };
-    assert_eq!(arr_2d_outer.num_elements(), 2);
+    expect_eq!(arr_2d_outer.num_elements(), 2);
     let ir::CcTypeVariant::ConstantArray(arr_2d_inner) = arr_2d_outer.element_type().variant()
     else {
         panic!("expected inner ConstantArray for arr_2d, got {:?}", arr_2d_outer.element_type());
     };
-    assert_eq!(arr_2d_inner.num_elements(), 4);
-    assert!(matches!(
+    expect_eq!(arr_2d_inner.num_elements(), 4);
+    expect_true!(matches!(
         arr_2d_inner.element_type().variant(),
         ir::CcTypeVariant::Primitive(ir::Primitive::Int)
     ));
