@@ -28,6 +28,7 @@ bzl_library(
         ":providers_bzl",
         ":rust_bindings_from_cc_cli_flag_aspect_hint",
         ":rust_bindings_from_cc_utils_bzl",
+        "//bazel:bazel_features_bzl",
         "//features:crubit_feature_hint_bzl",
         "//features:global_features_bzl",
         "@bazel_skylib//lib:collections",

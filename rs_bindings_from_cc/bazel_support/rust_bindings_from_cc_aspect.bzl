@@ -11,6 +11,7 @@ load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@bazel_skylib//lib:collections.bzl", "collections")
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+load("//bazel:bazel_features.bzl", "bazel_features")
 load(
     "//features:crubit_feature_hint.bzl",
     "CrubitFeaturesInfo",
@@ -758,10 +759,21 @@ def _attr_predicate(ctx):
         "implicit_rust_deps",
     ]
 
+_ASPECT_PROPAGATION_KWARGS = (
+    {
+        "propagation_predicate": _propagation_predicate,
+        "attr_aspects": _attr_predicate,
+    } if bazel_features.aspect_propagation_predicate else {
+        "attr_aspects": [
+            "deps",
+            "implicit_cc_deps",
+            "implicit_rust_deps",
+        ],
+    }
+)
+
 rust_bindings_from_cc_aspect = aspect(
     implementation = _rust_bindings_from_cc_aspect_impl,
-    propagation_predicate = _propagation_predicate,
-    attr_aspects = _attr_predicate,
     required_aspect_providers = [CcInfo],
     attrs = bindings_attrs | {
         "_std": attr.label(
@@ -781,4 +793,5 @@ rust_bindings_from_cc_aspect = aspect(
     fragments = [
         "cpp",
     ],
+    **_ASPECT_PROPAGATION_KWARGS
 )

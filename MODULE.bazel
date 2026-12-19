@@ -22,6 +22,10 @@ bazel_dep(name = "rules_proto", version = "7.1.0")
 bazel_dep(name = "rules_python", version = "2.3.0")
 bazel_dep(name = "toolchains_llvm", version = "1.11.3")
 
+crubit_bazel_features = use_repo_rule("//bazel:bazel_features_repo.bzl", "crubit_bazel_features")
+
+crubit_bazel_features(name = "crubit_bazel_features")
+
 ########################################################################
 # Rust Crate Dependencies
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")

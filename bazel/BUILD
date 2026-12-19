@@ -6,6 +6,11 @@ package(
 )
 
 bzl_library(
+    name = "bazel_features_bzl",
+    srcs = ["bazel_features.bzl"],
+)
+
+bzl_library(
     name = "cpp_api_from_rust_bzl",
     srcs = ["cpp_api_from_rust.bzl"],
     deps = [
