@@ -3352,10 +3352,10 @@ impl<'a, 'tcx> CppFieldGenerator<'a, 'tcx> {
                 }
                 Variants::Multiple { tag: _, tag_encoding: _, tag_field: _, variants } => variants
                     .iter_enumerated()
-                    .map(|(variant_index, variant)| {
+                    .map(|(variant_index, _)| {
                         let size =
                             if self.variant_has_non_zst_fields(adt_def.variant(variant_index)) {
-                                variant.size.bytes() - tag_size_with_padding
+                                layout.size.bytes() - tag_size_with_padding
                             } else {
                                 0
                             };
