@@ -332,3 +332,11 @@ fn test_unique_ptr_try_emplace_error() {
 }
 
 struct NotUnpin(i32, PhantomPinned);
+
+#[gtest]
+fn test_virtual_unique_ptr_is_cref_source() {
+    use cref::CRefSource;
+    let vp = new_rust_virtual(3);
+    let p: *const RustVirtual = vp.as_cref_ptr();
+    expect_eq!(p, &raw const *vp);
+}

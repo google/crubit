@@ -99,3 +99,57 @@ fn test_ffi_signature_round_trip() {
     expect_eq!(CRef::as_ptr(r.unwrap()), px);
     expect_true!(ffi_signature(None).is_none());
 }
+
+#[gtest]
+fn test_cref_arg_from_smart_pointers() {
+    use cref::CRefArg;
+    use std::rc::Rc;
+    use std::sync::Arc;
+    fn ptr<'a>(arg: impl CRefArg<'a, i32>) -> *const i32 {
+        arg.into_ptr()
+    }
+    let b = Box::new(1);
+    let rc = Rc::new(2);
+    let arc = Arc::new(3);
+    expect_eq!(ptr(&b), &raw const *b);
+    expect_eq!(ptr(&rc), &raw const *rc);
+    expect_eq!(ptr(&arc), &raw const *arc);
+}
+
+#[gtest]
+fn test_cref_arg_from_reference_to_reference() {
+    use cref::CRefArg;
+    fn ptr<'a>(arg: impl CRefArg<'a, i32>) -> *const i32 {
+        arg.into_ptr()
+    }
+    let x = 1;
+    let r = &x;
+    expect_eq!(ptr(&r), &raw const x);
+    let mut y = 2;
+    let m = &mut y;
+    expect_eq!(ptr(&m), &raw const *m);
+    expect_eq!(ptr(&mut &x), &raw const x);
+}
+
+/// A plain `&T` is accepted for a `!Unpin` `T` (a C++ class that can't be moved by `memcpy`), as
+/// it is for a plain `&T` parameter at head. Requiring `T: Unpin` there would make callers pin
+/// first.
+#[gtest]
+fn test_cref_arg_accepts_reference_to_non_unpin() {
+    use cref::CRefArg;
+    use std::marker::PhantomPinned;
+    struct NotUnpin {
+        value: i32,
+        _pin: PhantomPinned,
+    }
+    fn read<'a>(arg: impl CRefArg<'a, NotUnpin>) -> i32 {
+        // SAFETY: the pointer is valid for `'a`, and nothing mutates the target meanwhile.
+        unsafe { (*arg.into_ptr()).value }
+    }
+    let x = NotUnpin { value: 5, _pin: PhantomPinned };
+    expect_eq!(read(&x), 5);
+    let b = Box::new(NotUnpin { value: 6, _pin: PhantomPinned });
+    expect_eq!(read(&b), 6);
+    let pinned = Box::pin(NotUnpin { value: 7, _pin: PhantomPinned });
+    expect_eq!(read(pinned.as_ref()), 7);
+}

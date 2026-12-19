@@ -461,6 +461,25 @@ impl<T: Sized> Deref for shared_ptr<T> {
     }
 }
 
+// SAFETY: `as_cref_ptr` returns a pointer to the pointee (it panics on null), which this
+// `shared_ptr`'s strong reference keeps alive while `*self` remains borrowed. `shared_ptr` gives
+// no `&mut T`, so Rust can't mutate the pointee meanwhile (C++ may, as for any `&T` from a
+// `shared_ptr`; see the type documentation). Lets a `&shared_ptr<T>` argument be passed for a C++
+// `const T&` parameter, as deref coercion would.
+unsafe impl<T: Sized> ::cref::CRefSource<T> for shared_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn as_cref_ptr(&self) -> *const T {
+        // Not `&**self`: making a `&T` on the way would tell Rust that the pointee is immutable
+        // for that borrow, while C++ may change it through another `shared_ptr` to the same
+        // object. The raw pointer carries no such promise.
+        if shared_ptr::is_null(self) {
+            panic!("dereferencing a null shared_ptr");
+        }
+        shared_ptr::as_ptr(self)
+    }
+}
+
 impl<T: Debug> Debug for shared_ptr<T> {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result {
         if let Some(r) = Self::try_as_ref(self) {

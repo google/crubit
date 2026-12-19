@@ -265,6 +265,30 @@ impl<T: Sized> Deref for unique_ptr<T> {
     }
 }
 
+// SAFETY: `deref` returns a pointer to the exclusively owned pointee (it panics on null), which
+// stays valid while `*self` remains borrowed, and can't be mutated through Rust meanwhile, since
+// `DerefMut` needs `&mut self`. Lets a `&unique_ptr<T>` argument be passed for a C++ `const T&`
+// parameter, as deref coercion would.
+unsafe impl<T: Sized> ::cref::CRefSource<T> for unique_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn as_cref_ptr(&self) -> *const T {
+        &**self
+    }
+}
+
+// SAFETY: `deref_mut` returns a pointer to the exclusively owned pointee (it panics on null), which
+// stays valid, and is reachable only through `*self`, while `*self` remains mutably borrowed.
+// `T: Unpin`, as for `DerefMut`. Lets a `&mut unique_ptr<T>` argument be passed for a C++ `T&`
+// parameter, as deref coercion would.
+unsafe impl<T: Unpin> ::cref::CMutSource<T> for unique_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn as_cmut_ptr(&mut self) -> *mut T {
+        &mut **self
+    }
+}
+
 /// Mutably dereferences the `unique_ptr`.
 ///
 /// This requires `T: Unpin`, because the pointee is pinned. For other `T`, use
@@ -494,6 +518,17 @@ impl<T: Delete> Deref for virtual_unique_ptr<T> {
     }
 }
 
+// SAFETY: as for `unique_ptr`: `deref` returns a pointer to the exclusively owned pointee (it
+// panics on null), which stays valid while `*self` remains borrowed, and can't be mutated through
+// Rust meanwhile, since `DerefMut` needs `&mut self`.
+unsafe impl<T: Delete> ::cref::CRefSource<T> for virtual_unique_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn as_cref_ptr(&self) -> *const T {
+        &**self
+    }
+}
+
 /// Mutably dereferences the `virtual_unique_ptr`.
 ///
 /// This requires `T: Unpin`, because the pointee is pinned. For other `T`, use
@@ -509,6 +544,17 @@ impl<T: Delete + Unpin> DerefMut for virtual_unique_ptr<T> {
         // valid, exclusively owned `T`. The pointee is pinned, but `T: Unpin`, so it may be
         // moved.
         unsafe { self.ptr.cast_mut().as_mut() }.expect("dereferencing a null virtual_unique_ptr")
+    }
+}
+
+// SAFETY: as for `unique_ptr`: `deref_mut` returns a pointer to the exclusively owned pointee (it
+// panics on null), which stays valid, and is reachable only through `*self`, while `*self` remains
+// mutably borrowed.
+unsafe impl<T: Delete + Unpin> ::cref::CMutSource<T> for virtual_unique_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn as_cmut_ptr(&mut self) -> *mut T {
+        &mut **self
     }
 }
 

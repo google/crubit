@@ -10,6 +10,8 @@
 //! * `CRef<T>` <-> `const T&`
 //! * `CMut<T>` <-> `T&`
 
+extern crate alloc;
+
 use core::marker::PhantomData;
 use core::pin::Pin;
 use core::ptr::NonNull;
@@ -22,8 +24,11 @@ use core::ptr::NonNull;
 /// Unlike Rust's shared references, mutations to the pointed-to value may occur
 /// while this reference is still in use.
 ///
-/// Additionally, this reference behaves similarly to `Pin<&T>`: the target
-/// value must be pinned in memory unless `T: Unpin`.
+/// Additionally, the target value does not move while this reference lives. For a target that
+/// C++ owns, or one reached through `Pin`, it stays in place until it is dropped, as `Pin<&T>`
+/// requires. A `CRef` made from a Rust borrow of a value that isn't pinned promises no more than
+/// "doesn't move while the `CRef` lives": the value may move once the borrow ends. See
+/// [`CRef::unchanging`].
 ///
 /// # Layout
 ///
@@ -35,8 +40,8 @@ use core::ptr::NonNull;
 /// with `None` as null.
 #[repr(transparent)]
 pub struct CRef<'a, T: ?Sized> {
-    // Invariant: `ptr` is non-null, non-dangling, and points to a valid value of type `T`.
-    // If `T` is not `Unpin`, the pointed-to value must be pinned in memory.
+    // Invariant: `ptr` is non-null, non-dangling, and points to a valid value of type `T`, which
+    // doesn't move during `'a`. (It need not stay in place after `'a`: see `unchanging`.)
     ptr: NonNull<T>,
     marker: PhantomData<&'a T>,
 }
@@ -81,8 +86,14 @@ impl<'a, T: ?Sized> CRef<'a, T> {
     ///
     /// The target value of this reference must not be mutated during the lifetime of the returned
     /// reference.
+    ///
+    /// If `T` is not `Unpin`, the target must also stay where it is until it is dropped, as `Pin`
+    /// requires. That holds for an object that C++ owns and for one reached through `Pin`, but not
+    /// for a value that Rust borrowed without pinning it (for example `&value` passed for a C++
+    /// `const T&` parameter), which may move after the borrow ends.
     pub const unsafe fn unchanging(this: Self) -> Pin<&'a T> {
-        // Safety: `CRef` guarantees that if `T` is not `Unpin`, then the target is pinned.
+        // Safety: the caller guarantees that the target isn't mutated, and, if `T` is not `Unpin`,
+        // that it stays in place until dropped.
         unsafe { Pin::new_unchecked(&*this.ptr.as_ptr()) }
     }
 
@@ -92,7 +103,9 @@ impl<'a, T: ?Sized> CRef<'a, T> {
     ///
     /// The target value must be valid to mutate on the current thread. This is *not* valid to use
     /// with a `CRef` that was created via a Rust `&T` or `Pin<&T>`, e.g. via `CRef::from_ref` or
-    /// `CRef::from_pin`.
+    /// `CRef::from_pin`, or from a Rust borrow passed for a C++ `const T&` parameter. The resulting
+    /// `CMut` carries the same promise about where the target stays as this `CRef` (see
+    /// [`CRef::unchanging`]).
     pub const unsafe fn const_cast(this: Self) -> CMut<'a, T> {
         CMut { ptr: this.ptr, marker: PhantomData }
     }
@@ -117,8 +130,10 @@ impl<'a, T: ?Sized> CRef<'a, T> {
 /// reference to the innards persists, or any other invalidation of a
 /// "child group" (see https://verdagon.dev/blog/group-borrowing#child-groups).
 ///
-/// Additionally, this reference behaves similarly to `Pin<&mut T>`: the target
-/// value must be pinned in memory unless `T: Unpin`.
+/// Additionally, the target value does not move while this reference lives. For a target that
+/// C++ owns, or one reached through `Pin`, it stays in place until it is dropped, as
+/// `Pin<&mut T>` requires. A `CMut` made from a Rust borrow of a value that isn't pinned promises
+/// no more than "doesn't move while the `CMut` lives". See [`CMut::unique`].
 ///
 /// # Layout
 ///
@@ -130,8 +145,8 @@ impl<'a, T: ?Sized> CRef<'a, T> {
 /// with `None` as null.
 #[repr(transparent)]
 pub struct CMut<'a, T: ?Sized> {
-    // Invariant: `ptr` is non-null, non-dangling, and points to a valid value of type `T`.
-    // If `T` is not `Unpin`, the pointed-to value must be pinned in memory.
+    // Invariant: `ptr` is non-null, non-dangling, and points to a valid value of type `T`, which
+    // doesn't move during `'a`. (It need not stay in place after `'a`: see `unique`.)
     ptr: NonNull<T>,
     marker: PhantomData<&'a mut T>,
 }
@@ -185,8 +200,12 @@ impl<'a, T: ?Sized> CMut<'a, T> {
     ///
     /// The target value of this reference must not be mutated during the lifetime of the returned
     /// reference.
+    ///
+    /// If `T` is not `Unpin`, the target must also stay where it is until it is dropped, as for
+    /// [`CRef::unchanging`].
     pub const unsafe fn unchanging(this: Self) -> Pin<&'a T> {
-        // Safety: `CMut` guarantees that if `T` is not `Unpin`, then the target is pinned.
+        // Safety: the caller guarantees that the target isn't mutated, and, if `T` is not `Unpin`,
+        // that it stays in place until dropped.
         unsafe { Pin::new_unchecked(&*this.ptr.as_ptr()) }
     }
 
@@ -196,8 +215,13 @@ impl<'a, T: ?Sized> CMut<'a, T> {
     ///
     /// For the lifetime of the returned reference, the target value of the reference must not be
     /// mutated or read via any other pointers or references.
+    ///
+    /// If `T` is not `Unpin`, the target must also stay where it is until it is dropped, as `Pin`
+    /// requires. That holds for an object that C++ owns and for one reached through `Pin`, but not
+    /// for a value that Rust borrowed without pinning it, which may move after the borrow ends.
     pub const unsafe fn unique(this: Self) -> Pin<&'a mut T> {
-        // Safety: `CMut` guarantees that if `T` is not `Unpin`, then the target is pinned.
+        // Safety: the caller guarantees exclusive access, and, if `T` is not `Unpin`, that the
+        // target stays in place until dropped.
         unsafe { Pin::new_unchecked(&mut *this.ptr.as_ptr()) }
     }
 
@@ -256,7 +280,11 @@ impl<'a, T: ?Sized> Unpin for CMut<'a, T> {}
 /// A type is `ThreadSafe` if its `const` and non-`const` methods and APIS are safe to access
 /// concurrently via multiple threads.
 ///
-/// `CRef<T>` and `CMut<T>` are only `Send` or `Sync` when `T: ThreadSafe`.
+/// `CRef<T>` and `CMut<T>` are only `Send` or `Sync` when `T: ThreadSafe`. Today that never
+/// happens: `ThreadSafe` is private and nothing implements it, not even classes marked
+/// `CRUBIT_THREAD_SAFE`, so the `Send` and `Sync` impls below never apply and no handle can be
+/// sent or shared between threads.
+///
 /// When accessing only `const` methods across multiple threads concurrently,
 /// prefer to share a `&T` or `Pin<&T>` between threads, and then downgrade to
 /// a `CRef<T>` using `CRef::from_ref` or `CRef::from_pin`.
@@ -386,3 +414,464 @@ unsafe impl<'a, T> CRefLike<'a> for Pin<&'a mut T> {
     type Target = T;
 }
 unsafe impl<'a, T> CMutLike<'a> for Pin<&'a mut T> {}
+
+mod private_arg {
+    pub trait Sealed {}
+}
+
+/// The arguments that a generated binding accepts for a C++ `const T&` parameter.
+///
+/// It exists so that one parameter takes both Rust references and the C++ handles
+/// ([`CRef`], [`CMut`]) that other C++ functions return. A plain `&T` parameter couldn't take a
+/// handle: a handle can't become a `&T` without `unsafe`, because C++ may change the object while
+/// the `&T` lives. A `const T&` parameter only reads the object during the call, so any of these
+/// can be passed safely.
+///
+/// ```ignore
+/// // C++: int Size(const Doc& d);
+/// // Rust: pub fn Size<'a>(d: impl CRefArg<'a, Doc>) -> c_int;
+/// Size(&doc);           // a Rust reference
+/// Size(h);              // h: CRef<Doc> or CMut<Doc>, e.g. returned by C++
+/// Size(&boxed_doc);     // boxed_doc: Box<Doc>, as deref coercion would allow
+/// ```
+///
+/// What you can pass, for a parameter of type `const T&`:
+///
+/// * `&T`, `&mut T`, `Pin<&T>` and `Pin<&mut T>`, for every `T` (including `!Unpin` ones);
+/// * `CRef<T>` and `CMut<T>`;
+/// * a reference to a smart pointer or reference to `T`, as deref coercion would accept: `&&T`,
+///   `&&mut T`, `&Box<T>`, `&mut Box<T>`, `&Rc<T>`, `&Arc<T>`, `&Pin<&T>`, `&Pin<&mut T>` and
+///   `&Pin<Box<T>>`, and in `cc_std`, references to `unique_ptr<T>` and `virtual_unique_ptr<T>`.
+///
+/// Things to watch for:
+///
+/// * The argument is taken by value, so a `&mut T` variable is moved into the call, not
+///   reborrowed. To keep using it, reborrow: `Size(&*x)` or `Size(&mut *x)`.
+/// * Other `Deref` types aren't accepted, such as `Ref<T>` from a `RefCell`, a `MutexGuard<T>`,
+///   or your own smart pointer. Dereference them yourself: `Size(&*guard)` (or `&**x` through a
+///   reference).
+///
+/// # Implementation notes
+///
+/// `T` is a type parameter rather than an associated type, so that one argument type can be a
+/// `CRefArg` for several targets (`&Box<T>` is one for both `Box<T>` and `T`); the generated
+/// signature picks the target.
+///
+/// Unlike [`CRefLike`], `&T` is accepted for every `T`, including `!Unpin` types (C++ classes
+/// that can't be moved by `memcpy`): the Rust borrow keeps the referent in place for `'a`. A
+/// `CRef` that the bindings make from the argument, including one they return with the
+/// argument's lifetime, promises only that: for a value that isn't pinned, it doesn't promise
+/// that the value stays in place after `'a` (see [`CRef::unchanging`]).
+///
+/// Sealed: it can't be implemented outside this crate. To accept another smart pointer, implement
+/// [`CRefSource`] for it.
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` can't be passed for a C++ `const {T}&` parameter",
+    label = "expected a reference to `{T}`, or a `CRef<{T}>`",
+    note = "accepted: `&{T}`, `&mut {T}`, `Pin<&{T}>`, `Pin<&mut {T}>`, `CRef<{T}>`, `CMut<{T}>`, and a reference to `Box<{T}>`, `Rc<{T}>`, `Arc<{T}>`, `Pin<Box<{T}>>` or `unique_ptr<{T}>`",
+    note = "for another smart pointer or `Deref` type `x` whose target is `{T}`, pass `&*x` (or `&**x`)"
+)]
+pub trait CRefArg<'a, T: ?Sized>: private_arg::Sealed {
+    /// Returns a pointer to the referent, valid for `'a`.
+    #[track_caller]
+    fn into_ptr(self) -> *const T;
+}
+
+/// A type that a `&Self` argument can be read as a `&T` through, for a C++ `const T&` parameter.
+///
+/// It exists so that `&x` can be passed for a `const T&` parameter when `x` is a `T` or a smart
+/// pointer to one, as deref coercion would allow for a plain `&T` parameter. (A generic parameter
+/// doesn't get deref coercion, so [`CRefArg`] accepts `&S` for every `S: CRefSource<T>` instead.)
+///
+/// ```ignore
+/// // C++: int Size(const Doc& d);
+/// Size(&doc);      // Doc: CRefSource<Doc>
+/// Size(&rc_doc);   // Rc<Doc>: CRefSource<Doc>
+/// ```
+///
+/// Implemented for `T` itself, `&T`, `&mut T`, `Box<T>`, `Rc<T>`, `Arc<T>`, `Pin<Box<T>>`,
+/// `Pin<&T>`, `Pin<&mut T>`, and in `cc_std`, `unique_ptr<T>`, `virtual_unique_ptr<T>` and
+/// `shared_ptr<T>`.
+///
+/// # Implementation notes
+///
+/// Unlike [`CRefArg`], this trait can be implemented in other crates, for owning or sharing
+/// smart pointers whose `Deref` target is `T`.
+///
+/// # Safety
+///
+/// `as_cref_ptr` must return a pointer to a `T` that stays valid for as long as `*self` remains
+/// borrowed (not just for the call to `as_cref_ptr`), and that isn't mutated through Rust
+/// meanwhile.
+#[diagnostic::on_unimplemented(
+    message = "a `&{Self}` can't be passed for a C++ `const {T}&` parameter",
+    label = "`{Self}` is neither `{T}` nor a smart pointer to it that the bindings accept",
+    note = "accepted: `&{T}`, `&mut {T}`, `Pin<&{T}>`, `Pin<&mut {T}>`, `CRef<{T}>`, `CMut<{T}>`, and a reference to `Box<{T}>`, `Rc<{T}>`, `Arc<{T}>`, `Pin<Box<{T}>>` or `unique_ptr<{T}>`",
+    note = "for another smart pointer or `Deref` type `x` whose target is `{T}`, pass `&*x` (or `&**x`)"
+)]
+pub unsafe trait CRefSource<T: ?Sized> {
+    /// Returns a pointer to the `T` that `self` refers to. Implementations for smart pointers
+    /// should go through `Deref` (`&**self`), so that a null pointer panics as deref coercion
+    /// would, and should be `#[track_caller]`.
+    #[track_caller]
+    fn as_cref_ptr(&self) -> *const T;
+}
+
+// SAFETY: a `&T` points to a `T` borrowed for as long as `self`.
+unsafe impl<T: ?Sized> CRefSource<T> for T {
+    #[inline(always)]
+    fn as_cref_ptr(&self) -> *const T {
+        self
+    }
+}
+// SAFETY: as for `T`, through `Box`'s `Deref`.
+unsafe impl<T: ?Sized> CRefSource<T> for alloc::boxed::Box<T> {
+    #[inline(always)]
+    fn as_cref_ptr(&self) -> *const T {
+        &**self
+    }
+}
+// SAFETY: an `Rc`'s value is on the heap, at an address that doesn't change, and it can't be
+// mutated (`Rc::get_mut` needs `&mut Rc`) or freed while this `Rc` is borrowed.
+unsafe impl<T: ?Sized> CRefSource<T> for alloc::rc::Rc<T> {
+    #[inline(always)]
+    fn as_cref_ptr(&self) -> *const T {
+        &**self
+    }
+}
+// SAFETY: as for `Rc`.
+unsafe impl<T: ?Sized> CRefSource<T> for alloc::sync::Arc<T> {
+    #[inline(always)]
+    fn as_cref_ptr(&self) -> *const T {
+        &**self
+    }
+}
+// SAFETY: as for `T`, through `Pin`'s `Deref`.
+unsafe impl<T: ?Sized> CRefSource<T> for Pin<alloc::boxed::Box<T>> {
+    #[inline(always)]
+    fn as_cref_ptr(&self) -> *const T {
+        &**self
+    }
+}
+// SAFETY: as for `T`, through `Pin`'s `Deref`.
+unsafe impl<'p, T: ?Sized> CRefSource<T> for Pin<&'p mut T> {
+    #[inline(always)]
+    fn as_cref_ptr(&self) -> *const T {
+        &**self
+    }
+}
+// SAFETY: as for `T`, through `Pin`'s `Deref`.
+unsafe impl<'p, T: ?Sized> CRefSource<T> for Pin<&'p T> {
+    #[inline(always)]
+    fn as_cref_ptr(&self) -> *const T {
+        &**self
+    }
+}
+// SAFETY: as for `T`, through one more shared reference, which keeps the `T` borrowed for as
+// long as `self` is.
+unsafe impl<'r, T: ?Sized> CRefSource<T> for &'r T {
+    #[inline(always)]
+    fn as_cref_ptr(&self) -> *const T {
+        *self
+    }
+}
+// SAFETY: as for `&T`: a shared borrow of the `&mut T` keeps the `T` borrowed, and unmodified,
+// for as long as `self` is.
+unsafe impl<'r, T: ?Sized> CRefSource<T> for &'r mut T {
+    #[inline(always)]
+    fn as_cref_ptr(&self) -> *const T {
+        &**self
+    }
+}
+
+impl<S: ?Sized> private_arg::Sealed for &S {}
+impl<S: ?Sized> private_arg::Sealed for &mut S {}
+impl<T: ?Sized> private_arg::Sealed for Pin<&T> {}
+impl<T: ?Sized> private_arg::Sealed for Pin<&mut T> {}
+impl<T: ?Sized> private_arg::Sealed for CRef<'_, T> {}
+impl<T: ?Sized> private_arg::Sealed for CMut<'_, T> {}
+
+impl<'a, T: ?Sized, S: ?Sized + CRefSource<T>> CRefArg<'a, T> for &'a S {
+    #[inline(always)]
+    #[track_caller]
+    fn into_ptr(self) -> *const T {
+        self.as_cref_ptr()
+    }
+}
+impl<'a, T: ?Sized, S: ?Sized + CRefSource<T>> CRefArg<'a, T> for &'a mut S {
+    #[inline(always)]
+    #[track_caller]
+    fn into_ptr(self) -> *const T {
+        (*self).as_cref_ptr()
+    }
+}
+impl<'a, T: ?Sized> CRefArg<'a, T> for Pin<&'a T> {
+    #[inline(always)]
+    fn into_ptr(self) -> *const T {
+        Pin::get_ref(self)
+    }
+}
+impl<'a, T: ?Sized> CRefArg<'a, T> for Pin<&'a mut T> {
+    #[inline(always)]
+    fn into_ptr(self) -> *const T {
+        Pin::get_ref(Pin::into_ref(self))
+    }
+}
+impl<'a, T: ?Sized> CRefArg<'a, T> for CRef<'a, T> {
+    #[inline(always)]
+    fn into_ptr(self) -> *const T {
+        CRef::as_ptr(self)
+    }
+}
+impl<'a, T: ?Sized> CRefArg<'a, T> for CMut<'a, T> {
+    #[inline(always)]
+    fn into_ptr(self) -> *const T {
+        CMut::as_ptr(self)
+    }
+}
+
+/// The arguments that a generated binding accepts for a C++ non-const `T&` parameter: the ones
+/// that give the call exclusive access to the object.
+///
+/// It exists because a C++ function that takes a `T&` may change or invalidate what it is given
+/// (as `std::vector::push_back` does), so the caller must hold the only way to reach it, as for a
+/// Rust `&mut T`. A plain `&mut T` parameter would not do: it can't take a `!Unpin` C++ object
+/// (those are reached through `Pin<&mut T>`), and it wouldn't accept smart pointers the way deref
+/// coercion does. A [`CMut`] handle is not accepted, because C++ may hold other references to
+/// its object; see "What you can pass" below.
+///
+/// ```ignore
+/// // C++: void Reset(Doc& d);
+/// // Rust: pub fn Reset<'a>(d: impl CMutArg<'a, Doc>);
+/// Reset(&mut doc);                  // Doc: Unpin
+/// Reset(doc.as_mut());              // doc: Pin<&mut Doc> or Pin<Box<Doc>>
+/// Reset(&mut boxed_doc);            // boxed_doc: Box<Doc>, Doc: Unpin
+/// Reset(unsafe { h.unchecked() });  // h: CMut<Doc>; see CMut::unchecked for the promise
+/// ```
+///
+/// What you can pass, for a parameter of type `T&`:
+///
+/// * `&mut T` (if `T: Unpin`) and `Pin<&mut T>`;
+/// * a mutable reference to an owning smart pointer to `T`, as deref coercion would accept:
+///   `&mut Box<T>` (if `T: Unpin`), `&mut Pin<Box<T>>`, and in `cc_std`, `&mut unique_ptr<T>`
+///   (if `T: Unpin`) and `&mut virtual_unique_ptr<T>` (if `T: Unpin`);
+/// * an [`Unchecked<T>`](Unchecked), made from a handle by `unsafe { h.unchecked() }`
+///   ([`CMut::unchecked`]); or, if you need a Rust reference anyway, [`CMut::unique`].
+///
+/// Not accepted: `&T`, `CRef<T>`, `CMut<T>`, and shared owners (`Rc`, `Arc`, `shared_ptr`). None
+/// of them gives exclusive access.
+///
+/// Things to watch for:
+///
+/// * The argument is taken by value, so a `&mut T` variable is moved into the call, not
+///   reborrowed. To keep using it, reborrow: `Reset(&mut *x)`.
+/// * Other `DerefMut` types aren't accepted, such as `RefMut<T>` from a `RefCell`, a
+///   `MutexGuard<T>`, or your own smart pointer. Dereference them yourself:
+///   `Reset(&mut *guard)`.
+/// * Constructors and operators are different. Crubit binds them as trait impls (`CtorNew`,
+///   `From`, `Assign`, ...), where a generic argument would conflict with the other impls of the
+///   same trait, so a `T&` argument there is a concrete `&mut T` / `Pin<&mut T>`. For a
+///   forward-declared `T`, it is a `Pin<&mut T>` of the forward-declared type: convert into a
+///   named type, e.g. `let p: Pin<&mut fwd::T> = x.as_mut().cpp_cast();`, or, from a handle,
+///   `unsafe { CMut::unique(h) }.cpp_cast()`.
+///
+/// # Implementation notes
+///
+/// Like [`CRefArg`], `T` is a type parameter rather than an associated type, so that one argument
+/// type can be a `CMutArg` for several targets (`&mut Box<T>` is one for both `Box<T>` and `T`);
+/// the generated signature picks the target.
+///
+/// `T: Unpin` is required except through `Pin`, so that a safe caller can't move a `!Unpin`
+/// pointee.
+///
+/// Sealed, and `unsafe` to implement, so that no other crate can implement it (the seal alone
+/// covers `&mut S` and `Pin<&mut T>` for every `S` and `T`, so it doesn't stop an impl for
+/// `&mut Wrapper` in another crate). To accept another owning smart pointer, implement
+/// [`CMutSource`] for it.
+///
+/// # Safety
+///
+/// `into_cmut` must return a `CMut` whose referent the argument gives exclusive access to for `'a`,
+/// or that the caller vouched for with [`CMut::unchecked`].
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` can't be passed for a C++ non-const `{T}&` parameter",
+    label = "expected exclusive access to `{T}`: a `&mut {T}` or a `Pin<&mut {T}>`",
+    note = "accepted: `&mut {T}` (if `{T}: Unpin`), `Pin<&mut {T}>`, a mutable reference to \
+            `Box<{T}>`, `Pin<Box<{T}>>` or `unique_ptr<{T}>`, and `Unchecked<{T}>`",
+    note = "a `&{T}`, `CRef<{T}>`, `Rc` or `Arc` isn't accepted: the C++ function may modify the \
+            object, so it needs exclusive access",
+    note = "a `CMut<{T}>` isn't accepted: C++ may hold other references to the object. If you can \
+            make the promise in the Safety section of `CMut::unchecked`, pass \
+            `unsafe {{ handle.unchecked() }}`; if you need a Rust reference, use `CMut::unique`",
+    note = "for another `DerefMut` type `x` whose target is `{T}`, pass `&mut *x`"
+)]
+pub unsafe trait CMutArg<'a, T: ?Sized>: private_arg::Sealed {
+    /// Returns a `CMut` to the referent, valid for `'a`.
+    #[track_caller]
+    fn into_cmut(self) -> CMut<'a, T>;
+}
+
+/// A type that a `&mut Self` argument can be used as an exclusive `T` through, for a C++ `T&`
+/// parameter.
+///
+/// It exists so that `&mut x` can be passed for a `T&` parameter when `x` is a `T` or a uniquely
+/// owning smart pointer to one, as deref coercion would allow for a plain `&mut T` parameter. (A
+/// generic parameter doesn't get deref coercion, so [`CMutArg`] accepts `&mut S` for every
+/// `S: CMutSource<T>` instead.)
+///
+/// ```ignore
+/// // C++: void Reset(Doc& d);
+/// Reset(&mut doc);        // Doc: CMutSource<Doc> (if Doc: Unpin)
+/// Reset(&mut boxed_doc);  // Box<Doc>: CMutSource<Doc> (if Doc: Unpin)
+/// ```
+///
+/// Implemented for `T` and `Box<T>` (if `T: Unpin`), `Pin<Box<T>>`, and in `cc_std`,
+/// `unique_ptr<T>` and `virtual_unique_ptr<T>` (both if `T: Unpin`). Shared owners (`Rc`, `Arc`,
+/// `shared_ptr`) don't implement it: they don't give exclusive access.
+///
+/// # Implementation notes
+///
+/// Unlike [`CMutArg`], this trait can be implemented in other crates, for uniquely owning smart
+/// pointers whose `DerefMut` target is `T`.
+///
+/// # Safety
+///
+/// `as_cmut_ptr` must return a non-null pointer to a `T` that stays valid for as long as `*self`
+/// remains mutably borrowed (not just for the call to `as_cmut_ptr`), and that is reachable only
+/// through `*self` meanwhile. If `T` is not `Unpin`, the `T` must be pinned.
+#[diagnostic::on_unimplemented(
+    message = "a `&mut {Self}` can't be passed for a C++ non-const `{T}&` parameter",
+    label = "`{Self}` is neither `{T}` nor an owning pointer to it that the bindings accept",
+    note = "accepted: `&mut {T}` (if `{T}: Unpin`), `Pin<&mut {T}>`, a mutable reference to \
+            `Box<{T}>`, `Pin<Box<{T}>>` or `unique_ptr<{T}>`, and `Unchecked<{T}>`",
+    note = "a shared owner (`Rc`, `Arc`, `shared_ptr`) isn't accepted: the C++ function may modify \
+            the object, so it needs exclusive access",
+    note = "for another `DerefMut` type `x` whose target is `{T}`, pass `&mut *x`"
+)]
+pub unsafe trait CMutSource<T: ?Sized> {
+    /// Returns a pointer to the `T` that `self` refers to. Implementations for smart pointers
+    /// should go through `DerefMut` (`&mut **self`), so that a null pointer panics as deref
+    /// coercion would, and should be `#[track_caller]`.
+    #[track_caller]
+    fn as_cmut_ptr(&mut self) -> *mut T;
+}
+
+// SAFETY: a `&mut T` points to a `T` exclusively borrowed for as long as `self`, and `T: Unpin`.
+unsafe impl<T: ?Sized + Unpin> CMutSource<T> for T {
+    #[inline(always)]
+    fn as_cmut_ptr(&mut self) -> *mut T {
+        self
+    }
+}
+// SAFETY: as for `T`, through `Box`'s `DerefMut`: the `Box` uniquely owns its value.
+unsafe impl<T: ?Sized + Unpin> CMutSource<T> for alloc::boxed::Box<T> {
+    #[inline(always)]
+    fn as_cmut_ptr(&mut self) -> *mut T {
+        &mut **self
+    }
+}
+// SAFETY: the `Box` uniquely owns its value, which is pinned. The pointer is only used to make a
+// `CMut`, which doesn't give out a `&mut T` for a `!Unpin` `T`.
+unsafe impl<T: ?Sized> CMutSource<T> for Pin<alloc::boxed::Box<T>> {
+    #[inline(always)]
+    fn as_cmut_ptr(&mut self) -> *mut T {
+        // SAFETY: the value isn't moved: only its address is taken.
+        unsafe { Pin::get_unchecked_mut(self.as_mut()) }
+    }
+}
+
+// SAFETY: by `CMutSource`'s contract, `*self` is the only way to reach the referent for `'a`.
+unsafe impl<'a, T: ?Sized, S: ?Sized + CMutSource<T>> CMutArg<'a, T> for &'a mut S {
+    #[inline(always)]
+    #[track_caller]
+    fn into_cmut(self) -> CMut<'a, T> {
+        let ptr = self.as_cmut_ptr();
+        assert!(!ptr.is_null(), "CMutSource returned a null pointer");
+        // SAFETY: by `CMutSource`'s contract, `ptr` is non-null, valid for as long as `*self` is
+        // borrowed (`'a`), only reachable through `*self` meanwhile, and pinned if `T: !Unpin`.
+        unsafe { CMut::from_ptr(ptr) }
+    }
+}
+// SAFETY: a `Pin<&'a mut T>` gives exclusive access to its referent for `'a`.
+unsafe impl<'a, T: ?Sized> CMutArg<'a, T> for Pin<&'a mut T> {
+    #[inline(always)]
+    fn into_cmut(self) -> CMut<'a, T> {
+        CMut::from_pin(self)
+    }
+}
+
+/// A [`CMut`] handle, wrapped so that it can be passed for a C++ `T&` parameter. Made by
+/// [`CMut::unchecked`].
+///
+/// It exists because a `T&` parameter needs exclusive access ([`CMutArg`]), and a handle doesn't
+/// give that: C++ may hold other references to the object. When you know the call is fine, wrap
+/// the handle with `unsafe { h.unchecked() }` and make the promise in [`CMut::unchecked`]'s Safety
+/// section. Do it in the argument position of the call that uses it, since the promise is about
+/// that call.
+///
+/// ```ignore
+/// // C++: void Reset(Doc& d);
+/// // SAFETY: see CMut::unchecked; here, nothing else uses the Doc during the call.
+/// Reset(unsafe { h.unchecked() });
+/// ```
+///
+/// It passes its pointer to C++ without making a `&mut T` or a `Pin<&mut T>`, so, unlike
+/// [`CMut::unique`], it doesn't claim that nothing else reaches the object.
+///
+/// Things to watch for:
+///
+/// * It isn't `Copy`: each call needs its own `unsafe { h.unchecked() }` (the handle `h` itself
+///   is `Copy`).
+/// * A C++ `const T&` parameter doesn't accept it; pass the handle itself there.
+/// * It isn't a [`CMutSource`], so `&mut` of it isn't accepted either.
+///
+#[repr(transparent)]
+#[must_use = "an `Unchecked` is only useful as the argument of a C++ `T&` parameter"]
+pub struct Unchecked<'a, T: ?Sized>(CMut<'a, T>);
+
+impl<T: ?Sized> private_arg::Sealed for Unchecked<'_, T> {}
+
+// SAFETY: the caller of `CMut::unchecked` vouched for the `CMut`.
+unsafe impl<'a, T: ?Sized> CMutArg<'a, T> for Unchecked<'a, T> {
+    #[inline(always)]
+    fn into_cmut(self) -> CMut<'a, T> {
+        self.0
+    }
+}
+
+impl<'a, T: ?Sized> CMut<'a, T> {
+    /// Wraps this handle so that it can be passed for a C++ `T&` parameter, whose bindings
+    /// otherwise require exclusive access (see [`CMutArg`]).
+    ///
+    /// Use it when you hold a `CMut` (for example one that C++ returned) and need to pass it to a
+    /// function that takes a non-const `T&`. Safe code can't do that, because the handle may not
+    /// be the only way to reach the object; with this, you take on the promise below for that one
+    /// call. Create it in the argument position of the call that consumes it:
+    ///
+    /// ```ignore
+    /// // C++: void Rename(Doc& d, std::string name);
+    /// // SAFETY: (1) nothing obtained earlier from the Doc is used after the call; (2) no Rust
+    /// // reference to the Doc is live during it; (3) the call returns nothing borrowed from it.
+    /// Rename(unsafe { m.unchecked() }, name);
+    /// ```
+    ///
+    /// If you need an actual `Pin<&mut T>`, use [`CMut::unique`], which asks for more: Rust's
+    /// full exclusivity while the reference lives. For example, `Swap(a, a)` on one object can be
+    /// written with `unchecked()` but not soundly with `unique`.
+    ///
+    /// # Safety
+    ///
+    /// For the call that consumes the result:
+    ///
+    /// 1. Nothing obtained earlier that points into storage this call frees or reallocates is used
+    ///    afterwards.
+    /// 2. While the call runs, no Rust reference to memory it writes is live, and no `&mut` or
+    ///    `Pin<&mut>` to memory it reads or writes is live. This includes the call's own
+    ///    arguments.
+    /// 3. If the result, or anything the call stores, borrows from this object, (1) and (2) keep
+    ///    holding for as long as that result is used.
+    #[inline(always)]
+    pub unsafe fn unchecked(self) -> Unchecked<'a, T> {
+        Unchecked(self)
+    }
+}
