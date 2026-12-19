@@ -81,23 +81,6 @@ fn make_rs_field_ident(field: &Field, field_index: usize) -> Ident {
     }
 }
 
-fn is_debug_formattable(db: &BindingsGenerator, ty: &ir::CcType) -> bool {
-    match ty.variant() {
-        ir::CcTypeVariant::Primitive(_)
-        | ir::CcTypeVariant::Pointer(_)
-        | ir::CcTypeVariant::FuncPointer(_) => true,
-        ir::CcTypeVariant::Decl(id) => match db.find_decl::<ir::Item>(*id) {
-            Ok(ir::Item::Record(rec)) => rec.impl_debug(),
-            Ok(ir::Item::Enum(_)) => true,
-            Ok(ir::Item::TypeAlias(alias)) => is_debug_formattable(db, alias.underlying_type()),
-            Ok(ir::Item::ExistingRustType(existing_type)) => existing_type.impl_debug(),
-            _ => false,
-        },
-        ir::CcTypeVariant::ConstantArray(arr) => is_debug_formattable(db, arr.element_type()),
-        ir::CcTypeVariant::Error(_) => false,
-    }
-}
-
 /// Returns whether the `impl Debug` generated for `record` prints its fields and base classes.
 ///
 /// The `Debug` impl of a union doesn't print any fields. Fields of packed records may be
@@ -130,14 +113,13 @@ fn debug_printed_field_rs_type_kind(
     record: &Record,
     field: &Field,
 ) -> Option<RsTypeKind> {
-    if field.size() == 0
-        || field.is_bitfield()
-        || field.cpp_identifier().is_none()
-        || !is_debug_formattable(db, field.type_())
-    {
+    if field.size() == 0 || field.is_bitfield() || field.cpp_identifier().is_none() {
         return None;
     }
     let field_rs_type_kind = get_field_rs_type_kind_for_layout(db, record, field).ok()?;
+    if !field_rs_type_kind.implements_debug() {
+        return None;
+    }
     if field.is_mutable() && !field_rs_type_kind.implements_copy() {
         // Crubit binds `mutable` fields to `Cell<T>`, which only implements `Debug` when
         // `T: Copy + Debug`.
@@ -1151,10 +1133,10 @@ pub fn generate_record(db: &BindingsGenerator, record: FfiRc<Record>) -> Result<
                 needs_virtual_upcast: should_virtual_upcast,
             } in debug_bases
             {
-                if !base_record.impl_debug() {
+                let base_type = db.rs_type_kind(base_record.as_ref().into())?;
+                if !base_type.implements_debug() {
                     continue;
                 }
-                let base_type = db.rs_type_kind(base_record.as_ref().into())?;
                 let base_name = base_type.to_token_stream(db);
                 fields.push(database::code_snippet::DebugField {
                     name: "".to_string(),
