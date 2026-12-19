@@ -2064,16 +2064,13 @@ fn is_unbridged_adt_cpp_constexpr_move_constructible<'tcx>(
                 has_constexpr_tuple_struct_ctor(db, adt_def, substs, ty)
             }
         }
-        ty::AdtKind::Enum => {
-            !adt_def.repr().c()
-                && adt_def.variants().iter().any(|variant| {
-                    variant.fields.iter().all(|f| {
-                        let field_ty = f.ty(tcx, substs);
-                        let field_ty = normalize_ty(tcx, tcx.param_env(f.did), field_ty);
-                        db.is_cpp_constexpr_move_constructible(field_ty)
-                    })
-                })
-        }
+        ty::AdtKind::Enum => adt_def.variants().iter().any(|variant| {
+            variant.fields.iter().all(|f| {
+                let field_ty = f.ty(tcx, substs);
+                let field_ty = normalize_ty(tcx, tcx.param_env(f.did), field_ty);
+                db.is_cpp_constexpr_move_constructible(field_ty)
+            })
+        }),
         ty::AdtKind::Union => false,
     }
 }
@@ -2347,24 +2344,7 @@ pub fn generate_adt<'tcx>(
         .collect();
 
     // Enums with per-variant bindings construct variants with `V::Make` instead of `MakeV`.
-    // `#[repr(C)]` enums keep their public `tag` and union of per-variant structs unless their
-    // defining crate enables `repr_c_enum_api_v2` (b/489126000).
-    let repr_c_enum_crate = core
-        .common
-        .self_ty
-        .ty_adt_def()
-        .filter(|adt_def| adt_def.is_enum() && adt_def.repr().c())
-        .map(|adt_def| {
-            db.symbol_canonical_name(adt_def.did())
-                .map_or(adt_def.did().krate, |name| name.krate_num)
-        });
-    let enum_layout = if let Some(krate) = repr_c_enum_crate
-        && !db.crate_features(krate).contains(crubit_feature::CrubitFeature::ReprCEnumApiV2)
-    {
-        Ok(None)
-    } else {
-        generate_enum::analyze_enum(db, core, &member_function_names)
-    };
+    let enum_layout = generate_enum::analyze_enum(db, core, &member_function_names);
     let is_enum_api_v2 = matches!(enum_layout, Ok(Some(_)));
     let adt_based_ctors = if is_aggregate || is_enum_api_v2 {
         ApiSnippets::default()

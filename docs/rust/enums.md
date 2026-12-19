@@ -89,10 +89,9 @@ variant:
         types), and each field's Rust type to be one Crubit recognizes as
         `constexpr`-movable: primitives, references, raw/function pointers,
         `NonNull`, `Pin`, `#[cpp_enum]` enums, arrays and C++-aggregate structs
-        whose elements/fields recursively qualify, and non-`#[repr(C)]` enums
-        with at least one qualifying variant. Imported C++ types, tuples,
-        non-aggregate structs, `#[repr(C)]` enums, and unions are excluded even
-        when their C++ types are literal types.
+        whose elements/fields recursively qualify, and enums with at least one
+        qualifying variant. Imported C++ types, tuples, non-aggregate structs,
+        and unions are excluded even when their C++ types are literal types.
     *   `rs::discriminant`, `rs::holds_alternative`, and `rs::get_if` are
         runtime-only (not `constexpr`): they decode the tag from the object
         representation, which is not allowed in constant expressions. Making
