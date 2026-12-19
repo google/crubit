@@ -6,6 +6,7 @@
 extern crate rustc_middle;
 
 use avoid_colliding_types::{AvoidCollidingTypes, TypeCollisionRisk};
+use googletest::{gtest, verify_eq};
 use run_compiler_test_support::run_compiler_for_testing;
 use rustc_middle::ty::{Ty, TyCtxt};
 
@@ -21,51 +22,67 @@ fn filter_colliding_types<'tcx>(
         .collect()
 }
 
-#[test]
-fn test_empty() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_empty() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let input: [Ty<'_>; 0] = [];
         let expected_output = input.to_vec();
         let actual_output = filter_colliding_types(tcx, input);
-        assert_eq!(actual_output, expected_output);
-    });
+        verify_eq!(actual_output, expected_output)?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
-#[test]
-fn test_single_item() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_single_item() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let usize_ty = tcx.types.usize;
         let input = [usize_ty];
         let expected_output = input.to_vec();
         let actual_output = filter_colliding_types(tcx, input);
-        assert_eq!(actual_output, expected_output);
-    });
+        verify_eq!(actual_output, expected_output)?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_bool_and_char() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_bool_and_char() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let char_ty = tcx.types.char;
         let bool_ty = tcx.types.bool;
         let input = [char_ty, bool_ty];
         let expected_output = [char_ty, bool_ty].to_vec();
         let actual_output = filter_colliding_types(tcx, input);
-        assert_eq!(actual_output, expected_output);
-    });
+        verify_eq!(actual_output, expected_output)?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_no_preferred_type_is_present() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_no_preferred_type_is_present() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let input = [tcx.types.i32, tcx.types.i64, tcx.types.u32, tcx.types.u64];
         let expected_output = [tcx.types.i32, tcx.types.i64, tcx.types.u32, tcx.types.u64].to_vec();
         let actual_output = filter_colliding_types(tcx, input);
-        assert_eq!(actual_output, expected_output);
-    });
+        verify_eq!(actual_output, expected_output)?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_preferred_type_is_present() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_preferred_type_is_present() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let input = [
             tcx.types.u32,
             tcx.types.usize,
@@ -76,13 +93,17 @@ fn test_preferred_type_is_present() {
         ];
         let expected_output = [tcx.types.usize, tcx.types.isize].to_vec();
         let actual_output = filter_colliding_types(tcx, input);
-        assert_eq!(actual_output, expected_output);
-    });
+        verify_eq!(actual_output, expected_output)?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_tuple_collision() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_tuple_collision() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let bool_ty = tcx.types.bool;
         let u64_ty = tcx.types.u64;
         let usize_ty = tcx.types.usize;
@@ -94,13 +115,17 @@ fn test_tuple_collision() {
         // We expect `(usize, bool)` to win, so `(u64, bool)` is filtered out.
         let expected_output = [tuple_usize].to_vec();
         let actual_output = filter_colliding_types(tcx, input);
-        assert_eq!(actual_output, expected_output);
-    });
+        verify_eq!(actual_output, expected_output)?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_slice_collision() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_slice_collision() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let u64_ty = tcx.types.u64;
         let usize_ty = tcx.types.usize;
 
@@ -111,13 +136,17 @@ fn test_slice_collision() {
         // We expect `[usize]` to win, so `[u64]` is filtered out.
         let expected_output = [slice_usize].to_vec();
         let actual_output = filter_colliding_types(tcx, input);
-        assert_eq!(actual_output, expected_output);
-    });
+        verify_eq!(actual_output, expected_output)?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_ref_collision() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_ref_collision() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let u64_ty = tcx.types.u64;
         let usize_ty = tcx.types.usize;
         let region = tcx.lifetimes.re_erased;
@@ -129,14 +158,18 @@ fn test_ref_collision() {
         // We expect `&usize` to win, so `&u64` is filtered out.
         let expected_output = [ref_usize].to_vec();
         let actual_output = filter_colliding_types(tcx, input);
-        assert_eq!(actual_output, expected_output);
-    });
+        verify_eq!(actual_output, expected_output)?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// `&T` and `T` map to overlapping C++ parameter types, so the referent wins.
-#[test]
-fn test_ref_collides_with_referent() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_ref_collides_with_referent() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let str_ty = tcx.types.str_;
         let region = tcx.lifetimes.re_erased;
 
@@ -146,14 +179,18 @@ fn test_ref_collides_with_referent() {
         // We expect `str` to win, so `&str` is filtered out.
         let expected_output = [str_ty].to_vec();
         let actual_output = filter_colliding_types(tcx, input);
-        assert_eq!(actual_output, expected_output);
-    });
+        verify_eq!(actual_output, expected_output)?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// A reference is only dropped when its referent is also present.
-#[test]
-fn test_ref_without_referent_is_kept() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_ref_without_referent_is_kept() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let str_ty = tcx.types.str_;
         let region = tcx.lifetimes.re_erased;
 
@@ -162,13 +199,17 @@ fn test_ref_without_referent_is_kept() {
         let input = [ref_str];
         let expected_output = [ref_str].to_vec();
         let actual_output = filter_colliding_types(tcx, input);
-        assert_eq!(actual_output, expected_output);
-    });
+        verify_eq!(actual_output, expected_output)?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_type_collision_risk_details() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_type_collision_risk_details() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let u32_ty = tcx.types.u32;
         let usize_ty = tcx.types.usize;
 
@@ -181,6 +222,10 @@ fn test_type_collision_risk_details() {
         ]
         .to_vec();
 
-        assert_eq!(actual_output, expected_output);
-    });
+        verify_eq!(actual_output, expected_output)?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }

@@ -9,7 +9,11 @@ extern crate rustc_span;
 
 use code_gen_utils::NamespaceQualifier;
 use generate_bindings::format_namespace_bound_cc_tokens;
-use googletest::gtest;
+use googletest::matchers::{contains_substring, not};
+use googletest::{
+    expect_eq, expect_that, gtest, verify_eq, verify_false, verify_that, verify_true,
+    GoogleTestSupport as _,
+};
 use proc_macro2::{Ident, TokenStream, TokenTree};
 use quote::quote;
 use run_compiler_test_support::{find_def_id_by_name, run_compiler_for_testing};
@@ -257,11 +261,11 @@ fn test_generated_bindings_prereq_fwd_decls_no_duplication() {
         let bindings = bindings.unwrap().cc_api.to_string();
 
         // Only a single forward declaration is expected.
-        assert_eq!(1, bindings.matches("struct s ;").count(), "bindings = {bindings}");
+        expect_eq!(1, bindings.matches("struct s ;").count(), "bindings = {bindings}");
     });
 }
 
-#[test]
+#[gtest]
 fn test_generated_bindings_prereq_fwd_decls_for_generic_struct() {
     let test_src = r#"
             #![allow(dead_code, non_camel_case_types)]
@@ -534,7 +538,7 @@ fn test_generated_bindings_top_level_items() {
 }
 
 #[gtest]
-fn test_format_item_reexport_private_type() {
+fn test_format_item_reexport_private_type() -> googletest::Result<()> {
     let test_src = r#"
         #![allow(dead_code)]
         mod test_mod {
@@ -552,10 +556,12 @@ fn test_format_item_reexport_private_type() {
         #[allow(unused_imports)]
         use test_mod::ReExportedStruct as PrivateUse;
         "#;
-    test_format_item(test_src, "NotReExportedStruct", |result| {
+    test_format_item(test_src, "NotReExportedStruct", |result| -> googletest::Result<()> {
         let result = result.unwrap();
-        assert!(result.is_none());
-    });
+        verify_true!(result.is_none())?;
+
+        Ok(())
+    })?;
 
     test_generated_bindings(test_src, |bindings| {
         let bindings = bindings.unwrap();
@@ -582,6 +588,8 @@ fn test_format_item_reexport_private_type() {
         assert_rs_not_matches!(bindings.cc_api_impl, quote! { ::rust_out::Y });
         assert_rs_not_matches!(bindings.cc_api_impl, quote! { ::rust_out::Z });
     });
+
+    Ok(())
 }
 
 #[gtest]
@@ -802,7 +810,7 @@ fn test_generated_bindings_alias_namespace_deprecation_follows_enclosing_module(
 }
 
 #[gtest]
-fn test_format_bridged_type_pointer_like_errors() {
+fn test_format_bridged_type_pointer_like_errors() -> googletest::Result<()> {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=const CppType*")]
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=cpp_ns/cpp_type.h")]
@@ -824,29 +832,39 @@ fn test_format_bridged_type_pointer_like_errors() {
             pub fn not_pointer_like(_: NotPointerLike) {}
     "#;
 
-    test_format_item(test_src, "with_missing_repr_transparent", |result| {
-        let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "Error handling parameter #0 of type `MissingReprTransparent`: Can't convert \
+    test_format_item(
+        test_src,
+        "with_missing_repr_transparent",
+        |result| -> googletest::Result<()> {
+            let err = result.unwrap_err();
+            verify_eq!(
+                err,
+                "Error handling parameter #0 of type `MissingReprTransparent`: Can't convert \
             MissingReprTransparent to a C++ pointer as it's not `repr(transparent)`"
-        );
-    });
+            )?;
 
-    test_format_item(test_src, "not_pointer_like", |result| {
+            Ok(())
+        },
+    )?;
+
+    test_format_item(test_src, "not_pointer_like", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
+        verify_eq!(
             err,
             "Error handling parameter #0 of type `NotPointerLike`: Can't convert \
             NotPointerLike to a C++ pointer as its layout is not pointer-like. To be \
             considered pointer-like it may only have one non-ZST field that needs to be a C \
             ABI compatible pointer."
-        );
-    });
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_format_brided_type_deduplicate_extern_c_decls() {
+fn test_format_brided_type_deduplicate_extern_c_decls() -> googletest::Result<()> {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=CppType*")]
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=cpp_ns/cpp_type.h")]
@@ -867,12 +885,12 @@ fn test_format_brided_type_deduplicate_extern_c_decls() {
             #[unsafe(no_mangle)]
             pub fn foo(_: RustType1, _: RustType2) { todo!() }
     "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
 
-        assert_eq!(result.rs_details.extern_c_decls.len(), 1);
+        verify_eq!(result.rs_details.extern_c_decls.len(), 1)?;
         let extern_c_decl = result.rs_details.extern_c_decls.first().unwrap();
-        assert_eq!(extern_c_decl.symbol, Symbol::intern("cpp_pointer_to_rust_struct"));
+        verify_eq!(extern_c_decl.symbol, Symbol::intern("cpp_pointer_to_rust_struct"))?;
         assert_rs_matches!(
             extern_c_decl.decl,
             quote! {
@@ -880,11 +898,15 @@ fn test_format_brided_type_deduplicate_extern_c_decls() {
                     rs_out: *mut core::ffi::c_void);
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_bridged_type_unsupported() {
+fn test_bridged_type_unsupported() -> googletest::Result<()> {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=cpp_ns::CppType")]
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=cpp_ns/cpp_type.h")]
@@ -910,46 +932,46 @@ fn test_bridged_type_unsupported() {
             pub fn unsupported_accept_ptr(_: *const RustType) {}
     "#;
 
-    test_format_item(test_src, "unsupported_thunk_arg", |result| {
+    test_format_item(test_src, "unsupported_thunk_arg", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
+        verify_eq!(
             err,
             "Error handling parameter #0 of type `fn() -> RustType`: Function pointers can't \
             have a thunk: Any calling convention other than `extern \"C\"` requires a thunk"
-        );
-    });
+        )?;
 
-    test_format_item(test_src, "unsupported_return_ref", |result| {
-        let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "Error formatting function return type `&'static RustType`: Failed to format the referent of the reference type `&'static RustType`: crubit.rs/errors/bridge_compound_type: Non-bridgeable compound data types containing bridge types cannot receive bindings"
-        );
-    });
+        Ok(())
+    })?;
 
-    test_format_item(test_src, "unsupported_return_ptr", |result| {
+    test_format_item(test_src, "unsupported_return_ref", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "Error formatting function return type `*const RustType`: Failed to format the pointee of the pointer type `*const RustType`: crubit.rs/errors/bridge_compound_type: Non-bridgeable compound data types containing bridge types cannot receive bindings"
-        );
-    });
+        verify_eq!(err, "Error formatting function return type `&'static RustType`: Failed to format the referent of the reference type `&'static RustType`: crubit.rs/errors/bridge_compound_type: Non-bridgeable compound data types containing bridge types cannot receive bindings")?;
 
-    test_format_item(test_src, "unsupported_accept_ref", |result| {
-        let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "Error handling parameter #0 of type `&'a RustType`: Failed to format the referent of the reference type `&'a RustType`: crubit.rs/errors/bridge_compound_type: Non-bridgeable compound data types containing bridge types cannot receive bindings"
-        );
-    });
+        Ok(())
+    })?;
 
-    test_format_item(test_src, "unsupported_accept_ptr", |result| {
+    test_format_item(test_src, "unsupported_return_ptr", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "Error handling parameter #0 of type `*const RustType`: Failed to format the pointee of the pointer type `*const RustType`: crubit.rs/errors/bridge_compound_type: Non-bridgeable compound data types containing bridge types cannot receive bindings"
-        );
-    });
+        verify_eq!(err, "Error formatting function return type `*const RustType`: Failed to format the pointee of the pointer type `*const RustType`: crubit.rs/errors/bridge_compound_type: Non-bridgeable compound data types containing bridge types cannot receive bindings")?;
+
+        Ok(())
+    })?;
+
+    test_format_item(test_src, "unsupported_accept_ref", |result| -> googletest::Result<()> {
+        let err = result.unwrap_err();
+        verify_eq!(err, "Error handling parameter #0 of type `&'a RustType`: Failed to format the referent of the reference type `&'a RustType`: crubit.rs/errors/bridge_compound_type: Non-bridgeable compound data types containing bridge types cannot receive bindings")?;
+
+        Ok(())
+    })?;
+
+    test_format_item(test_src, "unsupported_accept_ptr", |result| -> googletest::Result<()> {
+        let err = result.unwrap_err();
+        verify_eq!(err, "Error handling parameter #0 of type `*const RustType`: Failed to format the pointee of the pointer type `*const RustType`: crubit.rs/errors/bridge_compound_type: Non-bridgeable compound data types containing bridge types cannot receive bindings")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
@@ -1676,15 +1698,19 @@ fn test_format_item_source_loc_with_no_doc_comment() {
 }
 
 #[gtest]
-fn test_format_item_unsupported_static_value() {
+fn test_format_item_unsupported_static_value() -> googletest::Result<()> {
     let test_src = r#"
             #[unsafe(no_mangle)]
             pub static STATIC_VALUE: i32 = 42;
         "#;
-    test_format_item(test_src, "STATIC_VALUE", |result| {
+    test_format_item(test_src, "STATIC_VALUE", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(err, "Unsupported rustc_hir::hir::DefKind: Static { safety: Safe, mutability: Not, nested: false }");
-    });
+        verify_eq!(err, "Unsupported rustc_hir::hir::DefKind: Static { safety: Safe, mutability: Not, nested: false }")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
@@ -1821,11 +1847,11 @@ fn test_generate_bindings_use_glob_of_do_not_bind_fn() {
         let bindings = bindings.unwrap();
         assert_cc_matches!(bindings.cc_api, quote! { visible_fn });
         assert_cc_not_matches!(bindings.cc_api, quote! { hidden_fn });
-        assert!(
-            !bindings.cc_api.to_string().contains("hidden_fn"),
-            "Unexpected mention of `hidden_fn` in:\n{}",
-            bindings.cc_api
-        );
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("hidden_fn")))
+            .with_failure_message(|| {
+                format!("Unexpected mention of `hidden_fn` in:\n{}", bindings.cc_api)
+            })
+            .and_log_failure();
     });
 }
 
@@ -1840,39 +1866,53 @@ fn test_generate_bindings_use_external_crate_exports_header() {
     test_generated_bindings(test_src, |bindings| {
         let bindings = bindings.unwrap();
         let cc_api = cc_tokens_to_formatted_string_for_tests(bindings.cc_api).unwrap();
-        assert!(
-            cc_api.contains(
+        verify_that!(
+            cc_api,
+            contains_substring(
                 "#include \"fake_bindings_for_unittests/alloc_cc_api.h\"  // IWYU pragma: export\n"
-            ),
-            "Expected exported include for alloc_cc_api.h in:\n{cc_api}"
-        );
-        assert!(
-            !cc_api.contains("#include \"fake_bindings_for_unittests/alloc_cc_api.h\"\n"),
-            "Expected non-exported include for alloc_cc_api.h to be deduplicated in:\n{cc_api}"
-        );
+            )
+        )
+        .with_failure_message(|| {
+            format!("Expected exported include for alloc_cc_api.h in:\n{cc_api}")
+        })
+        .and_log_failure();
+        verify_that!(
+            cc_api,
+            not(contains_substring("#include \"fake_bindings_for_unittests/alloc_cc_api.h\"\n"))
+        )
+        .with_failure_message(|| {
+            format!(
+                "Expected non-exported include for alloc_cc_api.h to be deduplicated in:\n{cc_api}"
+            )
+        })
+        .and_log_failure();
     });
 }
 
 #[gtest]
-fn test_format_item_type_alias() {
+fn test_format_item_type_alias() -> googletest::Result<()> {
     let test_src = r#"
             pub type TypeAlias = i32;
         "#;
-    test_format_item(test_src, "TypeAlias", |result| {
+    test_format_item(test_src, "TypeAlias", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 using TypeAlias CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: TypeAlias") = ::std::int32_t;
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_format_item_type_alias_with_kythe_annotations() {
+fn test_format_item_type_alias_with_kythe_annotations() -> googletest::Result<()> {
     let test_src = r#"
             pub type TypeAlias = i32;
         "#;
@@ -1881,10 +1921,10 @@ fn test_format_item_type_alias_with_kythe_annotations() {
         "TypeAlias",
         crubit_feature::CrubitFeature::Supported,
         /* with_kythe_annotations= */ true,
-        |result| {
+        |result| -> googletest::Result<()> {
             let result = result.unwrap().unwrap();
             let main_api = &result.main_api;
-            assert!(!main_api.prereqs.is_empty());
+            verify_false!(main_api.prereqs.is_empty())?;
             assert_cc_matches!(
                 main_api.tokens,
                 quote! {
@@ -1894,27 +1934,35 @@ fn test_format_item_type_alias_with_kythe_annotations() {
                     CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: TypeAlias") = ::std::int32_t;
                 }
             );
+
+            Ok(())
         },
-    );
+    )?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_format_item_type_alias_should_give_underlying_type() {
+fn test_format_item_type_alias_should_give_underlying_type() -> googletest::Result<()> {
     let test_src = r#"
             pub type TypeAlias1 = i32;
             pub type TypeAlias2 = TypeAlias1;
         "#;
-    test_format_item(test_src, "TypeAlias2", |result| {
+    test_format_item(test_src, "TypeAlias2", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 using TypeAlias2 CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: TypeAlias2") = ::std::int32_t;
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
@@ -1946,7 +1994,7 @@ fn test_generated_bindings_type_alias_explicit_cpp_name_avoids_collision() {
 }
 
 #[gtest]
-fn test_format_item_type_alias_explicit_cpp_name_collision_errors() {
+fn test_format_item_type_alias_explicit_cpp_name_collision_errors() -> googletest::Result<()> {
     let test_src = r#"
         #[doc="CRUBIT_ANNOTATE: cpp_name=Taken"]
         pub type Alias = i32;
@@ -1954,13 +2002,14 @@ fn test_format_item_type_alias_explicit_cpp_name_collision_errors() {
         #[allow(non_snake_case)]
         pub fn Taken() {}
     "#;
-    test_format_item(test_src, "Alias", |result| {
+    test_format_item(test_src, "Alias", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "Type alias `Alias` has explicit `cpp_name` `Taken` that collides with another item in the same scope"
-        );
-    });
+        verify_eq!(err, "Type alias `Alias` has explicit `cpp_name` `Taken` that collides with another item in the same scope")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
@@ -2088,45 +2137,55 @@ fn test_generated_bindings_type_alias_renames_on_collision_in_keyword_and_unkeyw
 }
 
 #[gtest]
-fn test_format_item_private_type_alias_wont_generate_bindings() {
+fn test_format_item_private_type_alias_wont_generate_bindings() -> googletest::Result<()> {
     let test_src = r#"
         #[allow(dead_code)]
         type TypeAlias = i32;
         "#;
-    test_format_item(test_src, "TypeAlias", |result| {
+    test_format_item(test_src, "TypeAlias", |result| -> googletest::Result<()> {
         let result = result.unwrap();
-        assert!(result.is_none());
-    });
+        verify_true!(result.is_none())?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_format_item_pub_type_alias_on_private_type_wont_generate_bindings() {
+fn test_format_item_pub_type_alias_on_private_type_wont_generate_bindings() -> googletest::Result<()>
+{
     let test_src = r#"
         #![allow(private_interfaces)]
         struct SomeStruct;
         pub type TypeAlias = SomeStruct;
         "#;
-    test_format_item(test_src, "TypeAlias", |result| {
-        assert!(matches!(result, Ok(None)));
-    });
+    test_format_item(test_src, "TypeAlias", |result| -> googletest::Result<()> {
+        verify_true!(matches!(result, Ok(None)))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_format_item_unsupported_generic_type_alias() {
+fn test_format_item_unsupported_generic_type_alias() -> googletest::Result<()> {
     let test_src = r#"
         pub type TypeAlias<T> = T;
         "#;
-    test_format_item(test_src, "TypeAlias", |result| {
+    test_format_item(test_src, "TypeAlias", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "crubit.rs/errors/unsupported_type: Generic type parameter `T` is not supported without monomorphization"
-        );
-    });
+        verify_eq!(err, "crubit.rs/errors/unsupported_type: Generic type parameter `T` is not supported without monomorphization")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_format_item_unsupported_type_without_direct_existence() {
+fn test_format_item_unsupported_type_without_direct_existence() -> googletest::Result<()> {
     let test_src = r#"
         pub trait Evil {
             type Type;
@@ -2140,21 +2199,25 @@ fn test_format_item_unsupported_type_without_direct_existence() {
         };
         pub type EvilAlias = <i64 as Evil>::Type;
         "#;
-    test_format_item(test_src, "EvilAlias", |result| {
-        assert!(matches!(result, Ok(None)));
-    });
+    test_format_item(test_src, "EvilAlias", |result| -> googletest::Result<()> {
+        verify_true!(matches!(result, Ok(None)))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_format_item_type_alias_deprecated() {
+fn test_format_item_type_alias_deprecated() -> googletest::Result<()> {
     let test_src = r#"
             #[deprecated = "Use `OtherTypeAlias` instead"]
             pub type TypeAlias = i32;
         "#;
-    test_format_item(test_src, "TypeAlias", |result| {
+    test_format_item(test_src, "TypeAlias", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -2164,11 +2227,15 @@ fn test_format_item_type_alias_deprecated() {
                     = ::std::int32_t;
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_format_item_generate_bindings_for_top_level_type_alias() {
+fn test_format_item_generate_bindings_for_top_level_type_alias() -> googletest::Result<()> {
     let test_src = r#"
         #![feature(inherent_associated_types)]
         #![allow(incomplete_features)]
@@ -2182,17 +2249,21 @@ fn test_format_item_generate_bindings_for_top_level_type_alias() {
         }
         pub type EvilAlias = Evil::Type;
     "#;
-    test_format_item(test_src, "Evil", |result| {
+    test_format_item(test_src, "Evil", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_not_matches!(
             main_api.tokens,
             quote! {
                 ::std::int64_t
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
@@ -2277,7 +2348,7 @@ fn test_format_namespace_bound_cc_tokens_deprecated_empty_namespace() {
 }
 
 #[gtest]
-fn test_multiple_attributes() {
+fn test_multiple_attributes() -> googletest::Result<()> {
     let test_src = r#"
     #[must_use = "Must use"]
     #[deprecated = "Deprecated"]
@@ -2285,18 +2356,20 @@ fn test_multiple_attributes() {
         x + y
     }"#;
 
-    test_format_item(test_src, "add", |result| {
+    test_format_item(test_src, "add", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 [[nodiscard("Must use")]] [[deprecated("Deprecated")]] ::std::int32_t add(::std::int32_t x, ::std::int32_t y);
                     ...
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
 #[gtest]
@@ -2517,7 +2590,7 @@ fn test_trait_impl_for_mapped_cpp_type() {
         );
 
         // Ensure no bogus forward declaration is emitted.
-        assert!(!bindings.cc_api.to_string().contains("struct SomeCppStruct;"));
+        expect_that!(bindings.cc_api.to_string(), not(contains_substring("struct SomeCppStruct;")));
     });
 }
 
@@ -2564,7 +2637,7 @@ fn test_trait_impl_for_generic_mapped_cpp_type_does_not_panic() {
                 ...
             }
         );
-        assert!(!bindings.cc_api.to_string().contains("::rs::impl"));
+        expect_that!(bindings.cc_api.to_string(), not(contains_substring("::rs::impl")));
     });
 }
 
@@ -2612,7 +2685,7 @@ fn test_into_iterator_with_generic_into_iter_does_not_panic() {
                 ...
             }
         );
-        assert!(!bindings.cc_api.to_string().contains("::rs::impl"));
+        expect_that!(bindings.cc_api.to_string(), not(contains_substring("::rs::impl")));
     });
 }
 
@@ -2640,10 +2713,9 @@ fn test_generic_mapped_cpp_type_with_derived_trait() {
         let bindings = bindings.unwrap();
         let cc_api_str = bindings.cc_api.to_string();
         // Trait impl specializations (::rs::impl) should not be emitted for generic types.
-        assert!(
-            !cc_api_str.contains("rs_std :: impl"),
-            "Unexpected trait impl specialization:\n{cc_api_str}"
-        );
+        verify_that!(cc_api_str, not(contains_substring("rs_std :: impl")))
+            .with_failure_message(|| format!("Unexpected trait impl specialization:\n{cc_api_str}"))
+            .and_log_failure();
         assert_cc_matches!(
             bindings.cc_api,
             quote! {
@@ -2993,7 +3065,7 @@ fn test_const_float() {
 }
 
 #[gtest]
-fn test_unbindable_types_warning() {
+fn test_unbindable_types_warning() -> googletest::Result<()> {
     let test_src = r#"
             pub struct SomeStruct {
                 pub x: i32,
@@ -3011,42 +3083,53 @@ fn test_unbindable_types_warning() {
 
             pub fn some_fn() {}
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let mut ignore_files = std::collections::HashSet::new();
         ignore_files.insert(std::path::PathBuf::from("<crubit_unittests.rs>"));
         let db = bindings_db_for_tests_with_ignore_symbols_from_files(tcx, ignore_files);
         let bindings = generate_bindings::generate_bindings(&db).unwrap();
 
         // Ignored types/symbols shouldn't receive C++ bindings.
-        assert!(!bindings.cc_api.to_string().contains("SomeStruct"));
-        assert!(!bindings.cc_api.to_string().contains("SomeEnum"));
-        assert!(!bindings.cc_api.to_string().contains("SomeUnion"));
-        assert!(!bindings.cc_api.to_string().contains("SomeType"));
-        assert!(!bindings.cc_api.to_string().contains("some_fn"));
-    });
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("SomeStruct")))?;
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("SomeEnum")))?;
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("SomeUnion")))?;
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("SomeType")))?;
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("some_fn")))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_ignore_symbols_from_files_as_param() {
+fn test_ignore_symbols_from_files_as_param() -> googletest::Result<()> {
     let test_src = r#"
         pub struct IgnoredStruct {
             pub x: i32,
         }
         pub fn fn_with_ignored_param(_param: IgnoredStruct) {}
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let mut ignore_files = std::collections::HashSet::new();
         ignore_files.insert(std::path::PathBuf::from("<crubit_unittests.rs>"));
         let db = bindings_db_for_tests_with_ignore_symbols_from_files(tcx, ignore_files);
         let bindings = generate_bindings::generate_bindings(&db).unwrap();
 
-        assert!(!bindings.cc_api.to_string().contains("IgnoredStruct"));
-        assert!(!bindings.cc_api.to_string().contains("fn_with_ignored_param"));
-    });
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("IgnoredStruct")))?;
+        verify_that!(
+            bindings.cc_api.to_string(),
+            not(contains_substring("fn_with_ignored_param"))
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_should_receive_bindings_ignored_file() {
+fn test_should_receive_bindings_ignored_file() -> googletest::Result<()> {
     let test_src = r#"
         pub struct IgnoredStruct {
             pub x: i32,
@@ -3055,7 +3138,7 @@ fn test_should_receive_bindings_ignored_file() {
             pub x: i32,
         }
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let mut ignore_files = std::collections::HashSet::new();
         ignore_files.insert(std::path::PathBuf::from("<crubit_unittests.rs>"));
         let db = bindings_db_for_tests_with_ignore_symbols_from_files(tcx, ignore_files);
@@ -3063,44 +3146,58 @@ fn test_should_receive_bindings_ignored_file() {
         let ignored_def_id = find_def_id_by_name(tcx, "IgnoredStruct");
         let err = generate_bindings::should_receive_bindings(&db, ignored_def_id.to_def_id())
             .unwrap_err();
-        assert!(err.to_string().contains(
-            "does not receive bindings because it is defined in an additional Rust source"
-        ));
+        verify_that!(
+            err.to_string(),
+            contains_substring(
+                "does not receive bindings because it is defined in an additional Rust source"
+            )
+        )?;
 
         let not_ignored_def_id = find_def_id_by_name(tcx, "NotIgnoredStruct");
         let empty_ignore_files = std::collections::HashSet::new();
         let db_empty =
             bindings_db_for_tests_with_ignore_symbols_from_files(tcx, empty_ignore_files);
-        assert!(generate_bindings::should_receive_bindings(
+        verify_true!(generate_bindings::should_receive_bindings(
             &db_empty,
             not_ignored_def_id.to_def_id()
         )
-        .is_ok());
-    });
+        .is_ok())?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_should_receive_bindings_do_not_bind() {
+fn test_should_receive_bindings_do_not_bind() -> googletest::Result<()> {
     let test_src = r#"
         #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
         pub fn fn_do_not_bind() {}
         pub fn fn_allowed() {}
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let db = bindings_db_for_tests(tcx);
         let def_id = find_def_id_by_name(tcx, "fn_do_not_bind");
         let err = generate_bindings::should_receive_bindings(&db, def_id.to_def_id()).unwrap_err();
-        assert!(err
-            .to_string()
-            .contains("does not receive bindings because it is marked `#[do_not_bind]`"));
+        verify_that!(
+            err.to_string(),
+            contains_substring("does not receive bindings because it is marked `#[do_not_bind]`")
+        )?;
 
         let allowed_def_id = find_def_id_by_name(tcx, "fn_allowed");
-        assert!(generate_bindings::should_receive_bindings(&db, allowed_def_id.to_def_id()).is_ok());
-    });
+        verify_true!(
+            generate_bindings::should_receive_bindings(&db, allowed_def_id.to_def_id()).is_ok()
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_allow_unbindable_type_suppresses_warning() {
+fn test_allow_unbindable_type_suppresses_warning() -> googletest::Result<()> {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: allow_unbindable_type=")]
             pub struct SomeStruct {
@@ -3119,21 +3216,25 @@ fn test_allow_unbindable_type_suppresses_warning() {
 
             pub type SomeType = i32;
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let mut ignore_files = std::collections::HashSet::new();
         ignore_files.insert(std::path::PathBuf::from("<crubit_unittests.rs>"));
         let db = bindings_db_for_tests_with_ignore_symbols_from_files(tcx, ignore_files);
         let bindings = generate_bindings::generate_bindings(&db).unwrap();
 
-        assert!(!bindings.cc_api.to_string().contains("SomeStruct"));
-        assert!(!bindings.cc_api.to_string().contains("SomeEnum"));
-        assert!(!bindings.cc_api.to_string().contains("SomeUnion"));
-        assert!(!bindings.cc_api.to_string().contains("SomeType"));
-    });
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("SomeStruct")))?;
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("SomeEnum")))?;
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("SomeUnion")))?;
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("SomeType")))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_unbindable_types_warning_on_private_defs() {
+fn test_unbindable_types_warning_on_private_defs() -> googletest::Result<()> {
     let test_src = r#"
             #![allow(dead_code)]
 
@@ -3160,22 +3261,29 @@ fn test_unbindable_types_warning_on_private_defs() {
                 }
             }
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let mut ignore_files = std::collections::HashSet::new();
         ignore_files.insert(std::path::PathBuf::from("<crubit_unittests.rs>"));
         let db = bindings_db_for_tests_with_ignore_symbols_from_files(tcx, ignore_files);
         let bindings = generate_bindings::generate_bindings(&db).unwrap();
 
-        assert!(!bindings.cc_api.to_string().contains("PrivateStruct"));
-        assert!(!bindings.cc_api.to_string().contains("PrivateEnum"));
-        assert!(!bindings.cc_api.to_string().contains("PrivateUnion"));
-        assert!(!bindings.cc_api.to_string().contains("NestedPrivateStruct"));
-        assert!(!bindings.cc_api.to_string().contains("AnnotatedNestedPrivateStruct"));
-    });
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("PrivateStruct")))?;
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("PrivateEnum")))?;
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("PrivateUnion")))?;
+        verify_that!(bindings.cc_api.to_string(), not(contains_substring("NestedPrivateStruct")))?;
+        verify_that!(
+            bindings.cc_api.to_string(),
+            not(contains_substring("AnnotatedNestedPrivateStruct"))
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_is_cpp_move_constructible() {
+fn test_is_cpp_move_constructible() -> googletest::Result<()> {
     let test_src = r#"
         #![allow(dead_code)]
 
@@ -3220,7 +3328,7 @@ fn test_is_cpp_move_constructible() {
         pub type MovableStatusOr = StatusOr<PureRustMovable>;
         pub type NonMovableStatusOr = StatusOr<PureRustNonMovable>;
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let db = bindings_db_for_tests(tcx);
         let find_ty = |name: &str| {
             let local_def_id = find_def_id_by_name(tcx, name);
@@ -3228,44 +3336,48 @@ fn test_is_cpp_move_constructible() {
         };
 
         // Primitives
-        assert!(db.is_cpp_move_constructible(tcx.types.i32));
-        assert!(db.is_cpp_move_constructible(tcx.types.bool));
+        verify_true!(db.is_cpp_move_constructible(tcx.types.i32))?;
+        verify_true!(db.is_cpp_move_constructible(tcx.types.bool))?;
 
         // Pure Rust struct with trivial drop (no drop glue)
-        assert!(db.is_cpp_move_constructible(find_ty("PureRustMovable")));
+        verify_true!(db.is_cpp_move_constructible(find_ty("PureRustMovable")))?;
 
         // Pure Rust struct with custom Drop and no Default/Clone
-        assert!(!db.is_cpp_move_constructible(find_ty("PureRustNonMovable")));
+        verify_false!(db.is_cpp_move_constructible(find_ty("PureRustNonMovable")))?;
 
         // Imported C++ type with cpp_move_constructible attribute (even with custom Drop and no
         // Default/Clone)
-        assert!(db.is_cpp_move_constructible(find_ty("CppMovable")));
+        verify_true!(db.is_cpp_move_constructible(find_ty("CppMovable")))?;
 
         // Imported C++ type without cpp_move_constructible attribute
-        assert!(!db.is_cpp_move_constructible(find_ty("CppNonMovable")));
+        verify_false!(db.is_cpp_move_constructible(find_ty("CppNonMovable")))?;
 
         // Tuple of movable types
-        assert!(db.is_cpp_move_constructible(find_ty("MovableTuple")));
+        verify_true!(db.is_cpp_move_constructible(find_ty("MovableTuple")))?;
 
         // Tuple containing non-movable type
-        assert!(!db.is_cpp_move_constructible(find_ty("NonMovableTuple")));
+        verify_false!(db.is_cpp_move_constructible(find_ty("NonMovableTuple")))?;
 
         // Option of a non-movable type is movable because Option implements Default (None)
         // unconditionally
-        assert!(db.is_cpp_move_constructible(find_ty("MovableOption")));
+        verify_true!(db.is_cpp_move_constructible(find_ty("MovableOption")))?;
 
         // Result containing a non-movable type is not movable (Result doesn't implement Default)
-        assert!(!db.is_cpp_move_constructible(find_ty("NonMovableResult")));
+        verify_false!(db.is_cpp_move_constructible(find_ty("NonMovableResult")))?;
 
         // Bridged type with placeholder is C++-movable if and only if its type argument is
         // C++-movable
-        assert!(db.is_cpp_move_constructible(find_ty("MovableStatusOr")));
-        assert!(!db.is_cpp_move_constructible(find_ty("NonMovableStatusOr")));
-    });
+        verify_true!(db.is_cpp_move_constructible(find_ty("MovableStatusOr")))?;
+        verify_false!(db.is_cpp_move_constructible(find_ty("NonMovableStatusOr")))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_is_cpp_constexpr_move_constructible() {
+#[gtest]
+fn test_is_cpp_constexpr_move_constructible() -> googletest::Result<()> {
     let test_src = r#"
         #![allow(dead_code)]
 
@@ -3339,7 +3451,7 @@ fn test_is_cpp_constexpr_move_constructible() {
             Some(StructWithDrop),
         }
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let db = bindings_db_for_tests_with_features(
             tcx,
             crubit_feature::CrubitFeature::Supported.into(),
@@ -3351,41 +3463,53 @@ fn test_is_cpp_constexpr_move_constructible() {
             tcx.type_of(local_def_id).instantiate_identity().skip_normalization()
         };
 
-        assert!(db.is_cpp_constexpr_move_constructible(tcx.types.i32));
-        assert!(db.is_cpp_constexpr_move_constructible(find_ty("AggregateStruct")));
-        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("NonAggregateStruct")));
-        assert!(db.is_cpp_constexpr_move_constructible(find_ty("TupleStructManualDefault")));
-        assert!(db.is_cpp_constexpr_move_constructible(find_ty("NestedTupleStructManualDefault")));
-        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("BracedStructManualDefault")));
-        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("TupleStructWithPrivateField")));
-        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("TupleStructNonExhaustive")));
+        verify_true!(db.is_cpp_constexpr_move_constructible(tcx.types.i32))?;
+        verify_true!(db.is_cpp_constexpr_move_constructible(find_ty("AggregateStruct")))?;
+        verify_false!(db.is_cpp_constexpr_move_constructible(find_ty("NonAggregateStruct")))?;
+        verify_true!(db.is_cpp_constexpr_move_constructible(find_ty("TupleStructManualDefault")))?;
+        verify_true!(
+            db.is_cpp_constexpr_move_constructible(find_ty("NestedTupleStructManualDefault"))
+        )?;
+        verify_false!(db.is_cpp_constexpr_move_constructible(find_ty("BracedStructManualDefault")))?;
+        verify_false!(
+            db.is_cpp_constexpr_move_constructible(find_ty("TupleStructWithPrivateField"))
+        )?;
+        verify_false!(db.is_cpp_constexpr_move_constructible(find_ty("TupleStructNonExhaustive")))?;
         // No synthesized tuple constructor is generated for a struct with a zero-sized field.
-        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("TupleStructWithZstField")));
-        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("TupleStructWithDrop")));
-        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("StructWithDrop")));
-        assert!(db.is_cpp_constexpr_move_constructible(find_ty("TrivialEnum")));
-        assert!(!db.is_cpp_constexpr_move_constructible(find_ty("EnumWithDrop")));
-    });
+        verify_false!(db.is_cpp_constexpr_move_constructible(find_ty("TupleStructWithZstField")))?;
+        verify_false!(db.is_cpp_constexpr_move_constructible(find_ty("TupleStructWithDrop")))?;
+        verify_false!(db.is_cpp_constexpr_move_constructible(find_ty("StructWithDrop")))?;
+        verify_true!(db.is_cpp_constexpr_move_constructible(find_ty("TrivialEnum")))?;
+        verify_false!(db.is_cpp_constexpr_move_constructible(find_ty("EnumWithDrop")))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// Verifies that generating bindings for types implementing operator traits (like
 /// `#[derive(PartialEq)]` or `bitflags!` on `Source` in `libs/input/rust`) when `--crate-header`
 /// for `core` is not provided gracefully emits an unsupported comment instead of panicking.
 #[gtest]
-fn test_trait_operator_without_core_crate_header_returns_error() {
+fn test_trait_operator_without_core_crate_header_returns_error() -> googletest::Result<()> {
     let test_src = r#"
         #[derive(PartialEq)]
         pub struct Source(pub u32);
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let db = test_helpers::bindings_db_for_tests_with_crate_headers(tcx, &[]);
         let bindings = generate_bindings::generate_bindings(&db).unwrap();
         let cc_api = cc_tokens_to_formatted_string_for_tests(bindings.cc_api).unwrap();
-        assert!(
-            cc_api.contains("public or a supported reexported type"),
-            "Expected unsupported error message in cc_api, got:\n{cc_api}"
-        );
-    });
+        verify_that!(cc_api, contains_substring("public or a supported reexported type"))
+            .with_failure_message(|| {
+                format!("Expected unsupported error message in cc_api, got:\n{cc_api}")
+            })?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
@@ -3443,7 +3567,7 @@ fn test_method_returning_self_in_tuple() {
 }
 
 #[gtest]
-fn test_error_scope_with_generic_args_reports_distinct_specializations() {
+fn test_error_scope_with_generic_args_reports_distinct_specializations() -> googletest::Result<()> {
     let test_src = r#"
         pub struct Point<T> {
             pub x: T,
@@ -3456,7 +3580,7 @@ fn test_error_scope_with_generic_args_reports_distinct_specializations() {
 
         pub fn generic_fn<T>(_x: T) {}
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let (db, error_report, fatal_errors) =
             test_helpers::bindings_db_for_tests_with_error_report(
                 tcx,
@@ -3574,10 +3698,7 @@ fn test_error_scope_with_generic_args_reports_distinct_specializations() {
             "rust_out::generic_fn::<i32>",
             "rust_out::generic_fn::<u32>",
         ] {
-            assert!(
-                report_json.contains(&format!("\"name\": \"{expected_item}\"")),
-                "Expected error report to contain entry for {expected_item}, got:\n{report_json}"
-            );
+            verify_that!(report_json, contains_substring(format!("\"name\": \"{expected_item}\""))).with_failure_message(|| format!("Expected error report to contain entry for {expected_item}, got:\n{report_json}"))?;
         }
 
         let fatal_msg = fatal_errors.take_string();
@@ -3589,19 +3710,20 @@ fn test_error_scope_with_generic_args_reports_distinct_specializations() {
             "generic_fn::<i32>",
             "generic_fn::<u32>",
         ] {
-            assert!(
-                fatal_msg.contains(&format!(
+            verify_that!(fatal_msg, contains_substring(format!(
                     "hard error because `#[crubit_annotate::must_bind]` was applied to \
                      `{expected_item}`"
-                )),
-                "Expected fatal_errors to record must_bind error for {expected_item}, got:\n{fatal_msg}"
-            );
+                ))).with_failure_message(|| format!("Expected fatal_errors to record must_bind error for {expected_item}, got:\n{fatal_msg}"))?;
         }
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_error_scope_with_only_lifetime_args_omits_lifetimes() {
+fn test_error_scope_with_only_lifetime_args_omits_lifetimes() -> googletest::Result<()> {
     let test_src = r#"
         pub struct Borrowed<'a> {
             pub x: &'a i32,
@@ -3613,7 +3735,7 @@ fn test_error_scope_with_only_lifetime_args_omits_lifetimes() {
 
         pub fn lifetime_fn<'a: 'a>(_x: &'a i32) {}
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let (db, error_report, fatal_errors) =
             test_helpers::bindings_db_for_tests_with_error_report(
                 tcx,
@@ -3695,35 +3817,37 @@ fn test_error_scope_with_only_lifetime_args_omits_lifetimes() {
         assert_cc_matches!(fn_snippet.tokens, quote! { __COMMENT__ #fn_unsupported_msg });
 
         let report_json = error_report.to_json_string();
-        assert_eq!(
-            report_json.matches("\"name\": \"rust_out::Borrowed\"").count(),
-            1,
-            "Expected a single merged error report entry for Borrowed, got:\n{report_json}"
-        );
-        assert!(
-            report_json.contains("\"name\": \"rust_out::Borrowed::<'a>::generic_method\""),
-            "Expected error report to contain entry for Borrowed::<'a>::generic_method, got:\n{report_json}"
-        );
-        assert!(
-            report_json.contains("\"name\": \"rust_out::lifetime_fn\""),
-            "Expected error report to contain entry for lifetime_fn, got:\n{report_json}"
-        );
+        verify_eq!(report_json.matches("\"name\": \"rust_out::Borrowed\"").count(), 1)
+            .with_failure_message(|| {
+                format!(
+                    "Expected a single merged error report entry for Borrowed, got:\n{report_json}"
+                )
+            })?;
+        verify_that!(report_json, contains_substring("\"name\": \"rust_out::Borrowed::<'a>::generic_method\"")).with_failure_message(|| format!("Expected error report to contain entry for Borrowed::<'a>::generic_method, got:\n{report_json}"))?;
+        verify_that!(report_json, contains_substring("\"name\": \"rust_out::lifetime_fn\""))
+            .with_failure_message(|| {
+                format!(
+                    "Expected error report to contain entry for lifetime_fn, got:\n{report_json}"
+                )
+            })?;
 
         let fatal_msg = fatal_errors.take_string();
         for expected_item in ["Borrowed", "Borrowed::<'a>::generic_method", "lifetime_fn"] {
-            assert!(
-                fatal_msg.contains(&format!(
+            verify_that!(fatal_msg, contains_substring(format!(
                     "hard error because `#[crubit_annotate::must_bind]` was applied to \
                      `{expected_item}`"
-                )),
-                "Expected fatal_errors to record must_bind error for {expected_item}, got:\n{fatal_msg}"
-            );
+                ))).with_failure_message(|| format!("Expected fatal_errors to record must_bind error for {expected_item}, got:\n{fatal_msg}"))?;
         }
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
-fn test_error_scope_with_lifetime_and_non_lifetime_args_reports_distinct_specializations() {
+fn test_error_scope_with_lifetime_and_non_lifetime_args_reports_distinct_specializations(
+) -> googletest::Result<()> {
     let test_src = r#"
         pub struct BorrowedPoint<'a, T> {
             pub x: &'a T,
@@ -3736,7 +3860,7 @@ fn test_error_scope_with_lifetime_and_non_lifetime_args_reports_distinct_special
 
         pub fn borrowed_generic_fn<'a, T: 'a>(_x: &'a T) {}
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let (db, error_report, fatal_errors) =
             test_helpers::bindings_db_for_tests_with_error_report(
                 tcx,
@@ -3870,10 +3994,7 @@ fn test_error_scope_with_lifetime_and_non_lifetime_args_reports_distinct_special
             "rust_out::borrowed_generic_fn::<'static, i32>",
             "rust_out::borrowed_generic_fn::<'static, u32>",
         ] {
-            assert!(
-                report_json.contains(&format!("\"name\": \"{expected_item}\"")),
-                "Expected error report to contain entry for {expected_item}, got:\n{report_json}"
-            );
+            verify_that!(report_json, contains_substring(format!("\"name\": \"{expected_item}\""))).with_failure_message(|| format!("Expected error report to contain entry for {expected_item}, got:\n{report_json}"))?;
         }
 
         let fatal_msg = fatal_errors.take_string();
@@ -3885,15 +4006,16 @@ fn test_error_scope_with_lifetime_and_non_lifetime_args_reports_distinct_special
             "borrowed_generic_fn::<'static, i32>",
             "borrowed_generic_fn::<'static, u32>",
         ] {
-            assert!(
-                fatal_msg.contains(&format!(
+            verify_that!(fatal_msg, contains_substring(format!(
                     "hard error because `#[crubit_annotate::must_bind]` was applied to \
                      `{expected_item}`"
-                )),
-                "Expected fatal_errors to record must_bind error for {expected_item}, got:\n{fatal_msg}"
-            );
+                ))).with_failure_message(|| format!("Expected fatal_errors to record must_bind error for {expected_item}, got:\n{fatal_msg}"))?;
         }
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]
@@ -3908,7 +4030,7 @@ fn test_no_std_crate() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_into_constructor_emits_thunk_when_src_is_unmovable() {
     let test_src = r#"
         #![allow(dead_code)]
@@ -3953,7 +4075,7 @@ fn test_into_constructor_emits_thunk_when_src_is_unmovable() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_into_constructor_and_operator_share_single_thunk() {
     let test_src = r#"
         #![allow(dead_code)]
@@ -4405,7 +4527,7 @@ fn test_option_references_specialization() {
 /// Without `option_references`, `Option<&i32>` and `Option<*const i32>` would both be
 /// `rs::Option<std::int32_t const*>`, so only the former is bound (b/575916406).
 #[gtest]
-fn test_colliding_specializations_are_not_bound() {
+fn test_colliding_specializations_are_not_bound() -> googletest::Result<()> {
     let test_src = r#"
         pub fn by_ref(v: &i32) -> Option<&i32> {
             Some(v)
@@ -4434,7 +4556,7 @@ fn test_colliding_specializations_are_not_bound() {
             }
         }
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let db = test_helpers::bindings_db_for_tests_with_features(
             tcx,
             crubit_feature::CrubitFeature::Supported
@@ -4444,8 +4566,10 @@ fn test_colliding_specializations_are_not_bound() {
         );
         let bindings = generate_bindings::generate_bindings(&db).unwrap();
         let cc_api = bindings.cc_api.to_string();
-        assert!(cc_api.contains("\"core :: option :: Option < & 'static i32 >\""), "{cc_api}");
-        assert!(!cc_api.contains("Option < * const i32 >"), "{cc_api}");
+        verify_that!(cc_api, contains_substring("\"core :: option :: Option < & 'static i32 >\""))
+            .with_failure_message(|| format!("{cc_api}"))?;
+        verify_that!(cc_api, not(contains_substring("Option < * const i32 >")))
+            .with_failure_message(|| format!("{cc_api}"))?;
         assert_cc_matches!(bindings.cc_api, quote! { ... by_ref(...); ... });
         assert_cc_not_matches!(bindings.cc_api, quote! { by_ptr(...); });
         assert_cc_not_matches!(bindings.cc_api, quote! { nested_by_ptr(...); });
@@ -4456,14 +4580,19 @@ fn test_colliding_specializations_are_not_bound() {
                      same C++ type as `std::option::Option<&i32>`, which is also used by this \
                      crate (b/575916406). Enabling the `option_references` Crubit feature makes \
                      `Option<&T>` a distinct C++ type, `rs::Option<T const&>`";
-        assert_eq!(cc_api.matches(error).count(), 3, "{cc_api}");
-    });
+        verify_eq!(cc_api.matches(error).count(), 3)
+            .with_failure_message(|| format!("{cc_api}"))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// The bindings are generated again after rejecting the colliding specializations, but errors are
 /// only reported once.
 #[gtest]
-fn test_colliding_specializations_error_report() {
+fn test_colliding_specializations_error_report() -> googletest::Result<()> {
     let test_src = r#"
         pub fn by_ref(v: &i32) -> Option<&i32> {
             Some(v)
@@ -4481,7 +4610,7 @@ fn test_colliding_specializations_error_report() {
             }
         }
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let (db, error_report, _fatal_errors) =
             test_helpers::bindings_db_for_tests_with_error_report(
                 tcx,
@@ -4490,19 +4619,23 @@ fn test_colliding_specializations_error_report() {
             );
         generate_bindings::generate_bindings(&db).unwrap();
         let report = error_report.to_json_string();
-        assert_eq!(report.matches("`std::option::Option<*const i32>` can't be bound").count(), 1);
-        assert_eq!(
+        verify_eq!(report.matches("`std::option::Option<*const i32>` can't be bound").count(), 1)?;
+        verify_eq!(
             report.matches("Unsupported `self` type `std::sync::Arc<SomeStruct>`").count(),
             1
-        );
-    });
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// With `option_references`, `Option<&i32>` is `rs::Option<std::int32_t const&>`, so it doesn't
 /// collide with `Option<*const i32>`. But `Option<NonNull<i32>>` still collides with
 /// `Option<*mut i32>`.
 #[gtest]
-fn test_colliding_specializations_with_option_references() {
+fn test_colliding_specializations_with_option_references() -> googletest::Result<()> {
     let test_src = r#"
         use std::ptr::NonNull;
 
@@ -4522,7 +4655,7 @@ fn test_colliding_specializations_with_option_references() {
             Some(NonNull::from(v))
         }
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let db = test_helpers::bindings_db_for_tests_with_features(
             tcx,
             crubit_feature::CrubitFeature::Supported
@@ -4540,12 +4673,18 @@ fn test_colliding_specializations_with_option_references() {
         let error = "`std::option::Option<std::ptr::NonNull<i32>>` can't be bound because it \
                      would have the same C++ type as `std::option::Option<*mut i32>`, which is \
                      also used by this crate (b/575916406)";
-        assert_eq!(cc_api.matches(error).count(), 1, "{cc_api}");
-        assert!(!cc_api.contains("option_references"), "{cc_api}");
-    });
+        verify_eq!(cc_api.matches(error).count(), 1)
+            .with_failure_message(|| format!("{cc_api}"))?;
+        verify_that!(cc_api, not(contains_substring("option_references")))
+            .with_failure_message(|| format!("{cc_api}"))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_user_defined_generic_adt_specialization() {
     let test_src = r#"
             pub struct Point<T> {
@@ -4597,8 +4736,9 @@ fn test_user_defined_generic_adt_specialization() {
     });
 }
 
-#[test]
-fn test_generic_adt_unsupported_method_reports_errors_per_specialization() {
+#[gtest]
+fn test_generic_adt_unsupported_method_reports_errors_per_specialization() -> googletest::Result<()>
+{
     let test_src = r#"
             pub struct Point<T> {
                 pub x: T,
@@ -4618,7 +4758,7 @@ fn test_generic_adt_unsupported_method_reports_errors_per_specialization() {
                 Point { x: 1, y: 2 }
             }
         "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let (db, error_report, fatal_errors) =
             test_helpers::bindings_db_for_tests_with_error_report(
                 tcx,
@@ -4656,33 +4796,21 @@ fn test_generic_adt_unsupported_method_reports_errors_per_specialization() {
         );
 
         let report_json = error_report.to_json_string();
-        assert!(
-            report_json.contains("\"name\": \"rust_out::Point::<i32>::generic_method\""),
-            "Expected error report to contain entry for Point::<i32>::generic_method, got:\n{report_json}"
-        );
-        assert!(
-            report_json.contains("\"name\": \"rust_out::Point::<u32>::generic_method\""),
-            "Expected error report to contain entry for Point::<u32>::generic_method, got:\n{report_json}"
-        );
+        verify_that!(report_json, contains_substring("\"name\": \"rust_out::Point::<i32>::generic_method\"")).with_failure_message(|| format!("Expected error report to contain entry for Point::<i32>::generic_method, got:\n{report_json}"))?;
+        verify_that!(report_json, contains_substring("\"name\": \"rust_out::Point::<u32>::generic_method\"")).with_failure_message(|| format!("Expected error report to contain entry for Point::<u32>::generic_method, got:\n{report_json}"))?;
 
-        assert!(
-            fatal_msg.contains(
-                "hard error because `#[crubit_annotate::must_bind]` was applied to \
-                 `Point::<i32>::generic_method`"
-            ),
-            "Expected fatal_errors to record must_bind error for Point::<i32>::generic_method, got:\n{fatal_msg}"
-        );
-        assert!(
-            fatal_msg.contains(
-                "hard error because `#[crubit_annotate::must_bind]` was applied to \
-                 `Point::<u32>::generic_method`"
-            ),
-            "Expected fatal_errors to record must_bind error for Point::<u32>::generic_method, got:\n{fatal_msg}"
-        );
-    });
+        verify_that!(fatal_msg, contains_substring("hard error because `#[crubit_annotate::must_bind]` was applied to \
+                 `Point::<i32>::generic_method`")).with_failure_message(|| format!("Expected fatal_errors to record must_bind error for Point::<i32>::generic_method, got:\n{fatal_msg}"))?;
+        verify_that!(fatal_msg, contains_substring("hard error because `#[crubit_annotate::must_bind]` was applied to \
+                 `Point::<u32>::generic_method`")).with_failure_message(|| format!("Expected fatal_errors to record must_bind error for Point::<u32>::generic_method, got:\n{fatal_msg}"))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_generic_adt_into_constructor_emits_thunk_when_src_into_is_recursive() {
     let test_src = r#"
         #![allow(dead_code)]
@@ -4737,7 +4865,7 @@ fn test_generic_adt_into_constructor_emits_thunk_when_src_into_is_recursive() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_generic_adt_type_arg_with_lifetime_or_hrtb_fn_ptr() {
     let test_src = r#"
         #![allow(dead_code)]
@@ -4783,19 +4911,21 @@ fn test_generic_adt_type_arg_with_lifetime_or_hrtb_fn_ptr() {
 }
 
 #[gtest]
-fn test_generate_source_location_placeholder_and_empty_spans() {
-    run_compiler_for_testing("", |tcx| {
+fn test_generate_source_location_placeholder_and_empty_spans() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let db = bindings_db_for_tests(tcx);
-        assert_eq!(
+        verify_eq!(
             generate_bindings::generate_source_location(
                 &db,
                 rustc_span::def_id::LOCAL_CRATE.as_def_id()
             ),
             "unknown location"
-        );
-    });
+        )?;
 
-    run_compiler_for_testing("pub fn real_fn() {}\n", |tcx| {
+        Ok(())
+    })?;
+
+    run_compiler_for_testing("pub fn real_fn() {}\n", |tcx| -> googletest::Result<()> {
         let db = bindings_db_for_tests(tcx);
         let prelude_def_id = tcx
             .hir_crate_items(())
@@ -4803,17 +4933,21 @@ fn test_generate_source_location_placeholder_and_empty_spans() {
             .map(|item_id| item_id.owner_id.to_def_id())
             .find(|&def_id| tcx.def_span(def_id).is_dummy())
             .expect("expected compiler-injected prelude item with placeholder span");
-        assert_eq!(
+        verify_eq!(
             generate_bindings::generate_source_location(&db, prelude_def_id),
             "unknown location"
-        );
+        )?;
 
         let real_def_id = find_def_id_by_name(tcx, "real_fn").to_def_id();
-        assert_eq!(
+        verify_eq!(
             generate_bindings::generate_source_location(&db, real_def_id),
             "<crubit_unittests.rs>;l=1"
-        );
-    });
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 #[gtest]

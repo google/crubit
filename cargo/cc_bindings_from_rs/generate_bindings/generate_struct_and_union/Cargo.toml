@@ -41,5 +41,6 @@ get_generic_args = { path = "../../../../cargo/cc_bindings_from_rs/generate_bind
 test_helpers = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/test_helpers", package = "cc_bindings_from_rs_test_helpers"}
 crubit_feature = { path = "../../../../cargo/common/crubit_feature"}
 token_stream_matchers = { path = "../../../../cargo/common/token_stream_matchers"}
+googletest.workspace = true
 flagset.workspace = true
 quote.workspace = true

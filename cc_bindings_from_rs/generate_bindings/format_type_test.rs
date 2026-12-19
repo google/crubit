@@ -9,6 +9,11 @@ extern crate rustc_middle;
 use code_gen_utils::format_cc_includes;
 use database::TypeLocation;
 use format_type::{cpp_layout_equivalent_type, is_bridged_type};
+use googletest::matchers::{contains, contains_substring, eq};
+use googletest::{
+    expect_false, expect_true, gtest, verify_eq, verify_false, verify_that, verify_true,
+    GoogleTestSupport as _,
+};
 use proc_macro2::TokenStream;
 use query_compiler::{is_c_abi_compatible_by_value, liberate_and_deanonymize_late_bound_regions};
 use quote::quote;
@@ -26,14 +31,20 @@ fn test_ty<TestFn, Expectation>(
     preamble: TokenStream,
     test_fn: TestFn,
 ) where
-    TestFn:
-        for<'tcx> Fn(/* testcase_description: */ &str, TyCtxt<'tcx>, Ty<'tcx>, &Expectation) + Sync,
+    TestFn: for<'tcx> Fn(
+            /* testcase_description: */ &str,
+            TyCtxt<'tcx>,
+            Ty<'tcx>,
+            &Expectation,
+        ) -> googletest::Result<()>
+        + Sync,
     Expectation: Sync,
 {
     for (index, (input, expected)) in testcases.iter().enumerate() {
         test_single_ty(type_location, index, input, &preamble, &|desc, tcx, ty| {
-            test_fn(desc, tcx, ty, expected);
-        });
+            test_fn(desc, tcx, ty, expected)
+        })
+        .and_log_failure();
     }
 }
 
@@ -42,8 +53,8 @@ fn test_single_ty(
     index: usize,
     input: &str,
     preamble: &TokenStream,
-    test_fn: &(dyn for<'tcx> Fn(&str, TyCtxt<'tcx>, Ty<'tcx>) + Sync),
-) {
+    test_fn: &(dyn for<'tcx> Fn(&str, TyCtxt<'tcx>, Ty<'tcx>) -> googletest::Result<()> + Sync),
+) -> googletest::Result<()> {
     let desc = format!("test #{index}: test input: `{input}`");
     let ty_tokens: TokenStream = input.parse().unwrap();
     let input = match type_location {
@@ -71,15 +82,15 @@ fn test_single_ty(
             TypeLocation::FnParam { .. } => sig_mid.inputs()[0],
             _ => unimplemented!(),
         };
-        test_fn(&desc, tcx, ty);
-    });
+        test_fn(&desc, tcx, ty)
+    })
 }
 
 /// `test_format_ret_ty_for_cc_successes` provides test coverage for cases
 /// where `format_ty_for_cc` takes `TypeLocation::FnReturn` and returns
 /// an `Ok(...)`.  Additional testcases are covered by
 /// `test_format_ty_for_cc_successes`.
-#[test]
+#[gtest]
 fn test_format_ret_ty_for_cc_successes() {
     let testcases = [
         // ( <Rust type>, <expected C++ type> )
@@ -95,18 +106,25 @@ fn test_format_ret_ty_for_cc_successes() {
         ("core::pin::Pin<&'static i32>", "::std::int32_t const & $static"),
         ("core::pin::Pin<&'static mut i32>", "::std::int32_t & $static"),
     ];
-    test_ty(TypeLocation::FnReturn, &testcases, quote! {}, |desc, tcx, ty, expected| {
-        let actual = {
-            let db = bindings_db_for_tests(tcx);
-            let cc_snippet = db.format_ty_for_cc(ty, TypeLocation::FnReturn).unwrap();
-            cc_snippet.tokens.to_string()
-        };
-        let expected = expected.parse::<TokenStream>().unwrap().to_string();
-        assert_eq!(actual, expected, "{desc}");
-    });
+    test_ty(
+        TypeLocation::FnReturn,
+        &testcases,
+        quote! {},
+        |desc, tcx, ty, expected| -> googletest::Result<()> {
+            let actual = {
+                let db = bindings_db_for_tests(tcx);
+                let cc_snippet = db.format_ty_for_cc(ty, TypeLocation::FnReturn).unwrap();
+                cc_snippet.tokens.to_string()
+            };
+            let expected = expected.parse::<TokenStream>().unwrap().to_string();
+            verify_eq!(actual, expected).with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
+        },
+    );
 }
 
-#[test]
+#[gtest]
 fn test_format_ret_ty_for_cc_failures() {
     let testcases =
         [("impl Eq", "The following Rust type is not supported yet: impl std::cmp::Eq")];
@@ -114,13 +132,15 @@ fn test_format_ret_ty_for_cc_failures() {
         TypeLocation::FnReturn,
         &testcases,
         quote! { #![feature(never_type)] },
-        |desc, tcx, ty, expected_msg| {
+        |desc, tcx, ty, expected_msg| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let anyhow_err = db
                 .format_ty_for_cc(ty, TypeLocation::FnReturn)
                 .expect_err(&format!("Expecting error for: {desc}"));
             let actual_msg = format!("{anyhow_err:#}");
-            assert_eq!(&actual_msg, *expected_msg, "{desc}");
+            verify_eq!(&actual_msg, *expected_msg).with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
@@ -135,7 +155,7 @@ fn test_format_ret_ty_for_cc_failures() {
 /// seems desirable if the generated bindings conform to this aspect of the
 /// style guide, because it makes things easier for *users* of these
 /// bindings.
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_successes() {
     struct FormatCcExpectation {
         expected_tokens: &'static str,
@@ -496,7 +516,8 @@ fn test_format_ty_for_cc_successes() {
              expected_includes,
              expected_prereq_def,
              expected_prereq_fwd_decl,
-         }| {
+         }|
+         -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let s = db
                 .format_ty_for_cc(
@@ -509,12 +530,10 @@ fn test_format_ty_for_cc_successes() {
                 (&s.prereqs.includes, &s.prereqs.defs, &s.prereqs.fwd_decls);
 
             let expected_tokens = expected_tokens.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(actual_tokens, expected_tokens, "{desc}");
+            verify_eq!(actual_tokens, expected_tokens)
+                .with_failure_message(|| format!("{desc}"))?;
 
-            assert!(
-                expected_includes.len() == actual_includes.len(),
-                "{desc}: `actual_includes` is unexpectedly not of the same length as `expected_includes`. actual_includes: {actual_includes:#?}; expected_includes: {expected_includes:#?}"
-            );
+            verify_eq!(expected_includes.len(), actual_includes.len()).with_failure_message(|| format!("{desc}: `actual_includes` is unexpectedly not of the same length as `expected_includes`. actual_includes: {actual_includes:#?}; expected_includes: {expected_includes:#?}"))?;
 
             if expected_includes.len() > 0 {
                 let expected_includes = expected_includes
@@ -529,26 +548,26 @@ fn test_format_ty_for_cc_successes() {
 
             if let Some(expected_prereq_def) = expected_prereq_def {
                 let expected_def_id = find_def_id_by_name(tcx, expected_prereq_def).to_def_id();
-                assert_eq!(1, actual_prereq_defs.len());
-                assert_eq!(expected_def_id, *actual_prereq_defs.iter().next().unwrap());
+                verify_eq!(1, actual_prereq_defs.len())?;
+                verify_eq!(expected_def_id, *actual_prereq_defs.iter().next().unwrap())?;
             } else {
-                assert!(
-                    actual_prereq_defs.is_empty(),
-                    "{desc}: `actual_prereq_defs` is unexpectedly non-empty",
-                );
+                verify_true!(actual_prereq_defs.is_empty()).with_failure_message(|| {
+                    format!("{desc}: `actual_prereq_defs` is unexpectedly non-empty")
+                })?;
             }
 
             if let Some(expected_prereq_fwd_decl) = expected_prereq_fwd_decl {
                 let expected_def_id =
                     find_def_id_by_name(tcx, expected_prereq_fwd_decl).to_def_id();
-                assert_eq!(1, actual_prereq_fwd_decls.len());
-                assert_eq!(expected_def_id, *actual_prereq_fwd_decls.iter().next().unwrap());
+                verify_eq!(1, actual_prereq_fwd_decls.len())?;
+                verify_eq!(expected_def_id, *actual_prereq_fwd_decls.iter().next().unwrap())?;
             } else {
-                assert!(
-                    actual_prereq_fwd_decls.is_empty(),
-                    "{desc}: `actual_prereq_fwd_decls` is unexpectedly non-empty",
-                );
+                verify_true!(actual_prereq_fwd_decls.is_empty()).with_failure_message(|| {
+                    format!("{desc}: `actual_prereq_fwd_decls` is unexpectedly non-empty")
+                })?;
             }
+
+            Ok(())
         },
     );
 }
@@ -573,7 +592,7 @@ fn test_format_ty_for_cc_successes() {
 ///   TyKind::Generator, TyKind::GeneratorWitness
 /// - TyKind::Param
 /// - TyKind::Placeholder
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_failures() {
     let testcases = [
         // ( <Rust type>, <expected error message> )
@@ -648,7 +667,7 @@ fn test_format_ty_for_cc_failures() {
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
         &testcases,
         preamble,
-        |desc, tcx, ty, expected_msg| {
+        |desc, tcx, ty, expected_msg| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let anyhow_err = db
                 .format_ty_for_cc(
@@ -657,12 +676,14 @@ fn test_format_ty_for_cc_failures() {
                 )
                 .expect_err(&format!("Expecting error for: {desc}"));
             let actual_msg = format!("{anyhow_err:#}");
-            assert_eq!(&actual_msg, *expected_msg, "{desc}");
+            verify_eq!(&actual_msg, *expected_msg).with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_rs_successes() {
     // Test coverage for cases where `format_ty_for_rs` returns an `Ok(...)`.
     let testcases = [
@@ -749,16 +770,19 @@ fn test_format_ty_for_rs_successes() {
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
         &testcases,
         preamble,
-        |desc, tcx, ty, expected_tokens| {
+        |desc, tcx, ty, expected_tokens| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let actual_tokens = db.format_ty_for_rs(ty).unwrap().to_string();
             let expected_tokens = expected_tokens.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(actual_tokens, expected_tokens, "{desc}");
+            verify_eq!(actual_tokens, expected_tokens)
+                .with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_rs_failures() {
     // This test provides coverage for cases where `format_ty_for_rs` returns an
     // `Err(...)`.
@@ -790,7 +814,7 @@ fn test_format_ty_for_rs_failures() {
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
         &testcases,
         preamble,
-        |desc, tcx, ty, expected_err| {
+        |desc, tcx, ty, expected_err| -> googletest::Result<()> {
             let db = bindings_db_for_tests_with_features(
                 tcx,
                 crubit_feature::CrubitFeature::Supported | crubit_feature::CrubitFeature::Generics,
@@ -800,7 +824,9 @@ fn test_format_ty_for_rs_failures() {
             let anyhow_err =
                 db.format_ty_for_rs(ty).expect_err(&format!("Expecting error for: {desc}"));
             let actual_err = format!("{anyhow_err:#}");
-            assert_eq!(&actual_err, *expected_err, "{desc}");
+            verify_eq!(&actual_err, *expected_err).with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
@@ -816,14 +842,14 @@ fn rvalue_reference_preamble() -> TokenStream {
     }
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_rvalue_reference_param() {
     // Test as a top-level parameter (location = FnParam) which formats as "SomeStruct &&".
     test_ty(
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
         &[("ctor::RvalueReference<'static, SomeStruct>", "::rust_out::SomeStruct &&")],
         rvalue_reference_preamble(),
-        |desc, tcx, ty, expected| {
+        |desc, tcx, ty, expected| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let cc_snippet = db
                 .format_ty_for_cc(
@@ -832,41 +858,50 @@ fn test_format_ty_for_cc_rvalue_reference_param() {
                 )
                 .unwrap();
             let parsed_expected = expected.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(cc_snippet.tokens.to_string(), parsed_expected, "{desc}");
+            verify_eq!(cc_snippet.tokens.to_string(), parsed_expected)
+                .with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_rvalue_reference_return() {
     test_ty(
         TypeLocation::FnReturn,
         &[("ctor::RvalueReference<'static, SomeStruct>", "::rust_out::SomeStruct &&")],
         rvalue_reference_preamble(),
-        |desc, tcx, ty, expected| {
+        |desc, tcx, ty, expected| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let cc_snippet = db.format_ty_for_cc(ty, TypeLocation::FnReturn).unwrap();
             let parsed_expected = expected.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(cc_snippet.tokens.to_string(), parsed_expected, "{desc}");
+            verify_eq!(cc_snippet.tokens.to_string(), parsed_expected)
+                .with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_template_arg_integer_types() {
     test_ty(
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
         &[("usize", "::std :: uint64_t"), ("isize", "::std::int64_t")],
         quote! {},
-        |desc, tcx, ty, &expected_cc_ty| {
+        |desc, tcx, ty, &expected_cc_ty| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let cc_snippet = db.format_ty_for_cc(ty, TypeLocation::TemplateArg).unwrap();
             let parsed_expected = expected_cc_ty.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(cc_snippet.tokens.to_string(), parsed_expected, "{desc}");
+            verify_eq!(cc_snippet.tokens.to_string(), parsed_expected)
+                .with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_const_array() {
     let test_src = quote! {
         pub const ARR: [i32; 42] = [0; 42];
@@ -938,7 +973,7 @@ fn unique_ptr_preamble() -> TokenStream {
     }
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_unique_ptr_without_delete_succeeds() {
     test_ty(
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
@@ -947,7 +982,7 @@ fn test_format_ty_for_cc_unique_ptr_without_delete_succeeds() {
             "::std::unique_ptr<::rust_out::StructWithoutDelete> crubit_nonnull",
         )],
         unique_ptr_preamble(),
-        |desc, tcx, ty, expected| {
+        |desc, tcx, ty, expected| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let cc_snippet = db
                 .format_ty_for_cc(
@@ -956,12 +991,15 @@ fn test_format_ty_for_cc_unique_ptr_without_delete_succeeds() {
                 )
                 .unwrap();
             let parsed_expected = expected.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(cc_snippet.tokens.to_string(), parsed_expected, "{desc}");
+            verify_eq!(cc_snippet.tokens.to_string(), parsed_expected)
+                .with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_virtual_unique_ptr_with_delete_succeeds() {
     test_ty(
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
@@ -970,7 +1008,7 @@ fn test_format_ty_for_cc_virtual_unique_ptr_with_delete_succeeds() {
             "::std::unique_ptr<::rust_out::StructWithDelete> crubit_nonnull",
         )],
         unique_ptr_preamble(),
-        |desc, tcx, ty, expected| {
+        |desc, tcx, ty, expected| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let cc_snippet = db
                 .format_ty_for_cc(
@@ -979,12 +1017,15 @@ fn test_format_ty_for_cc_virtual_unique_ptr_with_delete_succeeds() {
                 )
                 .unwrap();
             let parsed_expected = expected.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(cc_snippet.tokens.to_string(), parsed_expected, "{desc}");
+            verify_eq!(cc_snippet.tokens.to_string(), parsed_expected)
+                .with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_unique_ptr_with_delete_fails() {
     test_ty(
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
@@ -993,7 +1034,7 @@ fn test_format_ty_for_cc_unique_ptr_with_delete_fails() {
             "crubit.rs/errors/delete: `StructWithDelete` implements the `Delete` trait and cannot be used in a `unique_ptr`. Use `virtual_unique_ptr` instead.",
         )],
         unique_ptr_preamble(),
-        |desc, tcx, ty, expected_err| {
+        |desc, tcx, ty, expected_err| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let anyhow_err = db
                 .format_ty_for_cc(
@@ -1002,12 +1043,14 @@ fn test_format_ty_for_cc_unique_ptr_with_delete_fails() {
                 )
                 .expect_err(&format!("Expecting error for: {desc}"));
             let actual_err = format!("{anyhow_err:#}");
-            assert_eq!(&actual_err, *expected_err, "{desc}");
-        },
+            verify_eq!(&actual_err, *expected_err).with_failure_message(|| format!("{desc}"))?;
+
+Ok(())
+},
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_nullable_unique_ptr_succeeds() {
     test_ty(
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
@@ -1022,7 +1065,7 @@ fn test_format_ty_for_cc_nullable_unique_ptr_succeeds() {
             ),
         ],
         unique_ptr_preamble(),
-        |desc, tcx, ty, expected| {
+        |desc, tcx, ty, expected| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let cc_snippet = db
                 .format_ty_for_cc(
@@ -1031,12 +1074,15 @@ fn test_format_ty_for_cc_nullable_unique_ptr_succeeds() {
                 )
                 .unwrap();
             let parsed_expected = expected.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(cc_snippet.tokens.to_string(), parsed_expected, "{desc}");
+            verify_eq!(cc_snippet.tokens.to_string(), parsed_expected)
+                .with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_nullable_unique_ptr_with_delete_fails() {
     test_ty(
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
@@ -1048,7 +1094,7 @@ fn test_format_ty_for_cc_nullable_unique_ptr_with_delete_fails() {
              `unique_ptr`. Use `virtual_unique_ptr` instead.",
         )],
         unique_ptr_preamble(),
-        |desc, tcx, ty, expected_err| {
+        |desc, tcx, ty, expected_err| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let anyhow_err = db
                 .format_ty_for_cc(
@@ -1057,14 +1103,16 @@ fn test_format_ty_for_cc_nullable_unique_ptr_with_delete_fails() {
                 )
                 .expect_err(&format!("Expecting error for: {desc}"));
             let actual_err = format!("{anyhow_err:#}");
-            assert_eq!(&actual_err, *expected_err, "{desc}");
+            verify_eq!(&actual_err, *expected_err).with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
 /// A bare smart pointer is non-null, so it is spelled with `crubit_nonnull`. `Nullable<Ptr>`
 /// carries only its own `crubit_nullable` annotation, not also the bare pointer's.
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_smart_pointers() {
     test_ty(
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
@@ -1087,7 +1135,7 @@ fn test_format_ty_for_cc_smart_pointers() {
             ),
         ],
         unique_ptr_preamble(),
-        |desc, tcx, ty, expected| {
+        |desc, tcx, ty, expected| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let cc_snippet = db
                 .format_ty_for_cc(
@@ -1096,12 +1144,15 @@ fn test_format_ty_for_cc_smart_pointers() {
                 )
                 .unwrap();
             let parsed_expected = expected.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(cc_snippet.tokens.to_string(), parsed_expected, "{desc}");
+            verify_eq!(cc_snippet.tokens.to_string(), parsed_expected)
+                .with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_option_box() {
     // `Box<T>` is not C++-movable, so `Option<Box<T>>` is not bridged to `std::optional` even in
     // a bridgeable location; it is spelled with the layout-compatible `::rs::Option` instead.
@@ -1110,16 +1161,19 @@ fn test_format_ty_for_cc_option_box() {
         location,
         &[("Option<Box<i32>>", ":: rs :: Option < :: rs :: Box < :: std :: int32_t > >")],
         quote! {},
-        |desc, tcx, ty, expected| {
+        |desc, tcx, ty, expected| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let cc_snippet = db.format_ty_for_cc(ty, location).unwrap();
             let parsed_expected = expected.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(cc_snippet.tokens.to_string(), parsed_expected, "{desc}");
+            verify_eq!(cc_snippet.tokens.to_string(), parsed_expected)
+                .with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_ignored_symbols_fails() {
     let preamble = quote! {
         pub struct IgnoredStruct {
@@ -1135,7 +1189,7 @@ fn test_format_ty_for_cc_ignored_symbols_fails() {
             crubit.rs/cpp/best_practices#types-in-srcs-do-not-receive-cpp-bindings.",
         )],
         preamble,
-        |desc, tcx, ty, expected_err| {
+        |desc, tcx, ty, expected_err| -> googletest::Result<()> {
             let mut ignore_files = std::collections::HashSet::new();
             ignore_files.insert(std::path::PathBuf::from("<crubit_unittests.rs>"));
             let db = bindings_db_for_tests_with_ignore_symbols_from_files(tcx, ignore_files);
@@ -1146,7 +1200,9 @@ fn test_format_ty_for_cc_ignored_symbols_fails() {
                 )
                 .expect_err(&format!("Expecting error for: {desc}"));
             let actual_err = format!("{anyhow_err:#}");
-            assert_eq!(&actual_err, *expected_err, "{desc}");
+            verify_eq!(&actual_err, *expected_err).with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
@@ -1157,7 +1213,7 @@ fn test_format_ty_for_cc_ignored_symbols_fails() {
 /// such as `Vec<SomeProto>`, whose element type is a bridged type that is not layout-compatible,
 /// would be rejected before the specialization gets a chance to be formed.
 // TODO(b/523234159): Delete this test as it will no longer be needed.
-#[test]
+#[gtest]
 fn test_is_bridged_type_never_bridges_vec_or_result() {
     let preamble = quote! {
         #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type = cpp_ns::CppType")]
@@ -1182,7 +1238,7 @@ fn test_is_bridged_type_never_bridges_vec_or_result() {
                     tcx, features, /* with_kythe_annotations= */ false, None,
                 );
                 match is_bridged_type(&db, ty) {
-                    Ok(None) => {}
+                    Ok(None) => Ok(()),
                     Ok(Some(_)) => panic!("Expecting a non-bridged type for: {desc}"),
                     Err(err) => panic!("Unexpected error for: {desc}: {err:#}"),
                 }
@@ -1191,7 +1247,7 @@ fn test_is_bridged_type_never_bridges_vec_or_result() {
     }
 }
 
-#[test]
+#[gtest]
 fn test_cpp_layout_equivalent_type_is_not_bridged_type() {
     let preamble = quote! {
         #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type = cpp_ns::LayoutEquivalentType")]
@@ -1212,24 +1268,24 @@ fn test_cpp_layout_equivalent_type_is_not_bridged_type() {
         TypeLocation::FnParam { is_self_param: false, elided_is_output: false },
         &[("LayoutEquivalentRustType", true), ("BridgedRustType", false)],
         preamble,
-        |desc, tcx, ty, &expect_layout_equivalent| {
+        |desc, tcx, ty, &expect_layout_equivalent| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
-            assert_eq!(
+            verify_eq!(
                 cpp_layout_equivalent_type(&db, ty).unwrap().is_some(),
-                expect_layout_equivalent,
-                "cpp_layout_equivalent_type for {desc}"
-            );
-            assert_eq!(
-                is_bridged_type(&db, ty).unwrap().is_some(),
-                !expect_layout_equivalent,
-                "is_bridged_type for {desc}"
-            );
+                expect_layout_equivalent
+            )
+            .with_failure_message(|| format!("cpp_layout_equivalent_type for {desc}"))?;
+            verify_eq!(is_bridged_type(&db, ty).unwrap().is_some(), !expect_layout_equivalent)
+                .with_failure_message(|| format!("is_bridged_type for {desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
-fn test_repr_transparent_cpp_type_is_not_c_abi_compatible_by_value_without_same_abi() {
+#[gtest]
+fn test_repr_transparent_cpp_type_is_not_c_abi_compatible_by_value_without_same_abi(
+) -> googletest::Result<()> {
     let preamble = quote! {
         #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type = cpp_ns::LayoutEquivalentType")]
         #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path = cpp_ns/layout_equivalent_type.h")]
@@ -1261,18 +1317,19 @@ fn test_repr_transparent_cpp_type_is_not_c_abi_compatible_by_value_without_same_
             ("TransparentCppPointerRustType", true),
         ],
         preamble,
-        |desc, tcx, ty, &expect_c_abi_compatible| {
+        |desc, tcx, ty, &expect_c_abi_compatible| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
-            assert_eq!(
-                is_c_abi_compatible_by_value(&db, ty),
-                expect_c_abi_compatible,
-                "is_c_abi_compatible_by_value for {desc}"
-            );
+            verify_eq!(is_c_abi_compatible_by_value(&db, ty), expect_c_abi_compatible)
+                .with_failure_message(|| format!("is_c_abi_compatible_by_value for {desc}"))?;
+
+            Ok(())
         },
     );
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_iterator_item_references() {
     let default_features = crubit_feature::CrubitFeature::Supported;
     let enabled_features = default_features | crubit_feature::CrubitFeature::IteratorItemReferences;
@@ -1313,7 +1370,7 @@ fn test_format_ty_for_cc_iterator_item_references() {
                 ("&'static mut i32", (expected_disabled_mut, expected_enabled_mut)),
             ],
             quote! {},
-            |desc, tcx, ty, &(expected_disabled, expected_enabled)| {
+            |desc, tcx, ty, &(expected_disabled, expected_enabled)| -> googletest::Result<()> {
                 let db_disabled = bindings_db_for_tests_with_features(
                     tcx,
                     default_features.into(),
@@ -1322,7 +1379,8 @@ fn test_format_ty_for_cc_iterator_item_references() {
                 );
                 let cc_disabled = db_disabled.format_ty_for_cc(ty, location).unwrap();
                 let parsed_disabled = expected_disabled.parse::<TokenStream>().unwrap().to_string();
-                assert_eq!(cc_disabled.tokens.to_string(), parsed_disabled, "disabled {desc}");
+                verify_eq!(cc_disabled.tokens.to_string(), parsed_disabled)
+                    .with_failure_message(|| format!("disabled {desc}"))?;
 
                 let db_enabled = bindings_db_for_tests_with_features(
                     tcx,
@@ -1332,38 +1390,41 @@ fn test_format_ty_for_cc_iterator_item_references() {
                 );
                 let cc_enabled = db_enabled.format_ty_for_cc(ty, location).unwrap();
                 let parsed_enabled = expected_enabled.parse::<TokenStream>().unwrap().to_string();
-                assert_eq!(cc_enabled.tokens.to_string(), parsed_enabled, "enabled {desc}");
+                verify_eq!(cc_enabled.tokens.to_string(), parsed_enabled)
+                    .with_failure_message(|| format!("enabled {desc}"))?;
+
+                Ok(())
             },
         );
     }
 }
 
-#[test]
+#[gtest]
 fn test_admits_movable() {
     let default_features = crubit_feature::CrubitFeature::Supported.into();
     let movable_ret_features = crubit_feature::CrubitFeature::Supported
         | crubit_feature::CrubitFeature::MovableReturnValues;
 
     for features in [default_features, movable_ret_features] {
-        assert!(TypeLocation::FnParam { is_self_param: false, elided_is_output: false }
+        expect_true!(TypeLocation::FnParam { is_self_param: false, elided_is_output: false }
             .admits_movable(features));
-        assert!(TypeLocation::FnParam { is_self_param: true, elided_is_output: true }
+        expect_true!(TypeLocation::FnParam { is_self_param: true, elided_is_output: true }
             .admits_movable(features));
-        assert!(TypeLocation::NestedBridgeable.admits_movable(features));
-        assert!(!TypeLocation::Const.admits_movable(features));
-        assert!(!TypeLocation::TemplateArg.admits_movable(features));
-        assert!(!TypeLocation::OptionArg.admits_movable(features));
-        assert!(!TypeLocation::IteratorItem.admits_movable(features));
-        assert!(!TypeLocation::ClosureReturn.admits_movable(features));
-        assert!(!TypeLocation::Other.admits_movable(features));
-        assert!(!TypeLocation::Field.admits_movable(features));
+        expect_true!(TypeLocation::NestedBridgeable.admits_movable(features));
+        expect_false!(TypeLocation::Const.admits_movable(features));
+        expect_false!(TypeLocation::TemplateArg.admits_movable(features));
+        expect_false!(TypeLocation::OptionArg.admits_movable(features));
+        expect_false!(TypeLocation::IteratorItem.admits_movable(features));
+        expect_false!(TypeLocation::ClosureReturn.admits_movable(features));
+        expect_false!(TypeLocation::Other.admits_movable(features));
+        expect_false!(TypeLocation::Field.admits_movable(features));
     }
 
-    assert!(!TypeLocation::FnReturn.admits_movable(default_features));
-    assert!(TypeLocation::FnReturn.admits_movable(movable_ret_features));
+    expect_false!(TypeLocation::FnReturn.admits_movable(default_features));
+    expect_true!(TypeLocation::FnReturn.admits_movable(movable_ret_features));
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_rs_cpp_specialization_alias() {
     let preamble = quote! {
         pub mod internal {
@@ -1405,16 +1466,18 @@ fn test_format_ty_for_rs_cpp_specialization_alias() {
             ("ReexportedStatusOnly", ":: rust_out :: ReexportedStatusOnly"),
         ],
         preamble,
-        |desc, tcx, ty, expected| {
+        |desc, tcx, ty, expected| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let actual = db.format_ty_for_rs(ty).unwrap().to_string();
             let expected = expected.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(actual, expected, "{desc}");
+            verify_eq!(actual, expected).with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_cc_type_is_pointer() {
     let preamble = quote! {
         #[repr(C)]
@@ -1539,7 +1602,7 @@ fn test_format_cc_type_is_pointer() {
         ("SpecializedVal", &[(fn_return, false)]),
     ];
 
-    test_ty(fn_param, cases, preamble, |desc, tcx, ty, expectations| {
+    test_ty(fn_param, cases, preamble, |desc, tcx, ty, expectations| -> googletest::Result<()> {
         let db = bindings_db_for_tests_with_features(
             tcx,
             crubit_feature::CrubitFeature::Supported | crubit_feature::CrubitFeature::Generics,
@@ -1550,16 +1613,16 @@ fn test_format_cc_type_is_pointer() {
             let formatted = db.format_cc_type(ty, location).unwrap_or_else(|e| {
                 panic!("format_cc_type failed for {desc} at {location:?}: {e:#}")
             });
-            assert_eq!(
-                formatted.is_pointer, expected_is_pointer,
-                "{desc} at {location:?} formatted as `{}`",
-                formatted.snippet.tokens,
-            );
+            verify_eq!(formatted.is_pointer, expected_is_pointer).with_failure_message(|| {
+                format!("{desc} at {location:?} formatted as `{}`", formatted.snippet.tokens)
+            })?;
         }
+
+        Ok(())
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_bridged_pointer_types_get_crubit_nullable() {
     let preamble = quote! {
         #[doc="CRUBIT_ANNOTATE: cpp_type = const cpp_ns::CppType*"]
@@ -1584,7 +1647,7 @@ fn test_format_ty_for_cc_bridged_pointer_types_get_crubit_nullable() {
             ("ConvertibleCppPtr", "cpp_ns :: CppType * crubit_nullable"),
         ],
         preamble,
-        |desc, tcx, ty, expected| {
+        |desc, tcx, ty, expected| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let actual = db
                 .format_ty_for_cc(
@@ -1593,16 +1656,22 @@ fn test_format_ty_for_cc_bridged_pointer_types_get_crubit_nullable() {
                 )
                 .unwrap();
             let expected = expected.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(actual.tokens.to_string(), expected, "{desc}");
-            assert!(
-                actual.prereqs.includes.contains(&db.support_header("annotations_internal.h")),
-                "expected annotations_internal.h include for {desc}"
-            );
+            verify_eq!(actual.tokens.to_string(), expected)
+                .with_failure_message(|| format!("{desc}"))?;
+            verify_that!(
+                actual.prereqs.includes,
+                contains(eq(&db.support_header("annotations_internal.h")))
+            )
+            .with_failure_message(|| {
+                format!("expected annotations_internal.h include for {desc}")
+            })?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_rejects_non_bitwise_relocatable_by_value() {
     let preamble = quote! {
         #[doc = "CRUBIT_ANNOTATE: cpp_type=::MockDynamic"]
@@ -1640,12 +1709,15 @@ fn test_format_ty_for_cc_rejects_non_bitwise_relocatable_by_value() {
                 ),
             ],
             preamble.clone(),
-            |desc, tcx, ty, expected_err| {
+            |desc, tcx, ty, expected_err| -> googletest::Result<()> {
                 let db = bindings_db_for_tests(tcx);
                 let err = db
                     .format_ty_for_cc(ty, location)
                     .expect_err(&format!("Expecting error for: {desc}"));
-                assert_eq!(format!("{err:#}"), *expected_err, "{desc}");
+                verify_eq!(format!("{err:#}"), *expected_err)
+                    .with_failure_message(|| format!("{desc}"))?;
+
+                Ok(())
             },
         );
         let expected_ref = if matches!(location, TypeLocation::FnParam { .. }) {
@@ -1666,18 +1738,20 @@ fn test_format_ty_for_cc_rejects_non_bitwise_relocatable_by_value() {
                 ("Box<StructWithDynamic>", expected_box),
             ],
             preamble.clone(),
-            |desc, tcx, ty, expected| {
+            |desc, tcx, ty, expected| -> googletest::Result<()> {
                 let db = bindings_db_for_tests(tcx);
                 let actual = db.format_ty_for_cc(ty, location).unwrap().tokens.to_string();
                 let expected = expected.parse::<TokenStream>().unwrap().to_string();
-                assert_eq!(actual, expected, "{desc}");
+                verify_eq!(actual, expected).with_failure_message(|| format!("{desc}"))?;
+
+                Ok(())
             },
         );
     }
 }
 
-#[test]
-fn test_cpp_layout_equivalent_variant() {
+#[gtest]
+fn test_cpp_layout_equivalent_variant() -> googletest::Result<()> {
     let test_src = r#"
         #![feature(custom_inner_attributes, register_tool)]
         #![register_tool(crubit_annotate)]
@@ -1747,7 +1821,7 @@ fn test_cpp_layout_equivalent_variant() {
             pub non_movable_coproduct: Coproduct<user_types::NonMovable, CNil>,
         }
     "#;
-    run_compiler_for_testing(test_src, |tcx| {
+    run_compiler_for_testing(test_src, |tcx| -> googletest::Result<()> {
         let db = bindings_db_for_tests(tcx);
         let struct_def_id = find_def_id_by_name(tcx, "SomeStruct");
         let adt_def = tcx.adt_def(struct_def_id);
@@ -1759,72 +1833,82 @@ fn test_cpp_layout_equivalent_variant() {
         };
 
         let formatted_v = db.format_cc_type(field_ty(0), TypeLocation::Other).unwrap();
-        assert_eq!(
+        verify_eq!(
             formatted_v.snippet.tokens.to_string(),
             ":: std :: variant <:: std :: int32_t , double >"
-        );
+        )?;
 
         let formatted_t = db.format_cc_type(field_ty(1), TypeLocation::Other).unwrap();
-        assert_eq!(
+        verify_eq!(
             formatted_t.snippet.tokens.to_string(),
             ":: std :: variant <:: std :: int32_t , double >"
-        );
+        )?;
 
         let formatted_coproduct = db.format_cc_type(field_ty(2), TypeLocation::Other).unwrap();
-        assert_eq!(
+        verify_eq!(
             formatted_coproduct.snippet.tokens.to_string(),
             ":: std :: variant <:: std :: int32_t , double >"
-        );
-        assert!(db.is_cpp_move_constructible(field_ty(2)));
+        )?;
+        verify_true!(db.is_cpp_move_constructible(field_ty(2)))?;
 
         let non_list_err = db.format_cc_type(field_ty(3), TypeLocation::Other).unwrap_err();
-        assert!(
-            non_list_err.to_string().contains("Unable to splat"),
-            "unexpected error for non-list type: {non_list_err:#}"
-        );
+        verify_that!(non_list_err.to_string(), contains_substring("Unable to splat"))
+            .with_failure_message(|| {
+                format!("unexpected error for non-list type: {non_list_err:#}")
+            })?;
 
         let bad_tail_err = db.format_cc_type(field_ty(4), TypeLocation::Other).unwrap_err();
-        assert!(
-            bad_tail_err.to_string().contains("Unable to splat"),
-            "unexpected error for invalid Coproduct tail: {bad_tail_err:#}"
-        );
+        verify_that!(bad_tail_err.to_string(), contains_substring("Unable to splat"))
+            .with_failure_message(|| {
+                format!("unexpected error for invalid Coproduct tail: {bad_tail_err:#}")
+            })?;
 
         let empty_tuple_err = db.format_cc_type(field_ty(5), TypeLocation::Other).unwrap_err();
-        assert!(
-            empty_tuple_err
-                .to_string()
-                .contains("std::variant must have between 1 and 254 types, got 0"),
-            "unexpected error for empty tuple variant: {empty_tuple_err:#}"
-        );
+        verify_that!(
+            empty_tuple_err.to_string(),
+            contains_substring("std::variant must have between 1 and 254 types, got 0")
+        )
+        .with_failure_message(|| {
+            format!("unexpected error for empty tuple variant: {empty_tuple_err:#}")
+        })?;
 
         let empty_cnil_err = db.format_cc_type(field_ty(6), TypeLocation::Other).unwrap_err();
-        assert!(
-            empty_cnil_err
-                .to_string()
-                .contains("std::variant must have between 1 and 254 types, got 0"),
-            "unexpected error for CNil variant: {empty_cnil_err:#}"
-        );
+        verify_that!(
+            empty_cnil_err.to_string(),
+            contains_substring("std::variant must have between 1 and 254 types, got 0")
+        )
+        .with_failure_message(|| {
+            format!("unexpected error for CNil variant: {empty_cnil_err:#}")
+        })?;
 
-        assert!(db.format_cc_type(field_ty(7), TypeLocation::Other).is_ok());
+        verify_true!(db.format_cc_type(field_ty(7), TypeLocation::Other).is_ok())?;
 
         let too_many_err = db.format_cc_type(field_ty(8), TypeLocation::Other).unwrap_err();
-        assert!(
-            too_many_err
-                .to_string()
-                .contains("std::variant must have between 1 and 254 types, got 255"),
-            "unexpected error for 255-element variant: {too_many_err:#}"
-        );
+        verify_that!(
+            too_many_err.to_string(),
+            contains_substring("std::variant must have between 1 and 254 types, got 255")
+        )
+        .with_failure_message(|| {
+            format!("unexpected error for 255-element variant: {too_many_err:#}")
+        })?;
 
         let user_cnil_err = db.format_cc_type(field_ty(9), TypeLocation::Other).unwrap_err();
-        assert!(
-            user_cnil_err.to_string().contains("expected a tuple or `Coproduct<..., CNil>`"),
-            "unexpected error for user-defined CNil: {user_cnil_err:#}"
-        );
+        verify_that!(
+            user_cnil_err.to_string(),
+            contains_substring("expected a tuple or `Coproduct<..., CNil>`")
+        )
+        .with_failure_message(|| {
+            format!("unexpected error for user-defined CNil: {user_cnil_err:#}")
+        })?;
 
-        assert!(!db.is_cpp_move_constructible(field_ty(10)));
-        assert!(!db.is_cpp_move_constructible(field_ty(11)));
-        assert!(!db.is_cpp_move_constructible(field_ty(12)));
-    });
+        verify_false!(db.is_cpp_move_constructible(field_ty(10)))?;
+        verify_false!(db.is_cpp_move_constructible(field_ty(11)))?;
+        verify_false!(db.is_cpp_move_constructible(field_ty(12)))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 fn vector_preamble() -> TokenStream {
@@ -1868,7 +1952,7 @@ fn vector_preamble() -> TokenStream {
     }
 }
 
-#[test]
+#[gtest]
 fn test_format_ty_for_cc_vector_non_bool_and_user_vector_succeed() {
     let location = TypeLocation::FnParam { is_self_param: false, elided_is_output: false };
     test_ty(
@@ -1880,17 +1964,20 @@ fn test_format_ty_for_cc_vector_non_bool_and_user_vector_succeed() {
             ("user_types::vector<bool>", "::my_ns::vector<bool>"),
         ],
         vector_preamble(),
-        |desc, tcx, ty, expected| {
+        |desc, tcx, ty, expected| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let cc_snippet = db.format_ty_for_cc(ty, location).unwrap();
             let parsed_expected = expected.parse::<TokenStream>().unwrap().to_string();
-            assert_eq!(cc_snippet.tokens.to_string(), parsed_expected, "{desc}");
+            verify_eq!(cc_snippet.tokens.to_string(), parsed_expected)
+                .with_failure_message(|| format!("{desc}"))?;
+
+            Ok(())
         },
     );
 }
 
-#[test]
-fn test_format_ty_for_cc_vector_bool_fails() {
+#[gtest]
+fn test_format_ty_for_cc_vector_bool_fails() -> googletest::Result<()> {
     let expected_sub =
         "crubit.rs/errors/unsupported_type: `cc_std::std::vector<bool>` is not layout-compatible \
          with C++'s bit-packed `std::vector<bool>` specialization.";
@@ -1928,7 +2015,7 @@ fn test_format_ty_for_cc_vector_bool_fails() {
             unimplemented!()
         }
     };
-    run_compiler_for_testing(input.to_string(), |tcx| {
+    run_compiler_for_testing(input.to_string(), |tcx| -> googletest::Result<()> {
         let db = bindings_db_for_tests(tcx);
         let def_id = find_def_id_by_name(tcx, "test_function").to_def_id();
         let sig_mid = liberate_and_deanonymize_late_bound_regions(
@@ -1947,10 +2034,7 @@ fn test_format_ty_for_cc_vector_bool_fails() {
                     .format_ty_for_cc(*ty, location)
                     .expect_err(&format!("Expecting error for: `{ty}` at `{location:?}`"));
                 let actual_err = format!("{anyhow_err:#}");
-                assert!(
-                    actual_err.contains(expected_sub),
-                    "Unexpected error for `{ty}` at `{location:?}`:\n  actual: {actual_err}\n  expected substring: {expected_sub}"
-                );
+                verify_that!(actual_err, contains_substring(expected_sub)).with_failure_message(|| format!("Unexpected error for `{ty}` at `{location:?}`:\n  actual: {actual_err}\n  expected substring: {expected_sub}"))?;
             }
         }
 
@@ -1968,14 +2052,15 @@ fn test_format_ty_for_cc_vector_bool_fails() {
             )
             .expect_err("Expecting error for callable taking vector<bool>");
         let actual_callable_err = format!("{callable_err:#}");
-        assert!(
-            actual_callable_err.contains(expected_sub),
-            "Unexpected error for `{callable_ty}`:\n  actual: {actual_callable_err}\n  expected substring: {expected_sub}"
-        );
-    });
+        verify_that!(actual_callable_err, contains_substring(expected_sub)).with_failure_message(|| format!("Unexpected error for `{callable_ty}`:\n  actual: {actual_callable_err}\n  expected substring: {expected_sub}"))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_cpp_layout_equivalent_type_rejects_vector_bool() {
     let expected_sub =
         "crubit.rs/errors/unsupported_type: `cc_std::std::vector<bool>` is not layout-compatible \
@@ -1985,15 +2070,15 @@ fn test_cpp_layout_equivalent_type_rejects_vector_bool() {
         location,
         &[("cc_std::std::vector<bool>", ()), ("core::pin::Pin<cc_std::std::vector<bool>>", ())],
         vector_preamble(),
-        |desc, tcx, ty, ()| {
+        |desc, tcx, ty, ()| -> googletest::Result<()> {
             let db = bindings_db_for_tests(tcx);
             let err = cpp_layout_equivalent_type(&db, ty)
                 .expect_err(&format!("Expecting cpp_layout_equivalent_type error for: {desc}"));
             let actual_err = format!("{err:#}");
-            assert!(
-                actual_err.contains(expected_sub),
-                "Unexpected error for `{desc}`: {actual_err}"
-            );
+            verify_that!(actual_err, contains_substring(expected_sub))
+                .with_failure_message(|| format!("Unexpected error for `{desc}`: {actual_err}"))?;
+
+            Ok(())
         },
     );
 }

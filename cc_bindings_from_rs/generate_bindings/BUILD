@@ -253,6 +253,7 @@ crubit_rust_test(
         "//common:code_gen_utils",
         "//common:crubit_feature",
         "//common:token_stream_matchers",
+        "@crate_index//:googletest",
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],
@@ -264,6 +265,7 @@ crubit_rust_test(
     deps = [
         ":avoid_colliding_types",
         "//cc_bindings_from_rs:run_compiler_test_support",
+        "@crate_index//:googletest",
     ],
 )
 
@@ -296,6 +298,7 @@ crubit_rust_test(
         "//common:crubit_feature",
         "//common:token_stream_matchers",
         "@crate_index//:flagset",  # v0_4
+        "@crate_index//:googletest",
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],
@@ -309,6 +312,7 @@ crubit_rust_test(
         "//common:crubit_feature",
         "//common:token_stream_matchers",
         "@crate_index//:flagset",  # v0_4
+        "@crate_index//:googletest",
         "@crate_index//:quote",  # v1
     ],
 )

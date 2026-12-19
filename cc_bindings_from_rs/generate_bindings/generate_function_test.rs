@@ -5,6 +5,10 @@
 #![feature(rustc_private)]
 
 use code_gen_utils::format_cc_includes;
+use googletest::matchers::{contains_substring, not};
+use googletest::{
+    gtest, verify_eq, verify_false, verify_that, verify_true, GoogleTestSupport as _,
+};
 use proc_macro2::TokenStream;
 use quote::quote;
 use std::str::FromStr;
@@ -27,7 +31,7 @@ fn assert_cc_item(src: &str, item_name: &str, expected_cc: TokenStream) {
 /// `test_generated_bindings_fn_export_name` covers a scenario where
 /// `MixedSnippet::cc` is present but `MixedSnippet::rs` is empty
 /// (because no Rust thunks are needed).
-#[test]
+#[gtest]
 fn test_generated_bindings_fn_export_name() {
     let test_src = r#"
             #[unsafe(export_name = "export_name")]
@@ -61,7 +65,7 @@ fn test_generated_bindings_fn_export_name() {
 /// `test_format_item_static_method`, but we do want to verify that
 /// * `generate_crate` won't process the `impl` as a standalone HIR item
 /// * The actual shape of the bindings still looks okay at this level.
-#[test]
+#[gtest]
 fn test_generated_bindings_impl() {
     let test_src = r#"
             #![allow(dead_code)]
@@ -107,7 +111,7 @@ fn test_generated_bindings_impl() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_generated_bindings_includes() {
     let test_src = r#"
             #[unsafe(no_mangle)]
@@ -135,16 +139,16 @@ fn test_generated_bindings_includes() {
     });
 }
 
-#[test]
-fn test_format_item_fn_extern_c_no_mangle_no_params_no_return_type() {
+#[gtest]
+fn test_format_item_fn_extern_c_no_mangle_no_params_no_return_type() -> googletest::Result<()> {
     let test_src = r#"
             #[unsafe(no_mangle)]
             pub extern "C" fn public_function() {}
         "#;
-    test_format_item(test_src, "public_function", |result| {
+    test_format_item(test_src, "public_function", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -154,11 +158,15 @@ fn test_format_item_fn_extern_c_no_mangle_no_params_no_return_type() {
 
         // Sufficient to just re-declare the Rust API in C++.
         // (i.e. there is no need to have a C++-side definition of `public_function`).
-        assert!(result.cc_details.tokens.is_empty());
+        verify_true!(result.cc_details.tokens.is_empty())?;
 
         // There is no need to have a separate thunk for an `extern "C"` function.
-        assert!(result.rs_details.tokens.is_empty());
-    });
+        verify_true!(result.rs_details.tokens.is_empty())?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// The `test_format_item_fn_explicit_unit_return_type` test below is very
@@ -170,7 +178,7 @@ fn test_format_item_fn_extern_c_no_mangle_no_params_no_return_type() {
 /// this extra test coverage shouldn't hurt. (`hir::FnSig`
 /// and `hir::FnRetTy` _would_ see a difference between the two tests, even
 /// though there is no different in the current `bindings.rs` code).
-#[test]
+#[gtest]
 fn test_format_item_fn_explicit_unit_return_type() {
     let test_src = r#"
             #[unsafe(no_mangle)]
@@ -185,7 +193,7 @@ fn test_format_item_fn_explicit_unit_return_type() {
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_never_return_type() {
     let test_src = r#"
             #[unsafe(no_mangle)]
@@ -209,15 +217,15 @@ fn test_format_item_fn_never_return_type() {
 /// attribute.  The test elides away the mangled name in the
 /// `assert_cc_matches` checks below, but end-to-end test coverage
 /// should eventually be provided by `test/functions` (see b/262904507).
-#[test]
-fn test_format_item_fn_mangling() {
+#[gtest]
+fn test_format_item_fn_mangling() -> googletest::Result<()> {
     let test_src = r#"
             pub extern "C" fn public_function(x: f64, y: f64) -> f64 { x + y }
         "#;
-    test_format_item(test_src, "public_function", |result| {
+    test_format_item(test_src, "public_function", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -239,19 +247,23 @@ fn test_format_item_fn_mangling() {
                 }
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_export_name() {
+#[gtest]
+fn test_format_item_fn_export_name() -> googletest::Result<()> {
     let test_src = r#"
             #[unsafe(export_name = "export_name")]
             pub extern "C" fn public_function(x: f64, y: f64) -> f64 { x + y }
         "#;
-    test_format_item(test_src, "public_function", |result| {
+    test_format_item(test_src, "public_function", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -260,11 +272,11 @@ fn test_format_item_fn_export_name() {
         );
 
         // There is no need to have a separate thunk for an `extern "C"` function.
-        assert!(result.rs_details.tokens.is_empty());
+        verify_true!(result.rs_details.tokens.is_empty())?;
 
         // We generate a C++-side definition of `public_function` so that we
         // can call a differently-named (but same-signature) `export_name` function.
-        assert!(result.cc_details.prereqs.is_empty());
+        verify_true!(result.cc_details.prereqs.is_empty())?;
         assert_cc_matches!(
             result.cc_details.tokens,
             quote! {
@@ -277,27 +289,35 @@ fn test_format_item_fn_export_name() {
                 }
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_extern_c_unsafe() {
+#[gtest]
+fn test_format_item_fn_extern_c_unsafe() -> googletest::Result<()> {
     let test_src = r#"
             #[unsafe(no_mangle)]
             pub unsafe extern "C" fn foo() {}
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 void foo();
             }
         );
-        assert!(result.rs_details.tokens.is_empty());
-    });
+        verify_true!(result.rs_details.tokens.is_empty())?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// For non-extern "C" unsafe functions, we need a thunk, and it needs some
@@ -307,16 +327,16 @@ fn test_format_item_fn_extern_c_unsafe() {
 /// and is still in-principle itself directly callable. It also needs to
 /// have an unsafe block inside of it due to RFC #2585
 /// `unsafe_block_in_unsafe_fn`.
-#[test]
-fn test_format_item_fn_unsafe() {
+#[gtest]
+fn test_format_item_fn_unsafe() -> googletest::Result<()> {
     let test_src = r#"
             #[unsafe(no_mangle)]
             pub unsafe fn foo() {}
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -332,10 +352,14 @@ fn test_format_item_fn_unsafe() {
                 }
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_references() {
     let test_src = r#"
             #[unsafe(no_mangle)]
@@ -358,7 +382,7 @@ fn test_format_item_fn_references() {
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_mut_reference_ensures_no_alias() {
     let test_src = r#"
             #[unsafe(no_mangle)]
@@ -371,7 +395,7 @@ fn test_format_item_fn_mut_reference_ensures_no_alias() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_pinned_mut_reference() {
     let test_src = r#"
             use core::pin::Pin;
@@ -400,7 +424,7 @@ fn test_format_item_fn_pinned_mut_reference() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_pinned_mut_reference_explicit_lifetime() {
     let test_src = r#"
             use core::pin::Pin;
@@ -418,7 +442,7 @@ fn test_format_item_fn_pinned_mut_reference_explicit_lifetime() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_pinned_mut_reference_static_lifetime() {
     let test_src = r#"
             use core::pin::Pin;
@@ -436,7 +460,7 @@ fn test_format_item_fn_pinned_mut_reference_static_lifetime() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_pinned_mut_reference_lifetime_bound() {
     let test_src = r#"
             use core::pin::Pin;
@@ -457,7 +481,7 @@ fn test_format_item_fn_pinned_mut_reference_lifetime_bound() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_pinned_reference() {
     let test_src = r#"
             use core::pin::Pin;
@@ -486,7 +510,7 @@ fn test_format_item_fn_pinned_reference() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_returning_pinned_reference() {
     let test_src = r#"
             use core::pin::Pin;
@@ -517,7 +541,7 @@ fn test_format_item_fn_returning_pinned_reference() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_returning_pinned_mut_reference() {
     let test_src = r#"
             use core::pin::Pin;
@@ -548,7 +572,7 @@ fn test_format_item_fn_returning_pinned_mut_reference() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_pinned_mut_reference_ensures_no_alias() {
     let test_src = r#"
             use core::pin::Pin;
@@ -562,7 +586,7 @@ fn test_format_item_fn_pinned_mut_reference_ensures_no_alias() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_static_reference() {
     let test_src = r#"
             #[unsafe(no_mangle)]
@@ -577,7 +601,7 @@ fn test_format_item_fn_static_reference() {
     )
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_returned_static_reference() {
     let test_src = r#"
             #[unsafe(no_mangle)]
@@ -592,7 +616,7 @@ fn test_format_item_fn_returned_static_reference() {
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_reused_reference_lifetime() {
     let test_src = r#"
             #[unsafe(no_mangle)]
@@ -609,7 +633,7 @@ fn test_format_item_fn_reused_reference_lifetime() {
 
 // NOTE: If we gain support for lifetime generic parameters, we must _still_
 // require :experimental.
-#[test]
+#[gtest]
 fn test_format_item_fn_reused_reference_lifetime_struct() {
     let test_src = r#"
             pub struct Foo<'a>(pub i32, core::marker::PhantomData<&'a i32>);
@@ -625,16 +649,16 @@ fn test_format_item_fn_reused_reference_lifetime_struct() {
     );
 }
 
-#[test]
-fn test_format_fn_cpp_name() {
+#[gtest]
+fn test_format_fn_cpp_name() -> googletest::Result<()> {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_name=Create")]
             pub fn foo() {}
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
 
         assert_rs_matches!(
             result.rs_details.tokens,
@@ -664,7 +688,11 @@ fn test_format_fn_cpp_name() {
                 }
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// `test_format_item_fn_const` tests how bindings for an `const fn` are
@@ -673,24 +701,24 @@ fn test_format_fn_cpp_name() {
 /// Right now the `const` qualifier is ignored, but one can imagine that in
 /// the (very) long-term future such functions (including their bodies)
 /// could be translated into C++ `consteval` functions.
-#[test]
-fn test_format_item_fn_const() {
+#[gtest]
+fn test_format_item_fn_const() -> googletest::Result<()> {
     let test_src = r#"
             pub const fn foo(i: i32) -> i32 { i * 42 }
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         // TODO(b/254095787): Update test expectations below once `const fn` from Rust
         // is translated into a `consteval` C++ function.
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 ::std::int32_t foo(::std::int32_t i);
             }
         );
-        assert!(!result.cc_details.prereqs.is_empty());
+        verify_false!(result.cc_details.prereqs.is_empty())?;
         assert_cc_matches!(
             result.cc_details.tokens,
             quote! {
@@ -713,11 +741,15 @@ fn test_format_item_fn_const() {
                 }
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_with_c_unwind_abi() {
+#[gtest]
+fn test_format_item_fn_with_c_unwind_abi() -> googletest::Result<()> {
     // See also https://rust-lang.github.io/rfcs/2945-c-unwind-abi.html
     let test_src = r#"
             #![feature(c_unwind)]
@@ -725,30 +757,34 @@ fn test_format_item_fn_with_c_unwind_abi() {
             #[unsafe(no_mangle)]
             pub extern "C-unwind" fn may_throw() {}
         "#;
-    test_format_item(test_src, "may_throw", |result| {
+    test_format_item(test_src, "may_throw", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 extern "C" void may_throw();
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// This test mainly verifies that `generate_item` correctly propagates
 /// `CcPrerequisites` of parameter types and return type.
-#[test]
-fn test_format_item_fn_cc_prerequisites_if_cpp_definition_needed() {
+#[gtest]
+fn test_format_item_fn_cc_prerequisites_if_cpp_definition_needed() -> googletest::Result<()> {
     let test_src = r#"
             #![allow(dead_code)]
 
             pub fn foo(_i: i32) -> S { panic!("foo") }
             pub struct S(i32);
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
 
@@ -776,18 +812,22 @@ fn test_format_item_fn_cc_prerequisites_if_cpp_definition_needed() {
         // `find_def_id_by_name` is not easily possible).
         //
         // Note that `main_api` and `impl_details` have different expectations.
-        assert_eq!(0, main_api.prereqs.defs.len());
-        assert_eq!(1, main_api.prereqs.fwd_decls.len());
-        assert_eq!(1, result.cc_details.prereqs.defs.len());
-        assert_eq!(0, result.cc_details.prereqs.fwd_decls.len());
-    });
+        verify_eq!(0, main_api.prereqs.defs.len())?;
+        verify_eq!(1, main_api.prereqs.fwd_decls.len())?;
+        verify_eq!(1, result.cc_details.prereqs.defs.len())?;
+        verify_eq!(0, result.cc_details.prereqs.fwd_decls.len())?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// This test verifies that `generate_item` uses
 /// `CcPrerequisites::fwd_decls` rather than `CcPrerequisites::defs` for
 /// function declarations in the `main_api`.
-#[test]
-fn test_format_item_fn_cc_prerequisites_if_only_cpp_declaration_needed() {
+#[gtest]
+fn test_format_item_fn_cc_prerequisites_if_only_cpp_declaration_needed() -> googletest::Result<()> {
     let test_src = r#"
             #[unsafe(no_mangle)]
             pub extern "C" fn foo(s: S) -> bool { s.0 }
@@ -795,7 +835,7 @@ fn test_format_item_fn_cc_prerequisites_if_only_cpp_declaration_needed() {
             #[repr(C)]
             pub struct S(bool);
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
 
@@ -811,13 +851,17 @@ fn test_format_item_fn_cc_prerequisites_if_only_cpp_declaration_needed() {
         // Verifying the actual def_id is tricky, because `test_format_item` doesn't
         // expose `tcx` to the verification function (and therefore calling
         // `find_def_id_by_name` is not easily possible).
-        assert_eq!(0, main_api.prereqs.defs.len());
-        assert_eq!(1, main_api.prereqs.fwd_decls.len());
-    });
+        verify_eq!(0, main_api.prereqs.defs.len())?;
+        verify_eq!(1, main_api.prereqs.fwd_decls.len())?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_with_type_aliased_return_type() {
+#[gtest]
+fn test_format_item_fn_with_type_aliased_return_type() -> googletest::Result<()> {
     // Type aliases disappear at the `rustc_middle::ty::Ty` level and therefore in
     // the short-term the generated bindings also ignore type aliases.
     //
@@ -829,21 +873,25 @@ fn test_format_item_fn_with_type_aliased_return_type() {
             #[unsafe(no_mangle)]
             pub extern "C" fn type_aliased_return() -> MyTypeAlias { 42.0 }
         "#;
-    test_format_item(test_src, "type_aliased_return", |result| {
+    test_format_item(test_src, "type_aliased_return", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 extern "C" double type_aliased_return();
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_with_doc_comment_with_unmangled_name() {
+#[gtest]
+fn test_format_item_fn_with_doc_comment_with_unmangled_name() -> googletest::Result<()> {
     let test_src = r#"
         /// Outer line doc.
         /** Outer block doc that spans lines.
@@ -852,29 +900,37 @@ fn test_format_item_fn_with_doc_comment_with_unmangled_name() {
         #[unsafe(no_mangle)]
         pub extern "C" fn fn_with_doc_comment_with_unmangled_name() {}
       "#;
-    test_format_item(test_src, "fn_with_doc_comment_with_unmangled_name", |result| {
-        let result = result.unwrap().unwrap();
-        let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
-        let doc_comments = [
-            " Outer line doc.",
-            " Outer block doc that spans lines.",
-            "         ",
-            "Doc comment via doc attribute.",
-        ]
-        .join("\n");
-        assert_cc_matches!(
-            main_api.tokens,
-            quote! {
-                __COMMENT__ #doc_comments
-                extern "C" void fn_with_doc_comment_with_unmangled_name();
-            }
-        );
-    });
+    test_format_item(
+        test_src,
+        "fn_with_doc_comment_with_unmangled_name",
+        |result| -> googletest::Result<()> {
+            let result = result.unwrap().unwrap();
+            let main_api = &result.main_api;
+            verify_true!(main_api.prereqs.is_empty())?;
+            let doc_comments = [
+                " Outer line doc.",
+                " Outer block doc that spans lines.",
+                "         ",
+                "Doc comment via doc attribute.",
+            ]
+            .join("\n");
+            assert_cc_matches!(
+                main_api.tokens,
+                quote! {
+                    __COMMENT__ #doc_comments
+                    extern "C" void fn_with_doc_comment_with_unmangled_name();
+                }
+            );
+
+            Ok(())
+        },
+    )?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_with_inner_doc_comment_with_unmangled_name() {
+#[gtest]
+fn test_format_item_fn_with_inner_doc_comment_with_unmangled_name() -> googletest::Result<()> {
     let test_src = r#"
         /// Outer doc comment.
         #[unsafe(no_mangle)]
@@ -882,23 +938,31 @@ fn test_format_item_fn_with_inner_doc_comment_with_unmangled_name() {
             //! Inner doc comment.
         }
       "#;
-    test_format_item(test_src, "fn_with_inner_doc_comment_with_unmangled_name", |result| {
-        let result = result.unwrap().unwrap();
-        let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
-        let doc_comments = [" Outer doc comment.", " Inner doc comment."].join("\n");
-        assert_cc_matches!(
-            main_api.tokens,
-            quote! {
-                __COMMENT__ #doc_comments
-                extern "C" void fn_with_inner_doc_comment_with_unmangled_name();
-            }
-        );
-    });
+    test_format_item(
+        test_src,
+        "fn_with_inner_doc_comment_with_unmangled_name",
+        |result| -> googletest::Result<()> {
+            let result = result.unwrap().unwrap();
+            let main_api = &result.main_api;
+            verify_true!(main_api.prereqs.is_empty())?;
+            let doc_comments = [" Outer doc comment.", " Inner doc comment."].join("\n");
+            assert_cc_matches!(
+                main_api.tokens,
+                quote! {
+                    __COMMENT__ #doc_comments
+                    extern "C" void fn_with_inner_doc_comment_with_unmangled_name();
+                }
+            );
+
+            Ok(())
+        },
+    )?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_with_kythe_annotations() {
+#[gtest]
+fn test_format_item_with_kythe_annotations() -> googletest::Result<()> {
     let test_src = r#"
             /// Doc comment of a function with provenance.
             pub fn fn_with_provenance() {}
@@ -908,10 +972,10 @@ fn test_format_item_with_kythe_annotations() {
         "fn_with_provenance",
         crubit_feature::CrubitFeature::Supported,
         /* with_kythe_annotations= */ true,
-        |result| {
+        |result| -> googletest::Result<()> {
             let result = result.unwrap().unwrap();
             let main_api = &result.main_api;
-            assert!(main_api.prereqs.is_empty());
+            verify_true!(main_api.prereqs.is_empty())?;
             let comment = " Doc comment of a function with provenance.\n\n\
                        Generated from: <crubit_unittests.rs>;l=3";
             assert_cc_matches!(
@@ -921,48 +985,64 @@ fn test_format_item_with_kythe_annotations() {
                     void __CAPTURE_BEGIN__ fn_with_provenance __CAPTURE_END__ ();
                 }
             );
+
+            Ok(())
         },
-    );
+    )?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_with_doc_comment_with_mangled_name() {
+#[gtest]
+fn test_format_item_fn_with_doc_comment_with_mangled_name() -> googletest::Result<()> {
     let test_src = r#"
             /// Doc comment of a function with mangled name.
             pub extern "C" fn fn_with_doc_comment_with_mangled_name() {}
         "#;
-    test_format_item(test_src, "fn_with_doc_comment_with_mangled_name", |result| {
-        let result = result.unwrap().unwrap();
-        let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
-        let comment = " Doc comment of a function with mangled name.";
-        assert_cc_matches!(
-            main_api.tokens,
-            quote! {
-                __COMMENT__ #comment
-                void fn_with_doc_comment_with_mangled_name();
-            }
-        );
-    });
+    test_format_item(
+        test_src,
+        "fn_with_doc_comment_with_mangled_name",
+        |result| -> googletest::Result<()> {
+            let result = result.unwrap().unwrap();
+            let main_api = &result.main_api;
+            verify_true!(main_api.prereqs.is_empty())?;
+            let comment = " Doc comment of a function with mangled name.";
+            assert_cc_matches!(
+                main_api.tokens,
+                quote! {
+                    __COMMENT__ #comment
+                    void fn_with_doc_comment_with_mangled_name();
+                }
+            );
+
+            Ok(())
+        },
+    )?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_unsupported_fn_name_is_reserved_cpp_keyword() {
+#[gtest]
+fn test_format_item_unsupported_fn_name_is_reserved_cpp_keyword() -> googletest::Result<()> {
     let test_src = r#"
             #[unsafe(no_mangle)]
             pub extern "C" fn reinterpret_cast() -> () {}
         "#;
-    test_format_item(test_src, "reinterpret_cast", |result| {
+    test_format_item(test_src, "reinterpret_cast", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 extern "C" void reinterpret_cast_();
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// This test verifies handling of inferred, anonymous lifetimes.
@@ -970,7 +1050,7 @@ fn test_format_item_unsupported_fn_name_is_reserved_cpp_keyword() {
 /// Note that `Region::get_name_or_anon()` may return the same name (e.g.
 /// `"anon"` for both lifetimes, but bindings should use 2 distinct
 /// lifetime names in the generated bindings and in the thunk impl.
-#[test]
+#[gtest]
 fn test_format_item_lifetime_generic_fn_with_inferred_lifetimes() {
     let test_src = r#"
             pub fn foo(arg: &i32) -> &i32 {
@@ -1025,7 +1105,7 @@ fn test_format_item_lifetime_generic_fn_with_inferred_lifetimes() {
 /// * Note that in the future the following translation may be preferable:
 ///     * `'a` => `$a` (no parens)
 ///     * `'foo` => `$(foo)` (note the extra parens)
-#[test]
+#[gtest]
 fn test_format_item_lifetime_generic_fn_with_various_lifetimes() {
     let test_src = r#"
             pub fn foo<'a, 'foo>(
@@ -1101,7 +1181,7 @@ fn test_format_item_lifetime_generic_fn_with_various_lifetimes() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_generic_fn_into_trait_basic_replacement() {
     let test_src = r#"
             #![allow(unused)]
@@ -1126,7 +1206,7 @@ fn test_format_item_generic_fn_into_trait_basic_replacement() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_generic_fn_as_ref_trait_basic_replacement() {
     let test_src = r#"
             #![allow(unused)]
@@ -1156,7 +1236,7 @@ fn test_format_item_generic_fn_as_ref_trait_basic_replacement() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_generic_fn_impl_fn_trait() {
     let test_src = r#"
             #![allow(unused)]
@@ -1189,7 +1269,7 @@ fn test_format_item_generic_fn_impl_fn_trait() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_generic_fn_impl_fn_once_static() {
     let test_src = r#"
             #![allow(unused)]
@@ -1222,7 +1302,7 @@ fn test_format_item_generic_fn_impl_fn_once_static() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_dyn_fn_ref() {
     let test_src = r#"
             #![allow(unused)]
@@ -1239,7 +1319,7 @@ fn test_format_item_dyn_fn_ref() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_box_dyn_fn_once() {
     let test_src = r#"
             #![allow(unused)]
@@ -1256,7 +1336,7 @@ fn test_format_item_box_dyn_fn_once() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_abi_compatible_types() {
     let test_src = r#"
             #![allow(unused)]
@@ -1296,7 +1376,7 @@ fn test_format_item_fn_abi_compatible_types() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_layout_compatible_not_abi_compatible_type() {
     let test_src = r#"
             #![allow(unused)]
@@ -1349,7 +1429,7 @@ fn test_format_item_fn_layout_compatible_not_abi_compatible_type() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_bridged_type() {
     let test_src = r#"
             #![allow(unused)]
@@ -1387,7 +1467,7 @@ fn test_format_item_fn_bridged_type() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_with_bridgeable_types() {
     let test_src = r#"
             #![allow(unused)]
@@ -1440,59 +1520,75 @@ fn test_format_item_fn_with_bridgeable_types() {
 
 /// This test was initially added to provide coverage/verification that
 /// _all_ generic parameters need to have valid replacements.
-#[test]
-fn test_format_item_generic_fn_into_trait_and_unsupported_trait() {
+#[gtest]
+fn test_format_item_generic_fn_into_trait_and_unsupported_trait() -> googletest::Result<()> {
     let test_src = r#"
             pub trait MyTrait {}
             pub fn generic_function(_i: impl Into<i32>, _t: impl MyTrait) { todo!() }
         "#;
-    test_format_item(test_src, "generic_function", |result| {
+    test_format_item(test_src, "generic_function", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(err, "No valid non-generic replacement for generic type param `impl MyTrait`");
-    });
+        verify_eq!(err, "No valid non-generic replacement for generic type param `impl MyTrait`")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
 /// This test was initially added to provide coverage/verification that
 /// _all_ clauses/constraints of `T` have to be considered in
 /// `is_valid_replacement_for_generic_type_param`.
-#[test]
-fn test_format_item_generic_fn_into_trait_when_failed_substitiution() {
+#[gtest]
+fn test_format_item_generic_fn_into_trait_when_failed_substitiution() -> googletest::Result<()> {
     let test_src = r#"
             pub trait MyTrait {}
             pub fn generic_function<T>(_t: T) where T: Into<i32>, T: MyTrait { todo!() }
         "#;
-    test_format_item(test_src, "generic_function", |result| {
+    test_format_item(test_src, "generic_function", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(err, "No valid non-generic replacement for generic type param `T`");
-    });
+        verify_eq!(err, "No valid non-generic replacement for generic type param `T`")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_generic_fn_unsupported_const_param() {
+#[gtest]
+fn test_format_item_generic_fn_unsupported_const_param() -> googletest::Result<()> {
     let test_src = r#"
             pub fn generic_function<const N: usize>() { todo!() }
         "#;
-    test_format_item(test_src, "generic_function", |result| {
+    test_format_item(test_src, "generic_function", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(err, "crubit.rs/errors/unsupported_type: `const`-generic functions are not supported (b/259749023)");
-    });
+        verify_eq!(err, "crubit.rs/errors/unsupported_type: `const`-generic functions are not supported (b/259749023)")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_generic_fn_unsupported_type_param() {
+#[gtest]
+fn test_format_item_generic_fn_unsupported_type_param() -> googletest::Result<()> {
     let test_src = r#"
             use std::fmt::Display;
             pub fn generic_function<T: Default + Display>(_: T) {
                 println!("{}", T::default());
             }
         "#;
-    test_format_item(test_src, "generic_function", |result| {
+    test_format_item(test_src, "generic_function", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(err, "No valid non-generic replacement for generic type param `T`");
-    });
+        verify_eq!(err, "No valid non-generic replacement for generic type param `T`")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_async() {
     let test_src = r#"
             pub async fn async_function() {}
@@ -1534,7 +1630,7 @@ fn test_format_item_fn_async() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_async_returning_type() {
     let test_src = r#"
             pub async fn async_function() -> i32 { 42 }
@@ -1576,7 +1672,7 @@ fn test_format_item_fn_async_returning_type() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_returning_impl_fn_once_is_not_a_future() {
     // `impl FnOnce() -> i32` has an associated `Output` type too, but isn't a future.
     let test_src = r#"
@@ -1595,8 +1691,9 @@ fn test_format_item_fn_returning_impl_fn_once_is_not_a_future() {
     });
 }
 
-#[test]
-fn test_format_item_unsupported_fn_returning_pin_box_dyn_future_not_send() {
+#[gtest]
+fn test_format_item_unsupported_fn_returning_pin_box_dyn_future_not_send() -> googletest::Result<()>
+{
     let test_src = r#"
             use std::future::Future;
             use std::pin::Pin;
@@ -1605,17 +1702,22 @@ fn test_format_item_unsupported_fn_returning_pin_box_dyn_future_not_send() {
                 Box::pin(async { 42 })
             }
         "#;
-    test_format_item(test_src, "returns_future", |result| {
+    test_format_item(test_src, "returns_future", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
+        verify_eq!(
             err,
             "Crubit currently only supports async functions that return a Send future."
-        );
-    });
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_unsupported_fn_returning_pin_box_dyn_future_bridged_associated_type() {
+#[gtest]
+fn test_format_item_unsupported_fn_returning_pin_box_dyn_future_bridged_associated_type(
+) -> googletest::Result<()> {
     let test_src = r#"
             use std::future::Future;
             use std::pin::Pin;
@@ -1632,30 +1734,35 @@ fn test_format_item_unsupported_fn_returning_pin_box_dyn_future_bridged_associat
                 Box::pin(async { Some(42) })
             }
         "#;
-    test_format_item(test_src, "returns_future", |result| {
+    test_format_item(test_src, "returns_future", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "Crubit currently does not support async functions returning bridged types that require conversion thunks, found `std::option::Option<i32>`."
-        );
-    });
+        verify_eq!(err, "Crubit currently does not support async functions returning bridged types that require conversion thunks, found `std::option::Option<i32>`.")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_unsupported_fn_async_not_send() {
+#[gtest]
+fn test_format_item_unsupported_fn_async_not_send() -> googletest::Result<()> {
     let test_src = r#"
             pub async fn async_function(_: *const ()) {}
         "#;
-    test_format_item(test_src, "async_function", |result| {
+    test_format_item(test_src, "async_function", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
+        verify_eq!(
             err,
             "Crubit currently only supports async functions that return a Send future."
-        );
-    });
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_async_with_slice() {
     let test_src = r#"
             pub async fn sum_slice(slice: &[i32]) -> i32 {
@@ -1675,7 +1782,7 @@ fn test_format_item_fn_async_with_slice() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_async_unmovable_not_wrapped_under_movable_return_values() {
     let test_src = r#"
             pub struct Unmovable {
@@ -1722,7 +1829,7 @@ fn test_format_item_fn_async_unmovable_not_wrapped_under_movable_return_values()
     );
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_async_returning_ref_uses_pointer() {
     let test_src = r#"
             pub async fn async_ref() -> &'static i32 {
@@ -1740,7 +1847,7 @@ fn test_format_item_fn_async_returning_ref_uses_pointer() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_async_returning_tuple_uses_layout_compatible_tuple() {
     let test_src = r#"
             pub async fn async_tuple() -> (i32, i32) {
@@ -1758,25 +1865,25 @@ fn test_format_item_fn_async_returning_tuple_uses_layout_compatible_tuple() {
     });
 }
 
-#[test]
-fn test_format_item_fn_rust_abi() {
+#[gtest]
+fn test_format_item_fn_rust_abi() -> googletest::Result<()> {
     let test_src = r#"
             pub fn add(x: f64, y: f64) -> f64 { x * y }
         "#;
-    test_format_item(test_src, "add", |result| {
+    test_format_item(test_src, "add", |result| -> googletest::Result<()> {
         // TODO(lukasza): b/261074843 - Re-add thunk name verification once we are using
         // stable name mangling. (This might mean reverting cl/492333432 + manual review
         // and tweaks.)
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 double add(double x, double y);
             }
         );
-        assert!(result.cc_details.prereqs.is_empty());
+        verify_true!(result.cc_details.prereqs.is_empty())?;
         assert_cc_matches!(
             result.cc_details.tokens,
             quote! {
@@ -1799,10 +1906,14 @@ fn test_format_item_fn_rust_abi() {
                 }
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_rust_abi_with_param_taking_struct_by_value22() {
     let test_src = r#"
             use std::slice;
@@ -1840,7 +1951,7 @@ fn test_format_item_fn_rust_abi_with_param_taking_struct_by_value22() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_rust_abi_with_param_taking_struct_by_value() {
     let test_src = r#"
             pub struct S(i32);
@@ -1883,7 +1994,7 @@ fn test_format_item_fn_rust_abi_with_param_taking_struct_by_value() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_rust_abi_returning_struct_by_value() {
     let test_src = r#"
             #![allow(dead_code)]
@@ -1945,23 +2056,23 @@ fn test_format_item_fn_rust_abi_returning_struct_by_value() {
 /// call convention is supported by both C++ and Rust
 /// (see also `format_cc_call_conv_as_clang_attribute` in
 /// `rs_bindings_from_cc/src_code_gen.rs`)
-#[test]
-fn test_format_item_fn_vectorcall_abi() {
+#[gtest]
+fn test_format_item_fn_vectorcall_abi() -> googletest::Result<()> {
     let test_src = r#"
             #![feature(abi_vectorcall)]
             pub extern "vectorcall" fn add(x: f64, y: f64) -> f64 { x * y }
         "#;
-    test_format_item(test_src, "add", |result| {
+    test_format_item(test_src, "add", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 double add(double x, double y);
             }
         );
-        assert!(result.cc_details.prereqs.is_empty());
+        verify_true!(result.cc_details.prereqs.is_empty())?;
         assert_cc_matches!(
             result.cc_details.tokens,
             quote! {
@@ -1984,35 +2095,43 @@ fn test_format_item_fn_vectorcall_abi() {
                 }
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_unsupported_fn_variadic() {
+#[gtest]
+fn test_format_item_unsupported_fn_variadic() -> googletest::Result<()> {
     let test_src = r#"
             #![feature(c_variadic)]
 
             #[unsafe(no_mangle)]
             pub unsafe extern "C" fn variadic_function(_fmt: *const u8, _: ...) {}
         "#;
-    test_format_item(test_src, "variadic_function", |result| {
+    test_format_item(test_src, "variadic_function", |result| -> googletest::Result<()> {
         // TODO(b/254097940): Add support for variadic functions.
         let err = result.unwrap_err();
-        assert_eq!(err, "C variadic functions are not supported (b/254097940)");
-    });
+        verify_eq!(err, "C variadic functions are not supported (b/254097940)")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_params() {
+#[gtest]
+fn test_format_item_fn_params() -> googletest::Result<()> {
     let test_src = r#"
             #[allow(unused_variables)]
             #[unsafe(no_mangle)]
             pub extern "C" fn foo(b: bool, f: f64) {}
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -2020,20 +2139,24 @@ fn test_format_item_fn_params() {
                 extern "C" void foo(bool b, double f);
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_param_name_reserved_keyword() {
+#[gtest]
+fn test_format_item_fn_param_name_reserved_keyword() -> googletest::Result<()> {
     let test_src = r#"
             #[allow(unused_variables)]
             #[unsafe(no_mangle)]
             pub extern "C" fn some_function(reinterpret_cast: f64) {}
         "#;
-    test_format_item(test_src, "some_function", |result| {
+    test_format_item(test_src, "some_function", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
@@ -2041,25 +2164,29 @@ fn test_format_item_fn_param_name_reserved_keyword() {
                 extern "C" void some_function(double reinterpret_cast_);
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_with_multiple_anonymous_parameter_names() {
+#[gtest]
+fn test_format_item_fn_with_multiple_anonymous_parameter_names() -> googletest::Result<()> {
     let test_src = r#"
             pub fn foo(_: f64, _: f64) {}
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(main_api.prereqs.is_empty());
+        verify_true!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 void foo(double __param_0, double __param_1);
             }
         );
-        assert!(result.cc_details.prereqs.is_empty());
+        verify_true!(result.cc_details.prereqs.is_empty())?;
         assert_cc_matches!(
             result.cc_details.tokens,
             quote! {
@@ -2081,10 +2208,14 @@ fn test_format_item_fn_with_multiple_anonymous_parameter_names() {
                 }
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_fn_with_destructuring_parameter_name() {
     let test_src = r#"
             pub struct S {
@@ -2136,131 +2267,145 @@ fn test_format_item_fn_with_destructuring_parameter_name() {
     });
 }
 
-#[test]
-fn test_format_item_unsupported_fn_param_type_never() {
+#[gtest]
+fn test_format_item_unsupported_fn_param_type_never() -> googletest::Result<()> {
     let test_src = r#"
             #![feature(never_type)]
 
             #[unsafe(no_mangle)]
             pub extern "C" fn fn_with_params(_param: !) {}
         "#;
-    test_format_item(test_src, "fn_with_params", |result| {
+    test_format_item(test_src, "fn_with_params", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
+        verify_eq!(
             err,
             "Error handling parameter #0 of type `!`: \
              The never type `!` is only supported as a return type (b/254507801)"
-        );
-    });
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_must_use_attr_for_fn_no_msg() {
+#[gtest]
+fn test_must_use_attr_for_fn_no_msg() -> googletest::Result<()> {
     let test_src = r#"
     #[must_use]
     pub fn add(x: i32, y: i32) -> i32 {
         x + y
     }"#;
 
-    test_format_item(test_src, "add", |result| {
+    test_format_item(test_src, "add", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 [[nodiscard]] ::std::int32_t add(::std::int32_t x, ::std::int32_t y);
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_must_use_attr_for_fn_msg() {
+#[gtest]
+fn test_must_use_attr_for_fn_msg() -> googletest::Result<()> {
     let test_src = r#"
     #[must_use = "hello!"]
     pub fn add(x: i32, y: i32) -> i32 {
         x + y
     }"#;
 
-    test_format_item(test_src, "add", |result| {
+    test_format_item(test_src, "add", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 [[nodiscard("hello!")]] ::std::int32_t add(::std::int32_t x, ::std::int32_t y);
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_deprecated_attr_for_fn_no_args() {
+#[gtest]
+fn test_deprecated_attr_for_fn_no_args() -> googletest::Result<()> {
     let test_src = r#"
     #[deprecated]
     pub fn add(x: i32, y: i32) -> i32 {
         x + y
     }"#;
 
-    test_format_item(test_src, "add", |result| {
+    test_format_item(test_src, "add", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 [[deprecated]] ::std::int32_t add(::std::int32_t x, ::std::int32_t y);
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_deprecated_attr_for_fn_with_message() {
+#[gtest]
+fn test_deprecated_attr_for_fn_with_message() -> googletest::Result<()> {
     let test_src = r#"
     #[deprecated = "Use add_i32 instead"]
     pub fn add(x: i32, y: i32) -> i32 {
         x + y
     }"#;
 
-    test_format_item(test_src, "add", |result| {
+    test_format_item(test_src, "add", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 [[deprecated("Use add_i32 instead")]] ::std::int32_t add(::std::int32_t x, ::std::int32_t y);
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_deprecated_attr_for_fn_with_named_args() {
+#[gtest]
+fn test_deprecated_attr_for_fn_with_named_args() -> googletest::Result<()> {
     let test_src = r#"
     #[deprecated(since = "3.14", note = "Use add_i32 instead")]
     pub fn add(x: i32, y: i32) -> i32 {
         x + y
     }"#;
 
-    test_format_item(test_src, "add", |result| {
+    test_format_item(test_src, "add", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let main_api = &result.main_api;
-        assert!(!main_api.prereqs.is_empty());
+        verify_false!(main_api.prereqs.is_empty())?;
         assert_cc_matches!(
             main_api.tokens,
             quote! {
                 [[deprecated("Use add_i32 instead")]] ::std::int32_t add(::std::int32_t x, ::std::int32_t y);
             }
-        )
-    })
+        );
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_repr_transparent_generic_struct_param() {
+#[gtest]
+fn test_format_item_fn_repr_transparent_generic_struct_param() -> googletest::Result<()> {
     let test_src = r#"
             #![allow(dead_code)]
 
@@ -2271,18 +2416,22 @@ fn test_format_item_fn_repr_transparent_generic_struct_param() {
 
             pub fn foo(_: Wrapper<Inner>) {}
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
+        verify_eq!(
             err,
             "Error handling parameter #0 of type `Wrapper<Inner>`: \
             Generic types are not supported yet (b/259749095)"
-        );
-    });
+        )?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_format_item_fn_repr_transparent_coroutine() {
+#[gtest]
+fn test_format_item_fn_repr_transparent_coroutine() -> googletest::Result<()> {
     let test_src = r#"
             #![allow(dead_code)]
 
@@ -2293,17 +2442,20 @@ fn test_format_item_fn_repr_transparent_coroutine() {
                 Wrapper(async {})
             }
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert!(
-            err.contains("Generic types are not supported yet"),
-            "Expected error about generic types, but got: {}",
-            err
-        );
-    });
+        verify_that!(err, contains_substring("Generic types are not supported yet"))
+            .with_failure_message(|| {
+                format!("Expected error about generic types, but got: {}", err)
+            })?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_imported_cpp_type_pass_by_value_unmovable() {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=SomeCppType")]
@@ -2341,7 +2493,7 @@ fn test_imported_cpp_type_pass_by_value_unmovable() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_imported_cpp_type_pass_by_value_movable() {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=SomeCppType")]
@@ -2367,7 +2519,7 @@ fn test_imported_cpp_type_pass_by_value_movable() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_imported_cpp_type_return_by_value_movable() {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=SomeCppType")]
@@ -2403,7 +2555,7 @@ fn test_imported_cpp_type_return_by_value_movable() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_cpp_layout_equivalent_return_by_value_uses_return_via() {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=SomeCppType")]
@@ -2443,7 +2595,7 @@ fn test_cpp_layout_equivalent_return_by_value_uses_return_via() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_unmovable_return_value_uses_movable_return_via() {
     let test_src = r#"
             pub struct Unmovable {
@@ -2486,7 +2638,7 @@ fn test_unmovable_return_value_uses_movable_return_via() {
     );
 }
 
-#[test]
+#[gtest]
 fn test_unmovable_type_param_wrapped_in_movable() {
     let test_src = r#"
             pub struct Unmovable {
@@ -2520,7 +2672,7 @@ fn test_unmovable_type_param_wrapped_in_movable() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_unmovable_result_param_wrapped_in_movable() {
     let test_src = r#"
             pub struct Unmovable {
@@ -2554,7 +2706,7 @@ fn test_unmovable_result_param_wrapped_in_movable() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_unmovable_result_ok_param_wrapped_in_movable() {
     let test_src = r#"
             pub struct Unmovable {
@@ -2588,7 +2740,7 @@ fn test_unmovable_result_ok_param_wrapped_in_movable() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_unmovable_result_both_param_wrapped_in_movable() {
     let test_src = r#"
             pub struct Unmovable {
@@ -2622,7 +2774,7 @@ fn test_unmovable_result_both_param_wrapped_in_movable() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_unmovable_result_in_tuple_param() {
     let test_src = r#"
             pub struct Unmovable {
@@ -2646,7 +2798,7 @@ fn test_unmovable_result_in_tuple_param() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_unmovable_result_in_tuple_return() {
     let test_src = r#"
             pub struct Unmovable {
@@ -2684,7 +2836,7 @@ fn test_unmovable_result_in_tuple_return() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_imported_cpp_type_unmovable_in_tuple() {
     let test_src = r#"
             #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=SomeCppType")]
@@ -2743,7 +2895,7 @@ fn test_imported_cpp_type_unmovable_in_tuple() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_unmovable_array_in_tuple_return_wrapped_in_movable() {
     let test_src = r#"
             pub struct Unmovable {
@@ -2795,36 +2947,38 @@ fn test_unmovable_array_in_tuple_return_wrapped_in_movable() {
     }
 }
 
-#[test]
-fn test_param_composable_bridged_type_in_tuple() {
+#[gtest]
+fn test_param_composable_bridged_type_in_tuple() -> googletest::Result<()> {
     let test_src = r#"
             pub fn foo(_opt: (Option<i32>,)) {}
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "Error handling parameter #0 of type `(std::option::Option<i32>,)`: crubit.rs/errors/bridge_compound_type: Tuples containing bridged type `std::option::Option<i32>` are not supported. Pass `std::option::Option<i32>` directly as a parameter or return value instead of inside a tuple."
-        );
-    });
+        verify_eq!(err, "Error handling parameter #0 of type `(std::option::Option<i32>,)`: crubit.rs/errors/bridge_compound_type: Tuples containing bridged type `std::option::Option<i32>` are not supported. Pass `std::option::Option<i32>` directly as a parameter or return value instead of inside a tuple.")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_return_composable_bridged_type_in_tuple() {
+#[gtest]
+fn test_return_composable_bridged_type_in_tuple() -> googletest::Result<()> {
     let test_src = r#"
             pub fn foo() -> (Option<i32>,) { (None,) }
         "#;
-    test_format_item(test_src, "foo", |result| {
+    test_format_item(test_src, "foo", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "Error formatting function return type `(std::option::Option<i32>,)`: crubit.rs/errors/bridge_compound_type: Tuples containing bridged type `std::option::Option<i32>` are not supported. Pass `std::option::Option<i32>` directly as a parameter or return value instead of inside a tuple."
-        );
-    });
+        verify_eq!(err, "Error formatting function return type `(std::option::Option<i32>,)`: crubit.rs/errors/bridge_compound_type: Tuples containing bridged type `std::option::Option<i32>` are not supported. Pass `std::option::Option<i32>` directly as a parameter or return value instead of inside a tuple.")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_callable_param_non_movable_type_error() {
+#[gtest]
+fn test_callable_param_non_movable_type_error() -> googletest::Result<()> {
     let test_src = r#"
             pub struct NonCppMovable(pub i32);
             impl Drop for NonCppMovable {
@@ -2832,17 +2986,18 @@ fn test_callable_param_non_movable_type_error() {
             }
             pub fn call_with_non_movable(_f: impl Fn(NonCppMovable)) {}
         "#;
-    test_format_item(test_src, "call_with_non_movable", |result| {
+    test_format_item(test_src, "call_with_non_movable", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "Error handling parameter #0 of type `&dyn std::ops::Fn(NonCppMovable)`: Callable parameter type `NonCppMovable` is not C++-movable. Types without C++ move constructors cannot be passed by value to a callable. See crubit.rs/rust/movable_types for what types are C++ movable."
-        );
-    });
+        verify_eq!(err, "Error handling parameter #0 of type `&dyn std::ops::Fn(NonCppMovable)`: Callable parameter type `NonCppMovable` is not C++-movable. Types without C++ move constructors cannot be passed by value to a callable. See crubit.rs/rust/movable_types for what types are C++ movable.")?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_callable_param_boxed_non_movable_type_error() {
+#[gtest]
+fn test_callable_param_boxed_non_movable_type_error() -> googletest::Result<()> {
     let test_src = r#"
             pub struct NonCppMovable(pub i32);
             impl Drop for NonCppMovable {
@@ -2850,16 +3005,21 @@ fn test_callable_param_boxed_non_movable_type_error() {
             }
             pub fn call_with_boxed_non_movable(_f: Box<dyn FnOnce(NonCppMovable)>) {}
         "#;
-    test_format_item(test_src, "call_with_boxed_non_movable", |result| {
-        let err = result.unwrap_err();
-        assert_eq!(
-            err,
-            "Error handling parameter #0 of type `std::boxed::Box<(dyn std::ops::FnOnce(NonCppMovable) + 'static)>`: Callable parameter type `NonCppMovable` is not C++-movable. Types without C++ move constructors cannot be passed by value to a callable. See crubit.rs/rust/movable_types for what types are C++ movable."
-        );
-    });
+    test_format_item(
+        test_src,
+        "call_with_boxed_non_movable",
+        |result| -> googletest::Result<()> {
+            let err = result.unwrap_err();
+            verify_eq!(err, "Error handling parameter #0 of type `std::boxed::Box<(dyn std::ops::FnOnce(NonCppMovable) + 'static)>`: Callable parameter type `NonCppMovable` is not C++-movable. Types without C++ move constructors cannot be passed by value to a callable. See crubit.rs/rust/movable_types for what types are C++ movable.")?;
+
+            Ok(())
+        },
+    )?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_callable_param_non_movable_by_ref() {
     let test_src = r#"
             pub struct NonCppMovable(pub i32);
@@ -2880,7 +3040,7 @@ fn test_callable_param_non_movable_by_ref() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_callable_return_non_movable() {
     let test_src = r#"
             pub struct NonCppMovable(pub i32);
@@ -2912,7 +3072,7 @@ fn test_callable_return_non_movable() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_return_boxed_callable() {
     let test_src = r#"
             pub fn make_callback() -> Box<dyn FnOnce(i32) -> i32 + Send> {
@@ -2954,7 +3114,7 @@ fn test_return_boxed_callable() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_return_impl_callable() {
     let test_src = r#"
             pub fn make_callback() -> impl Fn(i32) + 'static {
@@ -2972,23 +3132,30 @@ fn test_return_impl_callable() {
     });
 }
 
-#[test]
-fn test_return_borrowed_callable_error() {
+#[gtest]
+fn test_return_borrowed_callable_error() -> googletest::Result<()> {
     let test_src = r#"
             pub fn get_callback() -> &'static dyn Fn() {
                 &|| {}
             }
         "#;
-    test_format_item(test_src, "get_callback", |result| {
+    test_format_item(test_src, "get_callback", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert!(
-            err.contains("is only supported as a function parameter. Return an owned callable"),
-            "Unexpected error: {err}"
-        );
-    });
+        verify_that!(
+            err,
+            contains_substring(
+                "is only supported as a function parameter. Return an owned callable"
+            )
+        )
+        .with_failure_message(|| format!("Unexpected error: {err}"))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_return_non_static_callable_lifetime_annotations() {
     let test_src = r#"
             pub fn make_callback<'a>(x: &'a i32) -> Box<dyn Fn() -> i32 + Send + Sync + 'a> {
@@ -3008,7 +3175,7 @@ fn test_return_non_static_callable_lifetime_annotations() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_return_impl_callable_hrtb_str() {
     let test_src = r#"
             pub fn make_callback() -> impl Fn(&str) -> &str {
@@ -3026,7 +3193,7 @@ fn test_return_impl_callable_hrtb_str() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_return_impl_callable_disambiguates_output_assoc_type() {
     let test_src = r#"
             pub struct S;
@@ -3058,23 +3225,28 @@ fn test_return_impl_callable_disambiguates_output_assoc_type() {
     });
 }
 
-#[test]
-fn test_return_impl_iterator_of_callable_is_not_misclassified_as_callable() {
+#[gtest]
+fn test_return_impl_iterator_of_callable_is_not_misclassified_as_callable() -> googletest::Result<()>
+{
     let test_src = r#"
             pub fn make_iter() -> impl Iterator<Item: Fn(i32) -> i32> {
                 core::iter::once(|x: i32| x + 1)
             }
         "#;
-    test_format_item(test_src, "make_iter", |result| {
+    test_format_item(test_src, "make_iter", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert!(
-            !err.contains("kPassedToRustByValue") && !err.contains("Callable"),
-            "Iterator with callable Item should not be classified as a callable: {err}"
-        );
-    });
+        verify_that!(err, not(contains_substring("kPassedToRustByValue"))).with_failure_message(
+            || format!("Iterator with callable Item should not be classified as a callable: {err}"),
+        )?;
+        verify_that!(err, not(contains_substring("Callable"))).with_failure_message(|| {
+            format!("Iterator with callable Item should not be classified as a callable: {err}")
+        })?;
+        Ok(())
+    })?;
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_return_impl_callable_ignores_assoc_type_fn_bound() {
     let test_src = r#"
             pub trait WithAssoc {
@@ -3098,7 +3270,7 @@ fn test_return_impl_callable_ignores_assoc_type_fn_bound() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_return_callable_with_nonnull_and_fn_ptr() {
     let test_src = r#"
             pub fn make_callback() -> Box<
@@ -3122,7 +3294,7 @@ fn test_return_callable_with_nonnull_and_fn_ptr() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_return_non_send_or_sync_callables_allowed() {
     let test_src = r#"
             pub fn non_send_fn() -> Box<dyn Fn()> {
@@ -3155,26 +3327,31 @@ fn test_return_non_send_or_sync_callables_allowed() {
     });
 }
 
-#[test]
-fn test_return_nested_callable_error() {
+#[gtest]
+fn test_return_nested_callable_error() -> googletest::Result<()> {
     let test_src = r#"
             pub fn maybe_make_callback() -> Option<Box<dyn FnOnce() + Send>> {
                 None
             }
         "#;
-    test_format_item(test_src, "maybe_make_callback", |result| {
+    test_format_item(test_src, "maybe_make_callback", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert!(
-            err.contains(
+        verify_that!(
+            err,
+            contains_substring(
                 "is only supported as a function parameter or return type, \
                  not as a field or nested inside another type"
-            ),
-            "Unexpected error: {err}"
-        );
-    });
+            )
+        )
+        .with_failure_message(|| format!("Unexpected error: {err}"))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_return_callable_with_layout_compatible_types() {
     let test_src = r#"
             pub struct Point {
@@ -3210,7 +3387,7 @@ fn test_return_callable_with_layout_compatible_types() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_unmovable_template_specialization_param_wrapped_in_movable() {
     let test_src = r#"
             pub struct Unmovable {
@@ -3246,8 +3423,8 @@ fn test_unmovable_template_specialization_param_wrapped_in_movable() {
     });
 }
 
-#[test]
-fn test_bridged_type_with_derive_rust_movable() {
+#[gtest]
+fn test_bridged_type_with_derive_rust_movable() -> googletest::Result<()> {
     let test_src = r#"
         #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=absl::StatusOr<{T}>")]
         #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=absl/status/statusor.h")]
@@ -3290,17 +3467,22 @@ fn test_bridged_type_with_derive_rust_movable() {
             }
         );
     });
-    test_format_item(test_src, "returns_status_or_cpp_unmovable", |result| {
-        let err = result.unwrap_err();
-        assert!(
-            err.contains("Error formatting function return type `StatusOr<CppUnmovable>`: crubit.rs/errors/unsupported_type: Bridged type `StatusOr` cannot be passed by value because `CppUnmovable` is not C++ move-constructible."),
-            "Unexpected error message: {err}"
-        );
-    });
+    test_format_item(
+        test_src,
+        "returns_status_or_cpp_unmovable",
+        |result| -> googletest::Result<()> {
+            let err = result.unwrap_err();
+            verify_that!(err, contains_substring("Error formatting function return type `StatusOr<CppUnmovable>`: crubit.rs/errors/unsupported_type: Bridged type `StatusOr` cannot be passed by value because `CppUnmovable` is not C++ move-constructible.")).with_failure_message(|| format!("Unexpected error message: {err}"))?;
+
+            Ok(())
+        },
+    )?;
+
+    Ok(())
 }
 
-#[test]
-fn test_bridged_type_with_non_cpp_movable_type_arg_rejected() {
+#[gtest]
+fn test_bridged_type_with_non_cpp_movable_type_arg_rejected() -> googletest::Result<()> {
     let test_src = r#"
         #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=absl::StatusOr<{T}>")]
         #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=absl/status/statusor.h")]
@@ -3320,23 +3502,27 @@ fn test_bridged_type_with_non_cpp_movable_type_arg_rejected() {
             todo!()
         }
     "#;
-    test_format_item(test_src, "returns_status_or_unmovable", |result| {
+    test_format_item(
+        test_src,
+        "returns_status_or_unmovable",
+        |result| -> googletest::Result<()> {
+            let err = result.unwrap_err();
+            verify_that!(err, contains_substring("Error formatting function return type `StatusOr<Unmovable>`: crubit.rs/errors/unsupported_type: Bridged type `StatusOr` cannot be passed by value because `Unmovable` is not C++ move-constructible.")).with_failure_message(|| format!("Unexpected error message: {err}"))?;
+
+            Ok(())
+        },
+    )?;
+    test_format_item(test_src, "returns_wrapper_unmovable", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert!(
-            err.contains("Error formatting function return type `StatusOr<Unmovable>`: crubit.rs/errors/unsupported_type: Bridged type `StatusOr` cannot be passed by value because `Unmovable` is not C++ move-constructible."),
-            "Unexpected error message: {err}"
-        );
-    });
-    test_format_item(test_src, "returns_wrapper_unmovable", |result| {
-        let err = result.unwrap_err();
-        assert!(
-            err.contains("Error formatting function return type `MyWrapper<Unmovable>`: crubit.rs/errors/unsupported_type: Bridged type `MyWrapper` cannot be passed by value because `Unmovable` is not C++ move-constructible."),
-            "Unexpected error message: {err}"
-        );
-    });
+        verify_that!(err, contains_substring("Error formatting function return type `MyWrapper<Unmovable>`: crubit.rs/errors/unsupported_type: Bridged type `MyWrapper` cannot be passed by value because `Unmovable` is not C++ move-constructible.")).with_failure_message(|| format!("Unexpected error message: {err}"))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_bridged_type_with_cpp_move_constructible_allows_unmovable_type_arg() {
     let test_src = r#"
         #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=std::unique_ptr<{T}>")]
@@ -3362,45 +3548,59 @@ fn test_bridged_type_with_cpp_move_constructible_allows_unmovable_type_arg() {
     });
 }
 
-#[test]
-fn test_callable_param_borrowed_in_return_error() {
+#[gtest]
+fn test_callable_param_borrowed_in_return_error() -> googletest::Result<()> {
     let test_src = r#"
             pub fn return_borrowed_callable<'a>(_f: &'a dyn Fn(i32) -> i32, x: &'a i32) -> &'a i32 {
                 x
             }
         "#;
-    test_format_item(test_src, "return_borrowed_callable", |result| {
+    test_format_item(test_src, "return_borrowed_callable", |result| -> googletest::Result<()> {
         let err = result.unwrap_err();
-        assert!(err.contains("is a borrowed callable"), "Unexpected error: {err}");
-        assert!(
-            err.contains("whose lifetime is captured by the return type `&'a i32`"),
-            "Unexpected error: {err}"
-        );
-        assert!(
-            err.contains("This is not supported because callable trampoline closures are temporary and cannot outlive the function call."),
-            "Unexpected error: {err}"
-        );
-    });
+        verify_that!(err, contains_substring("is a borrowed callable"))
+            .with_failure_message(|| format!("Unexpected error: {err}"))?;
+        verify_that!(
+            err,
+            contains_substring("whose lifetime is captured by the return type `&'a i32`")
+        )
+        .with_failure_message(|| format!("Unexpected error: {err}"))?;
+        verify_that!(err, contains_substring("This is not supported because callable trampoline closures are temporary and cannot outlive the function call.")).with_failure_message(|| format!("Unexpected error: {err}"))?;
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
-fn test_callable_param_borrowed_in_return_struct_error() {
+#[gtest]
+fn test_callable_param_borrowed_in_return_struct_error() -> googletest::Result<()> {
     let test_src = r#"
             pub struct StructWithLifetime<'a>(pub &'a i32);
             pub fn return_struct_with_callable<'a>(_f: &'a dyn Fn(f64), x: &'a i32) -> StructWithLifetime<'a> {
                 StructWithLifetime(x)
             }
         "#;
-    test_format_item(test_src, "return_struct_with_callable", |result| {
-        let err = result.unwrap_err();
-        assert!(
-            err.contains("whose lifetime is captured by the return type `StructWithLifetime<'a>`"),
-            "Unexpected error: {err}"
-        );
-    });
+    test_format_item(
+        test_src,
+        "return_struct_with_callable",
+        |result| -> googletest::Result<()> {
+            let err = result.unwrap_err();
+            verify_that!(
+                err,
+                contains_substring(
+                    "whose lifetime is captured by the return type `StructWithLifetime<'a>`"
+                )
+            )
+            .with_failure_message(|| format!("Unexpected error: {err}"))?;
+
+            Ok(())
+        },
+    )?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_format_item_non_null() {
     let test_src = r#"
             pub fn foo(ptr: std::ptr::NonNull<i32>) -> std::ptr::NonNull<i32> {
@@ -3439,7 +3639,7 @@ fn test_format_item_non_null() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_non_null_c_void() {
     let test_src = r#"
             pub fn foo(ptr: std::ptr::NonNull<core::ffi::c_void>) -> std::ptr::NonNull<core::ffi::c_void> {
@@ -3478,7 +3678,7 @@ fn test_format_item_non_null_c_void() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_unmovable_type_with_unsatisfied_copy_where_bound_in_fn() {
     let test_src = r#"
         pub struct Unmovable<'a> {
@@ -3515,7 +3715,7 @@ fn test_unmovable_type_with_unsatisfied_copy_where_bound_in_fn() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_unmovable_self_with_unsatisfied_copy_where_bound_in_method() {
     let test_src = r#"
         pub struct Unmovable<'a> {
@@ -3548,7 +3748,7 @@ fn test_unmovable_self_with_unsatisfied_copy_where_bound_in_method() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_legacy_tuple_thunk_multi_level_pointer_nullability() {
     let test_src = r#"
         pub fn swap_tuple(t: (i32, i64)) -> (i64, i32) {
@@ -3579,8 +3779,8 @@ fn test_legacy_tuple_thunk_multi_level_pointer_nullability() {
     });
 }
 
-#[test]
-fn test_bridged_pointer_return_thunk_multi_level_nullability() {
+#[gtest]
+fn test_bridged_pointer_return_thunk_multi_level_nullability() -> googletest::Result<()> {
     let test_src = r#"
         #[doc = "CRUBIT_ANNOTATE: cpp_type=CppType*"]
         #[doc = "CRUBIT_ANNOTATE: include_path=cpp_ns/cpp_type.h"]
@@ -3621,10 +3821,11 @@ fn test_bridged_pointer_return_thunk_multi_level_nullability() {
             }
         );
     });
-    test_format_item(test_src, "roundtrip_struct", |result| {
+    test_format_item(test_src, "roundtrip_struct", |result| -> googletest::Result<()> {
         let result = result.unwrap().unwrap();
         let includes = format_cc_includes(&result.cc_details.prereqs.includes).to_string();
-        assert!(!includes.contains("annotations_internal"), "includes: {includes}");
+        verify_that!(includes, not(contains_substring("annotations_internal")))
+            .with_failure_message(|| format!("includes: {includes}"))?;
         assert_cc_matches!(
             result.cc_details.tokens,
             quote! {
@@ -3634,10 +3835,14 @@ fn test_bridged_pointer_return_thunk_multi_level_nullability() {
                 ...
             }
         );
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }
 
-#[test]
+#[gtest]
 fn test_by_pointer_cpp_layout_equivalent_pointer_thunk_multi_level_nullability() {
     // `#[repr(transparent)]` `cpp_layout_equivalent` pointer types that are non-movable (forcing
     // `!is_c_abi_compatible_by_value` and `::rs::Movable<CppType*>` unwrapping via
