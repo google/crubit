@@ -2,7 +2,8 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use base64::{prelude::BASE64_STANDARD, Engine as _};
+use base64::prelude::BASE64_STANDARD;
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use token_stream_printer::{fix_provenance_map_postformatting, SubstringProvenanceMap};
 

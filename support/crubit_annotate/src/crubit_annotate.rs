@@ -9,7 +9,8 @@
 use proc_macro::TokenStream;
 use proc_macro2::Span;
 use quote::quote;
-use std::collections::{hash_map::Entry, HashMap};
+use std::collections::hash_map::Entry;
+use std::collections::HashMap;
 use syn::parse::{Parse, ParseStream};
 use syn::token;
 use syn::{parse_macro_input, Ident, LitStr};

@@ -189,10 +189,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::{
-        body::Body,
-        http::{Request, StatusCode},
-    };
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode};
     use base64::prelude::BASE64_STANDARD;
     use base64::Engine;
     use googletest::prelude::*;

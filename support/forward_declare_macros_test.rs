@@ -221,9 +221,8 @@ fn test_formerly_incomplete() {
 /// defining a whole new vector type for incomplete T.
 #[gtest]
 fn test_vector_alike() {
-    use ::forward_declare::{
-        forward_declare, internal::CppType, symbol, unsafe_define, Complete, CppCast,
-    };
+    use ::forward_declare::internal::CppType;
+    use ::forward_declare::{forward_declare, symbol, unsafe_define, Complete, CppCast};
     struct MyComplete;
     unsafe_define!(symbol!("T"), MyComplete);
     forward_declare!(MyIncomplete = symbol!("T"));

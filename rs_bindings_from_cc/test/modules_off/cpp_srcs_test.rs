@@ -2,7 +2,8 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::{expect_that, gtest, matchers::eq};
+use googletest::matchers::eq;
+use googletest::{expect_that, gtest};
 
 #[gtest]
 fn test_cpp_srcs_transitive_include() {

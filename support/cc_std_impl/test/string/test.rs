@@ -6,7 +6,8 @@ use cc_std::std::string;
 use cc_std::std::string_view;
 use cc_std::std::string_wrapper;
 use ctor::{emplace, CtorNew};
-use googletest::{expect_eq, expect_ne, expect_that, gtest, matchers::container_eq};
+use googletest::matchers::container_eq;
+use googletest::{expect_eq, expect_ne, expect_that, gtest};
 use rstest::rstest;
 use test_helpers::cpp_std_string_test::RoundTrip;
 

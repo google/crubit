@@ -11,7 +11,8 @@ use std::fmt::{self, Arguments, Display, Formatter};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use serde::{ser::SerializeSeq, Deserialize, Serialize, Serializer};
+use serde::ser::SerializeSeq;
+use serde::{Deserialize, Serialize, Serializer};
 
 #[doc(hidden)]
 pub mod macro_internal {

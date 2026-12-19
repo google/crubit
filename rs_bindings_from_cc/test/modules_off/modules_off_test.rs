@@ -2,7 +2,8 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::{expect_that, gtest, matchers::eq};
+use googletest::matchers::eq;
+use googletest::{expect_that, gtest};
 
 fn dep(value: i32) -> dep_lib::DepStruct {
     dep_lib::MakeDepStruct(value)
