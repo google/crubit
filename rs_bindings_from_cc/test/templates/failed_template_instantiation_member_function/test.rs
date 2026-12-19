@@ -2,7 +2,10 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use failed_template_instantiation_member_function::*;
+use failed_template_instantiation_member_function::{
+    AForHasMethodReturningInt, AForHasMethodReturningVoid, AForNoMethod, HasMethodReturningInt,
+    HasMethodReturningVoid,
+};
 use googletest::{expect_eq, expect_false, expect_true, gtest};
 use method_exists::method_exists;
 
@@ -10,9 +13,16 @@ use method_exists::method_exists;
 /// un-instantiable member function.
 #[gtest]
 fn test_failed_template_instantiation_member_function() {
-    InvokeNoOp(AForNoMethod::default());
-    InvokeMethodReturnAuto(AForHasMethodReturningVoid::default());
-    expect_eq!(1, InvokeMethodReturnAutoAndInt(AForHasMethodReturningInt::default()));
+    failed_template_instantiation_member_function::InvokeNoOp(AForNoMethod::default());
+    failed_template_instantiation_member_function::InvokeMethodReturnAuto(
+        AForHasMethodReturningVoid::default(),
+    );
+    expect_eq!(
+        1,
+        failed_template_instantiation_member_function::InvokeMethodReturnAutoAndInt(
+            AForHasMethodReturningInt::default()
+        )
+    );
 
     expect_true!(method_exists!(AForNoMethod, NoOp));
     expect_false!(method_exists!(AForNoMethod, Call_FailMethod));

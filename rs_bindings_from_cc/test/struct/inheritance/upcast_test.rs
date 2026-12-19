@@ -7,7 +7,7 @@ use ctor::{emplace, CtorNew as _};
 use googletest::{expect_eq, gtest};
 use oops::Upcast as _;
 use oops::VirtualUpcast;
-use upcast::*;
+use upcast::{another_namespace, nonunpin_upcast, Base0, Base1, Base2, Base3, Base4, Derived};
 
 #[gtest]
 fn test_upcast() {
@@ -28,7 +28,7 @@ fn test_upcast() {
 
 #[gtest]
 fn test_virtual_upcast() {
-    use upcast::virtual_inheritance::*;
+    use upcast::virtual_inheritance::{VirtualBase2, VirtualBase3, VirtualDerived};
     let derived = emplace!(VirtualDerived::ctor_new(()));
     let derived = &*derived;
 
@@ -50,7 +50,7 @@ fn test_virtual_upcast() {
 
 #[gtest]
 fn test_virtual_base_with_derived_fields_layout_and_upcast() {
-    use upcast::virtual_inheritance::*;
+    use upcast::virtual_inheritance::{DerivedWithFieldAndVirtualBase, VirtualBaseWithData};
 
     let canary_before: u64 = 0xDEAD_BEEF_CAFE_BABE;
     let derived = emplace!(DerivedWithFieldAndVirtualBase::ctor_new((7i8, 999i64)));
@@ -75,7 +75,9 @@ fn test_virtual_base_with_derived_fields_layout_and_upcast() {
 
 #[gtest]
 fn test_diamond_virtual_inheritance_with_fields() {
-    use upcast::virtual_inheritance::*;
+    use upcast::virtual_inheritance::{
+        DiamondFinal, DiamondLeft, DiamondRight, VirtualBaseWithData,
+    };
 
     let canary_before: u64 = 0x1111_2222_3333_4444;
     let diamond = emplace!(DiamondFinal::ctor_new((111, 222, 33i8, 4444i64)));
@@ -108,7 +110,7 @@ fn test_diamond_virtual_inheritance_with_fields() {
 
 #[gtest]
 fn test_overaligned_virtual_base_with_derived_field() {
-    use upcast::virtual_inheritance::*;
+    use upcast::virtual_inheritance::{DerivedFromOveralignedVirtualBase, OveralignedVirtualBase};
 
     expect_eq!(core::mem::align_of::<DerivedFromOveralignedVirtualBase>(), 32);
     let derived = emplace!(DerivedFromOveralignedVirtualBase::ctor_new(()));

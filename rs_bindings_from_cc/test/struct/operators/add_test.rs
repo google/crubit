@@ -2,7 +2,13 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use add::*;
+use add::{
+    AddableConstMemberByRef, AddableConstMemberByValue, AddableConstMemberInt,
+    AddableFriendByConstRef, AddableFriendByRef, AddableFriendByValue, AddableNonConstMemberByRef,
+    AddableNonConstMemberByValue, AddableNontrivialByValue, AddableOverloaded,
+    AddableReturnsNontrivial, AddableReturnsVoid, UnpinStructByConstRef, UnpinStructByMutRef,
+    UnpinStructByValue,
+};
 use ctor::emplace;
 use googletest::{expect_eq, gtest};
 

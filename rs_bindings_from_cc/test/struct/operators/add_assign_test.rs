@@ -2,7 +2,10 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use add_assign::*;
+use add_assign::{
+    AddAssignFreeByValue, AddAssignFriendByValue, AddAssignInlineFriendByValue,
+    AddAssignMemberByConstRef, AddAssignMemberByRef, AddAssignMemberByValue, AddAssignMemberInt,
+};
 use googletest::prelude::*;
 
 #[gtest]

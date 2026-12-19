@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use googletest::prelude::*;
-use repeatedly_failed_template_instantiation::*;
+use repeatedly_failed_template_instantiation::zz_template_instantiations;
 
 /// Mostly a compile-time test.
 ///
@@ -22,7 +22,7 @@ fn test_instantiable_specializations_still_get_bindings() {
         zz_template_instantiations::__CcTemplateInst20InstantiableTemplateI10IncompleteE::default();
     // SAFETY: the C++ functions ignore the pointer they are handed.
     unsafe {
-        TakesInstantiable1(&raw mut instantiable);
-        TakesInstantiable2(&raw mut instantiable);
+        repeatedly_failed_template_instantiation::TakesInstantiable1(&raw mut instantiable);
+        repeatedly_failed_template_instantiation::TakesInstantiable2(&raw mut instantiable);
     }
 }

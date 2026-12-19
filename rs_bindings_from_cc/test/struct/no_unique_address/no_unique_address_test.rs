@@ -4,7 +4,11 @@
 
 use ctor::emplace;
 use googletest::prelude::*;
-use no_unique_address::*;
+use no_unique_address::{
+    ClassWithFieldsWrittenBeforeEmptyNoUniqueAddressField, FieldInTailPadding,
+    PaddingBetweenFields, Struct, StructWithBitFieldsAndNoUniqueAddressField,
+    StructWithFieldsWrittenBeforeEmptyNoUniqueAddressField,
+};
 
 use ctor::CtorNew as _;
 

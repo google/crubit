@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use googletest::gtest;
-use operator_and::*;
+use operator_and::MyBadClass;
 
 #[gtest]
 fn test() {

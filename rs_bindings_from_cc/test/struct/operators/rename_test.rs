@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use googletest::prelude::*;
-use rename::*;
+use rename::{BitwiseNotAsRustNot, TwoNots};
 
 #[gtest]
 fn test_bitwise_not_as_rust_not() {

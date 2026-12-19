@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use cref::CRef;
-use func_return_and_param_types::*;
 use googletest::{expect_eq, gtest};
 
 // This tests whether Crubit supports template specialization/instantiation in a
@@ -15,11 +14,11 @@ fn test_template_instantiation_in_return_value_and_parameter_type() {
     // specialization/instantiation gets translated to.
 
     // Class template instantiation used as a function return type.
-    let s = CreateInstanceOfMyTemplate(123);
+    let s = func_return_and_param_types::CreateInstanceOfMyTemplate(123);
     // SAFETY: s is alive while s.value() is alive, and no other references exist.
     expect_eq!(123, *unsafe { CRef::unchanging(s.value()) });
 
     // Const-ref to class template instantiation used as a function parameter type.
-    let d = DoubleInstanceOfMyTemplate(&s);
+    let d = func_return_and_param_types::DoubleInstanceOfMyTemplate(&s);
     expect_eq!(123 * 2, d);
 }

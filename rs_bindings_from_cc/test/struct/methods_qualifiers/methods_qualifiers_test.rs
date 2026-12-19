@@ -4,7 +4,7 @@
 
 use ctor::emplace;
 use googletest::prelude::*;
-use methods_qualifiers::*;
+use methods_qualifiers::UnpinStructWithRefQualifiedMethods;
 use std::pin::Pin;
 
 #[gtest]

@@ -2,11 +2,10 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use explicit_specialization::*;
 use googletest::prelude::*;
 
 #[gtest]
 fn test_explicit_specialization_works_correctly() {
-    let x = ReturnX();
+    let x = explicit_specialization::ReturnX();
     expect_eq!(42, x.val);
 }

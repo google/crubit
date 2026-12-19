@@ -4,7 +4,7 @@
 
 use cref::CRef;
 use googletest::{expect_eq, gtest};
-use struct_fields::*;
+use struct_fields::{outer_with_shadowed_type, MyStruct};
 
 // This tests whether Crubit supports template specialization/instantiation in a
 // struct field - see b/228868369.

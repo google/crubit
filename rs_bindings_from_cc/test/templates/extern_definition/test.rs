@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use actual_instantiation::*;
+use actual_instantiation::actual_instantiation_ns;
 use cref::CRef;
 use googletest::{expect_eq, gtest};
 

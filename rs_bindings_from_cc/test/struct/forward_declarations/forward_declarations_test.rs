@@ -240,6 +240,6 @@ fn test_cref_and_cmut_do_not_cast_to_rust_references() {
 fn test_forward_declared_used_as_field_type() {
     // This is a regression test for b/246962427.  This mostly verifies that the
     // generated bindings compile (and are usable at a very basic level).
-    use no_definition_in_headers::no_definition_in_headers::*;
+    use no_definition_in_headers::no_definition_in_headers::Defined;
     let _s = Defined { field: std::ptr::null_mut() };
 }

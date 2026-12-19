@@ -7,7 +7,10 @@
 //! compile.
 
 use googletest::prelude::*;
-use require_explicit_init::*;
+use require_explicit_init::{
+    ContainsExplicitInitField, DerivesExplicitInitField, HasExplicitInitField, NoExplicitInitField,
+    NonAggregateWithIgnoredAttr,
+};
 use static_assertions::{assert_impl_all, assert_not_impl_any};
 
 assert_impl_all!(NoExplicitInitField: Default);

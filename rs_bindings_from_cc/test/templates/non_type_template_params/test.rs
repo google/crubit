@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use googletest::{expect_eq, gtest};
-use non_type_template_params::*;
+use non_type_template_params::{BigNumericConst, MyMultiplierX100, MyMultiplierX1000};
 
 #[gtest]
 fn test_non_type_template_params() {

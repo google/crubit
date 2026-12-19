@@ -2,13 +2,13 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use failed_template_instantiation::*;
+use failed_template_instantiation::{CSpecializedForInt, Ok};
 use googletest::prelude::*;
 
 #[gtest]
 fn test_build() {
     let ok = Ok::default();
-    Func1(ok);
+    failed_template_instantiation::Func1(ok);
     let c = CSpecializedForInt::default();
-    Func2(c);
+    failed_template_instantiation::Func2(c);
 }

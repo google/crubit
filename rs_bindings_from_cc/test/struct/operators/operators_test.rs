@@ -3,7 +3,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use googletest::prelude::*;
-use operators::*;
+use operators::{
+    AllRelationalOperators, IntEqWithBoolRelational, ManyOperators, OnlyGe, OnlyGt, OnlyLe,
+    OperandAlias, OperandByRef, OperandByRefAndValue, OperandByValue, OperandByValueAndRef,
+    OperandByValueWithDestructor, OperandForFreeFunc, OperandForOutOfLineDefinition,
+    OperandForeign, TestStruct1, TestStruct2,
+};
 use static_assertions::{assert_impl_all, assert_not_impl_any};
 
 #[gtest]
