@@ -190,6 +190,7 @@ dependencies = [
  "crubit_feature",
  "dyn_format",
  "flagset",
+ "googletest",
  "itertools",
  "tempfile",
 ]
@@ -226,6 +227,7 @@ dependencies = [
  "cc_bindings_from_rs_run_compiler_test_support",
  "cc_bindings_from_rs_rustversion",
  "code_gen_utils",
+ "googletest",
 ]
 
 [[package]]
@@ -476,6 +478,7 @@ dependencies = [
  "cc_bindings_from_rs_run_compiler_test_support",
  "cc_bindings_from_rs_rustversion",
  "either",
+ "googletest",
  "tempfile",
 ]
 
@@ -486,6 +489,7 @@ dependencies = [
  "cc_bindings_from_rs_run_compiler",
  "cc_bindings_from_rs_run_compiler_test_support",
  "cc_bindings_from_rs_rustversion",
+ "googletest",
  "itertools",
  "tempfile",
 ]
@@ -526,6 +530,9 @@ dependencies = [
 [[package]]
 name = "cc_bindings_from_rs_toposort"
 version = "0.0.0"
+dependencies = [
+ "googletest",
+]
 
 [[package]]
 name = "cc_ffi_types_sys"

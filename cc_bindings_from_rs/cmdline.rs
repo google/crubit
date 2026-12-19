@@ -323,6 +323,7 @@ fn parse_crate_feature(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use googletest::{expect_eq, expect_true, gtest};
 
     use itertools::Itertools;
     use std::path::Path;
@@ -338,7 +339,7 @@ mod tests {
         Cmdline::new(&args)
     }
 
-    #[test]
+    #[gtest]
     fn test_happy_path() {
         let cmdline = new_cmdline([
             "--h-out=foo.h",
@@ -351,19 +352,19 @@ mod tests {
 
         assert_eq!(Path::new("foo.h"), cmdline.h_out);
         assert_eq!(Path::new("foo_impl.rs"), cmdline.rs_out);
-        assert_eq!(
+        expect_eq!(
             Format::parse_with_metavars("<crubit/support/{header}>", &["header"]).unwrap(),
             cmdline.crubit_support_path_format,
         );
-        assert_eq!(Some(PathBuf::from("clang-format.exe")), cmdline.clang_format_exe_path);
-        assert_eq!(Some(PathBuf::from("rustfmt.exe")), cmdline.rustfmt_exe_path);
-        assert!(cmdline.crate_headers.is_empty());
-        assert!(cmdline.rustfmt_config_path.is_none());
+        expect_eq!(Some(PathBuf::from("clang-format.exe")), cmdline.clang_format_exe_path);
+        expect_eq!(Some(PathBuf::from("rustfmt.exe")), cmdline.rustfmt_exe_path);
+        expect_true!(cmdline.crate_headers.is_empty());
+        expect_true!(cmdline.rustfmt_config_path.is_none());
         // Ignoring `rustc_args` in this test - they are covered in a separate
         // test below: `test_rustc_args_happy_path`.
     }
 
-    #[test]
+    #[gtest]
     fn test_rustc_args_happy_path() {
         // Note that this test would fail without the `--` separator.
         let cmdline = new_cmdline([
@@ -379,7 +380,7 @@ mod tests {
         .unwrap();
 
         let rustc_args = &cmdline.rustc_args;
-        assert!(
+        expect_true!(
             itertools::equal(
                 ["cc_bindings_from_rs_unittest_executable", "test.rs", "--crate-type=lib"],
                 rustc_args
@@ -389,7 +390,7 @@ mod tests {
         );
     }
 
-    #[test]
+    #[gtest]
     fn test_here_file() -> anyhow::Result<()> {
         let tmpdir = tempdir()?;
         let tmpfile = tmpdir.path().join("herefile");
@@ -407,10 +408,10 @@ mod tests {
 
         let flag_file_arg = format!("@{}", tmpfile.display());
         let cmdline = new_cmdline([flag_file_arg.as_str()]).unwrap();
-        assert_eq!(Path::new("foo.h"), cmdline.h_out);
-        assert_eq!(Path::new("foo_impl.rs"), cmdline.rs_out);
+        expect_eq!(Path::new("foo.h"), cmdline.h_out);
+        expect_eq!(Path::new("foo_impl.rs"), cmdline.rs_out);
         let rustc_args = &cmdline.rustc_args;
-        assert!(
+        expect_true!(
             itertools::equal(
                 ["cc_bindings_from_rs_unittest_executable", "test.rs", "--crate-type=lib"],
                 rustc_args
@@ -421,7 +422,7 @@ mod tests {
         Ok(())
     }
 
-    #[test]
+    #[gtest]
     fn test_crate_headers_as_multiple_separate_cmdline_args() {
         let cmdline = new_cmdline([
             "--h-out=foo.h",
@@ -444,10 +445,10 @@ mod tests {
         assert_eq!("dep3", cmdline.crate_headers[2].0);
         assert_eq!("path3", cmdline.crate_headers[2].1);
         assert_eq!("dep4", cmdline.crate_headers[3].0);
-        assert_eq!("path4", cmdline.crate_headers[3].1);
+        expect_eq!("path4", cmdline.crate_headers[3].1);
     }
 
-    #[test]
+    #[gtest]
     fn test_parse_crate_header() {
         assert_eq!(parse_crate_header("foo=bar").unwrap(), ("foo".into(), "bar".into()),);
         assert_eq!(
@@ -462,13 +463,13 @@ mod tests {
             parse_crate_header("=bar").unwrap_err().to_string(),
             "Empty crate names are invalid",
         );
-        assert_eq!(
+        expect_eq!(
             parse_crate_header("foo=").unwrap_err().to_string(),
             "Empty include paths are invalid",
         );
     }
 
-    #[test]
+    #[gtest]
     fn test_crate_features_as_multiple_separate_cmdline_args() {
         let cmdline = new_cmdline([
             "--h-out=foo.h",
@@ -498,7 +499,7 @@ mod tests {
             cmdline.crate_features[1].1
         );
         assert_eq!("dep2", cmdline.crate_features[2].0);
-        assert_eq!(
+        expect_eq!(
             flagset::FlagSet::<crubit_feature::CrubitFeature>::from(
                 crubit_feature::CrubitFeature::CtorPlainValues
             ),
@@ -506,7 +507,7 @@ mod tests {
         );
     }
 
-    #[test]
+    #[gtest]
     fn test_parse_crate_feature() {
         assert_eq!(
             parse_crate_feature("foo=supported").unwrap(),
@@ -529,13 +530,13 @@ mod tests {
             parse_crate_feature("=bar").unwrap_err().to_string(),
             "Empty crate names are invalid",
         );
-        assert_eq!(
+        expect_eq!(
             parse_crate_feature("foo=").unwrap_err().to_string(),
             "Invalid Crubit feature name: \"\"",
         );
     }
 
-    #[test]
+    #[gtest]
     fn test_omit_rustfmt_exe_path() {
         let cmdline = new_cmdline([
             "--h-out=foo.h",
@@ -544,11 +545,11 @@ mod tests {
             "--clang-format-exe-path=clang-format.exe",
         ])
         .unwrap();
-        assert_eq!(Some(PathBuf::from("clang-format.exe")), cmdline.clang_format_exe_path);
-        assert_eq!(None, cmdline.rustfmt_exe_path);
+        expect_eq!(Some(PathBuf::from("clang-format.exe")), cmdline.clang_format_exe_path);
+        expect_eq!(None, cmdline.rustfmt_exe_path);
     }
 
-    #[test]
+    #[gtest]
     fn test_omit_clang_format_exe_path() {
         let cmdline = new_cmdline([
             "--h-out=foo.h",
@@ -557,12 +558,12 @@ mod tests {
             "--rustfmt-exe-path=rustfmt.exe",
         ])
         .unwrap();
-        assert_eq!(None, cmdline.clang_format_exe_path);
-        assert_eq!(Some(PathBuf::from("rustfmt.exe")), cmdline.rustfmt_exe_path);
-        assert_eq!(false, cmdline.kythe_annotations);
+        expect_eq!(None, cmdline.clang_format_exe_path);
+        expect_eq!(Some(PathBuf::from("rustfmt.exe")), cmdline.rustfmt_exe_path);
+        expect_eq!(false, cmdline.kythe_annotations);
     }
 
-    #[test]
+    #[gtest]
     fn test_pass_kythe_annotations() {
         let cmdline = new_cmdline([
             "--h-out=foo.h",
@@ -572,12 +573,12 @@ mod tests {
             "--rustfmt-exe-path=rustfmt.exe",
         ])
         .unwrap();
-        assert_eq!(None, cmdline.clang_format_exe_path);
-        assert_eq!(Some(PathBuf::from("rustfmt.exe")), cmdline.rustfmt_exe_path);
-        assert_eq!(true, cmdline.kythe_annotations);
+        expect_eq!(None, cmdline.clang_format_exe_path);
+        expect_eq!(Some(PathBuf::from("rustfmt.exe")), cmdline.rustfmt_exe_path);
+        expect_eq!(true, cmdline.kythe_annotations);
     }
 
-    #[test]
+    #[gtest]
     fn test_ignore_symbols_from_files() {
         let cmdline = new_cmdline([
             "--h-out=foo.h",
@@ -587,13 +588,13 @@ mod tests {
             "--ignore-symbols-from-files=bar.rs",
         ])
         .unwrap();
-        assert_eq!(
+        expect_eq!(
             vec![PathBuf::from("foo.rs"), PathBuf::from("bar.rs")],
             cmdline.ignore_symbols_from_files
         );
     }
 
-    #[test]
+    #[gtest]
     fn test_enable_rmeta_interface() {
         let cmdline = new_cmdline([
             "--h-out=foo.h",
@@ -602,10 +603,10 @@ mod tests {
             "--enable-rmeta-interface",
         ])
         .unwrap();
-        assert_eq!(true, cmdline.enable_rmeta_interface);
+        expect_eq!(true, cmdline.enable_rmeta_interface);
     }
 
-    #[test]
+    #[gtest]
     fn test_enable_rmeta_interface_default() {
         let cmdline = new_cmdline([
             "--h-out=foo.h",
@@ -613,10 +614,10 @@ mod tests {
             "--crubit-support-path-format=<crubit/support/{header}>",
         ])
         .unwrap();
-        assert_eq!(true, cmdline.enable_rmeta_interface);
+        expect_eq!(true, cmdline.enable_rmeta_interface);
     }
 
-    #[test]
+    #[gtest]
     fn test_enable_rmeta_interface_explicit() {
         let cmdline = new_cmdline([
             "--h-out=foo.h",
@@ -625,10 +626,10 @@ mod tests {
             "--enable-rmeta-interface=true",
         ])
         .unwrap();
-        assert_eq!(true, cmdline.enable_rmeta_interface);
+        expect_eq!(true, cmdline.enable_rmeta_interface);
     }
 
-    #[test]
+    #[gtest]
     fn test_enable_rmeta_interface_disabled() {
         let cmdline = new_cmdline([
             "--h-out=foo.h",
@@ -637,6 +638,6 @@ mod tests {
             "--enable-rmeta-interface=false",
         ])
         .unwrap();
-        assert_eq!(false, cmdline.enable_rmeta_interface);
+        expect_eq!(false, cmdline.enable_rmeta_interface);
     }
 }

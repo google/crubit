@@ -48,5 +48,6 @@ crubit_rust_test(
     deps = [
         ":database",
         "//cc_bindings_from_rs:run_compiler_test_support",
+        "@crate_index//:googletest",
     ],
 )

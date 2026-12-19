@@ -25,5 +25,6 @@ crubit_feature = { path = "../../../cargo/common/crubit_feature"}
 dyn_format = { path = "../../../cargo/common/dyn_format"}
 flagset.workspace = true
 [dev-dependencies]
+googletest.workspace = true
 itertools.workspace = true
 tempfile.workspace = true

@@ -11,6 +11,7 @@ use database::{
     rename_c_stdlib_functions, rename_clang_builtin_macros, CratePublicPaths, ExportedPath,
     MergedPublicPaths,
 };
+use googletest::{expect_eq, expect_true, gtest, verify_eq, verify_true};
 use run_compiler_test_support::run_compiler_for_testing;
 use rustc_middle::ty::TyCtxt;
 use rustc_span::def_id::{CrateNum, DefId, DefIndex, LOCAL_CRATE};
@@ -19,20 +20,20 @@ use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::rc::Rc;
 
-#[test]
+#[gtest]
 fn test_rename_clang_builtin_macros() {
     for macro_name in ["unix", "linux", "WIN32", "WINNT", "WIN64", "spirv", "sun"] {
-        assert_eq!(
+        expect_eq!(
             rename_clang_builtin_macros(Rc::from(macro_name)).as_ref(),
             format!("rs_{macro_name}")
         );
     }
-    assert_eq!(rename_clang_builtin_macros(Rc::from("remove")).as_ref(), "remove");
-    assert_eq!(rename_clang_builtin_macros(Rc::from("memchr")).as_ref(), "memchr");
-    assert_eq!(rename_clang_builtin_macros(Rc::from("my_module")).as_ref(), "my_module");
+    expect_eq!(rename_clang_builtin_macros(Rc::from("remove")).as_ref(), "remove");
+    expect_eq!(rename_clang_builtin_macros(Rc::from("memchr")).as_ref(), "memchr");
+    expect_eq!(rename_clang_builtin_macros(Rc::from("my_module")).as_ref(), "my_module");
 }
 
-#[test]
+#[gtest]
 fn test_rename_c_stdlib_functions() {
     for func in [
         "remove",
@@ -116,12 +117,12 @@ fn test_rename_c_stdlib_functions() {
         "tmpfile",
         "tmpnam",
     ] {
-        assert_eq!(rename_c_stdlib_functions(Rc::from(func)).as_ref(), format!("rs_{func}"));
+        expect_eq!(rename_c_stdlib_functions(Rc::from(func)).as_ref(), format!("rs_{func}"));
     }
-    assert_eq!(rename_c_stdlib_functions(Rc::from("unix")).as_ref(), "unix");
-    assert_eq!(rename_c_stdlib_functions(Rc::from("linux")).as_ref(), "linux");
-    assert_eq!(rename_c_stdlib_functions(Rc::from("WIN32")).as_ref(), "WIN32");
-    assert_eq!(rename_c_stdlib_functions(Rc::from("my_module")).as_ref(), "my_module");
+    expect_eq!(rename_c_stdlib_functions(Rc::from("unix")).as_ref(), "unix");
+    expect_eq!(rename_c_stdlib_functions(Rc::from("linux")).as_ref(), "linux");
+    expect_eq!(rename_c_stdlib_functions(Rc::from("WIN32")).as_ref(), "WIN32");
+    expect_eq!(rename_c_stdlib_functions(Rc::from("my_module")).as_ref(), "my_module");
 }
 
 fn exported_path(path: &[&str], name: &str) -> ExportedPath {
@@ -139,16 +140,16 @@ fn exported_path(path: &[&str], name: &str) -> ExportedPath {
 
 /// `ExportedPath`'s final tie-break must compare path segments as strings, not by interner index,
 /// which depends on the order in which the names were interned.
-#[test]
+#[gtest]
 fn test_exported_path_ord_ignores_interning_order() {
     rustc_span::create_default_session_globals_then(|| {
         // Intern the lexicographically larger segment first, so that its interner index is
         // smaller.
         let later = exported_path(&["zzz_crubit_test_module"], "Item");
         let earlier = exported_path(&["aaa_crubit_test_module"], "Item");
-        assert!(later.path[0].as_u32() < earlier.path[0].as_u32());
-        assert_eq!(earlier.cmp(&later), Ordering::Less);
-        assert_eq!(later.cmp(&earlier), Ordering::Greater);
+        expect_true!(later.path[0].as_u32() < earlier.path[0].as_u32());
+        expect_eq!(earlier.cmp(&later), Ordering::Less);
+        expect_eq!(later.cmp(&earlier), Ordering::Greater);
     });
 }
 
@@ -163,7 +164,7 @@ fn spellings<'a>(paths: impl Iterator<Item = &'a ExportedPath>) -> Vec<String> {
 
 /// The smallest path of a definition is its canonical path, whatever the order the paths arrive
 /// in, and the others are its aliases in sorted order.
-#[test]
+#[gtest]
 fn test_crate_public_paths_picks_canonical_path_and_sorts_aliases() {
     rustc_span::create_default_session_globals_then(|| {
         let item = LOCAL_CRATE.as_def_id();
@@ -180,13 +181,13 @@ fn test_crate_public_paths_picks_canonical_path_and_sorts_aliases() {
 
         assert_eq!(spelling(paths.canonical(item).unwrap()), "a::Item");
         assert_eq!(spellings(paths.aliases(item)), ["a::Renamed", "z::Item", "b::c::Item", "Item"]);
-        assert_eq!(spelling(paths.canonical(other_item).unwrap()), "Other");
-        assert_eq!(paths.aliases(other_item).count(), 0);
+        expect_eq!(spelling(paths.canonical(other_item).unwrap()), "Other");
+        expect_eq!(paths.aliases(other_item).count(), 0);
 
-        assert_eq!(paths.def_ids().collect::<HashSet<_>>(), HashSet::from([item, other_item]));
+        expect_eq!(paths.def_ids().collect::<HashSet<_>>(), HashSet::from([item, other_item]));
         let unknown_item = DefId { krate: LOCAL_CRATE, index: DefIndex::from_u32(2) };
-        assert!(paths.canonical(unknown_item).is_none());
-        assert_eq!(paths.aliases(unknown_item).count(), 0);
+        expect_true!(paths.canonical(unknown_item).is_none());
+        expect_eq!(paths.aliases(unknown_item).count(), 0);
     });
 }
 
@@ -209,9 +210,9 @@ fn combined_paths(
 /// supplies its canonical path, whichever crate is added first, and between crates of the same
 /// rank the smallest canonical path wins. The paths of each other crate follow the aliases of the
 /// canonical path's crate, in their own order.
-#[test]
-fn test_merged_public_paths_extend_respects_crate_ownership() {
-    run_compiler_for_testing("", |tcx| {
+#[gtest]
+fn test_merged_public_paths_extend_respects_crate_ownership() -> googletest::Result<()> {
+    run_compiler_for_testing("", |tcx| -> googletest::Result<()> {
         let crate_named = |name: &str| {
             *tcx.crates(()).iter().find(|krate| tcx.crate_name(**krate).as_str() == name).unwrap()
         };
@@ -243,15 +244,15 @@ fn test_merged_public_paths_extend_respects_crate_ownership() {
         // The defining crate keeps its canonical path, although the local crate's is shorter.
         for krate_paths in [[&local_paths, &core_paths], [&core_paths, &local_paths]] {
             let (canonical, aliases) = combined_paths(tcx, core_item, &krate_paths);
-            assert_eq!(canonical, (core, "m::Item".into()));
-            assert_eq!(aliases, ["m::n::Deep", "Item", "x::Alias"]);
+            verify_eq!(canonical, (core, "m::Item".into()))?;
+            verify_eq!(aliases, ["m::n::Deep", "Item", "x::Alias"])?;
         }
 
         // `std` re-exporting a definition of `core` outranks any other re-exporting crate.
         for krate_paths in [[&local_paths, &std_paths], [&std_paths, &local_paths]] {
             let (canonical, aliases) = combined_paths(tcx, core_item, &krate_paths);
-            assert_eq!(canonical, (std, "s::t::Item".into()));
-            assert_eq!(aliases, ["Item", "x::Alias"]);
+            verify_eq!(canonical, (std, "s::t::Item".into()))?;
+            verify_eq!(aliases, ["Item", "x::Alias"])?;
         }
 
         // The defining crate outranks `std` as well.
@@ -259,14 +260,14 @@ fn test_merged_public_paths_extend_respects_crate_ownership() {
             [[&local_paths, &std_paths, &core_paths], [&core_paths, &std_paths, &local_paths]]
         {
             let (canonical, aliases) = combined_paths(tcx, core_item, &krate_paths);
-            assert_eq!(canonical, (core, "m::Item".into()));
-            assert_eq!(aliases, ["m::n::Deep", "s::t::Item", "Item", "x::Alias"]);
+            verify_eq!(canonical, (core, "m::Item".into()))?;
+            verify_eq!(aliases, ["m::n::Deep", "s::t::Item", "Item", "x::Alias"])?;
         }
 
         // A definition is only added if it is kept.
         let mut kept_paths = MergedPublicPaths::default();
         kept_paths.extend(tcx, &core_paths, |def_id| def_id == core_item);
-        assert!(kept_paths.canonical(std.as_def_id()).is_none());
+        verify_true!(kept_paths.canonical(std.as_def_id()).is_none())?;
 
         // A definition of `std` that only `core` and the local crate have paths for: neither
         // crate owns it, so the smallest of all their paths is canonical.
@@ -281,8 +282,8 @@ fn test_merged_public_paths_extend_respects_crate_ownership() {
         ]);
         for krate_paths in [[&local_paths, &core_paths], [&core_paths, &local_paths]] {
             let (canonical, aliases) = combined_paths(tcx, std_item, &krate_paths);
-            assert_eq!(canonical, (LOCAL_CRATE, "Item".into()));
-            assert_eq!(aliases, ["x::Alias", "a::Item", "a::b::Item"]);
+            verify_eq!(canonical, (LOCAL_CRATE, "Item".into()))?;
+            verify_eq!(aliases, ["x::Alias", "a::Item", "a::b::Item"])?;
         }
 
         // When the canonical paths of two such crates compare equal, the crate added first keeps
@@ -293,8 +294,12 @@ fn test_merged_public_paths_extend_respects_crate_ownership() {
             [([&local_paths, &core_paths], LOCAL_CRATE), ([&core_paths, &local_paths], core)]
         {
             let (canonical, aliases) = combined_paths(tcx, std_item, &krate_paths);
-            assert_eq!(canonical, (first_krate, "Item".into()));
-            assert_eq!(aliases, ["Item"]);
+            verify_eq!(canonical, (first_krate, "Item".into()))?;
+            verify_eq!(aliases, ["Item"])?;
         }
-    });
+
+        Ok(())
+    })?;
+
+    Ok(())
 }

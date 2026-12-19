@@ -130,6 +130,7 @@ crubit_rust_test(
     # We don't yet support running rustc itself on macOS (we only target macOS).
     tags = ["not_run:mac"],
     deps = [
+        "@crate_index//:googletest",
         "@crate_index//:itertools",  # v0_13
         "@crate_index//:tempfile",  # v3
     ],
@@ -155,6 +156,7 @@ crubit_rust_test(
         ":crubit_attr",
         ":run_compiler_test_support",
         "@crate_index//:anyhow",  # v1
+        "@crate_index//:googletest",
     ],
 )
 
@@ -178,6 +180,7 @@ crubit_rust_test(
     tags = ["not_run:mac"],
     deps = [
         ":run_compiler_test_support",
+        "@crate_index//:googletest",
         "@crate_index//:tempfile",  # v3
     ],
 )
@@ -216,6 +219,7 @@ crubit_rust_test(
     tags = ["not_run:mac"],
     deps = [
         ":run_compiler_test_support",
+        "@crate_index//:googletest",
     ],
 )
 
@@ -228,6 +232,9 @@ rust_library(
 crubit_rust_test(
     name = "toposort_test",
     crate = ":toposort",
+    deps = [
+        "@crate_index//:googletest",
+    ],
 )
 
 rust_proc_macro(

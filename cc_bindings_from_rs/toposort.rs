@@ -284,6 +284,7 @@ impl<'a, NodeId, CmpFn> Eq for HeapNode<'a, NodeId, CmpFn> where
 
 #[cfg(test)]
 mod tests {
+    use googletest::{expect_eq, gtest};
     /// Test helper providing simplified API for `super::toposort`:
     /// - `NodeId`s are integers
     /// - The `preferred_order` is the natural order of integers
@@ -302,53 +303,53 @@ mod tests {
         (result.ordered, result.failed)
     }
 
-    #[test]
+    #[gtest]
     fn test_toposort_empty() {
         let (ordered, failed) = toposort(&[], &[]);
-        assert_eq!(ordered, vec![]);
-        assert_eq!(failed, vec![]);
+        expect_eq!(ordered, vec![]);
+        expect_eq!(failed, vec![]);
     }
 
-    #[test]
+    #[gtest]
     fn test_toposort_no_deps() {
         let (ordered, failed) = toposort(&[1, 4, 2, 3], &[]);
-        assert_eq!(ordered, vec![1, 2, 3, 4]);
-        assert_eq!(failed, vec![]);
+        expect_eq!(ordered, vec![1, 2, 3, 4]);
+        expect_eq!(failed, vec![]);
     }
 
-    #[test]
+    #[gtest]
     fn test_toposort_deps_compatible_with_preferred_order() {
         let (ordered, failed) = toposort(&[1, 4, 2, 3], &[(2, 3)]);
-        assert_eq!(ordered, vec![1, 2, 3, 4]);
-        assert_eq!(failed, vec![]);
+        expect_eq!(ordered, vec![1, 2, 3, 4]);
+        expect_eq!(failed, vec![]);
     }
 
-    #[test]
+    #[gtest]
     fn test_toposort_deps_incompatible_with_preferred_order() {
         let (ordered, failed) = toposort(&[1, 4, 2, 3], &[(3, 2)]);
-        assert_eq!(ordered, vec![1, 3, 2, 4]);
-        assert_eq!(failed, vec![]);
+        expect_eq!(ordered, vec![1, 3, 2, 4]);
+        expect_eq!(failed, vec![]);
     }
 
-    #[test]
+    #[gtest]
     fn test_toposort_cycle() {
         let (ordered, failed) = toposort(&[1, 2, 3, 4, 5, 6, 7], &[(3, 5), (5, 6), (6, 5), (5, 7)]);
-        assert_eq!(ordered, vec![1, 2, 3, 4]);
-        assert_eq!(failed, vec![5, 6, 7]);
+        expect_eq!(ordered, vec![1, 2, 3, 4]);
+        expect_eq!(failed, vec![5, 6, 7]);
     }
 
-    #[test]
+    #[gtest]
     fn test_toposort_preserves_input_order_with_equal_preference() {
         let input = vec![1, 2, 3, 4, 5];
         for _ in 0..100 {
             let nodes = input.iter().copied();
             let result = super::toposort(nodes, vec![], |_, _| std::cmp::Ordering::Equal);
-            assert_eq!(result.ordered, input, "The output should preserve the original input order when all elements have equal preference.");
-            assert_eq!(result.failed, vec![]);
+            expect_eq!(result.ordered, input, "The output should preserve the original input order when all elements have equal preference.");
+            expect_eq!(result.failed, vec![]);
         }
     }
 
-    #[test]
+    #[gtest]
     fn test_example() {
         // TODO: Remove this test once rustdoc examples of the `toposort` function are
         // directly tested (currently Bazel doesn't support running rustdoc
@@ -365,7 +366,7 @@ mod tests {
             ],
             Ord::cmp,
         );
-        assert_eq!(ordered, vec![101, 102, 103, 104, 201, 203, 202, 204]);
-        assert_eq!(failed, vec![901, 902, 903]);
+        expect_eq!(ordered, vec![101, 102, 103, 104, 201, 203, 202, 204]);
+        expect_eq!(failed, vec![901, 902, 903]);
     }
 }

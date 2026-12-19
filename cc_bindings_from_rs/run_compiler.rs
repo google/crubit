@@ -211,6 +211,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use googletest::{expect_eq, expect_false, gtest};
     use run_compiler_test_support::setup_rustc_target_for_testing;
     use run_compiler_test_support::sysroot_path;
     use tempfile::tempdir;
@@ -224,7 +225,7 @@ mod tests {
                 }
             "#;
 
-    #[test]
+    #[gtest]
     fn test_run_compiler_rustc_error_propagation() -> Result<()> {
         let rustc_args = vec![
             "run_compiler_unittest_executable".to_string(),
@@ -234,40 +235,40 @@ mod tests {
             .expect_err("--unrecognized-rustc-flag should trigger an error");
 
         let msg = format!("{err:#}");
-        assert_eq!("Errors reported by Rust compiler.", msg);
+        expect_eq!("Errors reported by Rust compiler.", msg);
         Ok(())
     }
 
     /// `test_run_compiler_empty_args` tests that we gracefully handle scenarios
     /// where `rustc` doesn't compile anything (e.g. when there are no
     /// cmdline args).
-    #[test]
+    #[gtest]
     fn test_run_compiler_no_args_except_argv0() -> Result<()> {
         let rustc_args = vec!["run_compiler_unittest_executable".to_string()];
         let err = run_compiler(&rustc_args, |_tcx| Ok(()))
             .expect_err("Empty `rustc_args` should trigger an error");
 
         let msg = format!("{err:#}");
-        assert_eq!("The Rust compiler had no crate to compile and analyze", msg);
+        expect_eq!("The Rust compiler had no crate to compile and analyze", msg);
         Ok(())
     }
 
     /// `test_run_compiler_help` tests that we gracefully handle scenarios where
     /// `rustc` doesn't compile anything (e.g. when passing `--help`).
-    #[test]
+    #[gtest]
     fn test_run_compiler_help() -> Result<()> {
         let rustc_args = vec!["run_compiler_unittest_executable".to_string(), "--help".to_string()];
         let err = run_compiler(&rustc_args, |_tcx| Ok(()))
             .expect_err("--help passed to rustc should trigger an error");
 
         let msg = format!("{err:#}");
-        assert_eq!("The Rust compiler had no crate to compile and analyze", msg);
+        expect_eq!("The Rust compiler had no crate to compile and analyze", msg);
         Ok(())
     }
 
     /// `test_run_compiler_no_output_file` tests that we stop the compilation
     /// midway (i.e. that we return `Stop` from `after_analysis`).
-    #[test]
+    #[gtest]
     fn test_run_compiler_no_output_file() -> Result<()> {
         let tmpdir = tempdir()?;
 
@@ -294,7 +295,7 @@ mod tests {
         run_compiler(&rustc_args, |_tcx| Ok(()))?;
 
         // Verify that compilation didn't continue after the initial analysis.
-        assert!(!out_path.exists());
+        expect_false!(out_path.exists());
         Ok(())
     }
 }
