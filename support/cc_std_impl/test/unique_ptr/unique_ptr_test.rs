@@ -332,3 +332,90 @@ fn test_unique_ptr_try_emplace_error() {
 }
 
 struct NotUnpin(i32, PhantomPinned);
+
+#[gtest]
+fn test_virtual_unique_ptr_is_cref_arg() {
+    use cref::CRefArg;
+    let vp = new_rust_virtual(3);
+    let p: *const RustVirtual = CRefArg::<RustVirtual>::into_ptr(&vp);
+    expect_eq!(p, &raw const *vp);
+}
+
+#[gtest]
+fn test_unique_ptr_cref_arg_points_to_the_pointee() {
+    use cref::CRefArg;
+    let up = unique_ptr::new(5);
+    expect_eq!(CRefArg::<i32>::into_ptr(&up), unique_ptr::as_ptr(&up));
+}
+
+#[gtest]
+#[should_panic(expected = "dereferencing a null unique_ptr")]
+fn test_unique_ptr_cref_arg_null_panics() {
+    use cref::CRefArg;
+    // SAFETY: `from_raw` accepts a null pointer.
+    let up = unsafe { unique_ptr::<i32>::from_raw(std::ptr::null_mut()) };
+    let _ = CRefArg::<i32>::into_ptr(&up);
+}
+
+#[gtest]
+#[should_panic(expected = "dereferencing a null virtual_unique_ptr")]
+fn test_virtual_unique_ptr_cref_arg_null_panics() {
+    use cref::CRefArg;
+    // SAFETY: `from_raw` accepts a null pointer.
+    let vp = unsafe { virtual_unique_ptr::<RustVirtual>::from_raw(std::ptr::null_mut()) };
+    let _ = CRefArg::<RustVirtual>::into_ptr(&vp);
+}
+
+#[gtest]
+fn test_unique_ptr_cmut_arg_points_to_the_pointee() {
+    use cref::{CMut, CMutArg};
+    let mut up = unique_ptr::new(5);
+    let expected = unique_ptr::get(&up);
+    let p = CMut::as_mut_ptr(CMutArg::<i32>::into_cmut(&mut up));
+    expect_eq!(p, expected);
+    // SAFETY: `p` points to the pointee, which nothing else uses meanwhile.
+    unsafe { *p += 1 };
+    expect_eq!(*up, 6);
+}
+
+#[gtest]
+#[should_panic(expected = "dereferencing a null unique_ptr")]
+fn test_unique_ptr_cmut_arg_null_panics() {
+    use cref::CMutArg;
+    // SAFETY: `from_raw` accepts a null pointer.
+    let mut up = unsafe { unique_ptr::<i32>::from_raw(std::ptr::null_mut()) };
+    let _ = CMutArg::<i32>::into_cmut(&mut up);
+}
+
+#[gtest]
+fn test_virtual_unique_ptr_cmut_arg_points_to_the_pointee() {
+    use cref::{CMut, CMutArg};
+    let mut vp = new_rust_virtual(1);
+    let expected: *mut RustVirtual = &raw mut *vp;
+    let p = CMut::as_mut_ptr(CMutArg::<RustVirtual>::into_cmut(&mut vp));
+    expect_eq!(p, expected);
+    // SAFETY: `p` points to the pointee, which nothing else uses meanwhile.
+    unsafe { (*p).val = 2 };
+    expect_eq!(vp.val, 2);
+}
+
+#[gtest]
+#[should_panic(expected = "dereferencing a null virtual_unique_ptr")]
+fn test_virtual_unique_ptr_cmut_arg_null_panics() {
+    use cref::CMutArg;
+    // SAFETY: `from_raw` accepts a null pointer.
+    let mut vp = unsafe { virtual_unique_ptr::<RustVirtual>::from_raw(std::ptr::null_mut()) };
+    let _ = CMutArg::<RustVirtual>::into_cmut(&mut vp);
+}
+
+/// `&mut unique_ptr<T>` is a `CMutArg<T>` only if `T: Unpin`, as for `DerefMut`.
+mod cmut_arg_unique_ptr {
+    use super::RustVirtual;
+    use cc_std::std::{unique_ptr, virtual_unique_ptr};
+    use cref::CMutArg;
+    use static_assertions::{assert_impl_all, assert_not_impl_any};
+    struct NotUnpin(core::marker::PhantomPinned);
+    assert_impl_all!(&'static mut unique_ptr<i32>: CMutArg<'static, i32>);
+    assert_impl_all!(&'static mut virtual_unique_ptr<RustVirtual>: CMutArg<'static, RustVirtual>);
+    assert_not_impl_any!(&'static mut unique_ptr<NotUnpin>: CMutArg<'static, NotUnpin>);
+}

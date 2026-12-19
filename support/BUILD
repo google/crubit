@@ -46,6 +46,7 @@ rust_test(
     deps = [
         ":cref",
         "@crate_index//:googletest",
+        "@crate_index//:static_assertions",  # v1
     ],
 )
 
@@ -219,6 +220,17 @@ rust_test(
     deps = [
         ":forward_declare",
         "@crate_index//:googletest",
+    ],
+)
+
+rust_test(
+    name = "forward_declare_cmut_arg_test",
+    srcs = ["forward_declare_cmut_arg_test.rs"],
+    deps = [
+        ":cref",
+        ":forward_declare",
+        "@crate_index//:googletest",
+        "@crate_index//:static_assertions",  # v1
     ],
 )
 
