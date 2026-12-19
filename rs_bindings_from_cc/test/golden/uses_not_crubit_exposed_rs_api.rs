@@ -58,6 +58,14 @@ impl Default for CannotUpcastInCrubit {
     }
 }
 
+// 'CannotUpcastInCrubit' cannot be upcasted to 'NotCrubitExposed' because the base type doesn't have Crubit bindings: crubit.rs/errors/unknown_target: the type is defined in
+//   rs_bindings_from_cc/test/golden/not_crubit_exposed.h
+// which is not a public header of any Crubit-enabled target that
+//   //rs_bindings_from_cc/test/golden:uses_not_crubit_exposed_cc
+// depends on directly. Either enable Crubit on the library that provides the header,
+// add that library as a direct dependency (and `#include` the header directly),
+// or move the type to a public header.
+
 pub mod c9 { // error: class `c9::Co` could not be bound
              //   Class templates are not yet supported
 }

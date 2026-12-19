@@ -13,7 +13,9 @@ use database::code_snippet::{
     RecursivelyPinnedAttr, SendSyncImpl, SizeofImpl, StructOrUnion, Thunk, ThunkImpl, UpcastImpl,
     UpcastImplBody, Visibility,
 };
-use database::rs_snippet::{should_derive_clone, RsTypeKind};
+use database::rs_snippet::{
+    should_derive_clone, should_suppress_all_inherent_methods_of_record, RsTypeKind,
+};
 use database::{intern, BindingsGenerator};
 use error_report::ensure;
 use flagset::FlagSet;
@@ -207,8 +209,7 @@ fn collect_unqualified_member_functions_from_all_bases(
 
             match item {
                 Item::Record(base_record) => {
-                    // Inherited methods are forwarded by upcasting `self`.
-                    if upcast_blocker(db, record, base_record).is_some() {
+                    if !can_forward_inherited_members_from_base(db, record, base_record) {
                         return vec![];
                     }
                     // Constructors and destructors are not inherited as methods in C++ (even if
@@ -239,15 +240,39 @@ fn has_lifetime_params(db: &BindingsGenerator, record: &FfiRc<Record>) -> bool {
         .is_ok_and(|r| !r.lifetime_inputs().is_empty())
 }
 
-/// Returns why a reference to `record` can't be upcast to a reference to its base class
-/// `base_record`, or `None` if it can.
-fn upcast_blocker(
+/// Checks whether `record` can be upcast to its base class `base_record`, and if so returns the
+/// `RsTypeKind` of `base_record` (or an explanatory error message if upcasting is blocked).
+fn upcast_base(
     db: &BindingsGenerator,
     record: &Record,
     base_record: &FfiRc<Record>,
-) -> Option<String> {
+) -> std::result::Result<RsTypeKind, String> {
+    let Ok(base_type) = db.rs_type_kind(base_record.as_ref().into()) else {
+        // The base type is unknown to Crubit, so don't generate upcast code for it.
+        return Err(format!(
+            "'{}' cannot be upcasted to '{}' because the base type doesn't have Crubit bindings.",
+            record.cc_name(),
+            base_record.cc_name(),
+        ));
+    };
+    if let RsTypeKind::Error { error, .. } = base_type {
+        return Err(format!(
+            "'{}' cannot be upcasted to '{}' because the base type doesn't have Crubit bindings: \
+             {error}",
+            record.cc_name(),
+            base_record.cc_name(),
+        ));
+    }
+    if base_type.is_bridge_type() {
+        return Err(format!(
+            "'{}' cannot be upcasted to '{}' because '{}' is a bridged type.",
+            record.cc_name(),
+            base_record.cc_name(),
+            base_record.cc_name(),
+        ));
+    }
     if record.is_packed() {
-        return Some(format!(
+        return Err(format!(
             "'{}' cannot be upcasted to '{}' because '{}' is packed, so its base class subobjects \
              may be misaligned.",
             record.cc_name(),
@@ -259,7 +284,7 @@ fn upcast_blocker(
     // (b/481405536), so mutating a base class subobject through a `&Base` created from a `&Derived`
     // is UB. That is only possible if `Base` has interior mutability, which a `Copy` type can't.
     if record.should_derive_copy() && !base_record.should_derive_copy() {
-        return Some(format!(
+        return Err(format!(
             "'{}' cannot be upcasted to '{}' because '{}' may have interior mutability, but '{}' \
              represents it as immutable bytes (b/481405536).",
             record.cc_name(),
@@ -269,14 +294,41 @@ fn upcast_blocker(
         ));
     }
     if has_lifetime_params(db, base_record) {
-        return Some(format!(
+        return Err(format!(
             "'{}' cannot be upcasted to '{}' because '{}' has lifetime parameters.",
             record.cc_name(),
             base_record.cc_name(),
             base_record.cc_name(),
         ));
     }
-    None
+    if matches!(base_type, RsTypeKind::Record { uniform_repr_template_type: Some(_), .. }) {
+        return Err(format!(
+            "'{}' cannot be upcasted to '{}' because '{}' is bound as a handwritten Rust type.",
+            record.cc_name(),
+            base_record.cc_name(),
+            base_record.cc_name(),
+        ));
+    }
+    Ok(base_type)
+}
+
+/// Returns whether inherited member functions from `base_record` can be forwarded onto `record`.
+fn can_forward_inherited_members_from_base(
+    db: &BindingsGenerator,
+    record: &Record,
+    base_record: &FfiRc<Record>,
+) -> bool {
+    // Inherited methods are forwarded by upcasting `self`.
+    let Ok(base_type) = upcast_base(db, record, base_record) else {
+        return false;
+    };
+    // TODO(b/416658904): Support forwarding from base records owned by another target.
+    // Base records owned by another target (such as `preferred_name` template specializations)
+    // do not emit thunks in the current crate.
+    if !db.ir().is_current_target(base_record.as_ref().owning_target()) {
+        return false;
+    }
+    !should_suppress_all_inherent_methods_of_record(&base_type)
 }
 
 /// Implementation of `BindingsGenerator::collect_unqualified_member_functions`.
@@ -1628,26 +1680,13 @@ fn cc_struct_upcast_impl(
         let Some(Item::Record(base_record)) = db.ir().get_decl(base.base_record_id()) else {
             continue;
         };
-        let Ok(base_type) = db.rs_type_kind(base_record.as_ref().into()) else {
-            // The base type is unknown to Crubit, so don't generate upcast code for it.
-            upcast_impls.push(Err(format!(
-                "'{}' cannot be upcasted to '{}' because the base type doesn't have Crubit bindings.",
-                record.cc_name(),
-                base_record.cc_name(),
-            )));
-            continue;
+        let base_type = match upcast_base(db, record, base_record) {
+            Ok(base_type) => base_type,
+            Err(reason) => {
+                upcast_impls.push(Err(reason));
+                continue;
+            }
         };
-        if let RsTypeKind::Error { .. } = base_type {
-            continue;
-        }
-        if base_type.is_bridge_type() {
-            // The base class isn't directly represented in Rust, so we can't upcast to it.
-            continue;
-        }
-        if let Some(reason) = upcast_blocker(db, record, base_record) {
-            upcast_impls.push(Err(reason));
-            continue;
-        }
         let base_name = base_type.to_token_stream(db);
         let body = if let Some(offset) = base.offset() {
             upcastable_bases
