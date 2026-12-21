@@ -11,11 +11,14 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::boxes_golden::Holder>() == 8);
 const _: () = assert!(::core::mem::align_of::<::boxes_golden::Holder>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uboxes_ugolden_x0000003a_x0000003aHolder(
-    __ret_ptr: *mut ::boxes_golden::Holder,
+    __ret_ptr: __crubit::Return<::boxes_golden::Holder>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::boxes_golden::Holder as ::core::default::Default>::default());
@@ -49,7 +52,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_uboxes_ugolden_x0000003a_x0000003aTracke
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_uboxes_ugolden_x0000003a_x0000003aTracked(
     __self: &'static ::boxes_golden::Tracked,
-    __ret_ptr: *mut ::boxes_golden::Tracked,
+    __ret_ptr: __crubit::Return<::boxes_golden::Tracked>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::boxes_golden::Tracked as ::core::clone::Clone>::clone(__self));
@@ -74,7 +77,7 @@ const _: () = assert!(::core::mem::offset_of!(::boxes_golden::UnmovableHolder, b
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_clone_uhandle(
     t: &'static ::boxes_golden::Tracked,
-    __ret_ptr: *mut ::boxes_golden::Tracked,
+    __ret_ptr: __crubit::Return<::boxes_golden::Tracked>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::clone_handle(t));
@@ -82,46 +85,46 @@ unsafe extern "C" fn __crubit_thunk_clone_uhandle(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_consume_ubox(
-    b: *mut ::alloc::boxed::Box<i32, ::alloc::alloc::Global>,
+    b: __crubit::ByPtr<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
 ) -> i32 {
     unsafe {
-        let b = b.read();
+        let b = b.take();
         ::boxes_golden::consume_box(b)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_consume_uopt_ubox(
-    o: *mut ::core::option::Option<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
+    o: __crubit::ByPtr<::core::option::Option<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>>,
 ) -> i32 {
     unsafe {
-        let o = o.read();
+        let o = o.take();
         ::boxes_golden::consume_opt_box(o)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_consume_uslice_ubox(
-    b: *mut ::alloc::boxed::Box<[i32], ::alloc::alloc::Global>,
+    b: __crubit::ByPtr<::alloc::boxed::Box<[i32], ::alloc::alloc::Global>>,
 ) -> usize {
     unsafe {
-        let b = b.read();
+        let b = b.take();
         ::boxes_golden::consume_slice_box(b)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_consume_ustr_ubox(
-    s: *mut ::alloc::boxed::Box<str, ::alloc::alloc::Global>,
+    s: __crubit::ByPtr<::alloc::boxed::Box<str, ::alloc::alloc::Global>>,
 ) -> usize {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::boxes_golden::consume_str_box(s)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_consume_utracked(
-    _b: *mut ::alloc::boxed::Box<::boxes_golden::Tracked, ::alloc::alloc::Global>,
+    _b: __crubit::ByPtr<::alloc::boxed::Box<::boxes_golden::Tracked, ::alloc::alloc::Global>>,
 ) -> () {
     unsafe {
-        let _b = _b.read();
+        let _b = _b.take();
         ::boxes_golden::consume_tracked(_b)
     }
 }
@@ -132,7 +135,7 @@ unsafe extern "C" fn __crubit_thunk_holder_uvalue(h: &'static ::boxes_golden::Ho
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_ubox(
     x: i32,
-    __ret_ptr: *mut ::alloc::boxed::Box<i32, ::alloc::alloc::Global>,
+    __ret_ptr: __crubit::Return<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_box(x));
@@ -140,7 +143,9 @@ unsafe extern "C" fn __crubit_thunk_make_ubox(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_ubox_unot_uunpin(
-    __ret_ptr: *mut ::alloc::boxed::Box<::boxes_golden::NotUnpin, ::alloc::alloc::Global>,
+    __ret_ptr: __crubit::Return<
+        ::alloc::boxed::Box<::boxes_golden::NotUnpin, ::alloc::alloc::Global>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_box_not_unpin());
@@ -148,14 +153,16 @@ unsafe extern "C" fn __crubit_thunk_make_ubox_unot_uunpin(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_uboxed_upoint(
-    __ret_ptr: *mut ::alloc::boxed::Box<::boxes_golden::Point, ::alloc::alloc::Global>,
+    __ret_ptr: __crubit::Return<::alloc::boxed::Box<::boxes_golden::Point, ::alloc::alloc::Global>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_boxed_point());
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_make_uholder(__ret_ptr: *mut ::boxes_golden::Holder) -> () {
+unsafe extern "C" fn __crubit_thunk_make_uholder(
+    __ret_ptr: __crubit::Return<::boxes_golden::Holder>,
+) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_holder());
     }
@@ -163,7 +170,9 @@ unsafe extern "C" fn __crubit_thunk_make_uholder(__ret_ptr: *mut ::boxes_golden:
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_uopt_ubox(
     some: bool,
-    __ret_ptr: *mut ::core::option::Option<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_opt_box(some));
@@ -172,7 +181,9 @@ unsafe extern "C" fn __crubit_thunk_make_uopt_ubox(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_uopt_ubox_uslice(
     some: bool,
-    __ret_ptr: *mut ::core::option::Option<::alloc::boxed::Box<[i32], ::alloc::alloc::Global>>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<::alloc::boxed::Box<[i32], ::alloc::alloc::Global>>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_opt_box_slice(some));
@@ -181,7 +192,9 @@ unsafe extern "C" fn __crubit_thunk_make_uopt_ubox_uslice(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_uopt_ubox_ustr(
     some: bool,
-    __ret_ptr: *mut ::core::option::Option<::alloc::boxed::Box<str, ::alloc::alloc::Global>>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<::alloc::boxed::Box<str, ::alloc::alloc::Global>>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_opt_box_str(some));
@@ -190,8 +203,10 @@ unsafe extern "C" fn __crubit_thunk_make_uopt_ubox_ustr(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_uopt_upin_ubox(
     some: bool,
-    __ret_ptr: *mut ::core::option::Option<
-        ::core::pin::Pin<::alloc::boxed::Box<::boxes_golden::NotUnpin, ::alloc::alloc::Global>>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<
+            ::core::pin::Pin<::alloc::boxed::Box<::boxes_golden::NotUnpin, ::alloc::alloc::Global>>,
+        >,
     >,
 ) -> () {
     unsafe {
@@ -200,7 +215,7 @@ unsafe extern "C" fn __crubit_thunk_make_uopt_upin_ubox(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_upin_ubox(
-    __ret_ptr: *mut ::core::pin::Pin<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
+    __ret_ptr: __crubit::Return<::core::pin::Pin<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_pin_box());
@@ -208,8 +223,8 @@ unsafe extern "C" fn __crubit_thunk_make_upin_ubox(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_upin_ubox_unot_uunpin(
-    __ret_ptr: *mut ::core::pin::Pin<
-        ::alloc::boxed::Box<::boxes_golden::NotUnpin, ::alloc::alloc::Global>,
+    __ret_ptr: __crubit::Return<
+        ::core::pin::Pin<::alloc::boxed::Box<::boxes_golden::NotUnpin, ::alloc::alloc::Global>>,
     >,
 ) -> () {
     unsafe {
@@ -219,7 +234,7 @@ unsafe extern "C" fn __crubit_thunk_make_upin_ubox_unot_uunpin(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_uslice_ubox(
     n: usize,
-    __ret_ptr: *mut ::alloc::boxed::Box<[i32], ::alloc::alloc::Global>,
+    __ret_ptr: __crubit::Return<::alloc::boxed::Box<[i32], ::alloc::alloc::Global>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_slice_box(n));
@@ -227,7 +242,7 @@ unsafe extern "C" fn __crubit_thunk_make_uslice_ubox(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_ustr_ubox(
-    __ret_ptr: *mut ::alloc::boxed::Box<str, ::alloc::alloc::Global>,
+    __ret_ptr: __crubit::Return<::alloc::boxed::Box<str, ::alloc::alloc::Global>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_str_box());
@@ -235,7 +250,9 @@ unsafe extern "C" fn __crubit_thunk_make_ustr_ubox(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_utracked_ubox(
-    __ret_ptr: *mut ::alloc::boxed::Box<::boxes_golden::Tracked, ::alloc::alloc::Global>,
+    __ret_ptr: __crubit::Return<
+        ::alloc::boxed::Box<::boxes_golden::Tracked, ::alloc::alloc::Global>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_tracked_box());
@@ -243,7 +260,7 @@ unsafe extern "C" fn __crubit_thunk_make_utracked_ubox(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_uunmovable_uholder(
-    __ret_ptr: *mut ::boxes_golden::UnmovableHolder,
+    __ret_ptr: __crubit::Return<::boxes_golden::UnmovableHolder>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::boxes_golden::make_unmovable_holder());
@@ -257,19 +274,21 @@ unsafe extern "C" fn __crubit_thunk_mutate_ubox(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_opt_ubox_uvalue(
-    o: *mut ::core::option::Option<&'static ::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
+    o: __crubit::ByPtr<
+        ::core::option::Option<&'static ::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
+    >,
 ) -> i32 {
     unsafe {
-        let o = o.read();
+        let o = o.take();
         ::boxes_golden::opt_box_value(o)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_point_ux(
-    b: *mut ::alloc::boxed::Box<::boxes_golden::Point, ::alloc::alloc::Global>,
+    b: __crubit::ByPtr<::alloc::boxed::Box<::boxes_golden::Point, ::alloc::alloc::Global>>,
 ) -> i32 {
     unsafe {
-        let b = b.read();
+        let b = b.take();
         ::boxes_golden::point_x(b)
     }
 }
@@ -287,11 +306,11 @@ unsafe extern "C" fn __crubit_thunk_read_upin_ubox(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_roundtrip_ubox(
-    b: *mut ::alloc::boxed::Box<i32, ::alloc::alloc::Global>,
-    __ret_ptr: *mut ::alloc::boxed::Box<i32, ::alloc::alloc::Global>,
+    b: __crubit::ByPtr<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
+    __ret_ptr: __crubit::Return<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
 ) -> () {
     unsafe {
-        let b = b.read();
+        let b = b.take();
         __ret_ptr.write(::boxes_golden::roundtrip_box(b));
     }
 }
@@ -316,7 +335,9 @@ unsafe extern "C" fn __crubit_thunk_tracked_ustrong_ucount(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003cstd_x0000003a_x0000003aboxed_x0000003a_x0000003aBox_x0000003c_x0000005bi32_x0000005d_x0000003e_x0000003e(
     __self: &'static ::core::option::Option<::alloc::boxed::Box<[i32], ::alloc::alloc::Global>>,
-    __ret_ptr: *mut ::core::option::Option<::alloc::boxed::Box<[i32], ::alloc::alloc::Global>>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<::alloc::boxed::Box<[i32], ::alloc::alloc::Global>>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(<core::option::Option<::alloc::boxed::Box<[i32],::alloc::alloc::Global>>as::core::clone::Clone>::clone(__self));
@@ -334,7 +355,9 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003ao
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003cstd_x0000003a_x0000003aboxed_x0000003a_x0000003aBox_x0000003ci32_x0000003e_x0000003e(
     __self: &'static ::core::option::Option<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
-    __ret_ptr: *mut ::core::option::Option<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<::alloc::boxed::Box<i32, ::alloc::alloc::Global>>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(<core::option::Option<::alloc::boxed::Box<i32,::alloc::alloc::Global>>as::core::clone::Clone>::clone(__self));
@@ -352,7 +375,9 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustd_x0000003a_x0000003ao
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003cstd_x0000003a_x0000003aboxed_x0000003a_x0000003aBox_x0000003cstr_x0000003e_x0000003e(
     __self: &'static ::core::option::Option<::alloc::boxed::Box<str, ::alloc::alloc::Global>>,
-    __ret_ptr: *mut ::core::option::Option<::alloc::boxed::Box<str, ::alloc::alloc::Global>>,
+    __ret_ptr: __crubit::Return<
+        ::core::option::Option<::alloc::boxed::Box<str, ::alloc::alloc::Global>>,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(<core::option::Option<::alloc::boxed::Box<str,::alloc::alloc::Global>>as::core::clone::Clone>::clone(__self));

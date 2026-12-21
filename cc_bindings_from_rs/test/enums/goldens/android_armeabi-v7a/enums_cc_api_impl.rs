@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::enums_golden::param_name_collisions::FooBar>() == 1);
 const _: () =
     assert!(::core::mem::align_of::<::enums_golden::param_name_collisions::FooBar>() == 1);
@@ -47,10 +50,10 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_matches_uvariant(
     __self: &'static ::enums_golden::param_name_collisions::OptionLike,
-    __param_1: *mut ::enums_golden::param_name_collisions::OptionLike,
+    __param_1: __crubit::ByPtr<::enums_golden::param_name_collisions::OptionLike>,
 ) -> bool {
     unsafe {
-        let __param_1 = __param_1.read();
+        let __param_1 = __param_1.take();
         ::enums_golden::param_name_collisions::OptionLike::matches_variant(__self, __param_1)
     }
 }
@@ -67,12 +70,12 @@ unsafe extern "C" fn __crubit_thunk_PartialEq_ueq_uenums_ugolden_x0000003a_x0000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_check_uboth(
-    __param_0: *mut ::enums_golden::param_name_collisions::OptionLike,
-    __param_1: *mut ::enums_golden::param_name_collisions::OptionLike,
+    __param_0: __crubit::ByPtr<::enums_golden::param_name_collisions::OptionLike>,
+    __param_1: __crubit::ByPtr<::enums_golden::param_name_collisions::OptionLike>,
 ) -> bool {
     unsafe {
-        let __param_0 = __param_0.read();
-        let __param_1 = __param_1.read();
+        let __param_0 = __param_0.take();
+        let __param_1 = __param_1.take();
         ::enums_golden::param_name_collisions::check_both(__param_0, __param_1)
     }
 }
@@ -84,19 +87,19 @@ unsafe extern "C" fn __crubit_thunk_is_ubar(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_is_ufoo(
-    __param_0: *mut ::enums_golden::param_name_collisions::FooBar,
+    __param_0: __crubit::ByPtr<::enums_golden::param_name_collisions::FooBar>,
 ) -> bool {
     unsafe {
-        let __param_0 = __param_0.read();
+        let __param_0 = __param_0.take();
         ::enums_golden::param_name_collisions::is_foo(__param_0)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_is_umatch(
-    __param_0: *mut ::enums_golden::param_name_collisions::KeywordEnum,
+    __param_0: __crubit::ByPtr<::enums_golden::param_name_collisions::KeywordEnum>,
 ) -> bool {
     unsafe {
-        let __param_0 = __param_0.read();
+        let __param_0 = __param_0.take();
         ::enums_golden::param_name_collisions::is_match(__param_0)
     }
 }
@@ -108,10 +111,10 @@ unsafe extern "C" fn __crubit_thunk_is_unone(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_is_usome(
-    __param_0: *mut ::enums_golden::param_name_collisions::OptionLike,
+    __param_0: __crubit::ByPtr<::enums_golden::param_name_collisions::OptionLike>,
 ) -> bool {
     unsafe {
-        let __param_0 = __param_0.read();
+        let __param_0 = __param_0.take();
         ::enums_golden::param_name_collisions::is_some(__param_0)
     }
 }
@@ -173,7 +176,7 @@ const _: () = assert!(::core::mem::size_of::<::enums_golden::repr_c::MyEnum>() =
 const _: () = assert!(::core::mem::align_of::<::enums_golden::repr_c::MyEnum>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0000003arepr_uc_x0000003a_x0000003aMyEnum(
-    __ret_ptr: *mut ::enums_golden::repr_c::MyEnum,
+    __ret_ptr: __crubit::Return<::enums_golden::repr_c::MyEnum>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::enums_golden::repr_c::MyEnum as ::core::default::Default>::default());
@@ -181,12 +184,12 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_E(
-    __param_0: *mut ::alloc::string::String,
+    __param_0: __crubit::ByPtr<::alloc::string::String>,
     __param_1: i32,
-    __ret_ptr: *mut ::enums_golden::repr_c::MyEnum,
+    __ret_ptr: __crubit::Return<::enums_golden::repr_c::MyEnum>,
 ) -> () {
     unsafe {
-        let __param_0 = __param_0.read();
+        let __param_0 = __param_0.take();
         __ret_ptr.write(::enums_golden::repr_c::MyEnum::E(__param_0, __param_1));
     }
 }
@@ -194,7 +197,7 @@ unsafe extern "C" fn __crubit_thunk_E(
 unsafe extern "C" fn __crubit_thunk_A(
     __param_0: i32,
     __param_1: i64,
-    __ret_ptr: *mut ::enums_golden::repr_c::MyEnum,
+    __ret_ptr: __crubit::Return<::enums_golden::repr_c::MyEnum>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::enums_golden::repr_c::MyEnum::A(__param_0, __param_1));
@@ -253,7 +256,7 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0000003arepr_uc_uclone_uactive_uvariant_x0000003a_x0000003aCloneActiveVariant(
-    __ret_ptr: *mut ::enums_golden::repr_c_clone_active_variant::CloneActiveVariant,
+    __ret_ptr: __crubit::Return<::enums_golden::repr_c_clone_active_variant::CloneActiveVariant>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::enums_golden::repr_c_clone_active_variant::CloneActiveVariant as::core::default::Default>::default());
@@ -262,7 +265,7 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_uenums_ugolden_x0000003a_x0000003arepr_uc_uclone_uactive_uvariant_x0000003a_x0000003aCloneActiveVariant(
     __self: &'static ::enums_golden::repr_c_clone_active_variant::CloneActiveVariant,
-    __ret_ptr: *mut ::enums_golden::repr_c_clone_active_variant::CloneActiveVariant,
+    __ret_ptr: __crubit::Return<::enums_golden::repr_c_clone_active_variant::CloneActiveVariant>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::enums_golden::repr_c_clone_active_variant::CloneActiveVariant as::core::clone::Clone>::clone(__self));
@@ -301,7 +304,7 @@ const _: () =
     assert!(::core::mem::align_of::<::enums_golden::repr_c_clone_counter::CloneCount>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0000003arepr_uc_uclone_ucounter_x0000003a_x0000003aCloneCount(
-    __ret_ptr: *mut ::enums_golden::repr_c_clone_counter::CloneCount,
+    __ret_ptr: __crubit::Return<::enums_golden::repr_c_clone_counter::CloneCount>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -313,7 +316,7 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_uenums_ugolden_x0000003a_x0000003arepr_uc_uclone_ucounter_x0000003a_x0000003aCloneCount(
     __self: &'static ::enums_golden::repr_c_clone_counter::CloneCount,
-    __ret_ptr: *mut ::enums_golden::repr_c_clone_counter::CloneCount,
+    __ret_ptr: __crubit::Return<::enums_golden::repr_c_clone_counter::CloneCount>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -338,7 +341,7 @@ const _: () = assert!(::core::mem::size_of::<::enums_golden::repr_c_drop::DropMe
 const _: () = assert!(::core::mem::align_of::<::enums_golden::repr_c_drop::DropMe>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uenums_ugolden_x0000003a_x0000003arepr_uc_udrop_x0000003a_x0000003aDropMe(
-    __ret_ptr: *mut ::enums_golden::repr_c_drop::DropMe,
+    __ret_ptr: __crubit::Return<::enums_golden::repr_c_drop::DropMe>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -390,7 +393,7 @@ const _: () = assert!(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_B(
     __param_0: u8,
-    __ret_ptr: *mut ::enums_golden::repr_c_variant_alignment::UnbindableFieldPayload,
+    __ret_ptr: __crubit::Return<::enums_golden::repr_c_variant_alignment::UnbindableFieldPayload>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -400,7 +403,7 @@ unsafe extern "C" fn __crubit_thunk_B(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_ua(
     value: u64,
-    __ret_ptr: *mut ::enums_golden::repr_c_variant_alignment::UnbindableFieldPayload,
+    __ret_ptr: __crubit::Return<::enums_golden::repr_c_variant_alignment::UnbindableFieldPayload>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -503,7 +506,9 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_MakeNoPayloadVariant(
-    __ret_ptr: *mut ::enums_golden::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods,
+    __ret_ptr: __crubit::Return<
+        ::enums_golden::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::enums_golden::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods::MakeNoPayloadVariant());
@@ -512,7 +517,9 @@ unsafe extern "C" fn __crubit_thunk_MakeNoPayloadVariant(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_MakeTuplePayloadVariant(
     i: i32,
-    __ret_ptr: *mut ::enums_golden::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods,
+    __ret_ptr: __crubit::Return<
+        ::enums_golden::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::enums_golden::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods::MakeTuplePayloadVariant(i));
@@ -521,7 +528,9 @@ unsafe extern "C" fn __crubit_thunk_MakeTuplePayloadVariant(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_MakeStructPayloadVariant(
     x: i32,
-    __ret_ptr: *mut ::enums_golden::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods,
+    __ret_ptr: __crubit::Return<
+        ::enums_golden::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(::enums_golden::repr_rust::RustReprWithNamingConflictBetweenCtorsAndMethods::MakeStructPayloadVariant(x));

@@ -11,11 +11,14 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::stdlib_golden::MyStruct>() == 4);
 const _: () = assert!(::core::mem::align_of::<::stdlib_golden::MyStruct>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
-    __ret_ptr: *mut ::stdlib_golden::MyStruct,
+    __ret_ptr: __crubit::Return<::stdlib_golden::MyStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::stdlib_golden::MyStruct as ::core::default::Default>::default());
@@ -30,7 +33,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_ustdlib_ugolden_x0000003a_x0000003aMyStr
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
     __self: &'static ::stdlib_golden::MyStruct,
-    __ret_ptr: *mut ::stdlib_golden::MyStruct,
+    __ret_ptr: __crubit::Return<::stdlib_golden::MyStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::stdlib_golden::MyStruct as ::core::clone::Clone>::clone(__self));
@@ -44,7 +47,10 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_ustdlib_ugolden_x0000003a
     unsafe { <::stdlib_golden::MyStruct as ::core::clone::Clone>::clone_from(__self, source) }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_new(x: i32, __ret_ptr: *mut ::stdlib_golden::MyStruct) -> () {
+unsafe extern "C" fn __crubit_thunk_new(
+    x: i32,
+    __ret_ptr: __crubit::Return<::stdlib_golden::MyStruct>,
+) -> () {
     unsafe {
         __ret_ptr.write(::stdlib_golden::MyStruct::new(x));
     }
@@ -52,7 +58,7 @@ unsafe extern "C" fn __crubit_thunk_new(x: i32, __ret_ptr: *mut ::stdlib_golden:
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_From_ufrom_ustdlib_ugolden_x0000003a_x0000003aMyStruct_ui32(
     value: i32,
-    __ret_ptr: *mut ::stdlib_golden::MyStruct,
+    __ret_ptr: __crubit::Return<::stdlib_golden::MyStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::stdlib_golden::MyStruct as ::core::convert::From<i32>>::from(value));
@@ -64,7 +70,7 @@ const _: () = assert!(::core::mem::align_of::<::stdlib_golden::NonCloneableItera
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     x: i32,
-    __ret_ptr: *mut ::stdlib_golden::NonCloneableIterator,
+    __ret_ptr: __crubit::Return<::stdlib_golden::NonCloneableIterator>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::stdlib_golden::NonCloneableIterator::new(x));
@@ -78,11 +84,11 @@ const _: () = assert!(::core::mem::size_of::<::stdlib_golden::RefIterator>() == 
 const _: () = assert!(::core::mem::align_of::<::stdlib_golden::RefIterator>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new_u_x00000027a(
-    slice: *mut &'static [i32],
-    __ret_ptr: *mut ::stdlib_golden::RefIterator<'static>,
+    slice: __crubit::ByPtr<&'static [i32]>,
+    __ret_ptr: __crubit::Return<::stdlib_golden::RefIterator<'static>>,
 ) -> () {
     unsafe {
-        let slice = slice.read();
+        let slice = slice.take();
         __ret_ptr.write(::stdlib_golden::RefIterator::new(slice));
     }
 }
@@ -91,7 +97,7 @@ const _: () = assert!(::core::mem::offset_of!(::stdlib_golden::RefIterator, inde
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
     __self: &'static mut ::stdlib_golden::MyStruct,
-    __ret_ptr: *mut ::core::option::Option<i32>,
+    __ret_ptr: __crubit::Return<::core::option::Option<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::stdlib_golden::MyStruct as ::core::iter::Iterator>::next(__self));
@@ -100,7 +106,7 @@ unsafe extern "C" fn __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x00
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_ToString_uto_ustring_ustdlib_ugolden_x0000003a_x0000003aMyStruct(
     __self: &'static ::stdlib_golden::MyStruct,
-    __ret_ptr: *mut ::alloc::string::String,
+    __ret_ptr: __crubit::Return<::alloc::string::String>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -110,7 +116,7 @@ unsafe extern "C" fn __crubit_thunk_ToString_uto_ustring_ustdlib_ugolden_x000000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aNonCloneableIterator(
     __self: &'static mut ::stdlib_golden::NonCloneableIterator,
-    __ret_ptr: *mut ::core::option::Option<::stdlib_golden::NonCloneableValue>,
+    __ret_ptr: __crubit::Return<::core::option::Option<::stdlib_golden::NonCloneableValue>>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -120,7 +126,7 @@ unsafe extern "C" fn __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x00
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Iterator_unext_ustdlib_ugolden_x0000003a_x0000003aRefIterator_x0000003c_x00000027a_x0000003e_u_x00000027a(
     __self: &'static mut ::stdlib_golden::RefIterator<'static>,
-    __ret_ptr: *mut ::core::option::Option<&'static i32>,
+    __ret_ptr: __crubit::Return<::core::option::Option<&'static i32>>,
 ) -> () {
     unsafe {
         __ret_ptr

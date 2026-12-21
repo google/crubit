@@ -11,12 +11,15 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::lifetimes_golden::StructWithLifetime>() == 8);
 const _: () = assert!(::core::mem::align_of::<::lifetimes_golden::StructWithLifetime>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_from_uref_u_x00000027a(
     field_with_lifetime: &'static i32,
-    __ret_ptr: *mut ::lifetimes_golden::StructWithLifetime<'static>,
+    __ret_ptr: __crubit::Return<::lifetimes_golden::StructWithLifetime<'static>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::lifetimes_golden::StructWithLifetime::from_ref(field_with_lifetime));
@@ -48,7 +51,7 @@ unsafe extern "C" fn __crubit_thunk_borrow_ufrom_uself_u_x00000027a(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_ustatic_u42(
-    __ret_ptr: *mut ::lifetimes_golden::StructWithLifetime<'static>,
+    __ret_ptr: __crubit::Return<::lifetimes_golden::StructWithLifetime<'static>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::lifetimes_golden::StructWithLifetime::make_static_42());
@@ -57,7 +60,7 @@ unsafe extern "C" fn __crubit_thunk_make_ustatic_u42(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_from_ustatic_uref(
     field_with_lifetime: &'static i32,
-    __ret_ptr: *mut ::lifetimes_golden::StructWithLifetime<'static>,
+    __ret_ptr: __crubit::Return<::lifetimes_golden::StructWithLifetime<'static>>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -67,7 +70,7 @@ unsafe extern "C" fn __crubit_thunk_from_ustatic_uref(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_from_ustatic_uref_uwhere_ubound_u_x00000027a(
     field_with_lifetime: &'static i32,
-    __ret_ptr: *mut ::lifetimes_golden::StructWithLifetime<'static>,
+    __ret_ptr: __crubit::Return<::lifetimes_golden::StructWithLifetime<'static>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::lifetimes_golden::StructWithLifetime::from_static_ref_where_bound(
@@ -104,7 +107,7 @@ unsafe extern "C" fn __crubit_thunk_Into_uinto_ulifetimes_ugolden_x0000003a_x000
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_From_ufrom_ulifetimes_ugolden_x0000003a_x0000003aStructWithLifetime_x0000003c_x00000027_u_x0000003e_u_x00000026_x00000027a_x00000020i32(
     value: &'static i32,
-    __ret_ptr: *mut ::lifetimes_golden::StructWithLifetime<'static>,
+    __ret_ptr: __crubit::Return<::lifetimes_golden::StructWithLifetime<'static>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::lifetimes_golden::StructWithLifetime as ::core::convert::From<
@@ -127,7 +130,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_ulifetimes_ugolden_x0000003a_x0000003aSt
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_ustatic_u42(
-    __ret_ptr: *mut ::lifetimes_golden::StructWithLifetimeAndDropGlue<'static>,
+    __ret_ptr: __crubit::Return<::lifetimes_golden::StructWithLifetimeAndDropGlue<'static>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::lifetimes_golden::StructWithLifetimeAndDropGlue::make_static_42());

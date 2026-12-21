@@ -11,12 +11,15 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::rs_hash_golden::derived_enum::Color>() == 1);
 const _: () = assert!(::core::mem::align_of::<::rs_hash_golden::derived_enum::Color>() == 1);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_urs_uhash_ugolden_x0000003a_x0000003aderived_uenum_x0000003a_x0000003aColor(
     __self: &'static ::rs_hash_golden::derived_enum::Color,
-    __ret_ptr: *mut ::rs_hash_golden::derived_enum::Color,
+    __ret_ptr: __crubit::Return<::rs_hash_golden::derived_enum::Color>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -51,7 +54,7 @@ extern "C" fn __crubit_thunk_Hash_uhash_urs_uhash_ugolden_x0000003a_x0000003ader
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create_ublue(
-    __ret_ptr: *mut ::rs_hash_golden::derived_enum::Color,
+    __ret_ptr: __crubit::Return<::rs_hash_golden::derived_enum::Color>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rs_hash_golden::derived_enum::create_blue());
@@ -59,7 +62,7 @@ unsafe extern "C" fn __crubit_thunk_create_ublue(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create_ugreen(
-    __ret_ptr: *mut ::rs_hash_golden::derived_enum::Color,
+    __ret_ptr: __crubit::Return<::rs_hash_golden::derived_enum::Color>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rs_hash_golden::derived_enum::create_green());
@@ -67,7 +70,7 @@ unsafe extern "C" fn __crubit_thunk_create_ugreen(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create_ured(
-    __ret_ptr: *mut ::rs_hash_golden::derived_enum::Color,
+    __ret_ptr: __crubit::Return<::rs_hash_golden::derived_enum::Color>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rs_hash_golden::derived_enum::create_red());
@@ -98,7 +101,7 @@ const _: () = assert!(::core::mem::offset_of!(::rs_hash_golden::derived_struct::
 unsafe extern "C" fn __crubit_thunk_create_upoint(
     x: i32,
     y: i32,
-    __ret_ptr: *mut ::rs_hash_golden::derived_struct::Point,
+    __ret_ptr: __crubit::Return<::rs_hash_golden::derived_struct::Point>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rs_hash_golden::derived_struct::create_point(x, y));
@@ -133,7 +136,7 @@ const _: () =
 unsafe extern "C" fn __crubit_thunk_create_utuple(
     x: i32,
     y: i32,
-    __ret_ptr: *mut ::rs_hash_golden::derived_tuple_struct::TupleStruct,
+    __ret_ptr: __crubit::Return<::rs_hash_golden::derived_tuple_struct::TupleStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rs_hash_golden::derived_tuple_struct::create_tuple(x, y));
@@ -166,7 +169,7 @@ const _: () = assert!(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create_ucustom(
     value: i32,
-    __ret_ptr: *mut ::rs_hash_golden::explicit_struct::CustomHashStruct,
+    __ret_ptr: __crubit::Return<::rs_hash_golden::explicit_struct::CustomHashStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rs_hash_golden::explicit_struct::create_custom(value));

@@ -11,10 +11,13 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_direct_uto_utransitive(
     direct: &'static ::direct::Direct,
-    __ret_ptr: *mut ::direct::Transitive,
+    __ret_ptr: __crubit::Return<::direct::Transitive>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::transitive_reexports_golden::direct_to_transitive(direct));
@@ -23,7 +26,7 @@ unsafe extern "C" fn __crubit_thunk_direct_uto_utransitive(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_direct_uto_utransitive_uglob_ua(
     direct: &'static ::direct::Direct,
-    __ret_ptr: *mut ::direct::TransitiveGlobA,
+    __ret_ptr: __crubit::Return<::direct::TransitiveGlobA>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::transitive_reexports_golden::direct_to_transitive_glob_a(direct));
@@ -32,7 +35,7 @@ unsafe extern "C" fn __crubit_thunk_direct_uto_utransitive_uglob_ua(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_direct_uto_utransitive_uprivate_utype_ualias(
     direct: &'static ::direct::Direct,
-    __ret_ptr: *mut ::direct::Transitive,
+    __ret_ptr: __crubit::Return<::direct::Transitive>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -42,7 +45,7 @@ unsafe extern "C" fn __crubit_thunk_direct_uto_utransitive_uprivate_utype_ualias
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_direct_uto_utransitive_uuse_ualias(
     direct: &'static ::direct::Direct,
-    __ret_ptr: *mut ::direct::Transitive,
+    __ret_ptr: __crubit::Return<::direct::Transitive>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::transitive_reexports_golden::direct_to_transitive_use_alias(direct));
@@ -51,7 +54,7 @@ unsafe extern "C" fn __crubit_thunk_direct_uto_utransitive_uuse_ualias(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_direct_uto_utransittive_utype_ualias(
     direct: &'static ::direct::Direct,
-    __ret_ptr: *mut ::direct::Transitive,
+    __ret_ptr: __crubit::Return<::direct::Transitive>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::transitive_reexports_golden::direct_to_transittive_type_alias(direct));

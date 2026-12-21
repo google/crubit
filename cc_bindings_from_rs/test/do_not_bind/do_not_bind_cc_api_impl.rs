@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::do_not_bind_golden::Struct>() == 4);
 const _: () = assert!(::core::mem::align_of::<::do_not_bind_golden::Struct>() == 4);
 #[unsafe(no_mangle)]

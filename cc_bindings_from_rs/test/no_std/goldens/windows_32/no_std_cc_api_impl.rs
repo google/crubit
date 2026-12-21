@@ -12,13 +12,16 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::no_std_golden::NoStdStruct>() == 12);
 const _: () = assert!(::core::mem::align_of::<::no_std_golden::NoStdStruct>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     x: i32,
     y: f32,
-    __ret_ptr: *mut ::no_std_golden::NoStdStruct,
+    __ret_ptr: __crubit::Return<::no_std_golden::NoStdStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::no_std_golden::NoStdStruct::new(x, y));
@@ -27,7 +30,7 @@ unsafe extern "C" fn __crubit_thunk_new(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_display(
     __self: &'static ::no_std_golden::NoStdStruct,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::no_std_golden::NoStdStruct::display(__self));

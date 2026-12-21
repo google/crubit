@@ -64,6 +64,7 @@ pub fn generate_default_ctor<'tcx>(
             &core.rs_fully_qualified_name,
             /* is_constructor= */ true,
             /* within_template= */ false,
+            /* first_param_passes_cpp_this= */ false,
         )?;
 
         let cc_struct_name = &core.common.cc_short_name;
@@ -180,6 +181,7 @@ pub fn generate_copy_ctor_and_assignment_operator<'tcx>(
                     &core.rs_fully_qualified_name,
                     /* is_constructor= */ true,
                     /* within_template= */ false,
+                    /* first_param_passes_cpp_this= */ false,
                 )?;
                 let main_api = CcSnippet::new(quote! {
                     __NEWLINE__ __COMMENT__ "Clone::clone"

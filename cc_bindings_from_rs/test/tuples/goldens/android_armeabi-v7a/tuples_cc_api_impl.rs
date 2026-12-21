@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::tuples_golden::AdtHoldingFiveAndSix>() == 8);
 const _: () = assert!(::core::mem::align_of::<::tuples_golden::AdtHoldingFiveAndSix>() == 4);
 const _: () = assert!(::core::mem::size_of::<::tuples_golden::CloneNoDefault>() == 1);
@@ -18,7 +21,7 @@ const _: () = assert!(::core::mem::align_of::<::tuples_golden::CloneNoDefault>()
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: u8,
-    __ret_ptr: *mut ::tuples_golden::CloneNoDefault,
+    __ret_ptr: __crubit::Return<::tuples_golden::CloneNoDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuples_golden::CloneNoDefault::new(val));
@@ -30,7 +33,7 @@ const _: () = assert!(::core::mem::align_of::<::tuples_golden::CloneNoDefaultTup
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: u8,
-    __ret_ptr: *mut ::tuples_golden::CloneNoDefaultTuple,
+    __ret_ptr: __crubit::Return<::tuples_golden::CloneNoDefaultTuple>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuples_golden::CloneNoDefaultTuple::new(val));
@@ -45,7 +48,7 @@ const _: () = assert!(::core::mem::align_of::<::tuples_golden::CopyNoDefault>() 
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: u8,
-    __ret_ptr: *mut ::tuples_golden::CopyNoDefault,
+    __ret_ptr: __crubit::Return<::tuples_golden::CopyNoDefault>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuples_golden::CopyNoDefault::new(val));
@@ -57,7 +60,7 @@ const _: () = assert!(::core::mem::align_of::<::tuples_golden::CopyNoDefaultTupl
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: u8,
-    __ret_ptr: *mut ::tuples_golden::CopyNoDefaultTuple,
+    __ret_ptr: __crubit::Return<::tuples_golden::CopyNoDefaultTuple>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuples_golden::CopyNoDefaultTuple::new(val));
@@ -70,7 +73,7 @@ const _: () = assert!(::core::mem::align_of::<::tuples_golden::GetsTuple>() == 4
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: u32,
-    __ret_ptr: *mut ::tuples_golden::GetsTuple,
+    __ret_ptr: __crubit::Return<::tuples_golden::GetsTuple>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuples_golden::GetsTuple::new(val));
@@ -81,18 +84,18 @@ const _: () = assert!(::core::mem::size_of::<::tuples_golden::HasDefault>() == 1
 const _: () = assert!(::core::mem::align_of::<::tuples_golden::HasDefault>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
-    val: *mut &'static str,
-    __ret_ptr: *mut ::tuples_golden::HasDefault,
+    val: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::tuples_golden::HasDefault>,
 ) -> () {
     unsafe {
-        let val = val.read();
+        let val = val.take();
         __ret_ptr.write(::tuples_golden::HasDefault::new(val));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_val(
     __self: &'static ::tuples_golden::HasDefault,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuples_golden::HasDefault::val(__self));
@@ -109,11 +112,11 @@ extern "C" fn __crubit_thunk_Drop_udrop_utuples_ugolden_x0000003a_x0000003aHasDe
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
-    val: *mut &'static str,
-    __ret_ptr: *mut ::tuples_golden::HasDefaultTuple,
+    val: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::tuples_golden::HasDefaultTuple>,
 ) -> () {
     unsafe {
-        let val = val.read();
+        let val = val.take();
         __ret_ptr.write(::tuples_golden::HasDefaultTuple::new(val));
     }
 }
@@ -124,7 +127,7 @@ const _: () = assert!(::core::mem::align_of::<::tuples_golden::HasNoDefault>() =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_val(
     __self: &'static ::tuples_golden::HasNoDefault,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuples_golden::HasNoDefault::val(__self));
@@ -141,11 +144,11 @@ extern "C" fn __crubit_thunk_Drop_udrop_utuples_ugolden_x0000003a_x0000003aHasNo
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
-    val: *mut &'static str,
-    __ret_ptr: *mut ::tuples_golden::HasNoDefaultTuple,
+    val: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::tuples_golden::HasNoDefaultTuple>,
 ) -> () {
     unsafe {
-        let val = val.read();
+        let val = val.take();
         __ret_ptr.write(::tuples_golden::HasNoDefaultTuple::new(val));
     }
 }
@@ -164,7 +167,7 @@ const _: () = assert!(::core::mem::align_of::<::tuples_golden::NestedTupleStruct
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: u32,
-    __ret_ptr: *mut ::tuples_golden::NestedTupleStruct,
+    __ret_ptr: __crubit::Return<::tuples_golden::NestedTupleStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuples_golden::NestedTupleStruct::new(val));
@@ -185,7 +188,7 @@ const _: () = assert!(::core::mem::size_of::<::tuples_golden::NontrivialDrop>() 
 const _: () = assert!(::core::mem::align_of::<::tuples_golden::NontrivialDrop>() == 1);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utuples_ugolden_x0000003a_x0000003aNontrivialDrop(
-    __ret_ptr: *mut ::tuples_golden::NontrivialDrop,
+    __ret_ptr: __crubit::Return<::tuples_golden::NontrivialDrop>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::tuples_golden::NontrivialDrop as ::core::default::Default>::default());
@@ -208,7 +211,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_utuples_ugolden_x0000003a_x0000003aStruc
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     val: i32,
-    __ret_ptr: *mut ::tuples_golden::StructWithOptionTuple,
+    __ret_ptr: __crubit::Return<::tuples_golden::StructWithOptionTuple>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuples_golden::StructWithOptionTuple::new(val));
@@ -248,9 +251,10 @@ unsafe extern "C" fn __crubit_thunk_param_uadt_uin_utuple(
 ) -> () {
     unsafe {
         let adt = ({
-            let adt_0: *mut ::tuples_golden::AdtHoldingFiveAndSix =
-                ((*adt)[0usize] as *const *mut ::tuples_golden::AdtHoldingFiveAndSix).read();
-            let adt_0 = adt_0.read();
+            let adt_0: __crubit::ByPtr<::tuples_golden::AdtHoldingFiveAndSix> = ((*adt)[0usize]
+                as *const __crubit::ByPtr<::tuples_golden::AdtHoldingFiveAndSix>)
+                .read();
+            let adt_0 = adt_0.take();
             adt_0
         },);
         ::tuples_golden::param_adt_in_tuple(adt)
@@ -299,9 +303,11 @@ unsafe extern "C" fn __crubit_thunk_param_unested_utuple_uwith_unon_ucpp_umovabl
                         v_1_0
                     },
                     {
-                        let v_1_1: *mut ::tuples_golden::NonCppMovable =
-                            ((*v_1)[1usize] as *const *mut ::tuples_golden::NonCppMovable).read();
-                        let v_1_1 = v_1_1.read();
+                        let v_1_1: __crubit::ByPtr<::tuples_golden::NonCppMovable> =
+                            ((*v_1)[1usize]
+                                as *const __crubit::ByPtr<::tuples_golden::NonCppMovable>)
+                                .read();
+                        let v_1_1 = v_1_1.take();
                         v_1_1
                     },
                 );
@@ -347,9 +353,9 @@ unsafe extern "C" fn __crubit_thunk_param_unon_ucpp_umovable_uat_u1st(
     unsafe {
         let v = (
             {
-                let v_0: *mut ::tuples_golden::NonCppMovable =
-                    ((*v)[0usize] as *const *mut ::tuples_golden::NonCppMovable).read();
-                let v_0 = v_0.read();
+                let v_0: __crubit::ByPtr<::tuples_golden::NonCppMovable> =
+                    ((*v)[0usize] as *const __crubit::ByPtr<::tuples_golden::NonCppMovable>).read();
+                let v_0 = v_0.take();
                 v_0
             },
             {
@@ -375,9 +381,9 @@ unsafe extern "C" fn __crubit_thunk_param_unon_ucpp_umovable_uat_u2nd(
                 v_0
             },
             {
-                let v_1: *mut ::tuples_golden::NonCppMovable =
-                    ((*v)[1usize] as *const *mut ::tuples_golden::NonCppMovable).read();
-                let v_1 = v_1.read();
+                let v_1: __crubit::ByPtr<::tuples_golden::NonCppMovable> =
+                    ((*v)[1usize] as *const __crubit::ByPtr<::tuples_golden::NonCppMovable>).read();
+                let v_1 = v_1.take();
                 v_1
             },
             {
@@ -403,9 +409,9 @@ unsafe extern "C" fn __crubit_thunk_param_unon_ucpp_umovable_uat_u3rd(
                 v_1
             },
             {
-                let v_2: *mut ::tuples_golden::NonCppMovable =
-                    ((*v)[2usize] as *const *mut ::tuples_golden::NonCppMovable).read();
-                let v_2 = v_2.read();
+                let v_2: __crubit::ByPtr<::tuples_golden::NonCppMovable> =
+                    ((*v)[2usize] as *const __crubit::ByPtr<::tuples_golden::NonCppMovable>).read();
+                let v_2 = v_2.take();
                 v_2
             },
         );
@@ -418,9 +424,9 @@ unsafe extern "C" fn __crubit_thunk_param_unon_ucpp_umovable_uin_utuple(
 ) -> () {
     unsafe {
         let v = ({
-            let v_0: *mut ::tuples_golden::NonCppMovable =
-                ((*v)[0usize] as *const *mut ::tuples_golden::NonCppMovable).read();
-            let v_0 = v_0.read();
+            let v_0: __crubit::ByPtr<::tuples_golden::NonCppMovable> =
+                ((*v)[0usize] as *const __crubit::ByPtr<::tuples_golden::NonCppMovable>).read();
+            let v_0 = v_0.take();
             v_0
         },);
         ::tuples_golden::param_non_cpp_movable_in_tuple(v)
@@ -433,9 +439,9 @@ unsafe extern "C" fn __crubit_thunk_param_unon_ucpp_umovable_umulti(
     unsafe {
         let v = (
             {
-                let v_0: *mut ::tuples_golden::NonCppMovable =
-                    ((*v)[0usize] as *const *mut ::tuples_golden::NonCppMovable).read();
-                let v_0 = v_0.read();
+                let v_0: __crubit::ByPtr<::tuples_golden::NonCppMovable> =
+                    ((*v)[0usize] as *const __crubit::ByPtr<::tuples_golden::NonCppMovable>).read();
+                let v_0 = v_0.take();
                 v_0
             },
             {
@@ -443,9 +449,9 @@ unsafe extern "C" fn __crubit_thunk_param_unon_ucpp_umovable_umulti(
                 v_1
             },
             {
-                let v_2: *mut ::tuples_golden::NonCppMovable =
-                    ((*v)[2usize] as *const *mut ::tuples_golden::NonCppMovable).read();
-                let v_2 = v_2.read();
+                let v_2: __crubit::ByPtr<::tuples_golden::NonCppMovable> =
+                    ((*v)[2usize] as *const __crubit::ByPtr<::tuples_golden::NonCppMovable>).read();
+                let v_2 = v_2.take();
                 v_2
             },
         );
@@ -458,9 +464,11 @@ unsafe extern "C" fn __crubit_thunk_param_unontrivial_udrop_uin_utuple(
 ) -> () {
     unsafe {
         let nontrivial_drop = ({
-            let nontrivial_drop_0: *mut ::tuples_golden::NontrivialDrop =
-                ((*nontrivial_drop)[0usize] as *const *mut ::tuples_golden::NontrivialDrop).read();
-            let nontrivial_drop_0 = nontrivial_drop_0.read();
+            let nontrivial_drop_0: __crubit::ByPtr<::tuples_golden::NontrivialDrop> =
+                ((*nontrivial_drop)[0usize]
+                    as *const __crubit::ByPtr<::tuples_golden::NontrivialDrop>)
+                    .read();
+            let nontrivial_drop_0 = nontrivial_drop_0.take();
             nontrivial_drop_0
         },);
         ::tuples_golden::param_nontrivial_drop_in_tuple(nontrivial_drop)
@@ -472,9 +480,9 @@ unsafe extern "C" fn __crubit_thunk_param_uoption_uin_utuple(
 ) -> () {
     unsafe {
         let opt = ({
-            let opt_0: *mut ::core::option::Option<i32> =
-                ((*opt)[0usize] as *const *mut ::core::option::Option<i32>).read();
-            let opt_0 = opt_0.read();
+            let opt_0: __crubit::ByPtr<::core::option::Option<i32>> =
+                ((*opt)[0usize] as *const __crubit::ByPtr<::core::option::Option<i32>>).read();
+            let opt_0 = opt_0.take();
             opt_0
         },);
         ::tuples_golden::param_option_in_tuple(opt)
@@ -668,7 +676,7 @@ unsafe extern "C" fn __crubit_thunk_return_uoption_uin_utuple(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_return_uoption_uin_utuple_uref(
     opt: &'static (::core::option::Option<i32>,),
-    __ret_ptr: *mut ::core::option::Option<i32>,
+    __ret_ptr: __crubit::Return<::core::option::Option<i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuples_golden::return_option_in_tuple_ref(opt));
@@ -707,7 +715,7 @@ unsafe extern "C" fn __crubit_thunk_take_utuple_ucopy_uno_udefault_u1(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_utuple_uhas_udefault(
     r: &'static (::tuples_golden::HasDefault, u8),
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::tuples_golden::take_tuple_has_default(r));
@@ -715,7 +723,7 @@ unsafe extern "C" fn __crubit_thunk_take_utuple_uhas_udefault(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028_x00000028_x00000028u32_x0000002c_x00000020u32_x00000029_x0000002c_x00000020u32_x00000029_x0000002c_x00000020u32_x00000029(
-    __ret_ptr: *mut (((u32, u32), u32), u32),
+    __ret_ptr: __crubit::Return<(((u32, u32), u32), u32)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(((u32, u32), u32), u32) as ::core::default::Default>::default());
@@ -725,7 +733,7 @@ const _: () = assert!(::core::mem::offset_of!((((u32, u32,), u32,), u32,), 0) ==
 const _: () = assert!(::core::mem::offset_of!((((u32, u32,), u32,), u32,), 1) == 12);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028_x00000028u32_x0000002c_x00000020u32_x00000029_x0000002c_x00000020u32_x00000029(
-    __ret_ptr: *mut ((u32, u32), u32),
+    __ret_ptr: __crubit::Return<((u32, u32), u32)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<((u32, u32), u32) as ::core::default::Default>::default());
@@ -735,7 +743,7 @@ const _: () = assert!(::core::mem::offset_of!(((u32, u32,), u32,), 0) == 0);
 const _: () = assert!(::core::mem::offset_of!(((u32, u32,), u32,), 1) == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028i32_x0000002c_x00000029(
-    __ret_ptr: *mut (i32,),
+    __ret_ptr: __crubit::Return<(i32,)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(i32,) as ::core::default::Default>::default());
@@ -744,7 +752,7 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028i32_x0000002c_x0
 const _: () = assert!(::core::mem::offset_of!((i32,), 0) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028i8_x0000002c_x00000020isize_x00000029(
-    __ret_ptr: *mut (i8, isize),
+    __ret_ptr: __crubit::Return<(i8, isize)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(i8, isize) as ::core::default::Default>::default());
@@ -754,7 +762,7 @@ const _: () = assert!(::core::mem::offset_of!((i8, isize,), 0) == 0);
 const _: () = assert!(::core::mem::offset_of!((i8, isize,), 1) == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028isize_x0000002c_x00000020i8_x00000029(
-    __ret_ptr: *mut (isize, i8),
+    __ret_ptr: __crubit::Return<(isize, i8)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(isize, i8) as ::core::default::Default>::default());
@@ -768,10 +776,10 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_u_x00000028std_x0000003a_x00000
         ::core::option::Option<i32>,
         ::core::result::Result<i32, ::alloc::string::String>,
     ),
-    __ret_ptr: *mut (
+    __ret_ptr: __crubit::Return<(
         ::core::option::Option<i32>,
         ::core::result::Result<i32, ::alloc::string::String>,
-    ),
+    )>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(::core::option::Option<i32>,::core::result::Result<i32,::alloc::string::String>,)as::core::clone::Clone>::clone(__self));
@@ -806,7 +814,7 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028std_x0000003a_x0000003aoption_x0000003a_x0000003aOption_x0000003ci32_x0000003e_x0000002c_x00000029(
-    __ret_ptr: *mut (::core::option::Option<i32>,),
+    __ret_ptr: __crubit::Return<(::core::option::Option<i32>,)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(::core::option::Option<i32>,) as ::core::default::Default>::default());
@@ -816,7 +824,7 @@ const _: () = assert!(::core::mem::offset_of!((::core::option::Option<i32>,), 0)
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_u_x00000028tuples_ugolden_x0000003a_x0000003aCloneNoDefault_x0000002c_x00000020u8_x00000029(
     __self: &'static (::tuples_golden::CloneNoDefault, u8),
-    __ret_ptr: *mut (::tuples_golden::CloneNoDefault, u8),
+    __ret_ptr: __crubit::Return<(::tuples_golden::CloneNoDefault, u8)>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -838,7 +846,7 @@ const _: () = assert!(::core::mem::offset_of!((::tuples_golden::CopyNoDefault, u
 const _: () = assert!(::core::mem::offset_of!((::tuples_golden::CopyNoDefault, u8,), 1) == 1);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028tuples_ugolden_x0000003a_x0000003aHasDefault_x0000002c_x00000020u8_x00000029(
-    __ret_ptr: *mut (::tuples_golden::HasDefault, u8),
+    __ret_ptr: __crubit::Return<(::tuples_golden::HasDefault, u8)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(::tuples_golden::HasDefault, u8) as ::core::default::Default>::default());
@@ -850,7 +858,7 @@ const _: () = assert!(::core::mem::offset_of!((::tuples_golden::HasNoDefault, u8
 const _: () = assert!(::core::mem::offset_of!((::tuples_golden::HasNoDefault, u8,), 1) == 12);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028u32_x0000002c_x00000020_x00000028u32_x0000002c_x00000020_x00000028u32_x0000002c_x00000020u32_x00000029_x00000029_x00000029(
-    __ret_ptr: *mut (u32, (u32, (u32, u32))),
+    __ret_ptr: __crubit::Return<(u32, (u32, (u32, u32)))>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(u32, (u32, (u32, u32))) as ::core::default::Default>::default());
@@ -860,7 +868,7 @@ const _: () = assert!(::core::mem::offset_of!((u32, (u32, (u32, u32,),),), 0) ==
 const _: () = assert!(::core::mem::offset_of!((u32, (u32, (u32, u32,),),), 1) == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028u32_x0000002c_x00000020_x00000028u32_x0000002c_x00000020u32_x00000029_x00000029(
-    __ret_ptr: *mut (u32, (u32, u32)),
+    __ret_ptr: __crubit::Return<(u32, (u32, u32))>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(u32, (u32, u32)) as ::core::default::Default>::default());
@@ -870,7 +878,7 @@ const _: () = assert!(::core::mem::offset_of!((u32, (u32, u32,),), 0) == 0);
 const _: () = assert!(::core::mem::offset_of!((u32, (u32, u32,),), 1) == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028u32_x0000002c_x00000020u32_x00000029(
-    __ret_ptr: *mut (u32, u32),
+    __ret_ptr: __crubit::Return<(u32, u32)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(u32, u32) as ::core::default::Default>::default());
@@ -880,7 +888,7 @@ const _: () = assert!(::core::mem::offset_of!((u32, u32,), 0) == 0);
 const _: () = assert!(::core::mem::offset_of!((u32, u32,), 1) == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028u64_x0000002c_x00000020u64_x00000029(
-    __ret_ptr: *mut (u64, u64),
+    __ret_ptr: __crubit::Return<(u64, u64)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(u64, u64) as ::core::default::Default>::default());
@@ -891,7 +899,7 @@ const _: () = assert!(::core::mem::offset_of!((u64, u64,), 1) == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_u_x00000028u8_x0000002c_x00000020tuples_ugolden_x0000003a_x0000003aCloneNoDefault_x00000029(
     __self: &'static (u8, ::tuples_golden::CloneNoDefault),
-    __ret_ptr: *mut (u8, ::tuples_golden::CloneNoDefault),
+    __ret_ptr: __crubit::Return<(u8, ::tuples_golden::CloneNoDefault)>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -913,7 +921,7 @@ const _: () = assert!(::core::mem::offset_of!((u8, ::tuples_golden::CopyNoDefaul
 const _: () = assert!(::core::mem::offset_of!((u8, ::tuples_golden::CopyNoDefault,), 1) == 1);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028u8_x0000002c_x00000020tuples_ugolden_x0000003a_x0000003aHasDefault_x00000029(
-    __ret_ptr: *mut (u8, ::tuples_golden::HasDefault),
+    __ret_ptr: __crubit::Return<(u8, ::tuples_golden::HasDefault)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(u8, ::tuples_golden::HasDefault) as ::core::default::Default>::default());
@@ -925,7 +933,7 @@ const _: () = assert!(::core::mem::offset_of!((u8, ::tuples_golden::HasNoDefault
 const _: () = assert!(::core::mem::offset_of!((u8, ::tuples_golden::HasNoDefault,), 1) == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028u8_x0000002c_x00000020usize_x00000029(
-    __ret_ptr: *mut (u8, usize),
+    __ret_ptr: __crubit::Return<(u8, usize)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(u8, usize) as ::core::default::Default>::default());
@@ -935,7 +943,7 @@ const _: () = assert!(::core::mem::offset_of!((u8, usize,), 0) == 0);
 const _: () = assert!(::core::mem::offset_of!((u8, usize,), 1) == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_u_x00000028usize_x0000002c_x00000020u8_x00000029(
-    __ret_ptr: *mut (usize, u8),
+    __ret_ptr: __crubit::Return<(usize, u8)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<(usize, u8) as ::core::default::Default>::default());
@@ -946,7 +954,7 @@ const _: () = assert!(::core::mem::offset_of!((usize, u8,), 1) == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003aresult_x0000003a_x0000003aResult_x0000003ci32_x0000002c_x00000020std_x0000003a_x0000003astring_x0000003a_x0000003aString_x0000003e(
     __self: &'static ::core::result::Result<i32, ::alloc::string::String>,
-    __ret_ptr: *mut ::core::result::Result<i32, ::alloc::string::String>,
+    __ret_ptr: __crubit::Return<::core::result::Result<i32, ::alloc::string::String>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(

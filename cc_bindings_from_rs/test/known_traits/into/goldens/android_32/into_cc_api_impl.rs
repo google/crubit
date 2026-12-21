@@ -11,12 +11,15 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::into_golden::CloneAllocTarget>() == 12);
 const _: () = assert!(::core::mem::align_of::<::into_golden::CloneAllocTarget>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_uvalue(
     __self: &'static ::into_golden::CloneAllocTarget,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::into_golden::CloneAllocTarget::get_value(__self));
@@ -27,18 +30,18 @@ const _: () = assert!(::core::mem::size_of::<::into_golden::CloneAllocType>() ==
 const _: () = assert!(::core::mem::align_of::<::into_golden::CloneAllocType>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
-    s: *mut &'static str,
-    __ret_ptr: *mut ::into_golden::CloneAllocType,
+    s: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::into_golden::CloneAllocType>,
 ) -> () {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         __ret_ptr.write(::into_golden::CloneAllocType::create(s));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_uvalue(
     __self: &'static ::into_golden::CloneAllocType,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::into_golden::CloneAllocType::get_value(__self));
@@ -46,11 +49,11 @@ unsafe extern "C" fn __crubit_thunk_get_uvalue(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aCloneAllocType_uinto_ugolden_x0000003a_x0000003aCloneAllocTarget(
-    __self: *mut ::into_golden::CloneAllocType,
-    __ret_ptr: *mut ::into_golden::CloneAllocTarget,
+    __self: __crubit::ByPtr<::into_golden::CloneAllocType>,
+    __ret_ptr: __crubit::Return<::into_golden::CloneAllocTarget>,
 ) -> () {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         __ret_ptr.write(<::into_golden::CloneAllocType as ::core::convert::Into<
             ::into_golden::CloneAllocTarget,
         >>::into(__self));
@@ -65,7 +68,7 @@ const _: () = assert!(::core::mem::align_of::<::into_golden::CloneCopyType>() ==
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aCloneCopyType_uinto_ugolden_x0000003a_x0000003aCloneCopyTarget(
     __self: *mut ::into_golden::CloneCopyType,
-    __ret_ptr: *mut ::into_golden::CloneCopyTarget,
+    __ret_ptr: __crubit::Return<::into_golden::CloneCopyTarget>,
 ) -> () {
     unsafe {
         let __self = __self.read();
@@ -110,7 +113,7 @@ unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003a
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvert_u_x00000026_x00000027static_x00000020str(
     __self: *mut ::into_golden::Convert,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         let __self = __self.read();
@@ -153,18 +156,18 @@ const _: () = assert!(::core::mem::size_of::<::into_golden::ConvertRef>() == 8);
 const _: () = assert!(::core::mem::align_of::<::into_golden::ConvertRef>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create_u_x00000027a(
-    s: *mut &'static str,
-    __ret_ptr: *mut ::into_golden::ConvertRef<'static>,
+    s: __crubit::ByPtr<&'static str>,
+    __ret_ptr: __crubit::Return<::into_golden::ConvertRef<'static>>,
 ) -> () {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         __ret_ptr.write(::into_golden::ConvertRef::create(s));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_transmigrate_u_x00000027a(
     __self: *mut ::into_golden::ConvertRef<'static>,
-    __ret_ptr: *mut ::into_golden::Convert,
+    __ret_ptr: __crubit::Return<::into_golden::Convert>,
 ) -> () {
     unsafe {
         let __self = __self.read();
@@ -174,7 +177,7 @@ unsafe extern "C" fn __crubit_thunk_transmigrate_u_x00000027a(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvertRef_x0000003c_x00000027_u_x0000003e_u_x00000026_x00000027a_x00000020str(
     __self: *mut ::into_golden::ConvertRef<'static>,
-    __ret_ptr: *mut &'static str,
+    __ret_ptr: __crubit::Return<&'static str>,
 ) -> () {
     unsafe {
         let __self = __self.read();
@@ -186,7 +189,7 @@ unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003a
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aConvertRef_x0000003c_x00000027_u_x0000003e_uinto_ugolden_x0000003a_x0000003aConvert(
     __self: *mut ::into_golden::ConvertRef<'static>,
-    __ret_ptr: *mut ::into_golden::Convert,
+    __ret_ptr: __crubit::Return<::into_golden::Convert>,
 ) -> () {
     unsafe {
         let __self = __self.read();
@@ -200,7 +203,7 @@ const _: () = assert!(::core::mem::align_of::<::into_golden::LoopA>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aLoopA_uinto_ugolden_x0000003a_x0000003aLoopB(
     __self: *mut ::into_golden::LoopA,
-    __ret_ptr: *mut ::into_golden::LoopB,
+    __ret_ptr: __crubit::Return<::into_golden::LoopB>,
 ) -> () {
     unsafe {
         let __self = __self.read();
@@ -215,7 +218,7 @@ const _: () = assert!(::core::mem::align_of::<::into_golden::LoopB>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aLoopB_uinto_ugolden_x0000003a_x0000003aLoopA(
     __self: *mut ::into_golden::LoopB,
-    __ret_ptr: *mut ::into_golden::LoopA,
+    __ret_ptr: __crubit::Return<::into_golden::LoopA>,
 ) -> () {
     unsafe {
         let __self = __self.read();
@@ -233,7 +236,7 @@ const _: () = assert!(::core::mem::align_of::<::into_golden::NoCloneCopyDropType
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aNoCloneCopyDropType_uinto_ugolden_x0000003a_x0000003aNoCloneCopyDropTarget(
     __self: *mut ::into_golden::NoCloneCopyDropType,
-    __ret_ptr: *mut ::into_golden::NoCloneCopyDropTarget,
+    __ret_ptr: __crubit::Return<::into_golden::NoCloneCopyDropTarget>,
 ) -> () {
     unsafe {
         let __self = __self.read();
@@ -251,7 +254,7 @@ const _: () = assert!(::core::mem::align_of::<::into_golden::NoCloneDefaultType>
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Into_uinto_uinto_ugolden_x0000003a_x0000003aNoCloneDefaultType_uinto_ugolden_x0000003a_x0000003aNoCloneDefaultTarget(
     __self: *mut ::into_golden::NoCloneDefaultType,
-    __ret_ptr: *mut ::into_golden::NoCloneDefaultTarget,
+    __ret_ptr: __crubit::Return<::into_golden::NoCloneDefaultTarget>,
 ) -> () {
     unsafe {
         let __self = __self.read();

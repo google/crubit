@@ -31,9 +31,10 @@ use generate_comment::{
     capture_for_kythe, generate_deprecated_tag, generate_doc_comment, must_use_attr_of,
 };
 use generate_function_thunk::{
-    classify_param_abi, classify_value_abi, dyn_erased_future_output_ty, fn_arg_idents,
-    format_dyn_erased_future_ty, function_symbol_name, generate_thunk_decl, generate_thunk_impl,
-    make_thunk_name, returned_callable_passes_by_value, ParamAbi, ThunkKind, ValueAbi,
+    by_pointer_param_abi, classify_param_abi, classify_value_abi, dyn_erased_future_output_ty,
+    fn_arg_idents, format_dyn_erased_future_ty, function_symbol_name, generate_thunk_decl,
+    generate_thunk_impl, make_thunk_name, returned_callable_passes_by_value, ByPointerParamAbi,
+    ParamAbi, ThunkKind, ValueAbi,
 };
 use get_generic_args::GenericClausesExt;
 use itertools::Itertools;
@@ -154,6 +155,7 @@ pub fn cc_param_to_c_abi<'tcx>(
     db: &BindingsGenerator<'tcx>,
     cc_ident: Ident,
     ty: Ty<'tcx>,
+    passes_cpp_this: bool,
     includes: &mut BTreeSet<CcInclude>,
     statements: &mut TokenStream,
 ) -> Result<TokenStream> {
@@ -224,6 +226,7 @@ pub fn cc_param_to_c_abi<'tcx>(
                     db,
                     tuple_element_name.clone(),
                     tuple_tys[i],
+                    /* passes_cpp_this= */ false,
                     includes,
                     statements,
                 )?;
@@ -256,40 +259,49 @@ pub fn cc_param_to_c_abi<'tcx>(
                 includes.extend(snippet.prereqs.includes);
                 statements.extend(snippet.tokens);
             }
-            if (ty.ty_adt_def().is_some()
-                || ty.is_array()
-                || matches!(ty_kind(ty), ty::TyKind::Tuple(_)))
-                && !db.is_cpp_move_constructible(ty)
-            {
-                // The parameter is an `rs::Movable` (see `format_ty_for_cc`).
-                includes.insert(db.support_header("internal/slot.h"));
-                let slot_name = &expect_format_cc_ident(&format!("{cc_ident}_slot"));
-                let CcSnippet { tokens: cc_type, prereqs: ty_prereqs } =
-                    db.format_ty_for_cc(ty, TypeLocation::Other)?;
-                includes.extend(ty_prereqs.includes.iter().cloned());
-                statements.extend(quote! {
-                    crubit::Slot<#cc_type> #slot_name;
-                    ::std::move(#cc_ident).MoveToSlot(#slot_name);
-                });
-                quote! { #slot_name.Get() }
-            } else if !ty.needs_drop(db.tcx(), typing_env) {
-                // As an optimization, if the type is trivially destructible, we don't
-                // need to move it to a new NoDestructor location. We can directly copy the
-                // bytes.
-                quote! { & #cc_ident }
-            } else {
-                // The implementation will copy the bytes, we just need to leave the variable
-                // behind in a valid moved-from state.
-                // TODO(jeanpierreda): Ideally, the Rust code should C++-move instead of memcpy,
-                // allowing us to avoid one extra memcpy: we could move it directly into its
-                // target location, instead of moving to a temporary that we memcpy to its
-                // target location.
-                includes.insert(db.support_header("internal/slot.h"));
-                let slot_name = &expect_format_cc_ident(&format!("{cc_ident}_slot"));
-                statements.extend(quote! {
-                    crubit::Slot #slot_name((::std::move(#cc_ident)));
-                });
-                quote! { #slot_name.Get() }
+            match by_pointer_param_abi(db, ty, passes_cpp_this) {
+                ByPointerParamAbi::RawPtr => {
+                    // C++ passes `this` directly without copying or moving into a `crubit::Slot`,
+                    // and the Rust thunk takes `*mut T` + `.read()`.
+                    quote! { & #cc_ident }
+                }
+                ByPointerParamAbi::ByPtr => {
+                    if (ty.ty_adt_def().is_some()
+                        || ty.is_array()
+                        || matches!(ty_kind(ty), ty::TyKind::Tuple(_)))
+                        && !db.is_cpp_move_constructible(ty)
+                    {
+                        // The parameter is an `rs::Movable` (see `format_ty_for_cc`).
+                        includes.insert(db.support_header("internal/slot.h"));
+                        let slot_name = &expect_format_cc_ident(&format!("{cc_ident}_slot"));
+                        let CcSnippet { tokens: cc_type, prereqs: ty_prereqs } =
+                            db.format_ty_for_cc(ty, TypeLocation::Other)?;
+                        includes.extend(ty_prereqs.includes.iter().cloned());
+                        statements.extend(quote! {
+                            crubit::Slot<#cc_type> #slot_name;
+                            ::std::move(#cc_ident).MoveToSlot(#slot_name);
+                        });
+                        quote! { #slot_name.Get() }
+                    } else if !ty.needs_drop(db.tcx(), typing_env) {
+                        // As an optimization, if the type is trivially destructible, we don't
+                        // need to move it to a new NoDestructor location. We can directly copy the
+                        // bytes.
+                        quote! { & #cc_ident }
+                    } else {
+                        // The implementation will copy the bytes, we just need to leave the variable
+                        // behind in a valid moved-from state.
+                        // TODO(jeanpierreda): Ideally, the Rust code should C++-move instead of memcpy,
+                        // allowing us to avoid one extra memcpy: we could move it directly into its
+                        // target location, instead of moving to a temporary that we memcpy to its
+                        // target location.
+                        includes.insert(db.support_header("internal/slot.h"));
+                        let slot_name = &expect_format_cc_ident(&format!("{cc_ident}_slot"));
+                        statements.extend(quote! {
+                            crubit::Slot #slot_name((::std::move(#cc_ident)));
+                        });
+                        quote! { #slot_name.Get() }
+                    }
+                }
             }
         }
     })
@@ -721,6 +733,8 @@ fn refs_to_check_for_aliasing<'tcx, 'db, 'a>(
 pub enum Receiver {
     SelfByCopy,
     SelfByRef,
+    /// Caller already bound the first parameter variable to `*this` (e.g. `into_iter() &&`).
+    PreboundSelfByValue,
 }
 
 /// Information about our self parameter from our function signature that we need when generating a
@@ -744,9 +758,20 @@ impl ThunkSelfParameter {
         }
     }
 
+    pub fn prebound_cpp_this() -> Self {
+        Self { is_trait_method: false, receiver: Some(Receiver::PreboundSelfByValue) }
+    }
+
     // Inherent methods become methods on a class with access to `this` (unlike trait methods), so
     // we handle them specially.
     pub fn is_inherent_self_method(&self) -> bool {
+        matches!(self.receiver, Some(Receiver::SelfByCopy | Receiver::SelfByRef))
+            && !self.is_trait_method
+    }
+
+    /// Whether parameter 0 in the generated C++ wrapper comes from `*this` rather than a
+    /// wrapper-owned parameter.
+    pub fn passes_cpp_this(&self) -> bool {
         self.receiver.is_some() && !self.is_trait_method
     }
 
@@ -793,6 +818,7 @@ pub fn generate_thunk_call<'tcx>(
                 db,
                 cc_name.clone(),
                 *ty,
+                i == 0 && self_param.passes_cpp_this(),
                 &mut prereqs.includes,
                 &mut tokens,
             )
@@ -1523,6 +1549,7 @@ pub fn generate_function<'tcx>(
             fully_qualified_fn_name,
             /* is_constructor= */ false,
             is_async,
+            thunk_self.passes_cpp_this(),
         )?
     };
 

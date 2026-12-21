@@ -913,6 +913,7 @@ fn generate_into_trait_thunk<'tcx>(
             &src_rs_name,
             is_constructor,
             /* within_template= */ false,
+            /* first_param_passes_cpp_this= */ !is_constructor,
         )?;
     let thunk_name = method_name_to_cc_thunk_name
         .into_values()
@@ -1005,6 +1006,7 @@ fn generate_constructor_impls<'tcx>(
                 db,
                 format_ident!("value"),
                 src_ty,
+                /* passes_cpp_this= */ false,
                 &mut prereqs.includes,
                 &mut statements,
             )
@@ -1042,6 +1044,7 @@ fn generate_constructor_impls<'tcx>(
                     &core.rs_fully_qualified_name,
                     /*is_constructor=*/ true,
                     /*within_template=*/ false,
+                    /*first_param_passes_cpp_this=*/ false,
                 )
                 .ok()?;
                 let thunk_name = method_name_to_cc_thunk_name
@@ -1724,6 +1727,7 @@ fn generate_display_impl<'tcx>(
         &core.rs_fully_qualified_name,
         /* is_constructor= */ false,
         /* within_template= */ true,
+        /* first_param_passes_cpp_this= */ false,
     ) {
         Ok(thunks) => thunks,
         Err(err) => return err_snippets(err),
@@ -2398,6 +2402,7 @@ pub fn generate_adt<'tcx>(
             &core.rs_fully_qualified_name,
             /* is_constructor= */ false,
             /* within_template= */ false,
+            /* first_param_passes_cpp_this= */ false,
         )
         .expect("`generate_adt_core` should have already validated `Drop` support");
         let drop_thunk_name = method_name_to_cc_thunk_name
@@ -4319,6 +4324,7 @@ fn generate_begin_and_end_for_type<'tcx>(
     let static_check_ty = replace_all_regions_with_static(tcx, check_ty);
     let rs_fully_qualified_name = db.format_ty_for_rs(static_check_ty)?;
 
+    let passes_cpp_this = matches!(passing_mode, PassingMode::Value);
     let TraitThunks { method_name_to_cc_thunk_name, cc_thunk_decls, rs_thunk_impls } =
         generate_trait_thunks(
             db,
@@ -4329,6 +4335,7 @@ fn generate_begin_and_end_for_type<'tcx>(
             rs_fully_qualified_name,
             /* is_constructor= */ false,
             /* within_template= */ false,
+            passes_cpp_this,
         )?;
 
     let into_iter_thunk_name = method_name_to_cc_thunk_name
@@ -4355,10 +4362,14 @@ fn generate_begin_and_end_for_type<'tcx>(
         db,
         into_iter_thunk_name.clone(),
         into_iter_ty,
-        ThunkSelfParameter::new(
-            /* has_self= */ false, /* by_copy= */ false,
-            /* is_trait_method= */ false,
-        ),
+        if passes_cpp_this {
+            ThunkSelfParameter::prebound_cpp_this()
+        } else {
+            ThunkSelfParameter::new(
+                /* has_self= */ false, /* by_copy= */ false,
+                /* is_trait_method= */ false,
+            )
+        },
         &[param],
         /* is_async= */ false,
     )?;

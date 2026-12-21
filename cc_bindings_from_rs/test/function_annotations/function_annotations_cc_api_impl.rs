@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_add_utwo_uintegers(x: i32, y: i32) -> i32 {
     unsafe { ::function_annotations_golden::add_two_integers(x, y) }

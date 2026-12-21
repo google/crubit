@@ -346,6 +346,43 @@ fn convert_bridged_type_from_c_abi_to_rust<'tcx>(
     }
 }
 
+/// How a `ValueAbi::Array | ValueAbi::ByPointer` parameter is passed across the `extern "C"` thunk
+/// boundary.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ByPointerParamAbi {
+    /// Exclusive, mutable, wrapper-owned storage passed as `__crubit::ByPtr<T>` and moved out
+    /// via `.take()`.
+    ByPtr,
+    /// Caller storage (`this` passed directly without copying or moving into a `crubit::Slot` for
+    /// `takes_self_by_copy()`, non-`Copy` `!needs_drop` by-value `self`, and `into_iter() &&` for
+    /// `!needs_drop` `Self`) kept as `*mut T` and read via `.read()`.
+    RawPtr,
+}
+
+/// Decides whether a `ValueAbi::Array | ValueAbi::ByPointer` parameter uses `__crubit::ByPtr<T>`
+/// or keeps a raw `*mut T` read with `.read()`.
+///
+/// Both the C++ wrapper (`cc_param_to_c_abi`) and the Rust thunk (`c_abi_for_param_type` /
+/// `convert_value_from_c_abi_to_rust`) call this predicate with the same `passes_cpp_this` flag so
+/// they cannot diverge.
+pub fn by_pointer_param_abi<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    passes_cpp_this: bool,
+) -> ByPointerParamAbi {
+    let typing_env = TypingEnv::fully_monomorphized();
+    let uses_slot = ((ty.ty_adt_def().is_some()
+        || ty.is_array()
+        || matches!(ty_kind(ty), ty::TyKind::Tuple(_)))
+        && !db.is_cpp_move_constructible(ty))
+        || ty.needs_drop(db.tcx(), typing_env);
+    if passes_cpp_this && !uses_slot {
+        ByPointerParamAbi::RawPtr
+    } else {
+        ByPointerParamAbi::ByPtr
+    }
+}
+
 /// Converts a local named `local_name` from its C ABI-compatible type
 /// `*const [*const core::ffi::c_void; <tuple_tys.len()>]` to a tuple of Rust types.
 fn convert_tuple_from_c_abi_to_rust<'tcx>(
@@ -356,12 +393,14 @@ fn convert_tuple_from_c_abi_to_rust<'tcx>(
 ) -> Result<TokenStream> {
     let mut read_elements = Vec::with_capacity(tuple_tys.len());
     for (i, element_type) in tuple_tys.iter().copied().enumerate() {
-        let element_c_abi_type = c_abi_for_param_type(db, element_type)?;
+        let element_c_abi_type =
+            c_abi_for_param_type(db, element_type, /* passes_cpp_this= */ false)?;
         let element_local_name = format_ident!("{local_name}_{i}");
         let from_c_abi_to_rust = convert_value_from_c_abi_to_rust(
             db,
             element_type,
             &element_local_name,
+            /* passes_cpp_this= */ false,
             extern_c_decls,
         )?;
         read_elements.push(quote! { {
@@ -381,6 +420,7 @@ fn convert_value_from_c_abi_to_rust<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
     local_name: &Ident,
+    passes_cpp_this: bool,
     extern_c_decls: &mut BTreeSet<ExternCDecl>,
 ) -> Result<TokenStream> {
     match classify_param_abi(db, ty)? {
@@ -398,14 +438,27 @@ fn convert_value_from_c_abi_to_rust<'tcx>(
             convert_tuple_from_c_abi_to_rust(db, tuple_tys, local_name, extern_c_decls)
         }
         ParamAbi::Value(ValueAbi::Array | ValueAbi::ByPointer) => {
-            // Non-C-ABI-compatible-by-value types are passed by
-            // `*mut T`, so we need to read out the value.
-            Ok(quote! { let #local_name = #local_name.read(); })
+            match by_pointer_param_abi(db, ty, passes_cpp_this) {
+                ByPointerParamAbi::ByPtr => {
+                    // Exclusive wrapper-owned storage is passed as `ByPtr<T>`, so move the value
+                    // out without debug-assertion checks.
+                    Ok(quote! { let #local_name = #local_name.take(); })
+                }
+                ByPointerParamAbi::RawPtr => {
+                    // `this` passed without copying/moving into a `crubit::Slot` stays `*mut T` so
+                    // we do not form `&mut` to immutable, shared, or aliased memory.
+                    Ok(quote! { let #local_name = #local_name.read(); })
+                }
+            }
         }
     }
 }
 
-fn c_abi_for_param_type<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> Result<TokenStream> {
+fn c_abi_for_param_type<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    ty: Ty<'tcx>,
+    passes_cpp_this: bool,
+) -> Result<TokenStream> {
     match classify_param_abi(db, ty)? {
         ParamAbi::Callable(info) => Ok(if info.kind.is_owning() {
             quote! { ::crubit_support::bridge::FnPayload }
@@ -426,7 +479,10 @@ fn c_abi_for_param_type<'tcx>(db: &BindingsGenerator<'tcx>, ty: Ty<'tcx>) -> Res
         }
         ParamAbi::Value(ValueAbi::Array | ValueAbi::ByPointer) => {
             let rs_type = db.format_ty_for_rs(ty)?;
-            Ok(quote! { *mut #rs_type })
+            match by_pointer_param_abi(db, ty, passes_cpp_this) {
+                ByPointerParamAbi::ByPtr => Ok(quote! { __crubit::ByPtr<#rs_type> }),
+                ByPointerParamAbi::RawPtr => Ok(quote! { *mut #rs_type }),
+            }
         }
     }
 }
@@ -585,6 +641,7 @@ pub fn generate_thunk_impl<'tcx>(
     fully_qualified_fn_name: TokenStream,
     is_constructor: bool,
     is_async: bool,
+    first_param_passes_cpp_this: bool,
 ) -> Result<RsSnippet> {
     let tcx = db.tcx();
 
@@ -622,8 +679,10 @@ pub fn generate_thunk_impl<'tcx>(
 
     let mut thunk_params = param_names_and_types
         .iter()
-        .map(|(param_name, ty)| {
-            let c_abi_type = c_abi_for_param_type(db, *ty)
+        .enumerate()
+        .map(|(i, (param_name, ty))| {
+            let passes_cpp_this = i == 0 && first_param_passes_cpp_this;
+            let c_abi_type = c_abi_for_param_type(db, *ty, passes_cpp_this)
                 .with_context(|| format!("Error handling parameter `{param_name}`"))?;
             Ok(quote! { #param_name: #c_abi_type })
         })
@@ -634,8 +693,16 @@ pub fn generate_thunk_impl<'tcx>(
     // Convert all parameters from their C ABI types to their Rust types.
     let fn_args_conversions = param_names_and_types
         .iter()
-        .map(|(param_name, ty)| {
-            convert_value_from_c_abi_to_rust(db, *ty, param_name, &mut extern_c_decls)
+        .enumerate()
+        .map(|(i, (param_name, ty))| {
+            let passes_cpp_this = i == 0 && first_param_passes_cpp_this;
+            convert_value_from_c_abi_to_rust(
+                db,
+                *ty,
+                param_name,
+                passes_cpp_this,
+                &mut extern_c_decls,
+            )
         })
         .collect::<Result<Vec<TokenStream>>>()?;
 
@@ -697,10 +764,13 @@ pub fn generate_thunk_impl<'tcx>(
             let fn_call_expr = quote! { #fully_qualified_fn_name( #( #fn_args ),* ) };
             match return_abi {
                 ValueAbi::Array | ValueAbi::ByPointer => {
-                    // Like by-pointer params (see `c_abi_for_param_type`), the out-param is
-                    // typed as `*mut T`, so the call result can be written directly into it.
+                    // The out-param is a `Return<T>`, which is ABI-compatible with `*mut T` but
+                    // known to be non-null and aligned, so the call result can be written
+                    // directly into it without debug-assertion checks.
                     let rs_type = db.format_ty_for_rs(sig.output())?;
-                    thunk_params.push(quote! { #return_ptr_ident: *mut #rs_type });
+                    thunk_params.push(quote! {
+                        #return_ptr_ident: __crubit::Return<#rs_type>
+                    });
                     thunk_return_expression = quote! {
                         #return_ptr_ident.write(#fn_call_expr);
                     };
@@ -1165,6 +1235,7 @@ pub fn generate_trait_thunks<'tcx>(
     rs_fully_qualified_name: &TokenStream,
     is_constructor: bool,
     within_template: bool,
+    first_param_passes_cpp_this: bool,
 ) -> Result<TraitThunks<'tcx>> {
     let tcx = db.tcx();
     assert!(tcx.is_trait(trait_id));
@@ -1305,6 +1376,7 @@ pub fn generate_trait_thunks<'tcx>(
                 fully_qualified_fn_name,
                 is_constructor,
                 is_async,
+                first_param_passes_cpp_this,
             )?
             .into_deduplicated_thunk(Symbol::intern(&thunk_name))
         };

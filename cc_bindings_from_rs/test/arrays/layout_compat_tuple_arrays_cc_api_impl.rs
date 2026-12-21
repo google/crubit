@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::layout_compat_tuple_arrays_golden::HasDrop>() == 4);
 const _: () = assert!(::core::mem::align_of::<::layout_compat_tuple_arrays_golden::HasDrop>() == 4);
 #[unsafe(no_mangle)]
@@ -22,7 +25,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_ulayout_ucompat_utuple_uarrays_ugolden_x
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_new(
     x: i32,
-    __ret_ptr: *mut ::layout_compat_tuple_arrays_golden::HasDrop,
+    __ret_ptr: __crubit::Return<::layout_compat_tuple_arrays_golden::HasDrop>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::layout_compat_tuple_arrays_golden::HasDrop::new(x));
@@ -32,11 +35,11 @@ const _: () =
     assert!(::core::mem::offset_of!(::layout_compat_tuple_arrays_golden::HasDrop, x) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_array_uof_utuples_uid(
-    array: *mut [(::layout_compat_tuple_arrays_golden::HasDrop, i32); 2],
-    __ret_ptr: *mut [(::layout_compat_tuple_arrays_golden::HasDrop, i32); 2],
+    array: __crubit::ByPtr<[(::layout_compat_tuple_arrays_golden::HasDrop, i32); 2]>,
+    __ret_ptr: __crubit::Return<[(::layout_compat_tuple_arrays_golden::HasDrop, i32); 2]>,
 ) -> () {
     unsafe {
-        let array = array.read();
+        let array = array.take();
         __ret_ptr.write(::layout_compat_tuple_arrays_golden::array_of_tuples_id(array));
     }
 }
@@ -47,7 +50,7 @@ unsafe extern "C" fn __crubit_thunk_has_udrop_udrop_ucount() -> usize {
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_uarray_uof_utuples(
     first: i32,
-    __ret_ptr: *mut [(::layout_compat_tuple_arrays_golden::HasDrop, i32); 2],
+    __ret_ptr: __crubit::Return<[(::layout_compat_tuple_arrays_golden::HasDrop, i32); 2]>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::layout_compat_tuple_arrays_golden::make_array_of_tuples(first));
@@ -56,13 +59,13 @@ unsafe extern "C" fn __crubit_thunk_make_uarray_uof_utuples(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_unested_utuple(
     first: i32,
-    __ret_ptr: *mut (
+    __ret_ptr: __crubit::Return<(
         (
             ::layout_compat_tuple_arrays_golden::HasDrop,
             [::layout_compat_tuple_arrays_golden::HasDrop; 2],
         ),
         i32,
-    ),
+    )>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::layout_compat_tuple_arrays_golden::make_nested_tuple(first));
@@ -71,7 +74,7 @@ unsafe extern "C" fn __crubit_thunk_make_unested_utuple(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_utuple(
     x: i32,
-    __ret_ptr: *mut (::layout_compat_tuple_arrays_golden::HasDrop, i32),
+    __ret_ptr: __crubit::Return<(::layout_compat_tuple_arrays_golden::HasDrop, i32)>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::layout_compat_tuple_arrays_golden::make_tuple(x));
@@ -80,10 +83,10 @@ unsafe extern "C" fn __crubit_thunk_make_utuple(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_utuple_uof_uarrays(
     first: i32,
-    __ret_ptr: *mut (
+    __ret_ptr: __crubit::Return<(
         [::layout_compat_tuple_arrays_golden::HasDrop; 2],
         [[::layout_compat_tuple_arrays_golden::HasDrop; 2]; 2],
-    ),
+    )>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::layout_compat_tuple_arrays_golden::make_tuple_of_arrays(first));
@@ -91,49 +94,49 @@ unsafe extern "C" fn __crubit_thunk_make_utuple_uof_uarrays(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_nested_utuple_uid(
-    tuple: *mut (
+    tuple: __crubit::ByPtr<(
         (
             ::layout_compat_tuple_arrays_golden::HasDrop,
             [::layout_compat_tuple_arrays_golden::HasDrop; 2],
         ),
         i32,
-    ),
-    __ret_ptr: *mut (
+    )>,
+    __ret_ptr: __crubit::Return<(
         (
             ::layout_compat_tuple_arrays_golden::HasDrop,
             [::layout_compat_tuple_arrays_golden::HasDrop; 2],
         ),
         i32,
-    ),
+    )>,
 ) -> () {
     unsafe {
-        let tuple = tuple.read();
+        let tuple = tuple.take();
         __ret_ptr.write(::layout_compat_tuple_arrays_golden::nested_tuple_id(tuple));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_tuple_uid(
-    tuple: *mut (::layout_compat_tuple_arrays_golden::HasDrop, i32),
-    __ret_ptr: *mut (::layout_compat_tuple_arrays_golden::HasDrop, i32),
+    tuple: __crubit::ByPtr<(::layout_compat_tuple_arrays_golden::HasDrop, i32)>,
+    __ret_ptr: __crubit::Return<(::layout_compat_tuple_arrays_golden::HasDrop, i32)>,
 ) -> () {
     unsafe {
-        let tuple = tuple.read();
+        let tuple = tuple.take();
         __ret_ptr.write(::layout_compat_tuple_arrays_golden::tuple_id(tuple));
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_tuple_uof_uarrays_uid(
-    tuple: *mut (
+    tuple: __crubit::ByPtr<(
         [::layout_compat_tuple_arrays_golden::HasDrop; 2],
         [[::layout_compat_tuple_arrays_golden::HasDrop; 2]; 2],
-    ),
-    __ret_ptr: *mut (
+    )>,
+    __ret_ptr: __crubit::Return<(
         [::layout_compat_tuple_arrays_golden::HasDrop; 2],
         [[::layout_compat_tuple_arrays_golden::HasDrop; 2]; 2],
-    ),
+    )>,
 ) -> () {
     unsafe {
-        let tuple = tuple.read();
+        let tuple = tuple.take();
         __ret_ptr.write(::layout_compat_tuple_arrays_golden::tuple_of_arrays_id(tuple));
     }
 }

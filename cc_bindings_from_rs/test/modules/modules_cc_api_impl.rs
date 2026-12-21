@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_add_ui32(x: i32, y: i32) -> i32 {
     unsafe { ::modules_golden::basic_module::add_i32(x, y) }
@@ -36,7 +39,7 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
     i: i32,
-    __ret_ptr: *mut ::modules_golden::impl_in_separate_private_module::Foo,
+    __ret_ptr: __crubit::Return<::modules_golden::impl_in_separate_private_module::Foo>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::modules_golden::impl_in_separate_private_module::Foo::create(i));
@@ -44,10 +47,10 @@ unsafe extern "C" fn __crubit_thunk_create(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_into_ui32(
-    s: *mut ::modules_golden::impl_in_separate_private_module::Foo,
+    s: __crubit::ByPtr<::modules_golden::impl_in_separate_private_module::Foo>,
 ) -> i32 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::modules_golden::impl_in_separate_private_module::Foo::into_i32(s)
     }
 }

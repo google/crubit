@@ -11,13 +11,16 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () =
     assert!(::core::mem::size_of::<::return_position_impl_trait_golden::ArcWrapper>() == 8);
 const _: () =
     assert!(::core::mem::align_of::<::return_position_impl_trait_golden::ArcWrapper>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_ureturn_uposition_uimpl_utrait_ugolden_x0000003a_x0000003aArcWrapper(
-    __ret_ptr: *mut ::return_position_impl_trait_golden::ArcWrapper,
+    __ret_ptr: __crubit::Return<::return_position_impl_trait_golden::ArcWrapper>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -35,7 +38,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_ureturn_uposition_uimpl_utrait_ugolden_x
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ureturn_uposition_uimpl_utrait_ugolden_x0000003a_x0000003aArcWrapper(
     __self: &'static ::return_position_impl_trait_golden::ArcWrapper,
-    __ret_ptr: *mut ::return_position_impl_trait_golden::ArcWrapper,
+    __ret_ptr: __crubit::Return<::return_position_impl_trait_golden::ArcWrapper>,
 ) -> () {
     unsafe {
         __ret_ptr.write(

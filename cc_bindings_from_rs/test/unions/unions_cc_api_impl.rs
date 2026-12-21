@@ -11,12 +11,17 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::unions_golden::repr_c::U>() == 4);
 const _: () = assert!(::core::mem::align_of::<::unions_golden::repr_c::U>() == 4);
 const _: () = assert!(::core::mem::offset_of!(::unions_golden::repr_c::U, x) == 0);
 const _: () = assert!(::core::mem::offset_of!(::unions_golden::repr_c::U, y) == 0);
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_create(__ret_ptr: *mut ::unions_golden::repr_c::U) -> () {
+unsafe extern "C" fn __crubit_thunk_create(
+    __ret_ptr: __crubit::Return<::unions_golden::repr_c::U>,
+) -> () {
     unsafe {
         __ret_ptr.write(::unions_golden::repr_c::create());
     }
@@ -26,7 +31,7 @@ const _: () = assert!(::core::mem::align_of::<::unions_golden::repr_c_clone::U>(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_uunions_ugolden_x0000003a_x0000003arepr_uc_uclone_x0000003a_x0000003aU(
     __self: &'static ::unions_golden::repr_c_clone::U,
-    __ret_ptr: *mut ::unions_golden::repr_c_clone::U,
+    __ret_ptr: __crubit::Return<::unions_golden::repr_c_clone::U>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::unions_golden::repr_c_clone::U as ::core::clone::Clone>::clone(__self));
@@ -43,7 +48,9 @@ unsafe extern "C" fn __crubit_thunk_Clone_uclone_ufrom_uunions_ugolden_x0000003a
 }
 const _: () = assert!(::core::mem::offset_of!(::unions_golden::repr_c_clone::U, x) == 0);
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_create(__ret_ptr: *mut ::unions_golden::repr_c_clone::U) -> () {
+unsafe extern "C" fn __crubit_thunk_create(
+    __ret_ptr: __crubit::Return<::unions_golden::repr_c_clone::U>,
+) -> () {
     unsafe {
         __ret_ptr.write(::unions_golden::repr_c_clone::create());
     }
@@ -52,7 +59,7 @@ const _: () = assert!(::core::mem::size_of::<::unions_golden::repr_c_drop::U>() 
 const _: () = assert!(::core::mem::align_of::<::unions_golden::repr_c_drop::U>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uunions_ugolden_x0000003a_x0000003arepr_uc_udrop_x0000003a_x0000003aU(
-    __ret_ptr: *mut ::unions_golden::repr_c_drop::U,
+    __ret_ptr: __crubit::Return<::unions_golden::repr_c_drop::U>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::unions_golden::repr_c_drop::U as ::core::default::Default>::default());
@@ -71,7 +78,7 @@ const _: () = assert!(::core::mem::offset_of!(::unions_golden::repr_c_packed::U,
 const _: () = assert!(::core::mem::offset_of!(::unions_golden::repr_c_packed::U, y) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
-    __ret_ptr: *mut ::unions_golden::repr_c_packed::U,
+    __ret_ptr: __crubit::Return<::unions_golden::repr_c_packed::U>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::unions_golden::repr_c_packed::create());
@@ -104,7 +111,9 @@ unsafe extern "C" fn __crubit_thunk_get_uy(__self: &'static ::unions_golden::rep
 const _: () = assert!(::core::mem::offset_of!(::unions_golden::repr_rust::U, x) == 0);
 const _: () = assert!(::core::mem::offset_of!(::unions_golden::repr_rust::U, y) == 0);
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_create(__ret_ptr: *mut ::unions_golden::repr_rust::U) -> () {
+unsafe extern "C" fn __crubit_thunk_create(
+    __ret_ptr: __crubit::Return<::unions_golden::repr_rust::U>,
+) -> () {
     unsafe {
         __ret_ptr.write(::unions_golden::repr_rust::create());
     }
@@ -114,7 +123,7 @@ const _: () = assert!(::core::mem::align_of::<::unions_golden::repr_rust_clone::
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_uunions_ugolden_x0000003a_x0000003arepr_urust_uclone_x0000003a_x0000003aU(
     __self: &'static ::unions_golden::repr_rust_clone::U,
-    __ret_ptr: *mut ::unions_golden::repr_rust_clone::U,
+    __ret_ptr: __crubit::Return<::unions_golden::repr_rust_clone::U>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -146,7 +155,7 @@ unsafe extern "C" fn __crubit_thunk_get_ux(
 const _: () = assert!(::core::mem::offset_of!(::unions_golden::repr_rust_clone::U, x) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
-    __ret_ptr: *mut ::unions_golden::repr_rust_clone::U,
+    __ret_ptr: __crubit::Return<::unions_golden::repr_rust_clone::U>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::unions_golden::repr_rust_clone::create());
@@ -156,7 +165,7 @@ const _: () = assert!(::core::mem::size_of::<::unions_golden::repr_rust_drop::U>
 const _: () = assert!(::core::mem::align_of::<::unions_golden::repr_rust_drop::U>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_uunions_ugolden_x0000003a_x0000003arepr_urust_udrop_x0000003a_x0000003aU(
-    __ret_ptr: *mut ::unions_golden::repr_rust_drop::U,
+    __ret_ptr: __crubit::Return<::unions_golden::repr_rust_drop::U>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -189,7 +198,7 @@ const _: () = assert!(::core::mem::offset_of!(::unions_golden::repr_rust_packed:
 const _: () = assert!(::core::mem::offset_of!(::unions_golden::repr_rust_packed::U, y) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create(
-    __ret_ptr: *mut ::unions_golden::repr_rust_packed::U,
+    __ret_ptr: __crubit::Return<::unions_golden::repr_rust_packed::U>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::unions_golden::repr_rust_packed::create());

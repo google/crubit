@@ -12,11 +12,14 @@
 extern crate alloc;
 extern crate core;
 extern crate foo_rust_proto as foo_proto;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::rust_lib_golden::FooService>() == 8);
 const _: () = assert!(::core::mem::align_of::<::rust_lib_golden::FooService>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_urust_ulib_ugolden_x0000003a_x0000003aFooService(
-    __ret_ptr: *mut ::rust_lib_golden::FooService,
+    __ret_ptr: __crubit::Return<::rust_lib_golden::FooService>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::rust_lib_golden::FooService as ::core::default::Default>::default());
@@ -74,9 +77,11 @@ unsafe extern "C" fn __crubit_thunk_update_urequest_ustats(
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_enum_uin_usignature(_e: *mut ::foo_proto::FooEnum) -> () {
+unsafe extern "C" fn __crubit_thunk_enum_uin_usignature(
+    _e: __crubit::ByPtr<::foo_proto::FooEnum>,
+) -> () {
     unsafe {
-        let _e = _e.read();
+        let _e = _e.take();
         ::rust_lib_golden::FooService::enum_in_signature(_e)
     }
 }
@@ -84,7 +89,7 @@ const _: () = assert!(::core::mem::size_of::<::rust_lib_golden::StructWithProto>
 const _: () = assert!(::core::mem::align_of::<::rust_lib_golden::StructWithProto>() == 8);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_urust_ulib_ugolden_x0000003a_x0000003aStructWithProto(
-    __ret_ptr: *mut ::rust_lib_golden::StructWithProto,
+    __ret_ptr: __crubit::Return<::rust_lib_golden::StructWithProto>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -101,7 +106,7 @@ const _: () = assert!(::core::mem::offset_of!(::rust_lib_golden::StructWithProto
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create_uproto_ustatus_uor(
     num: i32,
-    __ret_ptr: *mut ::rust_lib_golden::NewStatusOr<::foo_proto::FooRequestStats>,
+    __ret_ptr: __crubit::Return<::rust_lib_golden::NewStatusOr<::foo_proto::FooRequestStats>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rust_lib_golden::create_proto_status_or(num));
@@ -110,7 +115,7 @@ unsafe extern "C" fn __crubit_thunk_create_uproto_ustatus_uor(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create_uproto_uvec(
     num: i32,
-    __ret_ptr: *mut ::alloc::vec::Vec<::foo_proto::FooRequestStats>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<::foo_proto::FooRequestStats>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rust_lib_golden::create_proto_vec(num));
@@ -119,7 +124,7 @@ unsafe extern "C" fn __crubit_thunk_create_uproto_uvec(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_create_ustruct_uwith_uproto(
     num: i32,
-    __ret_ptr: *mut ::rust_lib_golden::StructWithProto,
+    __ret_ptr: __crubit::Return<::rust_lib_golden::StructWithProto>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::rust_lib_golden::create_struct_with_proto(num));
@@ -140,7 +145,7 @@ unsafe extern "C" fn __crubit_thunk_read_uproto_uref(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_ustd_x0000003a_x0000003avec_x0000003a_x0000003aVec_x0000003cfoo_uproto_x0000003a_x0000003athird_uparty_ucrubit_ucc_ubindings_ufrom_urs_utest_ubridging_uprotobuf_ufoo_uproto_x0000003a_x0000003aFooRequestStats_x0000003e(
     __self: &'static ::alloc::vec::Vec<::foo_proto::FooRequestStats>,
-    __ret_ptr: *mut ::alloc::vec::Vec<::foo_proto::FooRequestStats>,
+    __ret_ptr: __crubit::Return<::alloc::vec::Vec<::foo_proto::FooRequestStats>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(

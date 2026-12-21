@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::tag_decl_annotations_golden::SomeStruct>() == 4);
 const _: () = assert!(::core::mem::align_of::<::tag_decl_annotations_golden::SomeStruct>() == 4);
 const _: () = assert!(::core::mem::offset_of!(::tag_decl_annotations_golden::SomeStruct, f) == 0);

@@ -11,9 +11,12 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_returns_uflipped_ualias(
-    __ret_ptr: *mut ::core::result::Result<u32, i8>,
+    __ret_ptr: __crubit::Return<::core::result::Result<u32, i8>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::type_aliases_golden::test_generics_matching::returns_flipped_alias());
@@ -21,7 +24,7 @@ unsafe extern "C" fn __crubit_thunk_returns_uflipped_ualias(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_returns_umatching_ualias(
-    __ret_ptr: *mut ::core::result::Result<i32, i32>,
+    __ret_ptr: __crubit::Return<::core::result::Result<i32, i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::type_aliases_golden::test_generics_matching::returns_matching_alias());
@@ -29,7 +32,7 @@ unsafe extern "C" fn __crubit_thunk_returns_umatching_ualias(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_returns_uspecialized(
-    __ret_ptr: *mut ::core::result::Result<i32, i32>,
+    __ret_ptr: __crubit::Return<::core::result::Result<i32, i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::type_aliases_golden::test_generics_matching::returns_specialized());
@@ -42,7 +45,9 @@ unsafe extern "C" fn __crubit_thunk_Reexported(x: i32) -> i32 {
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_SameAdt(
     value: i32,
-    __ret_ptr: *mut ::type_aliases_golden::test_same_name_type_alias_and_function::Wrapped,
+    __ret_ptr: __crubit::Return<
+        ::type_aliases_golden::test_same_name_type_alias_and_function::Wrapped,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr

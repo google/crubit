@@ -11,12 +11,15 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::rs_default_golden::derived_impl::SomeStruct>() == 4);
 const _: () =
     assert!(::core::mem::align_of::<::rs_default_golden::derived_impl::SomeStruct>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_urs_udefault_ugolden_x0000003a_x0000003aderived_uimpl_x0000003a_x0000003aSomeStruct(
-    __ret_ptr: *mut ::rs_default_golden::derived_impl::SomeStruct,
+    __ret_ptr: __crubit::Return<::rs_default_golden::derived_impl::SomeStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -26,10 +29,10 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_urs_udefault_ugolden_x00000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_extract_uint(
-    s: *mut ::rs_default_golden::derived_impl::SomeStruct,
+    s: __crubit::ByPtr<::rs_default_golden::derived_impl::SomeStruct>,
 ) -> i32 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::rs_default_golden::derived_impl::SomeStruct::extract_int(s)
     }
 }
@@ -41,7 +44,7 @@ const _: () =
     assert!(::core::mem::align_of::<::rs_default_golden::explicit_impl::SomeStruct>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_urs_udefault_ugolden_x0000003a_x0000003aexplicit_uimpl_x0000003a_x0000003aSomeStruct(
-    __ret_ptr: *mut ::rs_default_golden::explicit_impl::SomeStruct,
+    __ret_ptr: __crubit::Return<::rs_default_golden::explicit_impl::SomeStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -51,10 +54,10 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_urs_udefault_ugolden_x00000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_extract_uint(
-    s: *mut ::rs_default_golden::explicit_impl::SomeStruct,
+    s: __crubit::ByPtr<::rs_default_golden::explicit_impl::SomeStruct>,
 ) -> i32 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::rs_default_golden::explicit_impl::SomeStruct::extract_int(s)
     }
 }
@@ -70,7 +73,9 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_urs_udefault_ugolden_x0000003a_x0000003afield_uwith_uno_udefault_x0000003a_x0000003aStructWithFieldWithNoDefault(
-    __ret_ptr: *mut ::rs_default_golden::field_with_no_default::StructWithFieldWithNoDefault,
+    __ret_ptr: __crubit::Return<
+        ::rs_default_golden::field_with_no_default::StructWithFieldWithNoDefault,
+    >,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::rs_default_golden::field_with_no_default::StructWithFieldWithNoDefault as::core::default::Default>::default());
@@ -78,10 +83,10 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_urs_udefault_ugolden_x00000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_extract_uint(
-    s: *mut ::rs_default_golden::field_with_no_default::StructWithFieldWithNoDefault,
+    s: __crubit::ByPtr<::rs_default_golden::field_with_no_default::StructWithFieldWithNoDefault>,
 ) -> i32 {
     unsafe {
-        let s = s.read();
+        let s = s.take();
         ::rs_default_golden::field_with_no_default::StructWithFieldWithNoDefault::extract_int(s)
     }
 }

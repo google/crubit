@@ -11,11 +11,14 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::traits_golden::AssociatedTypeStruct>() == 16);
 const _: () = assert!(::core::mem::align_of::<::traits_golden::AssociatedTypeStruct>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utraits_ugolden_x0000003a_x0000003aAssociatedTypeStruct(
-    __ret_ptr: *mut ::traits_golden::AssociatedTypeStruct,
+    __ret_ptr: __crubit::Return<::traits_golden::AssociatedTypeStruct>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -31,7 +34,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_utraits_ugolden_x0000003a_x0000003aAssoc
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_utraits_ugolden_x0000003a_x0000003aAssociatedTypeStruct(
     __self: &'static ::traits_golden::AssociatedTypeStruct,
-    __ret_ptr: *mut ::traits_golden::AssociatedTypeStruct,
+    __ret_ptr: __crubit::Return<::traits_golden::AssociatedTypeStruct>,
 ) -> () {
     unsafe {
         __ret_ptr
@@ -51,7 +54,7 @@ const _: () = assert!(::core::mem::size_of::<::traits_golden::Foo>() == 8);
 const _: () = assert!(::core::mem::align_of::<::traits_golden::Foo>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utraits_ugolden_x0000003a_x0000003aFoo(
-    __ret_ptr: *mut ::traits_golden::Foo,
+    __ret_ptr: __crubit::Return<::traits_golden::Foo>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::traits_golden::Foo as ::core::default::Default>::default());
@@ -61,7 +64,7 @@ unsafe extern "C" fn __crubit_thunk_Default_udefault_utraits_ugolden_x0000003a_x
 unsafe extern "C" fn __crubit_thunk_new(
     x: i32,
     y: i32,
-    __ret_ptr: *mut ::traits_golden::Foo,
+    __ret_ptr: __crubit::Return<::traits_golden::Foo>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::traits_golden::Foo::new(x, y));
@@ -73,14 +76,17 @@ const _: () = assert!(::core::mem::size_of::<::traits_golden::MyStruct>() == 4);
 const _: () = assert!(::core::mem::align_of::<::traits_golden::MyStruct>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utraits_ugolden_x0000003a_x0000003aMyStruct(
-    __ret_ptr: *mut ::traits_golden::MyStruct,
+    __ret_ptr: __crubit::Return<::traits_golden::MyStruct>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::traits_golden::MyStruct as ::core::default::Default>::default());
     }
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn __crubit_thunk_new(x: i32, __ret_ptr: *mut ::traits_golden::MyStruct) -> () {
+unsafe extern "C" fn __crubit_thunk_new(
+    x: i32,
+    __ret_ptr: __crubit::Return<::traits_golden::MyStruct>,
+) -> () {
     unsafe {
         __ret_ptr.write(::traits_golden::MyStruct::new(x));
     }
@@ -89,7 +95,7 @@ const _: () = assert!(::core::mem::size_of::<::traits_golden::MyStruct2>() == 4)
 const _: () = assert!(::core::mem::align_of::<::traits_golden::MyStruct2>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_utraits_ugolden_x0000003a_x0000003aMyStruct2(
-    __ret_ptr: *mut ::traits_golden::MyStruct2,
+    __ret_ptr: __crubit::Return<::traits_golden::MyStruct2>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::traits_golden::MyStruct2 as ::core::default::Default>::default());
@@ -109,7 +115,7 @@ unsafe extern "C" fn __crubit_thunk_AssociatedTypeTrait_uget_umy_uassoc_utype_ut
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_AssociatedTypeTrait_uget_uunsupported_uassoc_utype_utraits_ugolden_x0000003a_x0000003aAssociatedTypeStruct(
     __self: &'static ::traits_golden::AssociatedTypeStruct,
-    __ret_ptr: *mut ::alloc::string::String,
+    __ret_ptr: __crubit::Return<::alloc::string::String>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::traits_golden::AssociatedTypeStruct as::traits_golden::AssociatedTypeTrait>::get_unsupported_assoc_type(__self));
@@ -147,10 +153,10 @@ unsafe extern "C" fn __crubit_thunk_MyTrait_udo_usomething_utraits_ugolden_x0000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_MyTrait_uconsume_uself_utraits_ugolden_x0000003a_x0000003aMyStruct(
-    __self: *mut ::traits_golden::MyStruct,
+    __self: __crubit::ByPtr<::traits_golden::MyStruct>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         <::traits_golden::MyStruct as ::traits_golden::MyTrait>::consume_self(__self)
     }
 }
@@ -168,11 +174,11 @@ unsafe extern "C" fn __crubit_thunk_MyTrait_uno_uself_utraits_ugolden_x0000003a_
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_MyTrait_utake_uand_ureturn_uother_utypes_utraits_ugolden_x0000003a_x0000003aMyStruct(
     __self: &'static ::traits_golden::MyStruct,
-    x: *mut ::traits_golden::Foo,
+    x: __crubit::ByPtr<::traits_golden::Foo>,
     __ret_ptr: *mut core::ffi::c_void,
 ) -> () {
     unsafe {
-        let x = x.read();
+        let x = x.take();
         let (__rs_return_value_0, __rs_return_value_1) =
             <::traits_golden::MyStruct as ::traits_golden::MyTrait>::take_and_return_other_types(
                 __self, x,
@@ -190,10 +196,10 @@ unsafe extern "C" fn __crubit_thunk_MyTrait_udo_usomething_utraits_ugolden_x0000
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_MyTrait_uconsume_uself_utraits_ugolden_x0000003a_x0000003aMyStruct2(
-    __self: *mut ::traits_golden::MyStruct2,
+    __self: __crubit::ByPtr<::traits_golden::MyStruct2>,
 ) -> i32 {
     unsafe {
-        let __self = __self.read();
+        let __self = __self.take();
         <::traits_golden::MyStruct2 as ::traits_golden::MyTrait>::consume_self(__self)
     }
 }
@@ -211,11 +217,11 @@ unsafe extern "C" fn __crubit_thunk_MyTrait_uno_uself_utraits_ugolden_x0000003a_
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_MyTrait_utake_uand_ureturn_uother_utypes_utraits_ugolden_x0000003a_x0000003aMyStruct2(
     __self: &'static ::traits_golden::MyStruct2,
-    x: *mut ::traits_golden::Foo,
+    x: __crubit::ByPtr<::traits_golden::Foo>,
     __ret_ptr: *mut core::ffi::c_void,
 ) -> () {
     unsafe {
-        let x = x.read();
+        let x = x.take();
         let (__rs_return_value_0, __rs_return_value_1) =
             <::traits_golden::MyStruct2 as ::traits_golden::MyTrait>::take_and_return_other_types(
                 __self, x,

@@ -1315,6 +1315,116 @@ fn test_format_item_method_taking_self_by_value_explicit_type() {
     test_format_item_method_taking_self_by_value(test_src);
 }
 
+#[gtest]
+fn test_format_item_method_taking_copy_self_by_value() {
+    let test_src = r#"
+            #[derive(Clone, Copy)]
+            pub struct SomeStruct(pub f32);
+
+            impl SomeStruct {
+                pub fn into_f32(self) -> f32 {
+                    self.0
+                }
+            }
+        "#;
+    test_format_item(test_src, "SomeStruct", |result| {
+        let result = result.unwrap().unwrap();
+        assert_cc_matches!(
+            result.main_api.tokens,
+            quote! {
+                ...
+                struct ... SomeStruct final {
+                    ...
+                    float into_f32() const;
+                    ...
+                };
+                ...
+            }
+        );
+        assert_cc_matches!(
+            result.cc_details.tokens,
+            quote! {
+                namespace __crubit_internal {
+                extern "C" float ...(::rust_out::SomeStruct*);
+                }
+                inline float (SomeStruct::into_f32)() const {
+                  auto& self = const_cast<::std::remove_cvref_t<decltype(*this)>&>(*this);
+                  return __crubit_internal::...(&self);
+                }
+            },
+        );
+        assert_rs_matches!(
+            result.rs_details.tokens,
+            quote! {
+                ...
+                #[unsafe(no_mangle)]
+                unsafe extern "C" fn ...(__self: *mut ::rust_out::SomeStruct) -> f32 {
+                    unsafe {
+                        let __self = __self.read();
+                        ::rust_out::SomeStruct::into_f32(__self)
+                    }
+                }
+                ...
+            },
+        );
+    });
+}
+
+#[gtest]
+fn test_by_pointer_ordinary_param_and_drop_self_use_by_ptr() {
+    let test_src = r#"
+            #[derive(Clone, Copy)]
+            pub struct CopyStruct(pub f32);
+
+            pub fn consume_copy_param(s: CopyStruct) -> f32 {
+                s.0
+            }
+
+            #[derive(Default)]
+            pub struct DropStruct(pub f32);
+            impl Drop for DropStruct {
+                fn drop(&mut self) {}
+            }
+            impl DropStruct {
+                pub fn into_f32(self) -> f32 {
+                    self.0
+                }
+            }
+        "#;
+    test_format_item(test_src, "consume_copy_param", |result| {
+        let result = result.unwrap().unwrap();
+        assert_rs_matches!(
+            result.rs_details.tokens,
+            quote! {
+                #[unsafe(no_mangle)]
+                unsafe extern "C" fn ...(s: __crubit::ByPtr<::rust_out::CopyStruct>) -> f32 {
+                    unsafe {
+                        let s = s.take();
+                        ::rust_out::consume_copy_param(s)
+                    }
+                }
+            },
+        );
+    });
+    test_format_item(test_src, "DropStruct", |result| {
+        let result = result.unwrap().unwrap();
+        assert_rs_matches!(
+            result.rs_details.tokens,
+            quote! {
+                ...
+                #[unsafe(no_mangle)]
+                unsafe extern "C" fn ...(__self: __crubit::ByPtr<::rust_out::DropStruct>) -> f32 {
+                    unsafe {
+                        let __self = __self.take();
+                        ::rust_out::DropStruct::into_f32(__self)
+                    }
+                }
+                ...
+            },
+        );
+    });
+}
+
 fn test_format_item_method_taking_self_by_const_ref(test_src: &str) {
     test_format_item(test_src, "SomeStruct", |result| {
         let result = result.unwrap().unwrap();
@@ -1586,7 +1696,9 @@ fn test_format_item_struct_with_custom_drop_and_no_default_and_clone(test_src: &
                 }
                 ...
                 #[unsafe(no_mangle)]
-                unsafe extern "C" fn ...(__ret_ptr: *mut ::rust_out::TypeUnderTest) -> () {
+                unsafe extern "C" fn ...(
+                    __ret_ptr: __crubit::Return<::rust_out::TypeUnderTest>
+                ) -> () {
                     unsafe {
                         __ret_ptr.write(::rust_out::TypeUnderTest::pass_by_value());
                     }
@@ -2686,6 +2798,71 @@ fn test_into_iterator_with_generic_into_iter_does_not_panic() {
             }
         );
         expect_that!(bindings.cc_api.to_string(), not(contains_substring("::rs::impl")));
+    });
+}
+
+#[gtest]
+fn test_into_iterator_by_value_no_drop_uses_raw_ptr() {
+    let test_src = r#"
+            pub struct Iter {
+                val: i32,
+                done: bool,
+            }
+
+            impl std::iter::Iterator for Iter {
+                type Item = i32;
+                fn next(&mut self) -> Option<Self::Item> {
+                    if self.done {
+                        None
+                    } else {
+                        self.done = true;
+                        Some(self.val)
+                    }
+                }
+            }
+
+            pub struct Container {
+                pub x: i32,
+            }
+
+            impl std::iter::IntoIterator for Container {
+                type Item = i32;
+                type IntoIter = Iter;
+                fn into_iter(self) -> Self::IntoIter {
+                    Iter { val: self.x, done: false }
+                }
+            }
+        "#;
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_rs_matches!(
+            bindings.cc_api_impl,
+            quote! {
+                ...
+                #[unsafe(no_mangle)]
+                unsafe extern "C" fn __crubit_thunk_IntoIterator_uinto_uiter_uContainer(
+                    __self: *mut ::rust_out::Container,
+                    __ret_ptr: __crubit::Return<::rust_out::Iter>
+                ) -> () {
+                    unsafe {
+                        let __self = __self.read();
+                        __ret_ptr.write(<::rust_out::Container as ::core::iter::IntoIterator>::into_iter(__self));
+                    }
+                }
+                ...
+                #[unsafe(no_mangle)]
+                unsafe extern "C" fn __crubit_thunk_IntoIterator_uinto_uiter_uContainer(
+                    __self: __crubit::ByPtr<::rust_out::Container>,
+                    __ret_ptr: __crubit::Return<::rust_out::Iter>
+                ) -> () {
+                    unsafe {
+                        let __self = __self.take();
+                        __ret_ptr.write(<::rust_out::Container as ::core::iter::IntoIterator>::into_iter(__self));
+                    }
+                }
+                ...
+            }
+        );
     });
 }
 

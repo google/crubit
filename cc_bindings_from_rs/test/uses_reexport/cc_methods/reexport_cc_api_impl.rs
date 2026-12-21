@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_get_uvalue_uvia_ufree_ufn(
     value: &'static ::cc_type::cc_ns::CcType,
@@ -20,7 +23,7 @@ unsafe extern "C" fn __crubit_thunk_get_uvalue_uvia_ufree_ufn(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_make_uvalue(
     value: i32,
-    __ret_ptr: *mut ::cc_type::cc_ns::CcType,
+    __ret_ptr: __crubit::Return<::cc_type::cc_ns::CcType>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::reexport_golden::make_value(value));

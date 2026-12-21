@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(
     ::core::mem::size_of::<::non_trivially_destructible_golden::NonTriviallyDestructable>() == 4
 );
@@ -19,7 +22,7 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_unon_utrivially_udestructible_ugolden_x0000003a_x0000003aNonTriviallyDestructable(
-    __ret_ptr: *mut ::non_trivially_destructible_golden::NonTriviallyDestructable,
+    __ret_ptr: __crubit::Return<::non_trivially_destructible_golden::NonTriviallyDestructable>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::non_trivially_destructible_golden::NonTriviallyDestructable as::core::default::Default>::default());
@@ -34,7 +37,7 @@ extern "C" fn __crubit_thunk_Drop_udrop_unon_utrivially_udestructible_ugolden_x0
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Clone_uclone_unon_utrivially_udestructible_ugolden_x0000003a_x0000003aNonTriviallyDestructable(
     __self: &'static ::non_trivially_destructible_golden::NonTriviallyDestructable,
-    __ret_ptr: *mut ::non_trivially_destructible_golden::NonTriviallyDestructable,
+    __ret_ptr: __crubit::Return<::non_trivially_destructible_golden::NonTriviallyDestructable>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::non_trivially_destructible_golden::NonTriviallyDestructable as::core::clone::Clone>::clone(__self));
@@ -55,7 +58,7 @@ const _: () = assert!(
 );
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_return_uby_uvalue(
-    __ret_ptr: *mut ::non_trivially_destructible_golden::NonTriviallyDestructable,
+    __ret_ptr: __crubit::Return<::non_trivially_destructible_golden::NonTriviallyDestructable>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::non_trivially_destructible_golden::return_by_value());
@@ -63,10 +66,10 @@ unsafe extern "C" fn __crubit_thunk_return_uby_uvalue(
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_take_uby_uvalue(
-    _x: *mut ::non_trivially_destructible_golden::NonTriviallyDestructable,
+    _x: __crubit::ByPtr<::non_trivially_destructible_golden::NonTriviallyDestructable>,
 ) -> () {
     unsafe {
-        let _x = _x.read();
+        let _x = _x.take();
         ::non_trivially_destructible_golden::take_by_value(_x)
     }
 }

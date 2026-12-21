@@ -11,12 +11,15 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::dep_crate_golden::ExpectedName>() == 4);
 const _: () = assert!(::core::mem::align_of::<::dep_crate_golden::ExpectedName>() == 4);
 const _: () = assert!(::core::mem::offset_of!(::dep_crate_golden::ExpectedName, x) == 0);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_use_us(
-    __ret_ptr: *mut ::core::result::Result<::dep_crate_golden::ExpectedName, i32>,
+    __ret_ptr: __crubit::Return<::core::result::Result<::dep_crate_golden::ExpectedName, i32>>,
 ) -> () {
     unsafe {
         __ret_ptr.write(::dep_crate_golden::use_s());

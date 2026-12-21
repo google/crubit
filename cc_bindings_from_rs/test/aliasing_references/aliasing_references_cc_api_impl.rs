@@ -11,11 +11,14 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::aliasing_references_golden::NonFreezeType>() == 4);
 const _: () = assert!(::core::mem::align_of::<::aliasing_references_golden::NonFreezeType>() == 4);
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_Default_udefault_ualiasing_ureferences_ugolden_x0000003a_x0000003aNonFreezeType(
-    __ret_ptr: *mut ::aliasing_references_golden::NonFreezeType,
+    __ret_ptr: __crubit::Return<::aliasing_references_golden::NonFreezeType>,
 ) -> () {
     unsafe {
         __ret_ptr.write(
@@ -79,10 +82,10 @@ const _: () =
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_mut_uref_uand_umut_uslice(
     __param_0: &'static mut i32,
-    __param_1: *mut &'static mut [i32],
+    __param_1: __crubit::ByPtr<&'static mut [i32]>,
 ) -> () {
     unsafe {
-        let __param_1 = __param_1.read();
+        let __param_1 = __param_1.take();
         ::aliasing_references_golden::mut_ref_and_mut_slice(__param_0, __param_1)
     }
 }
@@ -99,20 +102,20 @@ unsafe extern "C" fn __crubit_thunk_mut_uref_uand_ushared_urefs(
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_mut_uref_uand_ushared_uslice(
     __param_0: &'static mut i32,
-    __param_1: *mut &'static [i32],
+    __param_1: __crubit::ByPtr<&'static [i32]>,
 ) -> () {
     unsafe {
-        let __param_1 = __param_1.read();
+        let __param_1 = __param_1.take();
         ::aliasing_references_golden::mut_ref_and_shared_slice(__param_0, __param_1)
     }
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn __crubit_thunk_mut_uref_uand_ustr(
     __param_0: &'static mut i32,
-    __param_1: *mut &'static str,
+    __param_1: __crubit::ByPtr<&'static str>,
 ) -> () {
     unsafe {
-        let __param_1 = __param_1.read();
+        let __param_1 = __param_1.take();
         ::aliasing_references_golden::mut_ref_and_str(__param_0, __param_1)
     }
 }

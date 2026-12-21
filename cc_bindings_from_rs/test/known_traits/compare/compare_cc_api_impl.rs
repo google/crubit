@@ -11,6 +11,9 @@
 
 extern crate alloc;
 extern crate core;
+#[allow(unused_imports)]
+use ::crubit_support::internal as __crubit;
+
 const _: () = assert!(::core::mem::size_of::<::compare_golden::MyOrd>() == 4);
 const _: () = assert!(::core::mem::align_of::<::compare_golden::MyOrd>() == 4);
 #[unsafe(no_mangle)]
@@ -88,7 +91,7 @@ const _: () = assert!(::core::mem::offset_of!(::compare_golden::MyUnordered, 0) 
 unsafe extern "C" fn __crubit_thunk_Ord_ucmp_ucompare_ugolden_x0000003a_x0000003aMyOrd(
     __self: &'static ::compare_golden::MyOrd,
     other: &'static ::compare_golden::MyOrd,
-    __ret_ptr: *mut ::core::cmp::Ordering,
+    __ret_ptr: __crubit::Return<::core::cmp::Ordering>,
 ) -> () {
     unsafe {
         __ret_ptr.write(<::compare_golden::MyOrd as ::core::cmp::Ord>::cmp(__self, other));
