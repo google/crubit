@@ -2,24 +2,24 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use common::*;
+use common::{FinalType, NonTrivialType};
 use googletest::prelude::*;
-use unique_ptr_lib::*;
 
 #[gtest]
 fn test_trivial_type_wrapped_by_unique_ptr_as_function_arg_and_return_value() {
-    let mut p: cc_std::std::unique_ptr<i32> = MakeUniquePtr(1);
-    let r = unsafe { UseUniquePtrByRef(&mut p) };
-    let v = UseUniquePtrByValue(p);
+    let mut p: cc_std::std::unique_ptr<i32> = unique_ptr_lib::MakeUniquePtr(1);
+    let r = unsafe { unique_ptr_lib::UseUniquePtrByRef(&mut p) };
+    let v = unique_ptr_lib::UseUniquePtrByValue(p);
     expect_eq!(v, 1);
     expect_eq!(r, 1);
 }
 
 #[gtest]
 fn test_nontrivial_type_wrapped_by_unique_ptr_as_function_arg_and_return_value() {
-    let mut p: cc_std::std::unique_ptr<NonTrivialType> = MakeUniquePtrForNonTrivialType(1);
-    let r = unsafe { UseUniquePtrByRefForNonTrivialType(&mut p) };
-    let v = UseUniquePtrTypeByValueForNonTrivialType(p);
+    let mut p: cc_std::std::unique_ptr<NonTrivialType> =
+        unique_ptr_lib::MakeUniquePtrForNonTrivialType(1);
+    let r = unsafe { unique_ptr_lib::UseUniquePtrByRefForNonTrivialType(&mut p) };
+    let v = unique_ptr_lib::UseUniquePtrTypeByValueForNonTrivialType(p);
     expect_eq!(v, 1);
     expect_eq!(r, 1);
 }

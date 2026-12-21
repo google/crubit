@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use googletest::gtest;
-use inline::*;
+use inline::foo;
 
 #[gtest]
 fn test_inline_namespaces() {

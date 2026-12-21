@@ -6,6 +6,6 @@ use googletest::gtest;
 
 #[gtest]
 fn test_build() {
-    use forward_declaration::*;
-    Func(A::default());
+    use forward_declaration::A;
+    forward_declaration::Func(A::default());
 }

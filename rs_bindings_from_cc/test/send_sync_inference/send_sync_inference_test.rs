@@ -3,7 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use googletest::gtest;
-use send_sync_inference::crubit::test::*;
+use send_sync_inference::crubit::test::{
+    ContainsPlain, ContainsWithPointer, Derived, DerivedFromPrivateEmpty,
+    DerivedFromThreadAffineTag, Empty, ExplicitSendSync, MemberThreadAffineTag,
+    NoUniqueAddressThreadAffineTag, NonAggregatePlain, NotSend, NotSendNotSync, NotSync, Plain,
+    ThreadAffineTemplateInt, WithPointer, WithPrivateField, WithUnsupportedField,
+    WithZeroLengthPointerArray, WithZeroWidthBitfield,
+};
 use static_assertions::{assert_impl_all, assert_not_impl_any};
 
 #[gtest]

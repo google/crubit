@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use crate_derive::*;
+use crate_derive::{SendSync, StructWithDerives};
 use googletest::gtest;
 
 static_assertions::assert_not_impl_all!(StructWithDerives: Clone, Copy);

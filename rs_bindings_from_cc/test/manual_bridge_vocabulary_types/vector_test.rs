@@ -2,9 +2,10 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use common::*;
+use common::{
+    FinalType, NonTrivialType, OverloadedDelete, OverloadedDestroyingDelete, PolymorphicType,
+};
 use googletest::prelude::*;
-use vector_lib::*;
 
 /// Implemented for every `(Self, T)` pair, but if `Self == T`, there are two applicable impls,
 /// making the `Marker` parameter ambiguous and causing a compile error ("type annotations needed").
@@ -20,9 +21,9 @@ const fn assert_return_type_is_not<T, R: NotSameType<T, Marker>, Marker>(_f: fn(
 
 #[gtest]
 fn test_vector_wrapped_by_value_as_function_arg_and_return_value() {
-    let mut v: cc_std::std::vector<i32> = MakeVector(1);
-    let r = unsafe { UseVectorByRef(&mut v) };
-    let v = UseVectorByValue(v);
+    let mut v: cc_std::std::vector<i32> = vector_lib::MakeVector(1);
+    let r = unsafe { vector_lib::UseVectorByRef(&mut v) };
+    let v = vector_lib::UseVectorByValue(v);
     expect_eq!(v, 1);
     expect_eq!(r, 1);
 }

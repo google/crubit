@@ -4,7 +4,7 @@
 
 //TODO(rosica): We need namespaces in order to be able to test more here.
 
-use cc_std::*;
+use cc_std::std;
 use googletest::prelude::*;
 
 #[gtest]

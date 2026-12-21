@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use googletest::{expect_eq, gtest};
-use no_elided_lifetimes::*;
 
 #[gtest]
 fn test_store_pointer() {
@@ -18,12 +17,12 @@ fn test_store_pointer() {
     // "unnecessary `unsafe` block". Seeing such Clippy warning would
     // indicate a regression.
     unsafe {
-        StorePointer(boxed_int.as_mut());
+        no_elided_lifetimes::StorePointer(boxed_int.as_mut());
     }
-    expect_eq!(123, ReadStoredPointer());
+    expect_eq!(123, no_elided_lifetimes::ReadStoredPointer());
 
     *boxed_int.as_mut() = 456;
-    expect_eq!(456, ReadStoredPointer());
+    expect_eq!(456, no_elided_lifetimes::ReadStoredPointer());
 
     // The commented-out `ReadStoredPointer()` would dereference a dangling
     // pointer, resulting in Undefined Behavior (UB). In normal builds, UB

@@ -7,8 +7,9 @@ use googletest::prelude::*;
 
 #[gtest]
 fn test_builds() {
-    use forward_declaration::*;
-    let astatic: CMut<'static, A> = fwd_source();
-    let _astatic_out: CMut<'static, A> = fwd_ident(astatic);
-    let _astatic_const_out: CRef<'static, A> = fwd_ident_const(CMut::into_const(astatic));
+    use forward_declaration::A;
+    let astatic: CMut<'static, A> = forward_declaration::fwd_source();
+    let _astatic_out: CMut<'static, A> = forward_declaration::fwd_ident(astatic);
+    let _astatic_const_out: CRef<'static, A> =
+        forward_declaration::fwd_ident_const(CMut::into_const(astatic));
 }

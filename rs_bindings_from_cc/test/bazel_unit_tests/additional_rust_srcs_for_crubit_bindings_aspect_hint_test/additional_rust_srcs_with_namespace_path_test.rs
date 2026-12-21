@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use cc_lib_with_additional_rust_srcs_with_namespace_path::*;
+use cc_lib_with_additional_rust_srcs_with_namespace_path::a;
 use googletest::prelude::*;
 
 #[gtest]
