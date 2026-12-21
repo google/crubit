@@ -5,7 +5,7 @@
 #![cfg(test)]
 
 use cc_template::cc_template;
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 
 /// Test the `cc_template!` macro with:
 /// * the JSON file `__cc_template_instantiations.json` (the environment variable is configured in
@@ -18,5 +18,5 @@ mod __cc_template_instantiations_rs_api;
 #[gtest]
 fn test_in_mocked_context() {
     let x = <cc_template!(my_namespace::MyTemplate<MyArg>)>::new(42);
-    assert!(x.value == 42);
+    expect_eq!(x.value, 42);
 }

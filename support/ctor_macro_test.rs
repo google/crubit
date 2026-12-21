@@ -11,7 +11,7 @@
 // Allow unused imports so that we can produce pathological aliases.
 #![allow(unused_imports)]
 
-use googletest::gtest;
+use googletest::{expect_eq, gtest};
 
 // pathological shadowed names: shadow important modules that the macros use.
 mod std {}
@@ -73,8 +73,8 @@ impl PinnedField {
     }
 
     fn assert_pinned_with(&self, expected: i32) {
-        assert_eq!(self.value, expected);
-        assert_eq!(::core::ptr::from_ref(self) as usize, self.self_addr);
+        expect_eq!(self.value, expected);
+        expect_eq!(::core::ptr::from_ref(self) as usize, self.self_addr);
     }
 }
 
@@ -131,7 +131,7 @@ fn test_raw_ctor_tuple_structs() {
         ::ctor::raw_ctor!(nested::NestedTuple(PinnedField::new(40), 41))
     });
     tn.0.assert_pinned_with(40);
-    assert_eq!(tn.1, 41);
+    expect_eq!(tn.1, 41);
 }
 
 #[gtest]
@@ -173,7 +173,7 @@ fn test_raw_ctor_generic_tuple_struct() {
     }
 
     let scalar = ::ctor::emplace!(PinnedTuple::<i32>::some(42));
-    assert_eq!(scalar.0.value, 42);
+    expect_eq!(scalar.0.value, 42);
 
     let pinned = ::ctor::emplace!(PinnedTuple::<PinnedField>::some(PinnedField::new(99)));
     pinned.0.value.assert_pinned_with(99);
@@ -223,6 +223,6 @@ fn test_raw_ctor_fields_attr() {
             PartialGeneric::<i32>(7, PinnedField::new(77))
         )
     });
-    assert_eq!(pg.0, 7);
+    expect_eq!(pg.0, 7);
     pg.1.assert_pinned_with(77);
 }

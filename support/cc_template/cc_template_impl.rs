@@ -66,7 +66,7 @@ fn make_syn_error<T: Into<String>>(message: T) -> syn::Error {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use googletest::gtest;
+    use googletest::{expect_eq, gtest};
     use std::path::Path;
 
     fn get_error_from_read_instantiations_map(no_error_happened_msg: &str) -> String {
@@ -78,7 +78,7 @@ mod tests {
         let err_message =
             get_error_from_read_instantiations_map("The env var was unexpectedly set.");
 
-        assert_eq!(
+        expect_eq!(
             err_message,
             "Couldn't read 'CRUBIT_INSTANTIATIONS_FILE': environment variable not found."
         );
@@ -93,7 +93,7 @@ mod tests {
         let err_message =
             get_error_from_read_instantiations_map("The file was unexpectedly found.");
 
-        assert_eq!(
+        expect_eq!(
             err_message,
             "Couldn't read C++ instantiations from 'path/does/not/exist': No such file or directory (os error 2)"
         );
@@ -111,7 +111,7 @@ mod tests {
             "The file was unexpectedly deserialized successfully.",
         );
 
-        assert_eq!(
+        expect_eq!(
             err_message,
             format!(
                 "Couldn't deserialize JSON from {}: expected value at line 1 column 1",
@@ -134,7 +134,7 @@ mod tests {
         let deserialized_map =
             read_instantiations_map().expect("Expected successful deserialization.");
 
-        assert_eq!(deserialized_map, HashMap::from([(key.to_string(), value.to_string())]));
+        expect_eq!(deserialized_map, HashMap::from([(key.to_string(), value.to_string())]));
     }
 
     #[gtest]
@@ -147,7 +147,7 @@ mod tests {
             )]),
         )
         .unwrap();
-        assert_eq!(
+        expect_eq!(
             expanded.to_string(),
             quote! {__cc_template_instantiations_rs_api::zz_template_instantiations::__std_vector__bool__}.to_string()
         );

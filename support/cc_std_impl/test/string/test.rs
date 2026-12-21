@@ -7,7 +7,7 @@ use cc_std::std::string_view;
 use cc_std::std::string_wrapper;
 use ctor::{emplace, CtorNew};
 use googletest::matchers::container_eq;
-use googletest::{expect_eq, expect_ne, expect_that, gtest};
+use googletest::{expect_eq, expect_false, expect_ne, expect_that, expect_true, gtest};
 use rstest::rstest;
 use test_helpers::cpp_std_string_test::RoundTrip;
 
@@ -70,21 +70,21 @@ fn different_utf8_strings_compare_unequal() {
 fn test_from_string() {
     let input: String = String::from("A string");
     let s = string_wrapper::from(&input);
-    assert_eq!(s.as_slice(), b"A string");
+    expect_eq!(s.as_slice(), b"A string");
 }
 
 #[gtest]
 fn test_from_vec() {
     let input: Vec<u8> = vec![1, 2, 3, 4, 5];
     let s = string_wrapper::from(&input);
-    assert_eq!(s.as_slice(), b"\x01\x02\x03\x04\x05");
+    expect_eq!(s.as_slice(), b"\x01\x02\x03\x04\x05");
 }
 
 #[gtest]
 fn test_from_str() {
     let input: &str = "A string";
     let s = string_wrapper::from(input);
-    assert_eq!(s.as_slice(), b"A string");
+    expect_eq!(s.as_slice(), b"A string");
 }
 
 #[gtest]
@@ -100,7 +100,7 @@ fn test_from_string_view(#[case] input: &[u8]) {
 fn test_from_slice() {
     let input: &[u8] = b"A string";
     let s = string_wrapper::from(input);
-    assert_eq!(s.as_slice(), b"A string");
+    expect_eq!(s.as_slice(), b"A string");
 }
 
 #[gtest]
@@ -136,12 +136,12 @@ fn test_string_wrapper_as_string_view(#[case] input: &[u8]) {
 #[gtest]
 fn test_len_and_empty() {
     let s: string_wrapper = "".into();
-    assert_eq!(s.len(), 0);
-    assert!(s.is_empty());
+    expect_eq!(s.len(), 0);
+    expect_true!(s.is_empty());
 
     let s: string_wrapper = "12345".into();
-    assert_eq!(s.len(), 5);
-    assert_eq!(s.is_empty(), false);
+    expect_eq!(s.len(), 5);
+    expect_eq!(s.is_empty(), false);
 }
 
 #[gtest]
@@ -159,9 +159,9 @@ fn test_as_ref() {
 #[gtest]
 fn test_contains() {
     let s: string_wrapper = "12345".into();
-    assert!(s.contains(&b'1'));
-    assert!(s.contains(&b'5'));
-    assert!(!s.contains(&b'0'));
+    expect_true!(s.contains(&b'1'));
+    expect_true!(s.contains(&b'5'));
+    expect_false!(s.contains(&b'0'));
 }
 
 #[gtest]
@@ -251,8 +251,8 @@ fn test_string_comparisons() {
     expect_ne!(*s1, *s3);
 
     // PartialOrd, Ord
-    assert!(*s1 < *s3);
-    assert!(*s3 > *s1);
+    expect_true!(*s1 < *s3);
+    expect_true!(*s3 > *s1);
     expect_eq!((*s1).cmp(&*s2), core::cmp::Ordering::Equal);
     expect_eq!((*s1).cmp(&*s3), core::cmp::Ordering::Less);
 

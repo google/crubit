@@ -13,7 +13,7 @@ use ctor::{
     SelfCtor, Slot, UnreachableCtor,
 };
 use googletest::matchers::contains_substring;
-use googletest::{expect_death, expect_eq, gtest};
+use googletest::{expect_death, expect_eq, expect_true, gtest};
 use std::cell::{Cell, RefCell};
 use std::convert::Infallible;
 use std::marker::PhantomPinned;
@@ -28,7 +28,7 @@ use std::sync::{Arc, Mutex};
 #[gtest]
 fn test_construct() {
     let x = ctor::construct(u32::ctor_new(()));
-    assert_eq!(x, 0);
+    expect_eq!(x, 0);
 }
 
 /// Only really need one test for the new super-let syntax, as it uses the same
@@ -36,27 +36,27 @@ fn test_construct() {
 #[gtest]
 fn test_emplace_super_let() {
     let x = emplace!(u32::ctor_new(()));
-    assert_eq!(*x, 0);
+    expect_eq!(*x, 0);
 }
 
 #[gtest]
 fn test_copy_rust_type() {
     let x: u32 = 42;
     let mut y = Box::emplace(copy(&x));
-    assert_eq!(x, 42);
-    assert_eq!(*y, 42);
+    expect_eq!(x, 42);
+    expect_eq!(*y, 42);
 
     // Can also mutate:
     let x = 50;
     y.as_mut().assign(&x);
-    assert_eq!(x, 50);
-    assert_eq!(*y, 50);
+    expect_eq!(x, 50);
+    expect_eq!(*y, 50);
 
     // Can also mutate:
     let x = 100;
     y.as_mut().assign(copy(&x));
-    assert_eq!(x, 100);
-    assert_eq!(*y, 100);
+    expect_eq!(x, 100);
+    expect_eq!(*y, 100);
 }
 
 #[gtest]
@@ -64,7 +64,7 @@ fn test_copy_smart_ptr() {
     let x = Box::new(42_u32);
     let y = emplace!(copy(x));
     // x is no longer in scope, as it was moved into the Copy.
-    assert_eq!(*y, 42);
+    expect_eq!(*y, 42);
 }
 
 /// Tests that the assigned variables have the correct type.
@@ -79,7 +79,7 @@ fn test_emplace_type() {
 fn test_emplace_macro() {
     let x: u32 = 42;
     let foo = emplace!(copy(&x));
-    assert_eq!(*foo, 42);
+    expect_eq!(*foo, 42);
 }
 
 /// The `Ctor` passed to `emplace!` / `try_emplace!` may borrow temporaries
@@ -90,7 +90,7 @@ fn test_emplace_ctor_borrows_temporary() {
     assert_eq!(*foo, 42);
     let bar: Result<Pin<&mut u32>, String> =
         try_emplace!(copy(&u32::from(43u8)).ctor_make_fallible());
-    assert_eq!(*bar.unwrap(), 43);
+    expect_eq!(*bar.unwrap(), 43);
 }
 
 /// `emplace!` and `try_emplace!` can be used in code that forbids `unsafe_code`
@@ -101,7 +101,7 @@ fn test_emplace_in_forbid_unsafe_code() {
     let foo = emplace!(u32::ctor_new(()));
     assert_eq!(*foo, 0);
     let bar: Result<Pin<&mut u32>, String> = try_emplace!(u32::ctor_new(()).ctor_make_fallible());
-    assert_eq!(*bar.unwrap(), 0);
+    expect_eq!(*bar.unwrap(), 0);
 }
 
 #[gtest]
@@ -114,7 +114,7 @@ fn test_emplace_inside_unsafe_block_forbid_unused_unsafe() {
     assert_eq!(*foo, 0);
     let bar: Result<Pin<&mut u32>, String> =
         unsafe { try_emplace!(unsafe_ctor().ctor_make_fallible()) };
-    assert_eq!(*bar.unwrap(), 0);
+    expect_eq!(*bar.unwrap(), 0);
 }
 
 #[gtest]
@@ -132,7 +132,7 @@ fn test_try_emplace_returns_ok() {
     }
 
     let x: Result<Pin<&mut i32>, String> = try_emplace!(OkCtor);
-    assert_eq!(x, Ok(Pin::new(&mut 42)));
+    expect_eq!(x, Ok(Pin::new(&mut 42)));
 }
 
 #[gtest]
@@ -149,19 +149,19 @@ fn test_try_emplace_returns_err() {
     }
 
     let x: Result<Pin<&mut i32>, String> = try_emplace!(ErrCtor);
-    assert_eq!(x, Err("fooey".to_string()));
+    expect_eq!(x, Err("fooey".to_string()));
 }
 
 #[gtest]
 fn test_emplace_trait() {
     let x: Pin<Box<u32>> = Box::emplace(u32::ctor_new(()));
-    assert_eq!(*x, 0);
+    expect_eq!(*x, 0);
 
     let x: Pin<Rc<u32>> = Rc::emplace(u32::ctor_new(()));
-    assert_eq!(*x, 0);
+    expect_eq!(*x, 0);
 
     let x: Pin<Arc<u32>> = Arc::emplace(u32::ctor_new(()));
-    assert_eq!(*x, 0);
+    expect_eq!(*x, 0);
 }
 
 /// Verifies that `P::try_emplace` does not drop an unbuilt value when the `Ctor` returns `Err`.
@@ -306,9 +306,9 @@ fn test_arc_emplace_in_place_and_aligned() {
 fn test_emplace_mut() {
     let x: u32 = 42;
     let mut foo = emplace!(copy(&x));
-    assert_eq!(*foo, 42);
+    expect_eq!(*foo, 42);
     *foo = 0;
-    assert_eq!(*foo, 0);
+    expect_eq!(*foo, 0);
 }
 
 #[gtest]
@@ -316,8 +316,8 @@ fn test_emplace_multi() {
     let x: u32 = 42;
     let foo = emplace!(copy(&x));
     let bar = emplace!(copy(&*foo));
-    assert_eq!(*foo, 42);
-    assert_eq!(*bar, 42);
+    expect_eq!(*foo, 42);
+    expect_eq!(*bar, 42);
 }
 
 #[gtest]
@@ -325,10 +325,10 @@ fn test_emplace_type_syntax() {
     let x: u32 = 42;
     let mut foo: Pin<&mut u32> = emplace!(copy(&x));
     let bar: Pin<&mut u32> = emplace!(copy(&x));
-    assert_eq!(*foo, 42);
+    expect_eq!(*foo, 42);
     *foo = 0;
-    assert_eq!(*foo, 0);
-    assert_eq!(*bar, 42);
+    expect_eq!(*foo, 0);
+    expect_eq!(*bar, 42);
 }
 
 #[gtest]
@@ -341,8 +341,8 @@ fn test_ctor_macro() {
         type CtorInitializedFields = Self;
     }
     let my_struct = emplace!(ctor!(MyStruct { x: 4, y: copy(&2) }));
-    assert_eq!(my_struct.x, 4);
-    assert_eq!(my_struct.y, 2);
+    expect_eq!(my_struct.x, 4);
+    expect_eq!(my_struct.y, 2);
 
     // test that trailing commas compile:
     #[rustfmt::skip]
@@ -365,8 +365,8 @@ fn test_ctor_macro_generic_struct() {
 
     let my_struct = emplace!(ctor!(MyStruct::<u32> { x: 4, y: 2 }));
 
-    assert_eq!(my_struct.x, 4);
-    assert_eq!(my_struct.y, 2);
+    expect_eq!(my_struct.x, 4);
+    expect_eq!(my_struct.y, 2);
 }
 
 #[gtest]
@@ -386,8 +386,8 @@ fn test_ctor_macro_named_tuple_struct() {
         type CtorInitializedFields = Self;
     }
     let my_struct = emplace!(ctor!(MyStruct { 0: 4, 1: copy(&2) }));
-    assert_eq!(my_struct.0, 4);
-    assert_eq!(my_struct.1, 2);
+    expect_eq!(my_struct.0, 4);
+    expect_eq!(my_struct.1, 2);
 }
 
 #[gtest]
@@ -397,8 +397,8 @@ fn test_ctor_macro_tuple_struct() {
         type CtorInitializedFields = Self;
     }
     let my_struct = emplace!(ctor!(MyStruct(4, copy(&2))));
-    assert_eq!(my_struct.0, 4);
-    assert_eq!(my_struct.1, 2);
+    expect_eq!(my_struct.0, 4);
+    expect_eq!(my_struct.1, 2);
 }
 
 #[gtest]
@@ -420,8 +420,8 @@ fn test_ctor_macro_manuallydrop_struct() {
         type CtorInitializedFields = Self;
     }
     let my_struct = emplace!(ctor!(MyStruct { x: ManuallyDropCtor::new(vec![42]), y: 0 }));
-    assert_eq!(&*my_struct.x, &vec![42]);
-    assert_eq!(my_struct.y, 0);
+    expect_eq!(&*my_struct.x, &vec![42]);
+    expect_eq!(my_struct.y, 0);
 }
 
 #[gtest]
@@ -444,7 +444,7 @@ fn test_ctor_macro_union() {
     unsafe {
         ctor::reconstruct(my_union.as_mut(), ctor!(MyUnion { y: 24 }));
     }
-    assert_eq!(unsafe { my_union.y }, 24);
+    expect_eq!(unsafe { my_union.y }, 24);
 }
 
 #[gtest]
@@ -459,8 +459,8 @@ fn test_ctor_macro_nested_struct() {
         }
     }
     let my_struct = emplace!(ctor!(nested::MyStruct { x: 4, y: copy(&2) }));
-    assert_eq!(my_struct.x, 4);
-    assert_eq!(my_struct.y, 2);
+    expect_eq!(my_struct.x, 4);
+    expect_eq!(my_struct.y, 2);
 }
 
 #[gtest]
@@ -472,8 +472,8 @@ fn test_ctor_macro_nested_tuple_struct() {
         }
     }
     let my_struct = emplace!(ctor!(nested::MyStruct(4, copy(&2))));
-    assert_eq!(my_struct.0, 4);
-    assert_eq!(my_struct.1, 2);
+    expect_eq!(my_struct.0, 4);
+    expect_eq!(my_struct.1, 2);
 }
 
 /// Test that the ctor macro safety check doesn't rely on the struct not
@@ -535,7 +535,7 @@ fn test_emplace_drop() {
     {
         let _my_drop_notify = emplace!(DropNotify(&is_dropped));
     }
-    assert!(*is_dropped.lock().unwrap());
+    expect_true!(*is_dropped.lock().unwrap());
 }
 
 /// Tests that when a panic occurs during emplace!{}, the uninitialized
@@ -547,7 +547,7 @@ fn test_emplace_no_drop_on_panic() {
         let _my_drop_notify = emplace!(PanicCtor(DropNotify(&is_dropped)));
     });
     assert!(panic_result.is_err());
-    assert!(!*is_dropped.lock().unwrap());
+    expect_true!(!*is_dropped.lock().unwrap());
 }
 
 /// Tests that when the value's `Drop` panics during `Slot::clear`, the value is
@@ -569,8 +569,8 @@ fn test_slot_clear_no_double_drop_on_panic() {
         let mut slot = emplace!(Slot::new(PanicOnFirstDrop(&drop_count)));
         slot.as_mut().clear();
     });
-    assert!(panic_result.is_err());
-    assert_eq!(drop_count.load(Ordering::SeqCst), 1);
+    expect_true!(panic_result.is_err());
+    expect_eq!(drop_count.load(Ordering::SeqCst), 1);
 }
 
 /// Tests that `reconstruct` aborts when the old value's `Drop` panics, instead of
@@ -620,7 +620,7 @@ fn test_ctor_macro_drop() {
     });
     assert!(panic_result.is_err());
     assert!(*x_dropped.lock().unwrap());
-    assert!(!*y_dropped.lock().unwrap());
+    expect_true!(!*y_dropped.lock().unwrap());
 }
 
 #[gtest]
@@ -644,7 +644,7 @@ fn test_ctor_initialized_fields_struct() {
     // let x = CtorOnly {field: 3};
 
     let x = emplace!(ctor!(CtorOnly { field: 3 }));
-    assert_eq!(x.field, 3);
+    expect_eq!(x.field, 3);
 }
 
 #[gtest]
@@ -661,7 +661,7 @@ fn ctor_initialized_fields_tuple_struct() {
     // let x = CtorOnly(3);
 
     let x = emplace!(ctor!(CtorOnly(3)));
-    assert_eq!(x.0, 3);
+    expect_eq!(x.0, 3);
 }
 
 /// logs calls to the constructors, drop.
@@ -718,7 +718,7 @@ fn test_copy_ctor_drop_order() {
     let notify_tester = emplace!(DropCtorLogger { log });
     let new_value = emplace!(DropCtorLogger { log });
     notify_tester.assign(&*new_value);
-    assert_eq!(*log.borrow(), vec!["copy ctor", "drop"]);
+    expect_eq!(*log.borrow(), vec!["copy ctor", "drop"]);
 }
 
 /// Tests the ctor/drop order for move-constructible Unpin types: ctor comes
@@ -731,7 +731,7 @@ fn test_move_ctor_drop_order() {
     let notify_tester = emplace!(DropCtorLogger { log });
     let mut new_value = emplace!(DropCtorLogger { log });
     notify_tester.assign(mov!(new_value));
-    assert_eq!(*log.borrow(), vec!["move ctor", "drop"]);
+    expect_eq!(*log.borrow(), vec!["move ctor", "drop"]);
 }
 
 fn takes_rvalue_reference<T>(_: RvalueReference<T>) {}
@@ -764,7 +764,7 @@ fn test_ctor_then() {
         *y += 2;
         Ok(())
     }));
-    assert_eq!(*x, 42);
+    expect_eq!(*x, 42);
 }
 
 /// Counts how many times it has been dropped.
@@ -782,9 +782,9 @@ fn test_ctor_then_ok_drops_once() {
     let drops = Cell::new(0);
     {
         let _x = emplace!(DropCounter(&drops).ctor_then(|_| Ok(())));
-        assert_eq!(drops.get(), 0);
+        expect_eq!(drops.get(), 0);
     }
-    assert_eq!(drops.get(), 1);
+    expect_eq!(drops.get(), 1);
 }
 
 /// Tests that the value is dropped if `f` returns an error, as the caller treats the destination
@@ -795,10 +795,10 @@ fn test_ctor_then_err_drops() {
     {
         let res: Result<Pin<&mut DropCounter>, i32> =
             try_emplace!(DropCounter(&drops).ctor_make_fallible().ctor_then(|_| Err(15)));
-        assert_eq!(res.err(), Some(15));
-        assert_eq!(drops.get(), 1);
+        expect_eq!(res.err(), Some(15));
+        expect_eq!(drops.get(), 1);
     }
-    assert_eq!(drops.get(), 1);
+    expect_eq!(drops.get(), 1);
 }
 
 /// Tests that the value is dropped if `f` panics, as the caller treats the destination as
@@ -809,14 +809,14 @@ fn test_ctor_then_panic_drops() {
     let panic_result = std::panic::catch_unwind(AssertUnwindSafe(|| {
         let _x = emplace!(DropCounter(&drops).ctor_then(|_| panic!("ctor_then panic")));
     }));
-    assert!(panic_result.is_err());
-    assert_eq!(drops.get(), 1);
+    expect_true!(panic_result.is_err());
+    expect_eq!(drops.get(), 1);
 }
 
 #[gtest]
 fn test_ctor_map_err_on_ok_not_called() {
     let r: Result<Pin<&mut i32>, ()> = try_emplace!(40.ctor_map_err(|_| panic!()));
-    assert_eq!(r, Ok(Pin::new(&mut 40)));
+    expect_eq!(r, Ok(Pin::new(&mut 40)));
 }
 
 #[gtest]
@@ -825,7 +825,7 @@ fn test_ctor_map_err_on_err_transforms_error() {
         .ctor_make_fallible()
         .ctor_then(|_| Err(15))
         .ctor_map_err(|e| format!("oops: {e}")));
-    assert_eq!(res, Err("oops: 15".to_string()));
+    expect_eq!(res, Err("oops: 15".to_string()));
 }
 
 #[gtest]
@@ -837,20 +837,20 @@ fn test_ctor_or_else_on_ok_not_called() {
 fn test_ctor_or_else_on_err_can_recover_value() {
     let res: Pin<Box<i32>> =
         Box::emplace(10.ctor_make_fallible().ctor_then(|_| Err(15)).ctor_or_else(|_| 22));
-    assert_eq!(res, Box::pin(22));
+    expect_eq!(res, Box::pin(22));
 }
 
 /// Test that a slot can be created in a temporary.
 #[gtest]
 fn test_slot_temporary() {
-    assert_eq!(*emplace!(Slot::new(42)).as_opt().unwrap(), 42);
+    expect_eq!(*emplace!(Slot::new(42)).as_opt().unwrap(), 42);
 }
 
 /// Test that a slot can be created in a local.
 #[gtest]
 fn test_slot_local() {
     let slot = emplace!(Slot::new(42));
-    assert_eq!(*slot.as_opt().unwrap(), 42);
+    expect_eq!(*slot.as_opt().unwrap(), 42);
 }
 
 /// Shows the use of Slot to implement a "slotted return value", similar to
@@ -864,7 +864,7 @@ fn test_slotted_return_value() {
 
     let slot = emplace!(Slot::uninit());
     let rv = foo(slot);
-    assert_eq!(*rv, 42);
+    expect_eq!(*rv, 42);
 }
 
 /// Shows the use of Slot to implement output parameters.
@@ -877,7 +877,7 @@ fn test_slotted_output_parameter() {
 
     let mut slot = emplace!(Slot::uninit());
     foo(slot.as_mut());
-    assert_eq!(*slot.as_opt().unwrap(), 42);
+    expect_eq!(*slot.as_opt().unwrap(), 42);
 }
 
 #[gtest]
@@ -897,7 +897,7 @@ fn test_ctor_trait_captures() {
     }
 
     let sum = emplace!(adder(&40, &2));
-    assert_eq!(*sum, 42);
+    expect_eq!(*sum, 42);
 }
 
 /// You should be able to at least _spell_ a `Ctor` for a !Sized type.
@@ -917,7 +917,7 @@ fn test_raw_ctor() {
         x: i32,
     }
     let x = emplace!(unsafe { raw_ctor!(MyStruct { x: 42 }) }).x;
-    assert_eq!(x, 42);
+    expect_eq!(x, 42);
 }
 
 #[gtest]
@@ -937,7 +937,7 @@ fn test_raw_ctor_partial_init() {
         )
     })
     .x;
-    assert_eq!(x, 42);
+    expect_eq!(x, 42);
 }
 
 #[gtest]
@@ -957,7 +957,7 @@ fn test_move_params() {
     }
 
     let composite = emplace!(returns_ctor(MyRustStruct(42)));
-    assert_eq!(composite.0 .0, 42);
+    expect_eq!(composite.0 .0, 42);
 }
 
 #[gtest]
@@ -965,7 +965,7 @@ fn test_ctor_macro_generic_tuple_struct() {
     #[recursively_pinned]
     struct MyStruct<T>(T);
     let my_struct = emplace!(ctor!(MyStruct::<u32>(42)));
-    assert_eq!(my_struct.0, 42);
+    expect_eq!(my_struct.0, 42);
 }
 
 // Test workaround for types that do not implement `SelfCtor` (e.g. unconstrained generics).
@@ -977,7 +977,7 @@ fn test_self_ctor_workaround() {
     {
         ctor::construct(ctor::RustMoveCtor::new(x))
     }
-    assert_eq!(construct_generic(42), 42);
+    expect_eq!(construct_generic(42), 42);
 }
 
 // Regression test for b/491021357: references, raw pointers, `NonNull`, `Box`, `Rc`, and `Arc`
@@ -1068,7 +1068,7 @@ fn test_self_ctor_pointers_and_dyn_trait() {
     assert_eq!(*pinned.rc.downcast_ref::<i32>().unwrap(), 10);
     assert_eq!(*pinned.arc.downcast_ref::<i32>().unwrap(), 20);
     assert_eq!(*pinned.shared_ref.downcast_ref::<i32>().unwrap(), 1);
-    assert_eq!(*pinned.mut_ref.downcast_ref::<i32>().unwrap(), 2);
+    expect_eq!(*pinned.mut_ref.downcast_ref::<i32>().unwrap(), 2);
 
     fn assert_self_ctor<X: SelfCtor>() {}
 

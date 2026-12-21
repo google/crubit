@@ -69,7 +69,7 @@ fn test_recursively_pinned_unit_struct() {
     #[renamed_ctor::recursively_pinned(crate = renamed_ctor)]
     struct S;
     let _ = ::renamed_ctor::emplace!(::renamed_ctor::ctor!(S)).as_mut().project_pin();
-    assert_eq!(std::mem::size_of::<renamed_ctor::project_pin_type!(S)>(), 0);
+    expect_eq!(std::mem::size_of::<renamed_ctor::project_pin_type!(S)>(), 0);
 }
 
 #[gtest]

@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_eq, expect_true, gtest};
 
 // pathological shadowed names: shadow important modules that the macros use.
 mod std {}
@@ -49,7 +49,7 @@ fn test_conversions() {
     {
         let incomplete_ref: &MyTypeIncomplete = (&complete).cpp_cast();
         let complete_ref: &MyType = incomplete_ref.cpp_cast();
-        assert_eq!(ptr_location(incomplete_ref), ptr_location(complete_ref));
+        expect_eq!(ptr_location(incomplete_ref), ptr_location(complete_ref));
     }
 
     // & -> & (CppCoerce)
@@ -57,7 +57,7 @@ fn test_conversions() {
         use ::forward_declare::CppCoerce as _;
         let incomplete_ref: &MyTypeIncomplete = (&complete).cpp_coerce();
         let complete_ref: &MyType = incomplete_ref.cpp_coerce();
-        assert_eq!(ptr_location(incomplete_ref), ptr_location(complete_ref));
+        expect_eq!(ptr_location(incomplete_ref), ptr_location(complete_ref));
     }
 
     // Pin<&> <-> Pin<&>
@@ -65,35 +65,35 @@ fn test_conversions() {
         let incomplete_pin_ref: ::std::pin::Pin<&MyTypeIncomplete> =
             ::std::pin::Pin::new(&complete).cpp_cast();
         let complete_pin_ref: ::std::pin::Pin<&MyType> = incomplete_pin_ref.cpp_cast();
-        assert_eq!(ptr_location(incomplete_pin_ref), loc);
-        assert_eq!(ptr_location(complete_pin_ref), loc);
+        expect_eq!(ptr_location(incomplete_pin_ref), loc);
+        expect_eq!(ptr_location(complete_pin_ref), loc);
         let complete_unpinned_ref: &MyType = incomplete_pin_ref.cpp_cast();
-        assert_eq!(ptr_location(complete_unpinned_ref), loc);
+        expect_eq!(ptr_location(complete_unpinned_ref), loc);
     }
 
     // Pin<&mut> <-> Pin<&mut>
     {
         let incomplete_pin_mut: ::std::pin::Pin<&mut MyTypeIncomplete> =
             ::std::pin::Pin::new(&mut complete).cpp_cast();
-        assert_eq!(ptr_location(&*incomplete_pin_mut), loc);
+        expect_eq!(ptr_location(&*incomplete_pin_mut), loc);
         let complete_pin_mut: ::std::pin::Pin<&mut MyType> = incomplete_pin_mut.cpp_cast();
-        assert_eq!(ptr_location(complete_pin_mut), loc);
+        expect_eq!(ptr_location(complete_pin_mut), loc);
     }
 
     {
         // &mut -> Pin<&mut>
         let mut incomplete_pin_mut: ::std::pin::Pin<&mut MyTypeIncomplete> =
             (&mut complete).cpp_cast();
-        assert_eq!(ptr_location(&*incomplete_pin_mut), loc);
+        expect_eq!(ptr_location(&*incomplete_pin_mut), loc);
         // Pin<&mut> -> &mut
         {
             let complete_unpinned_mut: &mut MyType = incomplete_pin_mut.as_mut().cpp_cast();
-            assert_eq!(ptr_location(complete_unpinned_mut), loc);
+            expect_eq!(ptr_location(complete_unpinned_mut), loc);
         }
         // Pin<&mut> -> &
         {
             let complete_unpinned_ref: &MyType = incomplete_pin_mut.as_ref().cpp_cast();
-            assert_eq!(ptr_location(complete_unpinned_ref), loc);
+            expect_eq!(ptr_location(complete_unpinned_ref), loc);
         }
     }
 
@@ -108,9 +108,9 @@ fn test_conversions() {
         let loc = slice_location(&complete_vec);
 
         let incomplete_vec: Vec<&MyTypeIncomplete> = complete_vec.cpp_cast();
-        assert_eq!(slice_location(&incomplete_vec), loc);
+        expect_eq!(slice_location(&incomplete_vec), loc);
         let complete_vec: Vec<&MyType> = incomplete_vec.cpp_cast();
-        assert_eq!(slice_location(&complete_vec), loc);
+        expect_eq!(slice_location(&complete_vec), loc);
     }
 
     // &[&] <-> &[&]
@@ -120,9 +120,9 @@ fn test_conversions() {
         let loc = slice_location(complete_slice);
 
         let incomplete_slice: &[&MyTypeIncomplete] = complete_slice.cpp_cast();
-        assert_eq!(slice_location(incomplete_slice), loc);
+        expect_eq!(slice_location(incomplete_slice), loc);
         let complete_slice: &[&MyType] = incomplete_slice.cpp_cast();
-        assert_eq!(slice_location(complete_slice), loc);
+        expect_eq!(slice_location(complete_slice), loc);
     }
 
     // [&; N] <-> [&; N]
@@ -264,7 +264,7 @@ fn test_vector_alike() {
     expects_complete(incomplete.cpp_cast());
     expects_complete(complete.cpp_cast());
 
-    assert!(complete.back().is_none()); // works fine
+    expect_true!(complete.back().is_none()); // works fine
 
     // incomplete.back() // compilation error due to unsatisfied trait bounds (`!Complete`)
 }

@@ -30,24 +30,24 @@ unsafe fn to_str(sv: raw_string_view) -> &'static str {
 fn test_len_and_empty() {
     let original: &'static str = "";
     let sv: string_view = original.into();
-    assert_eq!(sv.len(), 0);
-    assert_eq!(sv.as_raw().len(), 0);
-    assert!(sv.is_empty());
+    expect_eq!(sv.len(), 0);
+    expect_eq!(sv.as_raw().len(), 0);
+    expect_true!(sv.is_empty());
 
     let original: &'static str = "12345";
     let sv: string_view = original.into();
-    assert_eq!(sv.len(), 5);
-    assert_eq!(sv.as_raw().len(), 5);
-    assert_eq!(sv.is_empty(), false);
+    expect_eq!(sv.len(), 5);
+    expect_eq!(sv.as_raw().len(), 5);
+    expect_eq!(sv.is_empty(), false);
 }
 
 #[gtest]
 fn test_contains() {
     let original: &'static str = "12345";
     let sv: string_view = original.into();
-    assert!(sv.contains(&b'1'));
-    assert!(sv.contains(&b'5'));
-    assert_eq!(sv.contains(&b'0'), false);
+    expect_true!(sv.contains(&b'1'));
+    expect_true!(sv.contains(&b'5'));
+    expect_eq!(sv.contains(&b'0'), false);
 }
 
 /// An empty slice round trips, but the pointer value may change.
@@ -61,14 +61,14 @@ fn test_round_trip_empty_slice() {
     let rsv: raw_string_view = original.into();
     let raw_round_tripped = <*const [u8]>::from(rsv);
     assert_ne!(raw_round_tripped, original as *const _); // dangling -> null -> new dangling
-    assert_eq!(unsafe { &*raw_round_tripped }, original);
+    expect_eq!(unsafe { &*raw_round_tripped }, original);
 }
 
 #[gtest]
 fn test_round_trip_str() {
     let original: &'static str = "this is a string";
     let rsv: raw_string_view = original.into();
-    assert_eq!(unsafe { to_str(rsv) }, original);
+    expect_eq!(unsafe { to_str(rsv) }, original);
 }
 
 #[gtest]
@@ -77,12 +77,12 @@ fn test_round_trip_cstr() {
     let cstr = core::ffi::CStr::from_bytes_with_nul(original.as_bytes()).unwrap();
     let original = &original[..original.len() - 1]; // cut off nul for the comparison.
     let rsv: raw_string_view = cstr.into();
-    assert_eq!(unsafe { to_str(rsv) }, original);
+    expect_eq!(unsafe { to_str(rsv) }, original);
 }
 
 #[gtest]
 fn test_ffi() {
-    assert_eq!(unsafe { to_str(GetHelloWorld()) }, "Hello, world!");
+    expect_eq!(unsafe { to_str(GetHelloWorld()) }, "Hello, world!");
 }
 
 #[gtest]
@@ -90,7 +90,7 @@ fn test_ffi_default_string_view_livetype() {
     let rsv = GetDefault();
     // SAFETY: `GetDefault()` returns an empty `raw_string_view` (null pointer, length 0).
     let sv = unsafe { rsv.with_lifetime() };
-    assert_eq!(sv.len(), 0);
+    expect_eq!(sv.len(), 0);
 }
 
 #[gtest]
@@ -99,28 +99,28 @@ fn test_ffi_livetype() {
     // SAFETY: `GetHelloWorld()` returns a `raw_string_view` pointing to static immutable bytes.
     let sv = unsafe { rsv.with_lifetime() };
     let msg = sv.to_str().unwrap_or("failed");
-    assert_eq!(msg, "Hello, world!");
+    expect_eq!(msg, "Hello, world!");
 }
 
 #[gtest]
 fn test_ffi_identity() {
     let sv = GetInvalidUTF();
     let sv2 = Identity(sv);
-    assert_eq!(sv.as_raw_bytes(), sv2.as_raw_bytes());
+    expect_eq!(sv.as_raw_bytes(), sv2.as_raw_bytes());
 }
 
 #[gtest]
 fn test_roundtrip_livetype() {
     let original: &'static str = "this is a string";
     let sv: string_view = original.into();
-    assert_eq!(sv.to_str().unwrap_or("failed"), original);
+    expect_eq!(sv.to_str().unwrap_or("failed"), original);
 }
 
 #[gtest]
 fn test_len_livetype() {
     let original: &'static str = "this is a string";
     let sv: string_view = original.into();
-    assert_eq!(sv.len(), original.len());
+    expect_eq!(sv.len(), original.len());
 }
 
 static TEST_LITERAL: &'static str = "static string";
@@ -256,7 +256,7 @@ fn test_raw_string_view_to_str() {
     let rsv = raw_string_view::from(local.as_str());
     // SAFETY: `local` is live, initialized, and not mutated while `s` is used.
     let s: &str = unsafe { rsv.to_str() }.unwrap();
-    assert_eq!(s, "local utf-8");
+    expect_eq!(s, "local utf-8");
 }
 
 #[gtest]
@@ -264,28 +264,28 @@ fn test_debug_impl() {
     // Empty string.
     let s = "";
     let sv = string_view::from(s);
-    assert_eq!(format!("{sv:?}"), r#""""#);
+    expect_eq!(format!("{sv:?}"), r#""""#);
 
     // Null-terminated string.
     let s = "Hello World\0";
     let sv = string_view::from(s.as_bytes());
-    assert_eq!(format!("{sv:?}"), r#""Hello World\0""#);
+    expect_eq!(format!("{sv:?}"), r#""Hello World\0""#);
 
     // String with a double quote and a backslash.
     let s: &[u8] = &[b'{', b'"', b',', b'\\', b'}'];
     let sv = string_view::from(s);
-    assert_eq!(format!("{sv:?}"), r#""{\",\\}""#);
+    expect_eq!(format!("{sv:?}"), r#""{\",\\}""#);
 
     // String with mixed valid and invalid UTF-8.
     let s: &[u8] = &[b'A', 0xf1, b'B', 0xf2, b'C', 0xf3];
     let sv = string_view::from(s);
-    assert_eq!(format!("{sv:?}"), r#""A\xf1B\xf2C\xf3""#);
+    expect_eq!(format!("{sv:?}"), r#""A\xf1B\xf2C\xf3""#);
 
     // Note: the byte 0 is a special case and is printed as "\0". All other values are formatted as
     // "\x##".
     let s: &[u8] = &[0, 1, 2, 3];
     let sv = string_view::from(s);
-    assert_eq!(format!("{sv:?}"), r#""\0\x01\x02\x03""#);
+    expect_eq!(format!("{sv:?}"), r#""\0\x01\x02\x03""#);
 }
 
 #[gtest]
@@ -293,25 +293,25 @@ fn test_display_impl() {
     // Empty string.
     let s = "";
     let sv = string_view::from(s);
-    assert_eq!(sv.display().to_string(), "");
+    expect_eq!(sv.display().to_string(), "");
 
     // Valid UTF-8.
     let s = "Hello World";
     let sv = string_view::from(s);
-    assert_eq!(sv.display().to_string(), "Hello World");
+    expect_eq!(sv.display().to_string(), "Hello World");
 
     // Invalid UTF-8.
     let s: &[u8] = &[b'A', 0xf1, b'B', 0xf2, b'C'];
     let sv = string_view::from(s);
-    assert_eq!(sv.display().to_string(), "A�B�C");
+    expect_eq!(sv.display().to_string(), "A�B�C");
 }
 
 #[gtest]
 fn test_default() {
     let sv: string_view = Default::default();
-    assert_eq!(sv.len(), 0);
-    assert!(sv.is_empty());
-    assert_eq!(sv.as_bytes(), b"");
+    expect_eq!(sv.len(), 0);
+    expect_true!(sv.is_empty());
+    expect_eq!(sv.as_bytes(), b"");
 }
 
 #[gtest]

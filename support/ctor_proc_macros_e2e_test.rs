@@ -15,7 +15,7 @@
 // more_qualified_paths is used to make project_pin_type!() simpler to use.
 #![feature(negative_impls)]
 
-use googletest::gtest;
+use googletest::{expect_eq, expect_true, gtest};
 
 // pathological shadowed names: shadow important modules that the macros use.
 mod std {}
@@ -47,8 +47,8 @@ fn test_derive_default_struct() {
     impl !Unpin for Struct {}
 
     let p = ::ctor::emplace!(<Struct as ::ctor::CtorNew<()>>::ctor_new(()));
-    assert_eq!(p.x, 0);
-    assert_eq!(p.y, 0.0);
+    expect_eq!(p.x, 0);
+    expect_eq!(p.y, 0.0);
 }
 
 #[gtest]
@@ -61,8 +61,8 @@ fn test_derive_default_tuple_struct() {
     impl !Unpin for Struct {}
 
     let p = ::ctor::emplace!(<Struct as ::ctor::CtorNew<()>>::ctor_new(()));
-    assert_eq!(p.0, 0);
-    assert_eq!(p.1, 0.0);
+    expect_eq!(p.0, 0);
+    expect_eq!(p.1, 0.0);
 }
 
 #[gtest]
@@ -126,9 +126,9 @@ fn test_recursively_pinned_unit_struct() {
     #[::ctor::recursively_pinned]
     struct S;
     let _ = ::ctor::emplace!(::ctor::ctor!(S)).as_mut().project_pin();
-    assert_eq!(::std::mem::size_of::<::ctor::project_pin_type!(S)>(), 0);
+    expect_eq!(::std::mem::size_of::<::ctor::project_pin_type!(S)>(), 0);
     let _ = ::ctor::emplace!(::ctor::ctor!(S)).as_ref().project_ref();
-    assert_eq!(::std::mem::size_of::<::ctor::project_ref_type!(S)>(), 0);
+    expect_eq!(::std::mem::size_of::<::ctor::project_ref_type!(S)>(), 0);
 }
 
 #[gtest]
@@ -137,9 +137,9 @@ fn test_recursively_pinned_fieldless_struct() {
     struct S {}
     let mut b = ::ctor::emplace!(::ctor::ctor!(S {}));
     let _ = b.as_mut().project_pin();
-    assert_eq!(::std::mem::size_of::<::ctor::project_pin_type!(S)>(), 0);
+    expect_eq!(::std::mem::size_of::<::ctor::project_pin_type!(S)>(), 0);
     let _ = b.as_ref().project_ref();
-    assert_eq!(::std::mem::size_of::<::ctor::project_ref_type!(S)>(), 0);
+    expect_eq!(::std::mem::size_of::<::ctor::project_ref_type!(S)>(), 0);
 }
 
 #[gtest]
@@ -147,9 +147,9 @@ fn test_recursively_pinned_fieldless_tuple_struct() {
     #[::ctor::recursively_pinned]
     struct S();
     let _ = ::ctor::emplace!(::ctor::ctor!(S())).as_mut().project_pin();
-    assert_eq!(::std::mem::size_of::<::ctor::project_pin_type!(S)>(), 0);
+    expect_eq!(::std::mem::size_of::<::ctor::project_pin_type!(S)>(), 0);
     let _ = ::ctor::emplace!(::ctor::ctor!(S())).as_ref().project_ref();
-    assert_eq!(::std::mem::size_of::<::ctor::project_ref_type!(S)>(), 0);
+    expect_eq!(::std::mem::size_of::<::ctor::project_ref_type!(S)>(), 0);
 }
 
 #[gtest]
@@ -214,8 +214,8 @@ fn test_recursively_pinned_dst() {
     }
     let x: ::std::pin::Pin<&mut Foo<[u8]>> =
         ::ctor::emplace!(::ctor::ctor!(Foo::<[u8; 1]> { x: 4, y: [2] }));
-    assert_eq!(x.x, 4);
-    assert_eq!(x.y, [2]);
+    expect_eq!(x.x, 4);
+    expect_eq!(x.y, [2]);
 }
 #[gtest]
 fn test_recursively_pinned_generic_maybe_unpin() {
@@ -247,8 +247,8 @@ fn test_recursively_pinned_struct_derive_default() {
     }
 
     let p = ::ctor::emplace!(<Struct as ::ctor::CtorNew<()>>::ctor_new(()));
-    assert_eq!(p.x, 0);
-    assert_eq!(p.y, 0.0);
+    expect_eq!(p.x, 0);
+    expect_eq!(p.y, 0.0);
 }
 
 /// The same as the previous test, but with the attribute order swapped.
@@ -263,8 +263,8 @@ fn test_derive_default_recursively_pinned_struct() {
     }
 
     let p = ::ctor::emplace!(<Struct as ::ctor::CtorNew<()>>::ctor_new(()));
-    assert_eq!(p.x, 0);
-    assert_eq!(p.y, 0.0);
+    expect_eq!(p.x, 0);
+    expect_eq!(p.y, 0.0);
 }
 
 #[gtest]
@@ -278,8 +278,8 @@ fn test_recursively_pinned_actually_pinned() {
 
     let p =
         ::ctor::emplace!(::ctor::ctor!(Struct { x: 0, y: 0.0, pin: ::std::marker::PhantomPinned }));
-    assert_eq!(p.x, 0);
-    assert_eq!(p.y, 0.0);
+    expect_eq!(p.x, 0);
+    expect_eq!(p.y, 0.0);
     // TODO(jeanpierreda): negative compilation test for e.g. `p.x = 1;`
 }
 
@@ -311,7 +311,7 @@ fn test_pinned_drop() {
     {
         let _ = ::ctor::emplace!(::ctor::ctor!(DropStruct(called_drop.clone())));
     }
-    assert!(called_drop.get(), "PinnedDrop::pinned_drop was not called");
+    expect_true!(called_drop.get(), "PinnedDrop::pinned_drop was not called");
 }
 
 #[gtest]

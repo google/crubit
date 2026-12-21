@@ -9,9 +9,9 @@ use std::sync::Arc;
 
 #[track_caller]
 fn assert_drop_decrements_counter<T>(rc: &Arc<()>, up: T) {
-    assert_eq!(Arc::strong_count(rc), 2);
+    expect_eq!(Arc::strong_count(rc), 2);
     drop(up);
-    assert_eq!(Arc::strong_count(rc), 1);
+    expect_eq!(Arc::strong_count(rc), 1);
 }
 
 #[gtest]
@@ -61,7 +61,7 @@ fn test_unique_ptr_as_pin_null_panics() {
 fn test_unique_ptr_as_pin_non_null() {
     let rc = Arc::new(());
     let mut up = unique_ptr::new(rc.clone());
-    assert!(Arc::ptr_eq(&unique_ptr::as_pin(&mut up), &rc));
+    expect_true!(Arc::ptr_eq(&unique_ptr::as_pin(&mut up), &rc));
 }
 
 #[gtest]
@@ -130,20 +130,20 @@ fn test_unique_ptr_with_virtual_destructor() {
         ));
     }
     drop(p);
-    assert_eq!(test_helpers::unique_ptr_test::get_derived_destructor_count(), 1);
+    expect_eq!(test_helpers::unique_ptr_test::get_derived_destructor_count(), 1);
 }
 
 #[gtest]
 fn test_unique_ptr_with_custom_delete() {
     let p = test_helpers::unique_ptr_test::create_custom_delete();
-    assert_eq!(
+    expect_eq!(
         std::any::Any::type_id(&p),
         std::any::TypeId::of::<
             cc_std::std::virtual_unique_ptr<test_helpers::unique_ptr_test::CustomDelete>,
         >()
     );
     drop(p);
-    assert_eq!(test_helpers::unique_ptr_test::get_custom_delete_count(), 1);
+    expect_eq!(test_helpers::unique_ptr_test::get_custom_delete_count(), 1);
 }
 
 #[gtest]
@@ -279,11 +279,11 @@ fn test_unique_ptr_debug() {
     assert_eq!(format!("{up_foo:?}"), "Foo { a: 123 }");
 
     let null_up = unsafe { unique_ptr::<i32>::from_raw(std::ptr::null_mut()) };
-    assert_eq!(format!("{null_up:?}"), "null");
-    assert_eq!(format!("{null_up:>8?}"), "    null");
-    assert_eq!(format!("{null_up:<8?}"), "null    ");
-    assert_eq!(format!("{null_up:^8?}"), "  null  ");
-    assert_eq!(format!("{null_up:_>8?}"), "____null");
+    expect_eq!(format!("{null_up:?}"), "null");
+    expect_eq!(format!("{null_up:>8?}"), "    null");
+    expect_eq!(format!("{null_up:<8?}"), "null    ");
+    expect_eq!(format!("{null_up:^8?}"), "  null  ");
+    expect_eq!(format!("{null_up:_>8?}"), "____null");
 }
 
 #[gtest]
@@ -304,11 +304,11 @@ fn test_virtual_unique_ptr_debug() {
     assert_eq!(format!("{vp:?}"), "VirtualFoo { val: 42 }");
 
     let null_vp = unsafe { virtual_unique_ptr::<VirtualFoo>::from_raw(std::ptr::null_mut()) };
-    assert_eq!(format!("{null_vp:?}"), "null");
-    assert_eq!(format!("{null_vp:>8?}"), "    null");
-    assert_eq!(format!("{null_vp:<8?}"), "null    ");
-    assert_eq!(format!("{null_vp:^8?}"), "  null  ");
-    assert_eq!(format!("{null_vp:_>8?}"), "____null");
+    expect_eq!(format!("{null_vp:?}"), "null");
+    expect_eq!(format!("{null_vp:>8?}"), "    null");
+    expect_eq!(format!("{null_vp:<8?}"), "null    ");
+    expect_eq!(format!("{null_vp:^8?}"), "  null  ");
+    expect_eq!(format!("{null_vp:_>8?}"), "____null");
 }
 
 #[gtest]

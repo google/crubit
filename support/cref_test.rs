@@ -6,7 +6,7 @@
 
 use core::mem::{align_of, size_of, transmute};
 use cref::{CMut, CMutTo, CRef, CRefTo};
-use googletest::gtest;
+use googletest::{expect_eq, expect_true, gtest};
 
 #[gtest]
 fn test_basic_usage() {
@@ -45,20 +45,20 @@ fn test_pinned_and_cref_into_cref_cmut() {
 
     let x = core::pin::pin!(PinnedValue { value: 10, _pin: core::marker::PhantomPinned });
     let mut y = core::pin::pin!(PinnedValue { value: 20, _pin: core::marker::PhantomPinned });
-    assert_eq!(x.value, 10);
-    assert_eq!(y.value, 20);
+    expect_eq!(x.value, 10);
+    expect_eq!(y.value, 20);
     let expected_x: *const PinnedValue = &*x;
     let expected_y: *const PinnedValue = &*y;
 
     let (px, py) = accept_pinned(x.as_ref(), y.as_mut());
-    assert_eq!(px, expected_x);
-    assert_eq!(py.cast_const(), expected_y);
+    expect_eq!(px, expected_x);
+    expect_eq!(py.cast_const(), expected_y);
 
     let cref_x = CRef::from_pin(x.as_ref());
     let cmut_y = CMut::from_pin(y.as_mut());
     let (px2, py2) = accept_pinned(cref_x, cmut_y);
-    assert_eq!(px2, expected_x);
-    assert_eq!(py2.cast_const(), expected_y);
+    expect_eq!(px2, expected_x);
+    expect_eq!(py2.cast_const(), expected_y);
 }
 
 // `CRef` and `CMut` have the layout of a thin pointer, and so does `Option` of each.
@@ -88,7 +88,7 @@ fn test_option_none_is_all_zero_bytes() {
     assert!(none.is_none());
     // SAFETY: The same guarantee, for `CMut<'static, i32>`, reverse direction.
     let bytes: [u8; N] = unsafe { transmute(None::<CMut<'static, i32>>) };
-    assert_eq!(bytes, [0u8; N]);
+    expect_eq!(bytes, [0u8; N]);
 }
 
 #[gtest]
@@ -96,6 +96,6 @@ fn test_ffi_signature_round_trip() {
     let mut x = 7;
     let px: *const i32 = &raw const x;
     let r = ffi_signature(Some(CMut::from_ref(&mut x)));
-    assert_eq!(CRef::as_ptr(r.unwrap()), px);
-    assert!(ffi_signature(None).is_none());
+    expect_eq!(CRef::as_ptr(r.unwrap()), px);
+    expect_true!(ffi_signature(None).is_none());
 }

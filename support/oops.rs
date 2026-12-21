@@ -310,8 +310,8 @@ unsafe impl<T> InheritsVirtual<T> for T {
 #[cfg(test)]
 mod test {
     use super::*;
-    use googletest::gtest;
     use googletest::prelude::expect_true;
+    use googletest::{expect_eq, gtest};
 
     fn ptr_location<T: std::ops::Deref>(x: T) -> usize {
         &*x as *const _ as *const u8 as usize
@@ -354,7 +354,7 @@ mod test {
             let base: *mut Base = (&mut derived as *mut Derived).raw_upcast();
             (*base).0 = 42;
         }
-        assert_eq!(derived.base.0, 42);
+        expect_eq!(derived.base.0, 42);
     }
 
     #[gtest]
@@ -395,7 +395,7 @@ mod test {
             // SAFETY: `base` is a valid pointer to a `Base` value.
             unsafe { (*base).0 = 42 };
         }
-        assert_eq!(derived.base.0, 42);
+        expect_eq!(derived.base.0, 42);
     }
 
     #[gtest]
