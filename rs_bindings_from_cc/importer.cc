@@ -2970,6 +2970,13 @@ BazelLabel Importer::GetOwningTarget(const clang::Decl& decl) const {
   if (&decl == inherited_friend_operator_) {
     return invocation_.target_;
   }
+  // A class template specialization with a `preferred_name` alias (e.g.
+  // `std::string_view` / `std::wstring_view`) is owned by the target that
+  // declares the alias, not by every downstream target that references it.
+  if (const clang::TypedefNameDecl* alias =
+          GetTemplateSpecializationAlias(&decl)) {
+    return GetOwningTarget(*alias);
+  }
   return crubit::GetOwningTarget(invocation_, decl);
 }
 
@@ -4959,15 +4966,14 @@ void Importer::NameTemplateInstantiationsAfterTypeAliases(
 }
 
 clang::TypedefNameDecl* _Nullable Importer::GetTemplateSpecializationAlias(
-    clang::Decl* _Nonnull decl) const {
-  clang::ClassTemplateSpecializationDecl* spec_decl =
+    const clang::Decl* _Nonnull decl) const {
+  const clang::ClassTemplateSpecializationDecl* spec_decl =
       clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(decl);
   if (!spec_decl) {
     return nullptr;
   }
   for (const auto* preferred_name :
-       spec_decl->getMostRecentDecl()
-           ->specific_attrs<clang::PreferredNameAttr>()) {
+       decl->getMostRecentDecl()->specific_attrs<clang::PreferredNameAttr>()) {
     clang::QualType preferred_type = preferred_name->getTypedefType();
     if (!clang::declaresSameEntity(preferred_type->getAsCXXRecordDecl(),
                                    spec_decl)) {

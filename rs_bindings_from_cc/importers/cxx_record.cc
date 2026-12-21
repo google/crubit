@@ -1098,8 +1098,14 @@ llvm::Expected<SafetyAnnotation> CXXRecordDeclImporter::GetSafetyAnnotation(
     }
   }
 
+  // Enable `unsafe_view` if either the view's owning target or the current
+  // API-owning target opts in: preserving owning-target opt-in avoids
+  // downgrading views owned by `unsafe_view` targets, while checking the
+  // current target still applies `unsafe_view` to views from targets like
+  // `cc_std`.
   if (crubit::HasAttr<clang::PointerAttr>(&decl) &&
-      ictx_.IsUnsafeViewEnabledForTarget(ictx_.GetOwningTarget(decl))) {
+      (ictx_.IsUnsafeViewEnabledForTarget(ictx_.GetOwningTarget(decl)) ||
+       ictx_.IsUnsafeViewEnabledForTarget(ictx_.invocation_.target_))) {
     return SafetyAnnotation::SAFETY_ANNOTATION_UNSAFE;
   }
 
@@ -1348,7 +1354,6 @@ std::unique_ptr<crubit::ffi::Item> CXXRecordDeclImporter::Import(
                 "preferred_name is not supported",
                 llvm::toString(alias_name.takeError()))});
       }
-      owning_target = ictx_.GetOwningTarget(*alias_decl);
       rs_name = alias_name->rs_identifier().Ident();
       cc_name = alias_name->cc_identifier.Ident();
       is_canonical_template_alias = true;

@@ -189,7 +189,7 @@ class Importer final : public ImportContext {
   }
 
   clang::TypedefNameDecl* _Nullable GetTemplateSpecializationAlias(
-      clang::Decl* _Nonnull decl) const override;
+      const clang::Decl* _Nonnull decl) const override;
 
  private:
   class SourceOrderKey;

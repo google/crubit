@@ -520,7 +520,7 @@ class ImportContext {
   // Returns the canonical typedef for this template specialziation, or nullptr
   // if there is not one (or if this is not a template specialization).
   virtual clang::TypedefNameDecl* _Nullable GetTemplateSpecializationAlias(
-      clang::Decl* _Nonnull decl) const = 0;
+      const clang::Decl* _Nonnull decl) const = 0;
 
   Invocation& invocation_;
   clang::ASTContext& ctx_;
