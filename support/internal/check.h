@@ -4,13 +4,19 @@
 #ifndef THIRD_PARTY_CRUBIT_SUPPORT_INTERNAL_CHECK_H_
 #define THIRD_PARTY_CRUBIT_SUPPORT_INTERNAL_CHECK_H_
 
+#ifndef CRUBIT_NO_STDIO
 #include <cstdio>
+#endif
 #include <cstdlib>
-
-#include "support/annotations_internal.h"
 
 namespace crubit::internal {
 
+#ifdef CRUBIT_NO_STDIO
+struct CheckFail {
+  ~CheckFail() { std::abort(); }
+  CheckFail& operator<<(const char*) { return *this; }
+};
+#else
 struct CheckFail {
   CheckFail(const char* file, int line, const char* cond) {
     std::fprintf(stderr, "%s:%d: Check failed: %s ", file, line, cond);
@@ -24,6 +30,7 @@ struct CheckFail {
     return *this;
   }
 };
+#endif
 
 }  // namespace crubit::internal
 
@@ -32,7 +39,11 @@ struct CheckFail {
 // `strip_include_prefix` vs. the source-tree path) produce identical token
 // expansions in inline/template functions and avoid Clang header-module ODR
 // violations.
-#ifdef __FILE_NAME__
+#ifdef CRUBIT_NO_STDIO
+#define CRUBIT_CHECK(condition)  \
+  if (!(condition)) [[unlikely]] \
+  ::crubit::internal::CheckFail()
+#elif defined(__FILE_NAME__)
 #define CRUBIT_CHECK(condition)  \
   if (!(condition)) [[unlikely]] \
   ::crubit::internal::CheckFail(__FILE_NAME__, __LINE__, #condition)

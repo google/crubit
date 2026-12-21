@@ -244,6 +244,9 @@ rust_static_library("crubit_support") {
   deps = [
     "$crubit_src_dir/support/ffi_11:ffi_11",
   ]
+  features = [
+    "alloc",
+  ]
   allow_unsafe = true
   no_clippy = true
 }
