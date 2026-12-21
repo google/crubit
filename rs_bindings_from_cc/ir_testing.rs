@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 
 use arc_anyhow::Result;
 
-use ffi_types::FfiU8Slice;
+use ffi_types::{FfiU8Slice, FfiU8SliceBox};
 use ir::{
     self, Func, GenericItem, Item, LifetimeId, LifetimeName, Record, TreeIR, TypeWithDeclId, IR,
 };
@@ -202,12 +202,25 @@ fn ir_proto_from_cc_dependency_impl(
             carcinize: bool,
             lazy_import_alien_decls: bool,
             check_importer_invariants: bool,
-        ) -> ir::ir_generated::IR;
+            out_ir: *mut ir::ir_generated::IR,
+            out_error: *mut FfiU8SliceBox,
+        ) -> bool;
     }
 
     let header_source_with_include =
         format!("#include \"{}\"\n\n{}", DEPENDENCY_HEADER_NAME, header_source);
-    let ir_proto = unsafe {
+    let mut out_ir = std::mem::MaybeUninit::uninit();
+    let mut out_error = std::mem::MaybeUninit::uninit();
+    // SAFETY:
+    // - All `FfiU8Slice` arguments borrow live slices (`platform.target_triple()`,
+    //   `header_source_with_include`, `dependency_header_source`, and `extra_features`) that
+    //   remain valid and unmodified for the duration of the call; `ir_from_cc_dependency` does
+    //   not retain any of these pointers after returning.
+    // - `out_ir.as_mut_ptr()` and `out_error.as_mut_ptr()` are non-null, properly aligned,
+    //   non-aliasing pointers to writable stack storage valid for the duration of the call.
+    // - `ir_from_cc_dependency` initializes `out_ir` if and only if it returns `true`, and
+    //   initializes `out_error` (via `AllocFfiU8SliceBox`) if and only if it returns `false`.
+    let success = unsafe {
         ir_from_cc_dependency(
             FfiU8Slice::from_slice(platform.target_triple().as_ref()),
             FfiU8Slice::from_slice(header_source_with_include.as_bytes()),
@@ -217,8 +230,24 @@ fn ir_proto_from_cc_dependency_impl(
             carcinize,
             lazy_import_alien_decls,
             check_importer_invariants,
+            out_ir.as_mut_ptr(),
+            out_error.as_mut_ptr(),
         )
     };
+
+    if !success {
+        // SAFETY: `ir_from_cc_dependency` returned `false`, so it initialized `out_error` with a
+        // valid `FfiU8SliceBox` allocated by `AllocFfiU8SliceBox`, and `out_error` has not been
+        // read or dropped since.
+        let out_error = unsafe { out_error.assume_init() };
+        let err_slice = out_error.into_boxed_slice();
+        let err_str = String::from_utf8_lossy(&err_slice).into_owned();
+        arc_anyhow::bail!("IrFromCc reported an error: {}", err_str);
+    }
+
+    // SAFETY: `ir_from_cc_dependency` returned `true`, so it initialized `out_ir` with a valid
+    // `ir::ir_generated::IR`, and `out_ir` has not been read or dropped since.
+    let ir_proto = unsafe { out_ir.assume_init() };
     Ok(ir_proto)
 }
 
@@ -416,5 +445,14 @@ mod tests {
             expect_true!(enabled_features.contains(CrubitFeature::MacroConstants));
         }
         Ok(())
+    }
+
+    #[gtest]
+    fn test_ir_proto_from_cc_invalid_header_returns_err() {
+        let err = ir_proto_from_cc(Platform::X86Linux, "this is not valid C++").unwrap_err();
+        expect_true!(
+            err.to_string().contains("IrFromCc reported an error:"),
+            "unexpected error: {err}"
+        );
     }
 }
