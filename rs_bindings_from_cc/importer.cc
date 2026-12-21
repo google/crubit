@@ -1752,6 +1752,7 @@ bool Importer::ComputeCanSkipExternalDecls() const {
   }
   return true;
 }
+
 void Importer::ImportFreeComments() {
   clang::SourceManager& sm = ctx_.getSourceManager();
   // With header modules, the files that contain top-level declarations or
@@ -1761,7 +1762,8 @@ void Importer::ImportFreeComments() {
   // can still contain them.
   llvm::DenseSet<clang::FileID> textual_files;
   if (ctx_.getExternalSource() != nullptr) {
-    for (const clang::Decl* decl : ctx_.getTranslationUnitDecl()->decls()) {
+    for (const clang::Decl* decl :
+         ctx_.getTranslationUnitDecl()->noload_decls()) {
       if (decl->isFromASTFile() || decl->getLocation().isInvalid() ||
           clang::isa<clang::ImportDecl>(decl)) {
         continue;
@@ -1793,7 +1795,7 @@ void Importer::ImportFreeComments() {
         if (file_id.isValid() && !sm.isLoadedFileID(file_id) &&
             textual_files.contains(file_id)) {
           comment_file_ids_[&file->getFileEntry()] = file_id;
-        } else {
+        } else if (IsFileLoadedFromModule(*file)) {
           clang::FileID loaded_file_id = GetFirstLoadedFileID(*file);
           if (loaded_file_id.isValid()) {
             comment_file_ids_[&file->getFileEntry()] = loaded_file_id;
@@ -2179,6 +2181,10 @@ void Importer::ImportMacroConstants() {
     macros.push_back({identifier, macro_info, std::move(error)});
   }
 
+  if (macros.empty()) {
+    return;
+  }
+
   // `Preprocessor::macros()` iterates over a hash map. Add the variables to the
   // translation unit in source order instead, so that the order of its
   // declarations (which is the order they are imported in, and breaks ties
@@ -2201,14 +2207,19 @@ void Importer::ImportMacroConstants() {
   // `S`. They aren't declared by the headers, so they are excluded from the
   // import. `last_decl` is the last declaration of the translation unit that
   // has been accounted for (as a declaration of the headers, a synthesized
-  // variable, or a declaration from parsing a macro).
+  // variable, or a declaration from parsing a macro). External lexical decls
+  // loaded from modules are prepended before `FirstDecl`, so `noload_decls()`
+  // suffices to track the tail.
   clang::Decl* last_decl = nullptr;
-  for (clang::Decl* decl : translation_unit->decls()) last_decl = decl;
+  for (clang::Decl* decl : translation_unit->noload_decls()) last_decl = decl;
   auto exclude_decls_from_parsing = [&] {
-    clang::Decl* decl = last_decl != nullptr ? last_decl->getNextDeclInContext()
-                                             : *translation_unit->decls_begin();
+    clang::Decl* decl = last_decl != nullptr
+                            ? last_decl->getNextDeclInContext()
+                            : *translation_unit->noload_decls_begin();
     for (; decl != nullptr; decl = decl->getNextDeclInContext()) {
-      decls_from_macro_parsing_.insert(decl);
+      if (!decl->isFromASTFile()) {
+        decls_from_macro_parsing_.insert(decl);
+      }
       last_decl = decl;
     }
   };

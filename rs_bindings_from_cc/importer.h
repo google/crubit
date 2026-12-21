@@ -242,6 +242,7 @@ class Importer final : public ImportContext {
   // declarations (`noload_decls()`) for non-record contexts without loading
   // external declarations from precompiled header modules.
   bool ComputeCanSkipExternalDecls() const;
+
   // Returns the number of lifetimes that `type` carries: one for each pointer
   // or reference (other than to a function), plus those of the pointee, and
   // the lifetime parameters of a record. Returns `std::nullopt` if a record's
