@@ -231,7 +231,7 @@ class Importer final : public ImportContext {
       const llvm::DenseMap<ItemId, Item* _Nonnull>& id_to_item,
       std::vector<ItemId>& instantiation_ids);
 
-  void FindAlwaysInstantiateSpecs(const clang::DeclContext& decl_context);
+  void FindAlwaysInstantiateSpecs(const clang::DeclContext& decl_context) const;
   bool IsAlwaysInstantiate(
       const clang::ClassTemplateSpecializationDecl& spec_decl) const;
 
@@ -251,7 +251,8 @@ class Importer final : public ImportContext {
   // from a `[[clang::lifetimebound]]` constructor parameter) are not counted.
   std::optional<size_t> CountLifetimes(clang::QualType type) const;
 
-  llvm::DenseSet<const clang::ClassTemplateSpecializationDecl*>
+  mutable std::optional<
+      llvm::DenseSet<const clang::ClassTemplateSpecializationDecl*>>
       always_instantiate_specs_;
 
   // Returns true if `decl` is nested inside an enclosing `RecordDecl` whose

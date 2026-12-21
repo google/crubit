@@ -1819,10 +1819,14 @@ void Importer::ImportFreeComments() {
 }
 
 void Importer::FindAlwaysInstantiateSpecs(
-    const clang::DeclContext& decl_context) {
+    const clang::DeclContext& decl_context) const {
   for (const clang::Decl* decl : decl_context.decls()) {
     if (const auto* alias_decl =
             clang::dyn_cast<clang::TypedefNameDecl>(decl)) {
+      if (!alias_decl->hasAttrs() &&
+          alias_decl->getFirstDecl() == alias_decl->getMostRecentDecl()) {
+        continue;
+      }
       auto status_or_bool =
           HasAnnotationWithoutArgs(*alias_decl, "crubit_always_instantiate");
       if (!status_or_bool) {
@@ -1836,7 +1840,7 @@ void Importer::FindAlwaysInstantiateSpecs(
             if (const auto* canonical_spec =
                     clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(
                         spec->getCanonicalDecl())) {
-              always_instantiate_specs_.insert(canonical_spec);
+              always_instantiate_specs_->insert(canonical_spec);
             }
           }
         }
@@ -1863,11 +1867,6 @@ static bool IsInSpecialCasedNamespace(const clang::Decl& decl) {
 
 bool Importer::IsAlwaysInstantiate(
     const clang::ClassTemplateSpecializationDecl& spec_decl) const {
-  if (always_instantiate_specs_.contains(
-          clang::cast<clang::ClassTemplateSpecializationDecl>(
-              spec_decl.getCanonicalDecl()))) {
-    return true;
-  }
   if (auto* template_decl = spec_decl.getSpecializedTemplate()) {
     if (auto* templated_decl = template_decl->getTemplatedDecl()) {
       if (IsInSpecialCasedNamespace(*templated_decl)) {
@@ -1882,7 +1881,13 @@ bool Importer::IsAlwaysInstantiate(
       }
     }
   }
-  return false;
+  if (!always_instantiate_specs_.has_value()) {
+    always_instantiate_specs_.emplace();
+    FindAlwaysInstantiateSpecs(*ctx_.getTranslationUnitDecl());
+  }
+  return always_instantiate_specs_->contains(
+      clang::cast<clang::ClassTemplateSpecializationDecl>(
+          spec_decl.getCanonicalDecl()));
 }
 
 // Returns the type that `type` spells, looking only through attributes (such
@@ -2279,7 +2284,6 @@ bool Importer::IsTypeDeclImported(clang::QualType type) {
 
 void Importer::Import(
     clang::TranslationUnitDecl* _Nonnull translation_unit_decl) {
-  FindAlwaysInstantiateSpecs(*translation_unit_decl);
   can_skip_external_decls_ = ComputeCanSkipExternalDecls();
   ImportFreeComments();
   ImportMacroConstants();
