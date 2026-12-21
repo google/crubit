@@ -40,6 +40,7 @@ crubit_feature = { path = "../../../../cargo/common/crubit_feature"}
 token_stream_matchers = { path = "../../../../cargo/common/token_stream_matchers"}
 database = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/database/database", package = "cc_bindings_from_rs_database"}
 run_compiler_test_support = { path = "../../../../cargo/cc_bindings_from_rs/run_compiler_test_support", package = "cc_bindings_from_rs_run_compiler_test_support"}
+googletest.workspace = true
 proc-macro2.workspace = true
 quote.workspace = true
 format_type = { path = "../../../../cargo/cc_bindings_from_rs/generate_bindings/format_type", package = "cc_bindings_from_rs_format_type"}
