@@ -56,7 +56,7 @@ use query_compiler::{
     is_copy, normalize_ty, should_receive_bindings, SortedByDef,
 };
 use quote::{format_ident, quote};
-use rustc_abi::{Endian, FieldIdx, FieldsShape, LayoutData, VariantIdx, Variants};
+use rustc_abi::{Endian, FieldIdx, FieldsShape, LayoutData, VariantIdx, VariantLayout, Variants};
 
 use rustc_middle::mir::ConstValue;
 use rustc_middle::ty::fast_reject::DeepRejectCtxt;
@@ -3357,13 +3357,12 @@ impl<'a, 'tcx> CppFieldGenerator<'a, 'tcx> {
                 }
                 Variants::Multiple { tag: _, tag_encoding: _, tag_field: _, variants } => variants
                     .iter_enumerated()
-                    .map(|(variant_index, variant)| {
-                        let size =
-                            if self.variant_has_non_zst_fields(adt_def.variant(variant_index)) {
-                                variant.size.bytes() - tag_size_with_padding
-                            } else {
-                                0
-                            };
+                    .map(|(variant_index, variant_layout)| {
+                        let size = self.variant_payload_size(
+                            adt_def.variant(variant_index),
+                            variant_layout,
+                            tag_size_with_padding,
+                        );
                         (LayoutData::for_variant(layout, variant_index).fields, size)
                     })
                     .collect_vec(),
@@ -3401,14 +3400,36 @@ impl<'a, 'tcx> CppFieldGenerator<'a, 'tcx> {
         }
     }
 
-    fn variant_has_non_zst_fields(&self, variant_def: &ty::VariantDef) -> bool {
+    /// Returns the size in bytes of a variant's payload (excluding `tag_size_with_padding` and
+    /// trailing alignment padding).
+    ///
+    /// This is only called for `repr(C)` enums with multiple variants, where every variant's
+    /// fields start at `tag_size_with_padding`. Thus variants with no fields, or with only ZST
+    /// fields, have a payload size of `0`.
+    fn variant_payload_size(
+        &self,
+        variant_def: &ty::VariantDef,
+        variant_layout: &VariantLayout<FieldIdx>,
+        tag_size_with_padding: u64,
+    ) -> u64 {
         let tcx = self.db.tcx();
         let generic_args = self.adt_generic_args.expect("generic args present for ADT field");
-        variant_def.fields.iter().any(|field_def| {
-            let ty = field_def.ty(tcx, generic_args);
-            let ty = normalize_ty(tcx, tcx.param_env(field_def.did), ty);
-            get_layout(tcx, ty).is_ok_and(|layout| layout.size().bytes() > 0)
-        })
+        let max_end = variant_def
+            .fields
+            .iter()
+            .zip(variant_layout.field_offsets.iter())
+            .map(|(field_def, offset)| {
+                let ty = field_def.ty(tcx, generic_args);
+                let ty = normalize_ty(tcx, tcx.param_env(field_def.did), ty);
+                let field_size = get_layout(tcx, ty).map_or(0, |layout| layout.size().bytes());
+                // Include ZST fields in `max_end` too: an aligned trailing ZST can sit at a higher
+                // offset than the previous field's end, and `field_offsets` expects `total_size`
+                // to be at least every field's offset.
+                offset.bytes() + field_size
+            })
+            .max()
+            .unwrap_or(tag_size_with_padding);
+        max_end - tag_size_with_padding
     }
 
     /// Returns `(index, offset, offset_of_next_field)` for each field in memory order.
