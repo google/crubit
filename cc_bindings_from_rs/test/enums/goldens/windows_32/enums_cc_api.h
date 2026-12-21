@@ -1696,8 +1696,8 @@ UnbindableFieldPayload final {
   UnbindableFieldPayload() = delete;
 
   // Error generating bindings for variant
-  // `enums_golden::repr_c_variant_alignment::UnbindableFieldPayload::A`:
-  // Generic types are not supported yet (b/259749095)
+  // `enums_golden::repr_c_variant_alignment::UnbindableFieldPayload::A`: Not a
+  // public or a supported reexported type (b/262052635).
 
   static ::enums::repr_c_variant_alignment::UnbindableFieldPayload MakeB(
       ::std::uint8_t __param_0);
@@ -1720,12 +1720,12 @@ UnbindableFieldPayload final {
   ::std::uint64_t value() const;
 
   // Not using the `enum_api_v2` bindings for this enum: Variant `A`: Field `0`:
-  // Generic types are not supported yet (b/259749095)
+  // Not a public or a supported reexported type (b/262052635).
 
   struct alignas(8) __crubit_A_struct {
    private:
-    // Field type has been replaced with a blob of bytes: Generic types are not
-    // supported yet (b/259749095)
+    // Field type has been replaced with a blob of bytes: Not a public or a
+    // supported reexported type (b/262052635).
     ::std::array<unsigned char, 8> __field0;
   };
   struct alignas(8) __crubit_B_struct {
