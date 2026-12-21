@@ -731,6 +731,50 @@ fn test_cpp_enum_fails_for_generic_struct() {
 }
 
 #[test]
+fn test_cpp_enum_enumerator_cpp_name() {
+    let test_src = r#"
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_enum=enum class")]
+    #[repr(transparent)]
+    pub struct Color(i32);
+
+    impl Color {
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_name=kRed")]
+        pub const RED: Color = Color(0);
+        pub const BLUE: Color = Color(2);
+    }
+    "#;
+
+    test_format_item(test_src, "Color", |result| {
+        assert_cc_matches!(
+            result.unwrap().unwrap().main_api.tokens,
+            quote! {
+                enum class CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: Color") Color : ::std::int32_t {
+                    kRed = INT32_C(0),
+                    BLUE = INT32_C(2),
+                };
+            }
+        );
+    });
+}
+
+#[test]
+#[should_panic]
+fn test_cpp_enum_fails_for_invalid_enumerator_cpp_name() {
+    let test_src = r#"
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_enum=enum class")]
+    #[repr(transparent)]
+    pub struct Color(i32);
+
+    impl Color {
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_name=123invalid")]
+        pub const RED: Color = Color(0);
+    }
+    "#;
+
+    test_format_item(test_src, "Color", |_result| {});
+}
+
+#[test]
 fn test_repr_c_union_unknown_fields() {
     let test_src = r#"
     #[repr(C)]

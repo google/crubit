@@ -17,5 +17,16 @@ TEST(CppNameTest, RenameStruct) {
   EXPECT_EQ(replaced.x, 42);
 }
 
+TEST(CppNameTest, RenameConst) {
+  static_assert(cpp_name::kTopLevel == 42);
+  static_assert(cpp_name::Replaced::kAssoc == 7);
+  static_assert(cpp_name::Replaced::kDefault.x == 42);
+  static_assert(static_cast<int>(cpp_name::Color::kRed) == 1);
+  EXPECT_EQ(cpp_name::kTopLevel, 42);
+  EXPECT_EQ(cpp_name::Replaced::kAssoc, 7);
+  EXPECT_EQ(cpp_name::Replaced::kDefault.x, 42);
+  EXPECT_EQ(static_cast<int>(cpp_name::Color::kRed), 1);
+}
+
 }  // namespace
 }  // namespace crubit
