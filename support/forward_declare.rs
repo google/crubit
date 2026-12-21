@@ -356,13 +356,43 @@ unsafe impl<Name, Declarer> CppType for Incomplete<Name, Declarer> {
 /// Safety: if more than one type claim to be the definition, then they may be
 /// transmuted into each other in safe code. The safety requirements for
 /// `std::mem::transmute` apply.
+///
+/// A type that mentions a lifetime anywhere (for example `View<'_>`, or `Wrapper<View<'_>>`) gets
+/// no `CppType` impl, and so no `cpp_coerce()`: `CppType::Name` doesn't record lifetimes, so the
+/// conversion could change `View<'a>` into `View<'static>` (b/377518395).
+///
+/// The check reads the type's tokens, so it misses a lifetime that isn't written as a token: a
+/// type passed in from another macro as one `$t:ty` fragment, a path whose lifetime is elided
+/// (`crate::View` instead of `crate::View<'_>`), or a type alias that hides one. Such a type still
+/// gets `CppType`. Crubit's generated bindings always write out the class's lifetimes, so this
+/// doesn't happen for them; other callers must do the same.
 #[macro_export]
 macro_rules! unsafe_define {
-    // TODO(jeanpierreda): support generic complete type (e.g. `symbol!("xyz") <-> Foo<T> where T : Bar`)
-    ($Name:ty, $Complete:ty) => {
-        unsafe impl $crate::internal::CppType for $Complete {
+    // Scans the tokens of the type for a lifetime, descending into delimited groups. (`<...>` isn't
+    // a group, so its contents are scanned in place.)
+    (@scan [$Name:ty] [$($Complete:tt)+]) => {
+        unsafe impl $crate::internal::CppType for $($Complete)+ {
             type Name = $Name;
         }
+    };
+    (@scan [$Name:ty] [$($Complete:tt)+] $lt:lifetime $($rest:tt)*) => {};
+    (@scan [$Name:ty] [$($Complete:tt)+] ($($inner:tt)*) $($rest:tt)*) => {
+        $crate::unsafe_define!(@scan [$Name] [$($Complete)+] $($inner)* $($rest)*);
+    };
+    (@scan [$Name:ty] [$($Complete:tt)+] [$($inner:tt)*] $($rest:tt)*) => {
+        $crate::unsafe_define!(@scan [$Name] [$($Complete)+] $($inner)* $($rest)*);
+    };
+    (@scan [$Name:ty] [$($Complete:tt)+] {$($inner:tt)*} $($rest:tt)*) => {
+        $crate::unsafe_define!(@scan [$Name] [$($Complete)+] $($inner)* $($rest)*);
+    };
+    (@scan [$Name:ty] [$($Complete:tt)+] $other:tt $($rest:tt)*) => {
+        $crate::unsafe_define!(@scan [$Name] [$($Complete)+] $($rest)*);
+    };
+    // The `@scan` arms come first: a `ty` fragment that fails to parse is an error, not a
+    // fallthrough to the next arm.
+    // TODO(jeanpierreda): support generic complete type (e.g. `symbol!("xyz") <-> Foo<T> where T : Bar`)
+    ($Name:ty, $($Complete:tt)+) => {
+        $crate::unsafe_define!(@scan [$Name] [$($Complete)+] $($Complete)+);
     };
 }
 

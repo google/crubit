@@ -222,6 +222,17 @@ rust_test(
     ],
 )
 
+rust_test(
+    name = "forward_declare_lifetime_test",
+    srcs = ["forward_declare_lifetime_test.rs"],
+    deps = [
+        ":cref",
+        ":forward_declare",
+        "@crate_index//:googletest",
+        "@crate_index//:static_assertions",  # v1
+    ],
+)
+
 rust_library(
     name = "oops",
     srcs = ["oops.rs"],
