@@ -7,15 +7,18 @@
 _USE_ACTUAL_BINDINGS_GENERATOR = str(Label("//rs_bindings_from_cc/bazel_support:use_actual_bindings_generator"))
 _USE_ACTUAL_DEPS = str(Label("//rs_bindings_from_cc/bazel_support:use_actual_deps"))
 
-def _rust_bindings_from_cc_transition_impl(_settings, _attr):
-    return {
+def _rust_bindings_from_cc_transition_impl(settings, _attr):
+    out = {
         _USE_ACTUAL_BINDINGS_GENERATOR: False,
         _USE_ACTUAL_DEPS: False,
     }
 
+    return out
+
 rust_bindings_from_cc_transition = transition(
     implementation = _rust_bindings_from_cc_transition_impl,
-    inputs = [],
+    inputs = [
+    ],
     outputs = [
         _USE_ACTUAL_BINDINGS_GENERATOR,
         _USE_ACTUAL_DEPS,
