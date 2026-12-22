@@ -556,11 +556,12 @@ void take_option_result_unmovable(
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020unit_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020unit_ut_x00000020_x0000003e
 template <>
-struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < () >")::rs::Option<::rs::unit_t>
+struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < () >")
+    Option<::rs::unit_t>
     : public ::rs::OptionBase<::rs::Option<::rs::unit_t>, ::rs::unit_t> {
  public:
   // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
@@ -612,6 +613,8 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace option {
 
 // CRUBIT_ANNOTATE: must_bind=
@@ -629,11 +632,12 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: option_golden :: UnitOptionField")
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020const_x00000020_x0000002a_x00000020crubit_unullable_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020const_x00000020_x0000002a_x00000020crubit_unullable_x00000020_x0000003e
 template <>
 struct alignas(4)
-    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < * const i32 >")::rs::
+    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < * const i32 >")
         Option<::std::int32_t const * crubit_nullable>
     : public ::rs::OptionBase<
           ::rs::Option<::std::int32_t const * crubit_nullable>,
@@ -700,8 +704,8 @@ struct alignas(4)
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < i32 >")::rs::Option<::std::int32_t>
+struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < i32 >")
+    Option<::std::int32_t>
     : public ::rs::OptionBase<::rs::Option<::std::int32_t>, ::std::int32_t> {
  public:
   // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
@@ -757,8 +761,9 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < isize >")::rs::Option<::std::int32_t>
+struct alignas(4)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < isize >")
+        Option<::std::int32_t>
     : public ::rs::OptionBase<::rs::Option<::std::int32_t>, ::std::int32_t> {
  public:
   // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
@@ -815,7 +820,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020decltype_x00000020_x00000028char_x00000020_x000000280_x00000029_x00000029_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: option_golden :: BridgedType >")::rs::
+    "core :: option :: Option < :: option_golden :: BridgedType >")
     Option<decltype(char(0))>
     : public ::rs::OptionBase<::rs::Option<decltype(char(0))>,
                               decltype(char(0))> {
@@ -873,7 +878,7 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_x00000020_x0000003a_x0000003a_x00000020CloneNoDefault_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: option_golden :: CloneNoDefault >")::rs::
+    "core :: option :: Option < :: option_golden :: CloneNoDefault >")
     Option<::option::CloneNoDefault>
     : public ::rs::OptionBase<::rs::Option<::option::CloneNoDefault>,
                               ::option::CloneNoDefault> {
@@ -932,6 +937,8 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace option {
 
 // CRUBIT_ANNOTATE: must_bind=
@@ -949,11 +956,12 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: option_golden :: OptCloneNoDefault")
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_x00000020_x0000003a_x0000003a_x00000020CopyNoDefault_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_x00000020_x0000003a_x0000003a_x00000020CopyNoDefault_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: option_golden :: CopyNoDefault >")::rs::
+    "core :: option :: Option < :: option_golden :: CopyNoDefault >")
     Option<::option::CopyNoDefault>
     : public ::rs::OptionBase<::rs::Option<::option::CopyNoDefault>,
                               ::option::CopyNoDefault> {
@@ -1010,6 +1018,8 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace option {
 
 // CRUBIT_ANNOTATE: must_bind=
@@ -1027,11 +1037,12 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: option_golden :: OptCopyNoDefault")
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_x00000020_x0000003a_x0000003a_x00000020HasDefault_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_x00000020_x0000003a_x0000003a_x00000020HasDefault_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: option_golden :: HasDefault >")::rs::
+    "core :: option :: Option < :: option_golden :: HasDefault >")
     Option<::option::HasDefault>
     : public ::rs::OptionBase<::rs::Option<::option::HasDefault>,
                               ::option::HasDefault> {
@@ -1084,6 +1095,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace option {
 
 // CRUBIT_ANNOTATE: must_bind=
@@ -1101,11 +1114,12 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: option_golden :: OptDefaultWithDrop")
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_x00000020_x0000003a_x0000003a_x00000020HasNoDefault_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_x00000020_x0000003a_x0000003a_x00000020HasNoDefault_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: option_golden :: HasNoDefault >")::rs::
+    "core :: option :: Option < :: option_golden :: HasNoDefault >")
     Option<::option::HasNoDefault>
     : public ::rs::OptionBase<::rs::Option<::option::HasNoDefault>,
                               ::option::HasNoDefault> {
@@ -1158,6 +1172,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace option {
 
 // CRUBIT_ANNOTATE: must_bind=
@@ -1179,11 +1195,12 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: option_golden :: OptNoDefaultWithDrop")
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_x00000020_x0000003a_x0000003a_x00000020HasOptions_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_x00000020_x0000003a_x0000003a_x00000020HasOptions_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: option_golden :: HasOptions >")::rs::
+    "core :: option :: Option < :: option_golden :: HasOptions >")
     Option<::option::HasOptions>
     : public ::rs::OptionBase<::rs::Option<::option::HasOptions>,
                               ::option::HasOptions> {
@@ -1237,6 +1254,8 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace option {
 
 // CRUBIT_ANNOTATE: must_bind=
@@ -1254,11 +1273,12 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: option_golden :: HasHasOptions")
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_x00000020_x0000003a_x0000003a_x00000020LessThan20U8_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_x00000020_x0000003a_x0000003a_x00000020LessThan20U8_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: option_golden :: LessThan20U8 >")::rs::
+    "core :: option :: Option < :: option_golden :: LessThan20U8 >")
     Option<::option::LessThan20U8>
     : public ::rs::OptionBase<::rs::Option<::option::LessThan20U8>,
                               ::option::LessThan20U8> {
@@ -1318,7 +1338,7 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: option :: Option < :: core :: option :: Option < :: option_golden "
-    ":: LessThan20U8 > >")::rs::Option<::rs::Option<::option::LessThan20U8>>
+    ":: LessThan20U8 > >") Option<::rs::Option<::option::LessThan20U8>>
     : public ::rs::OptionBase<
           ::rs::Option<::rs::Option<::option::LessThan20U8>>,
           ::rs::Option<::option::LessThan20U8>> {
@@ -1384,7 +1404,7 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: option :: Option < :: core :: result :: Result < i32 , :: alloc "
-    ":: string :: String > >")::rs::
+    ":: string :: String > >")
     Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>
     : public ::rs::OptionBase<
           ::rs::Option<
@@ -1459,7 +1479,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: option :: Option < :: core :: result :: Result < :: option_golden "
-    ":: HasNoDefault , :: alloc :: string :: String > >")::rs::
+    ":: HasNoDefault , :: alloc :: string :: String > >")
     Option<::rs::Result<::option::HasNoDefault, ::rs::alloc::string::String>>
     : public ::rs::OptionBase<
           ::rs::Option<::rs::Result<::option::HasNoDefault,
@@ -1537,7 +1557,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: option :: Option < :: core :: result :: Result < :: core :: "
     "option :: Option < :: core :: result :: Result < i32 , :: alloc :: string "
     ":: String > > , :: core :: result :: Result < :: core :: option :: Option "
-    "< i32 > , :: core :: option :: Option < i32 > > > >")::rs::
+    "< i32 > , :: core :: option :: Option < i32 > > > >")
     Option<::rs::Result<
         ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>,
         ::rs::Result<::rs::Option<::std::int32_t>,
@@ -1658,8 +1678,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < u32 >")::rs::Option<::std::uint32_t>
+struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < u32 >")
+    Option<::std::uint32_t>
     : public ::rs::OptionBase<::rs::Option<::std::uint32_t>, ::std::uint32_t> {
  public:
   // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
@@ -1715,8 +1735,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
-struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < u8 >")::rs::Option<::std::uint8_t>
+struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < u8 >")
+    Option<::std::uint8_t>
     : public ::rs::OptionBase<::rs::Option<::std::uint8_t>, ::std::uint8_t> {
  public:
   // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
@@ -1769,6 +1789,8 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace option {
 
 // CRUBIT_ANNOTATE: must_bind=
@@ -1798,12 +1820,13 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: option_golden :: HasOptions")
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020crubit_x00000020_x0000003a_x0000003a_x00000020type_uidentity_ut_x00000020_x0000003c_x00000020void_x00000020_x00000028void_x00000020_x0000002a_x00000020crubit_unullable_x00000020_x0000002c_x00000020void_x00000020_x0000002a_x00000020crubit_unullable_x00000029_x00000020_x0000003e_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020crubit_x00000020_x0000003a_x0000003a_x00000020type_uidentity_ut_x00000020_x0000003c_x00000020void_x00000020_x00000028void_x00000020_x0000002a_x00000020crubit_unullable_x00000020_x0000002c_x00000020void_x00000020_x0000002a_x00000020crubit_unullable_x00000029_x00000020_x0000003e_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: option :: Option < unsafe extern \"C\" fn (* mut :: core :: ffi "
-    ":: c_void , * mut :: core :: ffi :: c_void) >")::rs::
+    ":: c_void , * mut :: core :: ffi :: c_void) >")
     Option<crubit::type_identity_t<void(void* crubit_nullable,
                                         void* crubit_nullable)> *
            crubit_nonnull>
@@ -1895,6 +1918,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace option {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(":: option_golden :: ZStream")
@@ -1911,11 +1936,13 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: option_golden :: ZStream")
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < usize >")::rs::Option<::std::uint32_t>
+struct alignas(4)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < usize >")
+        Option<::std::uint32_t>
     : public ::rs::OptionBase<::rs::Option<::std::uint32_t>, ::std::uint32_t> {
  public:
   // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
@@ -1968,6 +1995,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace option {
 
 // CRUBIT_ANNOTATE: must_bind=
@@ -1987,11 +2016,12 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: option_golden :: OptionWithSizeTypes")
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020alloc_x00000020_x0000003a_x0000003a_x00000020string_x00000020_x0000003a_x0000003a_x00000020String_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020alloc_x00000020_x0000003a_x0000003a_x00000020string_x00000020_x0000003a_x0000003a_x00000020String_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < i32 , :: alloc :: string :: String >")::rs::
+    "core :: result :: Result < i32 , :: alloc :: string :: String >")
     Result<::std::int32_t, ::rs::alloc::string::String>
     : public ::rs::ResultBase<
           ::rs::Result<::std::int32_t, ::rs::alloc::string::String>,
@@ -2060,8 +2090,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: result :: Result < :: option_golden :: HasNoDefault , :: alloc :: "
-    "string :: String >")::rs::Result<::option::HasNoDefault,
-                                      ::rs::alloc::string::String>
+    "string :: String >")
+    Result<::option::HasNoDefault, ::rs::alloc::string::String>
     : public ::rs::ResultBase<
           ::rs::Result<::option::HasNoDefault, ::rs::alloc::string::String>,
           ::option::HasNoDefault, ::rs::alloc::string::String> {
@@ -2133,8 +2163,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: result :: Result < :: core :: option :: Option < i32 > , :: core "
-    ":: option :: Option < i32 > >")::rs::Result<::rs::Option<::std::int32_t>,
-                                                 ::rs::Option<::std::int32_t>>
+    ":: option :: Option < i32 > >")
+    Result<::rs::Option<::std::int32_t>, ::rs::Option<::std::int32_t>>
     : public ::rs::ResultBase<::rs::Result<::rs::Option<::std::int32_t>,
                                            ::rs::Option<::std::int32_t>>,
                               ::rs::Option<::std::int32_t>,
@@ -2207,7 +2237,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: result :: Result < :: core :: option :: Option < :: core :: "
     "result :: Result < i32 , :: alloc :: string :: String > > , :: core :: "
     "result :: Result < :: core :: option :: Option < i32 > , :: core :: "
-    "option :: Option < i32 > > >")::rs::
+    "option :: Option < i32 > > >")
     Result<
         ::rs::Option<::rs::Result<::std::int32_t, ::rs::alloc::string::String>>,
         ::rs::Result<::rs::Option<::std::int32_t>,
@@ -2310,6 +2340,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   unsigned char __storage[16];
 };
 #endif
+
+}
 
 namespace option {
 

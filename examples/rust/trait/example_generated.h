@@ -64,8 +64,10 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: example_crate_golden :: MyTrait") MyTrait {
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::example_crate::MyStruct, ::example_crate::MyTrait> {
+struct impl<::example_crate::MyStruct, ::example_crate::MyTrait> {
   static constexpr bool kIsImplemented = true;
 
   static ::std::int32_t add_with(::example_crate::MyStruct const& self,
@@ -73,6 +75,8 @@ struct ::rs::impl<::example_crate::MyStruct, ::example_crate::MyTrait> {
 
   static ::rs::StrRef describe(::example_crate::MyStruct const& self);
 };
+
+}
 
 namespace example_crate {
 

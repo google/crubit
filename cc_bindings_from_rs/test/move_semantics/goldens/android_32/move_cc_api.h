@@ -133,11 +133,12 @@ new_unmovable_foo_result(::std::uint8_t byte);
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020move_x00000020_x0000003a_x0000003a_x00000020UnmovableFoo_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020move_x00000020_x0000003a_x0000003a_x00000020UnmovableFoo_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < :: move_golden :: UnmovableFoo , u8 >")::rs::
+    "core :: result :: Result < :: move_golden :: UnmovableFoo , u8 >")
     Result<::move::UnmovableFoo, ::std::uint8_t>
     : public ::rs::ResultBase<
           ::rs::Result<::move::UnmovableFoo, ::std::uint8_t>,
@@ -200,6 +201,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   unsigned char __storage[8];
 };
 #endif
+
+}
 
 namespace move {
 

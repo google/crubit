@@ -38,11 +38,13 @@ returns_result(bool is_ok);
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020StrRef_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020StrRef_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < & 'static str >")::rs::Option<::rs::StrRef>
+struct alignas(4)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < & 'static str >")
+        Option<::rs::StrRef>
     : public ::rs::OptionBase<::rs::Option<::rs::StrRef>, ::rs::StrRef> {
  public:
   // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
@@ -99,8 +101,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: result :: Result < :: core :: option :: Option < & 'static str > "
-    ", :: alloc :: string :: String >")::rs::Result<::rs::Option<::rs::StrRef>,
-                                                    ::rs::alloc::string::String>
+    ", :: alloc :: string :: String >")
+    Result<::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>
     : public ::rs::ResultBase<
           ::rs::Result<::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>,
           ::rs::Option<::rs::StrRef>, ::rs::alloc::string::String> {
@@ -164,6 +166,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   unsigned char __storage[12];
 };
 #endif
+
+}
 
 namespace example_crate {
 

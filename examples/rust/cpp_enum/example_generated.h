@@ -38,10 +38,14 @@ enum class CRUBIT_INTERNAL_RUST_TYPE(
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::example_crate::Color, ::rs::core::cmp::Eq> {
+struct impl<::example_crate::Color, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
+
+}
 
 #pragma clang assume_nonnull end
 

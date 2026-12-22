@@ -215,9 +215,10 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: traits_golden :: TraitWithAssociatedConst")
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::traits::AssociatedTypeStruct,
-                  ::traits::AssociatedTypeTrait> {
+struct impl<::traits::AssociatedTypeStruct, ::traits::AssociatedTypeTrait> {
   static constexpr bool kIsImplemented = true;
   using MyAssocType CRUBIT_INTERNAL_RUST_TYPE(
       "<traits_golden::AssociatedTypeStruct as :: traits_golden :: "
@@ -236,7 +237,7 @@ struct ::rs::impl<::traits::AssociatedTypeStruct,
 };
 
 template <>
-struct ::rs::impl<::traits::LifetimeStruct, ::traits::LifetimeTrait> {
+struct impl<::traits::LifetimeStruct, ::traits::LifetimeTrait> {
   static constexpr bool kIsImplemented = true;
 
   static ::std::int32_t const& $a
@@ -247,14 +248,14 @@ struct ::rs::impl<::traits::LifetimeStruct, ::traits::LifetimeTrait> {
 };
 
 template <>
-struct ::rs::impl<::traits::MyStruct, ::traits::DifferentTraitSameName> {
+struct impl<::traits::MyStruct, ::traits::DifferentTraitSameName> {
   static constexpr bool kIsImplemented = true;
 
   static ::std::int32_t do_something(::traits::MyStruct const& self);
 };
 
 template <>
-struct ::rs::impl<::traits::MyStruct, ::traits::MyTrait> {
+struct impl<::traits::MyStruct, ::traits::MyTrait> {
   static constexpr bool kIsImplemented = true;
 
   static ::std::int32_t do_something(::traits::MyStruct const& self);
@@ -271,7 +272,7 @@ struct ::rs::impl<::traits::MyStruct, ::traits::MyTrait> {
 };
 
 template <>
-struct ::rs::impl<::traits::MyStruct2, ::traits::MyTrait> {
+struct impl<::traits::MyStruct2, ::traits::MyTrait> {
   static constexpr bool kIsImplemented = true;
 
   static ::std::int32_t do_something(::traits::MyStruct2 const& self);
@@ -288,13 +289,15 @@ struct ::rs::impl<::traits::MyStruct2, ::traits::MyTrait> {
 };
 
 template <>
-struct ::rs::impl<::traits::StructWithAssociatedConst,
-                  ::traits::TraitWithAssociatedConst> {
+struct impl<::traits::StructWithAssociatedConst,
+            ::traits::TraitWithAssociatedConst> {
   static constexpr bool kIsImplemented = true;
   static constexpr ::std::int32_t CONST_INT = INT32_C(10);
   static constexpr ::traits::StructWithAssociatedConst CONST_STRUCT =
       ::traits::StructWithAssociatedConst{.x = INT32_C(10)};
 };
+
+}
 
 namespace traits {
 

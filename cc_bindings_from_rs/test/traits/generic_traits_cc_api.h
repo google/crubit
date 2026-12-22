@@ -70,14 +70,16 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 }
 
+namespace rs {
+
 // Error generating bindings for implementation
 // `<generic_traits_golden::AnotherStruct as
 // generic_traits_golden::TraitWithTwoGenerics<i32, U>>`: Implementation of
 // traits must specify all types to receive bindings.
 
 template <>
-struct ::rs::impl<::generic_traits::StructGeneric,
-                  ::generic_traits::TraitWithGeneric<::std::int32_t>> {
+struct impl<::generic_traits::StructGeneric,
+            ::generic_traits::TraitWithGeneric<::std::int32_t>> {
   static constexpr bool kIsImplemented = true;
 
   static ::std::int32_t foo(::generic_traits::StructGeneric const& self,
@@ -85,7 +87,7 @@ struct ::rs::impl<::generic_traits::StructGeneric,
 };
 
 template <>
-struct ::rs::impl<
+struct impl<
     ::generic_traits::StructGeneric,
     ::generic_traits::TraitWithTwoGenerics<::std::int32_t, ::std::int32_t>> {
   static constexpr bool kIsImplemented = true;
@@ -93,6 +95,8 @@ struct ::rs::impl<
   static ::std::int32_t bar(::generic_traits::StructGeneric const& self,
                             ::std::int32_t t, ::std::int32_t u);
 };
+
+}
 
 namespace generic_traits {
 

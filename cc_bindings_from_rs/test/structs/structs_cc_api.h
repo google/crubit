@@ -820,8 +820,10 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::structs::display::DisplayStruct, ::rs::core::fmt::Display> {
+struct impl<::structs::display::DisplayStruct, ::rs::core::fmt::Display> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -832,8 +834,8 @@ struct ::rs::impl<::structs::display::DisplayStruct, ::rs::core::fmt::Display> {
 };
 
 template <>
-struct ::rs::impl<::structs::interior_mutability::SomeStruct,
-                  ::rs::core::fmt::Debug> {
+struct impl<::structs::interior_mutability::SomeStruct,
+            ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -843,6 +845,8 @@ struct ::rs::impl<::structs::interior_mutability::SomeStruct,
   // definition of `std::fmt::Error`: Zero-sized types (ZSTs) are not supported
   // (b/258259459)
 };
+
+}
 
 namespace structs::abi_classification {
 

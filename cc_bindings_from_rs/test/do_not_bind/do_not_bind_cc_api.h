@@ -46,12 +46,16 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: do_not_bind_golden :: Trait") Trait {
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::do_not_bind::Struct, ::do_not_bind::Trait> {
+struct impl<::do_not_bind::Struct, ::do_not_bind::Trait> {
   static constexpr bool kIsImplemented = true;
 
   static ::std::int32_t bound_trait_method(::do_not_bind::Struct const& self);
 };
+
+}
 
 namespace do_not_bind {
 

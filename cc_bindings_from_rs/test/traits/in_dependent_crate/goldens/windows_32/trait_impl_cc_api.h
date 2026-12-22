@@ -52,12 +52,16 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: trait_impl_golden :: NotImplemented")
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::trait_impl::MyStruct, ::trait_definition::MyTrait> {
+struct impl<::trait_impl::MyStruct, ::trait_definition::MyTrait> {
   static constexpr bool kIsImplemented = true;
 
   static ::std::int32_t do_something(::trait_impl::MyStruct const& self);
 };
+
+}
 
 namespace trait_impl {
 

@@ -126,8 +126,10 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: stdlib_golden :: RefIterator < { 'a } >")
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::stdlib::MyStruct, ::rs::core::future::Future> {
+struct impl<::stdlib::MyStruct, ::rs::core::future::Future> {
   static constexpr bool kIsImplemented = true;
   using Output CRUBIT_INTERNAL_RUST_TYPE(
       "<stdlib_golden::MyStruct as :: core :: future :: Future>::Output") =
@@ -139,7 +141,7 @@ struct ::rs::impl<::stdlib::MyStruct, ::rs::core::future::Future> {
 };
 
 template <>
-struct ::rs::impl<::stdlib::MyStruct, ::rs::core::iter::Iterator> {
+struct impl<::stdlib::MyStruct, ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<stdlib_golden::MyStruct as :: core :: iter :: Iterator>::Item") =
@@ -149,14 +151,14 @@ struct ::rs::impl<::stdlib::MyStruct, ::rs::core::iter::Iterator> {
 };
 
 template <>
-struct ::rs::impl<::stdlib::MyStruct, ::rs::alloc::string::ToString> {
+struct impl<::stdlib::MyStruct, ::rs::alloc::string::ToString> {
   static constexpr bool kIsImplemented = true;
 
   static ::rs::alloc::string::String to_string(::stdlib::MyStruct const& self);
 };
 
 template <>
-struct ::rs::impl<::stdlib::NonCloneableIterator, ::rs::core::iter::Iterator> {
+struct impl<::stdlib::NonCloneableIterator, ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<stdlib_golden::NonCloneableIterator as :: core :: iter :: "
@@ -167,7 +169,7 @@ struct ::rs::impl<::stdlib::NonCloneableIterator, ::rs::core::iter::Iterator> {
 };
 
 template <>
-struct ::rs::impl<::stdlib::RefIterator, ::rs::core::iter::Iterator> {
+struct impl<::stdlib::RefIterator, ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<stdlib_golden::RefIterator<'a> as :: core :: iter :: Iterator>::Item") =
@@ -180,8 +182,8 @@ struct ::rs::impl<::stdlib::RefIterator, ::rs::core::iter::Iterator> {
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020const_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e
 template <>
 struct alignas(4)
-    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < & 'static i32 >")::
-        rs::Option<::std::int32_t const * $static crubit_nonnull>
+    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < & 'static i32 >")
+        Option<::std::int32_t const * $static crubit_nonnull>
     : public ::rs::OptionBase<
           ::rs::Option<::std::int32_t const * $static crubit_nonnull>,
           ::std::int32_t const * $static crubit_nonnull> {
@@ -248,8 +250,8 @@ struct alignas(4)
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < i32 >")::rs::Option<::std::int32_t>
+struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < i32 >")
+    Option<::std::int32_t>
     : public ::rs::OptionBase<::rs::Option<::std::int32_t>, ::std::int32_t> {
  public:
   // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
@@ -306,7 +308,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020stdlib_x00000020_x0000003a_x0000003a_x00000020NonCloneableValue_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: stdlib_golden :: NonCloneableValue >")::rs::
+    "core :: option :: Option < :: stdlib_golden :: NonCloneableValue >")
     Option<::stdlib::NonCloneableValue>
     : public ::rs::OptionBase<::rs::Option<::stdlib::NonCloneableValue>,
                               ::stdlib::NonCloneableValue> {
@@ -361,6 +363,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   unsigned char storage_[8];
 };
 #endif
+
+}
 
 namespace stdlib {
 

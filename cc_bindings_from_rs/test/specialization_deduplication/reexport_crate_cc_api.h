@@ -37,11 +37,12 @@ namespace reexport_crate {
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020dep_ucrate_x00000020_x0000003a_x0000003a_x00000020ExpectedName_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020dep_ucrate_x00000020_x0000003a_x0000003a_x00000020ExpectedName_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < :: dep_crate :: ExpectedName , i32 >")::rs::
+    "core :: result :: Result < :: dep_crate :: ExpectedName , i32 >")
     Result<::dep_crate::ExpectedName, ::std::int32_t>
     : public ::rs::ResultBase<
           ::rs::Result<::dep_crate::ExpectedName, ::std::int32_t>,
@@ -103,6 +104,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   unsigned char __storage[8];
 };
 #endif
+
+}
 
 namespace reexport_crate {
 

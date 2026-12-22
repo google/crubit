@@ -67,12 +67,13 @@ Value final {
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020const_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020const_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e
 template <>
 struct alignas(4)
-    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < & 'static i32 >")::
-        rs::Option<::std::int32_t const * $static crubit_nonnull>
+    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < & 'static i32 >")
+        Option<::std::int32_t const * $static crubit_nonnull>
     : public ::rs::OptionBase<
           ::rs::Option<::std::int32_t const * $static crubit_nonnull>,
           ::std::int32_t const * $static crubit_nonnull> {
@@ -135,6 +136,8 @@ struct alignas(4)
   unsigned char storage_[4];
 };
 #endif
+
+}
 
 namespace option_specialization_collision {
 

@@ -226,8 +226,10 @@ void mutate_box(::rs::Box<::std::int32_t>& b);
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::boxes::NotUnpin, ::rs::core::marker::Unpin> {
+struct impl<::boxes::NotUnpin, ::rs::core::marker::Unpin> {
   static constexpr bool kIsImplemented = false;
 };
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Box_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e_x00000020const_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e
@@ -235,7 +237,7 @@ struct ::rs::impl<::boxes::NotUnpin, ::rs::core::marker::Unpin> {
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: option :: Option < & 'static :: alloc :: boxed :: Box < i32 , :: "
-    "alloc :: alloc :: Global > >")::rs::
+    "alloc :: alloc :: Global > >")
     Option<::rs::Box<::std::int32_t> const * $static crubit_nonnull>
     : public ::rs::OptionBase<::rs::Option<::rs::Box<::std::int32_t> const *
                                            $static crubit_nonnull>,
@@ -306,7 +308,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: option :: Option < :: alloc :: boxed :: Box < [i32] , :: alloc :: "
-    "alloc :: Global > >")::rs::Option<::rs::SliceBox<::std::int32_t>>
+    "alloc :: Global > >") Option<::rs::SliceBox<::std::int32_t>>
     : public ::rs::OptionBase<::rs::Option<::rs::SliceBox<::std::int32_t>>,
                               ::rs::SliceBox<::std::int32_t>> {
  public:
@@ -370,7 +372,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: option :: Option < :: alloc :: boxed :: Box < i32 , :: alloc :: "
-    "alloc :: Global > >")::rs::Option<::rs::Box<::std::int32_t>>
+    "alloc :: Global > >") Option<::rs::Box<::std::int32_t>>
     : public ::rs::OptionBase<::rs::Option<::rs::Box<::std::int32_t>>,
                               ::rs::Box<::std::int32_t>> {
  public:
@@ -427,6 +429,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace boxes {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(":: boxes_golden :: OptHolder")
@@ -440,12 +444,13 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: boxes_golden :: OptHolder")
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020StrBox_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020StrBox_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: option :: Option < :: alloc :: boxed :: Box < str , :: alloc :: "
-    "alloc :: Global > >")::rs::Option<::rs::StrBox>
+    "alloc :: Global > >") Option<::rs::StrBox>
     : public ::rs::OptionBase<::rs::Option<::rs::StrBox>, ::rs::StrBox> {
  public:
   // Clone::clone
@@ -503,8 +508,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: option :: Option < :: core :: pin :: Pin < :: alloc :: boxed :: "
-    "Box < :: boxes_golden :: NotUnpin , :: alloc :: alloc :: Global > > >")::
-    rs::Option<::rs::PinBox<::boxes::NotUnpin>>
+    "Box < :: boxes_golden :: NotUnpin , :: alloc :: alloc :: Global > > >")
+    Option<::rs::PinBox<::boxes::NotUnpin>>
     : public ::rs::OptionBase<::rs::Option<::rs::PinBox<::boxes::NotUnpin>>,
                               ::rs::PinBox<::boxes::NotUnpin>> {
  public:
@@ -558,6 +563,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   unsigned char storage_[4];
 };
 #endif
+
+}
 
 namespace boxes {
 

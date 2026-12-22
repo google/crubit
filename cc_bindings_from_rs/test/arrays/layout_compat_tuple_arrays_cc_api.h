@@ -130,12 +130,13 @@ tuple_of_arrays_id(
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020layout_ucompat_utuple_uarrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020layout_ucompat_utuple_uarrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020layout_ucompat_utuple_uarrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020layout_ucompat_utuple_uarrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "([:: layout_compat_tuple_arrays_golden :: HasDrop ; 2] , [[:: "
-    "layout_compat_tuple_arrays_golden :: HasDrop ; 2] ; 2] ,)")::rs::
+    "layout_compat_tuple_arrays_golden :: HasDrop ; 2] ; 2] ,)")
     Tuple<::std::array<::layout_compat_tuple_arrays::HasDrop, 2>,
           ::std::array<::std::array<::layout_compat_tuple_arrays::HasDrop, 2>,
                        2>> {
@@ -233,7 +234,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "(:: layout_compat_tuple_arrays_golden :: HasDrop , [:: "
-    "layout_compat_tuple_arrays_golden :: HasDrop ; 2] ,)")::rs::
+    "layout_compat_tuple_arrays_golden :: HasDrop ; 2] ,)")
     Tuple<::layout_compat_tuple_arrays::HasDrop,
           ::std::array<::layout_compat_tuple_arrays::HasDrop, 2>> {
  public:
@@ -326,7 +327,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "((:: layout_compat_tuple_arrays_golden :: HasDrop , [:: "
-    "layout_compat_tuple_arrays_golden :: HasDrop ; 2] ,) , i32 ,)")::rs::
+    "layout_compat_tuple_arrays_golden :: HasDrop ; 2] ,) , i32 ,)")
     Tuple<::rs::Tuple<::layout_compat_tuple_arrays::HasDrop,
                       ::std::array<::layout_compat_tuple_arrays::HasDrop, 2>>,
           ::std::int32_t> {
@@ -426,7 +427,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020layout_ucompat_utuple_uarrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "(:: layout_compat_tuple_arrays_golden :: HasDrop , i32 ,)")::rs::
+    "(:: layout_compat_tuple_arrays_golden :: HasDrop , i32 ,)")
     Tuple<::layout_compat_tuple_arrays::HasDrop, ::std::int32_t> {
  public:
   // `(layout_compat_tuple_arrays_golden::HasDrop, i32)` doesn't implement the
@@ -506,6 +507,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   static void __crubit_field_offset_assertions();
 };
 #endif
+
+}
 
 namespace layout_compat_tuple_arrays {
 

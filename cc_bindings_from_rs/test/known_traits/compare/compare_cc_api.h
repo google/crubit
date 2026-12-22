@@ -64,13 +64,15 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: compare_golden :: MyUnordered")
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::compare::MyOrd, ::rs::core::cmp::Eq> {
+struct impl<::compare::MyOrd, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::compare::MyOrd, ::rs::core::cmp::Ord> {
+struct impl<::compare::MyOrd, ::rs::core::cmp::Ord> {
   static constexpr bool kIsImplemented = true;
 
   static ::rs::core::cmp::Ordering cmp(::compare::MyOrd const& self,
@@ -79,8 +81,8 @@ struct ::rs::impl<::compare::MyOrd, ::rs::core::cmp::Ord> {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < i32 >")::rs::Option<::std::int32_t>
+struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < i32 >")
+    Option<::std::int32_t>
     : public ::rs::OptionBase<::rs::Option<::std::int32_t>, ::std::int32_t> {
  public:
   // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
@@ -132,6 +134,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   unsigned char storage_[8];
 };
 #endif
+
+}
 
 namespace compare {
 
