@@ -1953,10 +1953,10 @@ fn can_use_thunkless_getter(field_type: &RsTypeKind, return_type: &RsTypeKind) -
 /// C++ thunk.
 ///
 /// The write is a bitwise copy, so it can only replace a C++ assignment which is itself a bitwise
-/// copy: only primitives and plain C++ pointers qualify. (Assigning to a C++ reference member
-/// assigns through the reference, whereas writing the field would rebind it; and the new value of
-/// an owned pointer is passed as an owning wrapper type rather than as a raw pointer.) As for
-/// getters, the two types must be the same up to type aliases: an `as` cast does not implement
+/// copy: only primitives, enums, and plain C++ pointers qualify. (Assigning to a C++ reference
+/// member assigns through the reference, whereas writing the field would rebind it; and the new
+/// value of an owned pointer is passed as an owning wrapper type rather than as a raw pointer.) As
+/// for getters, the two types must be the same up to type aliases: an `as` cast does not implement
 /// C++'s conversions (e.g. C++ `char` is mapped to `u8`, which `as` zero-extends where C++
 /// sign-extends).
 fn can_use_thunkless_setter(field_type: &RsTypeKind, param_type: &RsTypeKind) -> bool {
@@ -1964,6 +1964,7 @@ fn can_use_thunkless_setter(field_type: &RsTypeKind, param_type: &RsTypeKind) ->
         && matches!(
             field_type.unalias(),
             RsTypeKind::Primitive(_)
+                | RsTypeKind::Enum { .. }
                 | RsTypeKind::Pointer {
                     kind: RustPtrKind::CcPtr(PointerTypeKind::Nullable | PointerTypeKind::NonNull),
                     ..
