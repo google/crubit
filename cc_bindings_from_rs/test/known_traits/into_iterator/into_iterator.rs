@@ -167,3 +167,19 @@ impl MoveOnlyPayload {
 pub fn make_move_only_iterator(val: i32, count: i32) -> MoveOnlyIterator {
     MoveOnlyIterator { val, count }
 }
+
+pub struct NonIterableWithBeginEndFields {
+    pub begin: i32,
+    pub end: i32,
+    pub into_iter: i32,
+}
+
+pub struct NonIterableWithBeginMethod {
+    pub x: i32,
+}
+
+impl NonIterableWithBeginMethod {
+    pub fn begin(&self) -> i32 {
+        self.x
+    }
+}

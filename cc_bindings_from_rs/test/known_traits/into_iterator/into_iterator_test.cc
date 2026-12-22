@@ -21,6 +21,8 @@ using ::into_iterator_rust::MoveOnlyIterator;
 using ::into_iterator_rust::MoveOnlyPayload;
 using ::into_iterator_rust::MyContainer;
 using ::into_iterator_rust::MyIterator;
+using ::into_iterator_rust::NonIterableWithBeginEndFields;
+using ::into_iterator_rust::NonIterableWithBeginMethod;
 
 static_assert(std::ranges::range<MyContainer>);
 static_assert(std::ranges::range<const MyContainer&>);
@@ -36,6 +38,8 @@ static_assert(std::ranges::input_range<MyContainer&>);
 
 static_assert(!std::ranges::range<ContainerWithInherentBegin>);
 static_assert(!std::ranges::range<ContainerWithRefIntoIter>);
+static_assert(!std::ranges::range<NonIterableWithBeginEndFields>);
+static_assert(!std::ranges::range<NonIterableWithBeginMethod>);
 
 TEST(IntoIteratorTest, ValueContainer) {
   MyContainer c = make_container(10, 20, 30);
@@ -118,6 +122,16 @@ TEST(IntoIteratorTest, MoveOnlyIteratorPrvalueForLoop) {
     count++;
   }
   EXPECT_EQ(count, 3);
+}
+
+TEST(IntoIteratorTest, NonIterableBeginEndFieldsAndMethods) {
+  NonIterableWithBeginEndFields fields{.begin = 1, .end = 2, .into_iter = 3};
+  EXPECT_EQ(fields.begin, 1);
+  EXPECT_EQ(fields.end, 2);
+  EXPECT_EQ(fields.into_iter, 3);
+
+  NonIterableWithBeginMethod with_method{.x = 42};
+  EXPECT_EQ(with_method.begin(), 42);
 }
 
 }  // namespace

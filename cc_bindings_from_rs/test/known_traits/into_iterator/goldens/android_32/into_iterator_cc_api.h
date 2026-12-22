@@ -236,6 +236,42 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: into_iterator_rust_golden :: MyIterator")
 };
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: into_iterator_rust_golden :: NonIterableWithBeginEndFields")
+    [[clang::trivial_abi]] NonIterableWithBeginEndFields final {
+ public:
+  // Error generating bindings for struct
+  // `into_iterator_rust_golden::NonIterableWithBeginEndFields`:
+  // into_iterator_rust_golden::NonIterableWithBeginEndFields has a field named
+  // `begin`, `end`, or `into_iter`, which prevents binding methods for
+  // IntoIterator.
+
+  ::std::int32_t begin{};
+  ::std::int32_t end{};
+  ::std::int32_t into_iter{};
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: into_iterator_rust_golden :: NonIterableWithBeginMethod")
+    [[clang::trivial_abi]] NonIterableWithBeginMethod final {
+ public:
+  ::std::int32_t begin() const;
+
+  // Error generating bindings for struct
+  // `into_iterator_rust_golden::NonIterableWithBeginMethod`:
+  // into_iterator_rust_golden::NonIterableWithBeginMethod has a method named
+  // `begin`, `end`, or `into_iter`, which prevents binding methods for
+  // IntoIterator.
+
+  ::std::int32_t x{};
+
+ private:
+  static void __crubit_field_offset_assertions();
+};
+
+struct CRUBIT_INTERNAL_RUST_TYPE(
     ":: into_iterator_rust_golden :: SimpleIntoIter") [[clang::trivial_abi]]
 SimpleIntoIter final {
  public:
@@ -916,6 +952,51 @@ inline void ::into_iterator_rust::MyIterator::
     __crubit_field_offset_assertions() {
   using __crubit_assert_type = ::into_iterator_rust::MyIterator;
   static_assert(0 == offsetof(__crubit_assert_type, value));
+}
+static_assert(
+    sizeof(::into_iterator_rust::NonIterableWithBeginEndFields) == 12,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::into_iterator_rust::NonIterableWithBeginEndFields) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(::std::is_trivially_destructible_v<
+              ::into_iterator_rust::NonIterableWithBeginEndFields>);
+static_assert(::std::is_trivially_move_constructible_v<
+              ::into_iterator_rust::NonIterableWithBeginEndFields>);
+static_assert(::std::is_trivially_move_assignable_v<
+              ::into_iterator_rust::NonIterableWithBeginEndFields>);
+inline void ::into_iterator_rust::NonIterableWithBeginEndFields::
+    __crubit_field_offset_assertions() {
+  using __crubit_assert_type =
+      ::into_iterator_rust::NonIterableWithBeginEndFields;
+  static_assert(0 == offsetof(__crubit_assert_type, begin));
+  static_assert(4 == offsetof(__crubit_assert_type, end));
+  static_assert(8 == offsetof(__crubit_assert_type, into_iter));
+}
+static_assert(
+    sizeof(::into_iterator_rust::NonIterableWithBeginMethod) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(
+    alignof(::into_iterator_rust::NonIterableWithBeginMethod) == 4,
+    "Verify that ADT layout didn't change since this header got generated");
+static_assert(::std::is_trivially_destructible_v<
+              ::into_iterator_rust::NonIterableWithBeginMethod>);
+static_assert(::std::is_trivially_move_constructible_v<
+              ::into_iterator_rust::NonIterableWithBeginMethod>);
+static_assert(::std::is_trivially_move_assignable_v<
+              ::into_iterator_rust::NonIterableWithBeginMethod>);
+namespace __crubit_internal {
+extern "C" ::std::int32_t __crubit_thunk_begin(
+    ::into_iterator_rust::NonIterableWithBeginMethod const&);
+}
+inline ::std::int32_t(NonIterableWithBeginMethod::begin)() const {
+  auto&& self = *this;
+  return __crubit_internal::__crubit_thunk_begin(self);
+}
+inline void ::into_iterator_rust::NonIterableWithBeginMethod::
+    __crubit_field_offset_assertions() {
+  using __crubit_assert_type = ::into_iterator_rust::NonIterableWithBeginMethod;
+  static_assert(0 == offsetof(__crubit_assert_type, x));
 }
 static_assert(
     sizeof(::into_iterator_rust::SimpleIntoIter) == 4,

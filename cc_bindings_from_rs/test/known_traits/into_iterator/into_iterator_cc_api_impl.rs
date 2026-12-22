@@ -101,6 +101,36 @@ const _: () =
 const _: () = assert!(::core::mem::size_of::<::into_iterator_rust_golden::MyIterator>() == 4);
 const _: () = assert!(::core::mem::align_of::<::into_iterator_rust_golden::MyIterator>() == 4);
 const _: () = assert!(::core::mem::offset_of!(::into_iterator_rust_golden::MyIterator, value) == 0);
+const _: () = assert!(
+    ::core::mem::size_of::<::into_iterator_rust_golden::NonIterableWithBeginEndFields>() == 12
+);
+const _: () = assert!(
+    ::core::mem::align_of::<::into_iterator_rust_golden::NonIterableWithBeginEndFields>() == 4
+);
+const _: () = assert!(
+    ::core::mem::offset_of!(::into_iterator_rust_golden::NonIterableWithBeginEndFields, begin) == 0
+);
+const _: () = assert!(
+    ::core::mem::offset_of!(::into_iterator_rust_golden::NonIterableWithBeginEndFields, end) == 4
+);
+const _: () = assert!(
+    ::core::mem::offset_of!(::into_iterator_rust_golden::NonIterableWithBeginEndFields, into_iter)
+        == 8
+);
+const _: () =
+    assert!(::core::mem::size_of::<::into_iterator_rust_golden::NonIterableWithBeginMethod>() == 4);
+const _: () = assert!(
+    ::core::mem::align_of::<::into_iterator_rust_golden::NonIterableWithBeginMethod>() == 4
+);
+#[unsafe(no_mangle)]
+unsafe extern "C" fn __crubit_thunk_begin(
+    __self: &'static ::into_iterator_rust_golden::NonIterableWithBeginMethod,
+) -> i32 {
+    unsafe { ::into_iterator_rust_golden::NonIterableWithBeginMethod::begin(__self) }
+}
+const _: () = assert!(
+    ::core::mem::offset_of!(::into_iterator_rust_golden::NonIterableWithBeginMethod, x) == 0
+);
 const _: () = assert!(::core::mem::size_of::<::into_iterator_rust_golden::SimpleIntoIter>() == 4);
 const _: () = assert!(::core::mem::align_of::<::into_iterator_rust_golden::SimpleIntoIter>() == 4);
 const _: () =
