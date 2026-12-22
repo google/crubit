@@ -3033,7 +3033,7 @@ fn test_synthesized_tuple_struct_ctor_constexpr_reordered_with_padding() {
     });
 }
 
-#[test]
+#[gtest]
 fn test_format_item_repr_c_enum_variant_payload_size() {
     let test_src = r#"
         #[repr(align(4))]
