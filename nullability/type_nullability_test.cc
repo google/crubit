@@ -1679,6 +1679,20 @@ TEST_F(GetTypeNullabilityLocsTest, SmartPointers) {
       Header +
       R"(using Target = $0[[std::unique_ptr<$1[[std::unique_ptr<int>]]>]];)";
   EXPECT_THAT(getComparableNullabilityLocs(Snippet), matchesRanges());
+  Snippet =
+      Header +
+      R"(using Target = $0(NonNull)[[std::unique_ptr<$1(Nullable)[[int *]] _Nullable>]] _Nonnull;)";
+  EXPECT_THAT(getComparableNullabilityLocs(Snippet), matchesRanges());
+  Snippet = Header + R"(
+    template <typename OuterT>
+    struct Outer {
+      template <typename InnerT>
+      struct NestedSmartPtr : public std::unique_ptr<InnerT> {};
+    };
+    using Target = $0[[Outer<$1(NonNull)[[int *]] _Nonnull>::NestedSmartPtr<$2(Nullable)[[int *]] _Nullable>]];
+    Target Var;
+  )";
+  EXPECT_THAT(getComparableNullabilityLocs(Snippet), matchesRanges());
 
   std::string MoreHeaderWithAttributes = R"cpp(
     template <typename T>
