@@ -220,6 +220,12 @@ bool ForceDefineImplicitFunction(ImportContext& ictx,
 RecordingDiagnosticConsumer RecordDiagnosticsAndMarkFailedInstantiations(
     ImportContext& ictx, llvm::function_ref<void()> callback);
 
+// Returns true if `function_decl` has no trailing `requires` clause or if its
+// constraints are satisfied without Clang diagnostic errors. Marks
+// `function_decl` invalid if constraint checking fails or emits errors.
+bool AreFunctionConstraintsSatisfied(ImportContext& ictx,
+                                     clang::FunctionDecl* function_decl);
+
 // Checks to see if `function_decl` can reach an invalid template instantiation
 // or an invalid default/implicit member (including if `function_decl` itself
 // is invalid). Returns the fully-qualified name of the first invalid decl

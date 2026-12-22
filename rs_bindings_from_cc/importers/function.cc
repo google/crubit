@@ -876,6 +876,10 @@ std::unique_ptr<crubit::ffi::Item> FunctionDeclImporter::Import(
       return unsupported(FormattedError::Static(
           "Function template instantiation forbidden by blocklist"));
     }
+    if (!AreFunctionConstraintsSatisfied(ictx_, function_decl)) {
+      return unsupported(
+          FormattedError::Static("Function constraints are not satisfied"));
+    }
     // It turns out that some of the functions marked with
     // `__attribute__((exclude_from_explicit_instantiation))` can cause us to
     // generate invalid bindings. For example, std::forward_list::sort() is

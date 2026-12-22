@@ -8264,3 +8264,198 @@ fn test_thread_safe_record_wrapped_view_of_self_is_safe() -> Result<()> {
     assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Names });
     Ok(())
 }
+
+/// Class template methods whose C++20 trailing `requires` clause is unsatisfied are skipped with
+/// "Function constraints are not satisfied" (whether or not their body would instantiate), while
+/// methods whose constraints are satisfied are still bound.
+#[gtest]
+fn test_trailing_requires_constraints_on_template_methods() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename T, bool Enabled>
+        class [[clang::annotate("crubit_always_instantiate")]] Box {
+         public:
+          int Satisfied() const requires(Enabled) { return value_; }
+          int UnsatisfiedInvalidBody() const requires(!Enabled) {
+            return T::nonexistent;
+          }
+          int UnsatisfiedValidBody() const requires(!Enabled) { return value_; }
+
+         private:
+          int value_ = 42;
+        };
+
+        using IntBox = Box<int, true>;
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    for name in ["UnsatisfiedInvalidBody", "UnsatisfiedValidBody"] {
+        let item = ir
+            .unsupported_items()
+            .find(|u| u.name().contains(name))
+            .unwrap_or_else(|| panic!("Missing unsupported item for {name}"));
+        expect_true!(
+            item.errors()
+                .iter()
+                .any(|e| e.message.contains("Function constraints are not satisfied")),
+            "Expected 'Function constraints are not satisfied' for {name}, got: {:?}",
+            item.errors()
+        );
+    }
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl IntBox {
+                ...
+                pub fn Satisfied<'a>(&'a self) -> ::ffi_11::c_int { ... }
+            }
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { UnsatisfiedInvalidBody });
+    assert_rs_not_matches!(rs_api, quote! { UnsatisfiedValidBody });
+    Ok(())
+}
+
+/// If `AreFunctionConstraintsSatisfied` fails with a Clang diagnostic error while Clang's
+/// `SatisfactionCache` already recorded `IsSatisfied = true` (here because
+/// `CheckSpecializationInstantiable` evaluated the `requires` clause during class completion
+/// without flushing pending instantiations), a subsequent check of the same declaration must not
+/// hit the cache and report it as satisfied.
+#[gtest]
+fn test_trailing_requires_hard_error_not_cached_as_satisfied() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename T>
+        void BrokenRuntime() {
+          (void)T::nonexistent;
+        }
+
+        template <typename T>
+        constexpr bool CheckWithRuntimeBranch() {
+          if (!__builtin_is_constant_evaluated()) {
+            BrokenRuntime<T>();
+          }
+          return true;
+        }
+
+        template <typename T>
+        class [[clang::annotate("crubit_always_instantiate")]] Box {
+         public:
+          Box(const Box&) requires(CheckWithRuntimeBranch<T>()) {}
+          int value = 0;
+        };
+
+        using IntBox = Box<int>;
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    let int_box = ir.records().find(|r| r.rs_name() == "IntBox").expect("Missing IntBox record");
+    expect_eq!(int_box.copy_constructor(), ir::SpecialMemberFunc::Unavailable);
+    let copy_ctor_unsupported = ir
+        .unsupported_items()
+        .find(|u| u.name().contains("Box<int>::Box"))
+        .expect("Missing unsupported item for Box<int>::Box");
+    expect_true!(
+        copy_ctor_unsupported
+            .errors()
+            .iter()
+            .any(|e| e.message.contains("Function constraints are not satisfied")),
+        "Expected 'Function constraints are not satisfied', got: {:?}",
+        copy_ctor_unsupported.errors()
+    );
+    let copy_ctors: Vec<_> = ir
+        .items()
+        .filter_map(|item| match item {
+            Item::Func(func)
+                if matches!(func.rs_name(), UnqualifiedIdentifier::Constructor)
+                    && func.params().len() == 2 =>
+            {
+                Some(&**func)
+            }
+            _ => None,
+        })
+        .collect();
+    expect_true!(
+        copy_ctors.is_empty(),
+        "Expected constrained copy ctor with hard error not to be imported, got: {copy_ctors:?}"
+    );
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(rs_api, quote! { pub struct IntBox });
+    Ok(())
+}
+
+/// Pending template instantiations queued while checking a trailing `requires` clause must be
+/// flushed inside the constraint check so they do not leak into and fail an unrelated method.
+#[gtest]
+fn test_trailing_requires_flushes_pending_instantiations() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename T>
+        void BrokenRuntime() {
+          (void)T::nonexistent;
+        }
+
+        template <typename T>
+        constexpr bool CheckWithRuntimeBranch() {
+          if (!__builtin_is_constant_evaluated()) {
+            BrokenRuntime<T>();
+          }
+          return false;
+        }
+
+        template <typename T>
+        class [[clang::annotate("crubit_always_instantiate")]] Box {
+         public:
+          int First() const requires(CheckWithRuntimeBranch<T>()) { return 1; }
+          int UnrelatedSecond() const { return 2; }
+        };
+
+        using IntBox = Box<int>;
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_not_matches!(rs_api, quote! { First });
+    assert_rs_matches!(rs_api, quote! { pub fn UnrelatedSecond });
+    Ok(())
+}
+
+/// `GetInvalidCallTarget` must check trailing `requires` constraints before instantiating a
+/// special member's body, so a constrained-out copy constructor does not instantiate and poison
+/// template specializations referenced only in its body.
+#[gtest]
+fn test_trailing_requires_skips_copy_ctor_body_instantiation() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename T>
+        struct Poison {
+          static_assert(sizeof(T) == 0, "must not instantiate Poison");
+        };
+
+        template <typename T>
+        class [[clang::annotate("crubit_always_instantiate")]] Box {
+         public:
+          Box() = default;
+          Box(const Box&) requires(sizeof(T) == 0) { (void)sizeof(Poison<T>); }
+          int value = 0;
+        };
+
+        using IntBox = Box<int>;
+        void TakePoison(Poison<int>*);
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    let rs_api_str = rs_api.to_string();
+    expect_that!(rs_api_str, contains_substring("must not instantiate Poison"));
+    expect_that!(
+        rs_api_str,
+        not(contains_substring("in instantiation of member function 'Box<int>::Box'"))
+    );
+    Ok(())
+}
