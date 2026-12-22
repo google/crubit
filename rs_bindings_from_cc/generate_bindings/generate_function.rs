@@ -15,8 +15,9 @@ use database::function_types::{
 use database::rs_snippet::{
     borrowed_callable_return_type_error, cc_type_contains_borrowed_callable, format_generic_params,
     format_generic_params_replacing_by_self, record_contains_borrowed_callable,
-    should_derive_clone, unique_lifetimes, BridgeRsTypeKind, CratePath, Lifetime, LifetimeOptions,
-    Mutability, PassingConvention, RsTypeKind, RustPtrKind,
+    should_derive_clone, should_suppress_all_inherent_methods_of_record, unique_lifetimes,
+    BridgeRsTypeKind, CratePath, Lifetime, LifetimeOptions, Mutability, PassingConvention,
+    RsTypeKind, RustPtrKind,
 };
 use database::{intern, BindingsGenerator};
 use error_report::{anyhow, bail, ErrorList};
@@ -3047,11 +3048,9 @@ pub fn generate_function(
             is_unsafe,
         } => {
             let target_record = derived_record.as_ref().unwrap_or(record);
-            // Skip all inherent methods when the type's methods are customized. The replacements
-            // are emitted in `generate_record`.
-            if let RsTypeKind::Record { customize_methods: Some(_), .. } =
-                db.rs_type_kind((&**target_record).into())?
-            {
+            if should_suppress_all_inherent_methods_of_record(
+                &db.rs_type_kind((&**target_record).into())?,
+            ) {
                 return Ok(None);
             }
 

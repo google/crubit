@@ -929,7 +929,7 @@ pub fn generated_items_to_tokens<'db>(
                                     quote! {
                                         // SAFETY: `#base_name` is an unambiguous, public base class of `#derived_name`.
                                         // `upcast_ptr` correctly returns a pointer to the base subobject at `#offset`.
-                                        // `upcast_blocker` only allows this impl if `#derived_name` represents its base class
+                                        // `upcast_base` only allows this impl if `#derived_name` represents its base class
                                         // subobjects as `Cell`s (it isn't `Copy`), or if `#base_name` has no `UnsafeCell`s
                                         // (it is `Copy`). Together, this upholds the safety contract of `Inherits`.
                                         unsafe impl #type_param_tokens oops::Inherits<#base_name> for #derived_name {
