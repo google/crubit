@@ -2471,7 +2471,7 @@ pub fn generate_adt<'tcx>(
     let compare_snippets = generate_ord_and_partialord_impls(db, core);
     let display_snippets = generate_display_impl(db, core);
     let hash_snippets = generate_hash_impl(db, core);
-    let into_iterator_snippets = generate_into_iterator_impls(db, core, &mut member_function_names)
+    let into_iterator_snippets = generate_into_iterator_impls(db, core, &member_function_names)
         .unwrap_or_else(|err| {
             generate_unsupported_def_with_args(
                 db,
@@ -4285,6 +4285,18 @@ fn get_into_iterator_assoc_ty<'tcx>(
     .map_err(|_| anyhow!("Failed to normalize `<{self_ty} as IntoIterator>::{assoc_name}`"))
 }
 
+fn passing_mode_ty<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    self_ty: Ty<'tcx>,
+    passing_mode: PassingMode,
+) -> Ty<'tcx> {
+    match passing_mode {
+        PassingMode::Value => self_ty,
+        PassingMode::SharedRef => Ty::new_imm_ref(tcx, tcx.lifetimes.re_erased, self_ty),
+        PassingMode::MutRef => Ty::new_mut_ref(tcx, tcx.lifetimes.re_erased, self_ty),
+    }
+}
+
 fn generate_begin_and_end_for_type<'tcx>(
     db: &BindingsGenerator<'tcx>,
     core: &AdtCoreBindings<'tcx>,
@@ -4295,11 +4307,7 @@ fn generate_begin_and_end_for_type<'tcx>(
     let self_ty = core.common.self_ty;
     let cc_fully_qualified_name = &core.common.cc_fully_qualified_name;
 
-    let check_ty = match passing_mode {
-        PassingMode::Value => self_ty,
-        PassingMode::SharedRef => Ty::new_imm_ref(tcx, tcx.lifetimes.re_erased, self_ty),
-        PassingMode::MutRef => Ty::new_mut_ref(tcx, tcx.lifetimes.re_erased, self_ty),
-    };
+    let check_ty = passing_mode_ty(tcx, self_ty, passing_mode);
 
     if let Some(iterator_trait_id) = tcx.get_diagnostic_item(sym::Iterator)
         && db.does_type_implement_trait(self_ty, iterator_trait_id)
@@ -4502,34 +4510,41 @@ fn generate_begin_and_end_for_type<'tcx>(
 fn generate_into_iterator_impls<'tcx>(
     db: &BindingsGenerator<'tcx>,
     core: &AdtCoreBindings<'tcx>,
-    member_function_names: &mut HashSet<String>,
+    member_function_names: &HashSet<String>,
 ) -> Result<ApiSnippets<'tcx>> {
     let tcx = db.tcx();
+    let self_ty = core.common.self_ty;
+    let into_iterator_trait_id = tcx
+        .get_diagnostic_item(sym::IntoIterator)
+        .expect("Could not find IntoIterator trait. Please file a crubit bug.");
+    let passing_modes = [PassingMode::Value, PassingMode::SharedRef, PassingMode::MutRef];
+    // `core` provides a blanket `impl<I: Iterator> IntoIterator for I` (for `Sized` types,
+    // and Crubit rejects unsized ADTs earlier), so checking `IntoIterator` for
+    // `PassingMode::Value` also covers types implementing `Iterator`.
+    let implements_any = passing_modes.iter().any(|&mode| {
+        db.does_type_implement_trait(passing_mode_ty(tcx, self_ty, mode), into_iterator_trait_id)
+    });
+    if !implements_any {
+        return Ok(ApiSnippets::default());
+    }
 
     if member_function_names.contains("begin")
         || member_function_names.contains("end")
         || member_function_names.contains("into_iter")
     {
-        bail!("{} has a method named `begin`, `end`, or `into_iter`, which prevents binding methods for IntoIterator.", core.common.self_ty);
+        bail!("{self_ty} has a method named `begin`, `end`, or `into_iter`, which prevents binding methods for IntoIterator.");
     }
 
-    let adt_def = core
-        .common
-        .self_ty
-        .ty_adt_def()
-        .expect("generate_adt_core should have confirmed this was an ADT");
+    let adt_def =
+        self_ty.ty_adt_def().expect("generate_adt_core should have confirmed this was an ADT");
     let has_conflicting_field = adt_def
         .all_fields()
         .any(|field| matches!(field.name.as_str(), "begin" | "end" | "into_iter"));
     if has_conflicting_field {
-        bail!("{} has a field named `begin`, `end`, or `into_iter`, which prevents binding methods for IntoIterator.", core.common.self_ty);
+        bail!("{self_ty} has a field named `begin`, `end`, or `into_iter`, which prevents binding methods for IntoIterator.");
     }
 
-    let into_iterator_trait_id = tcx
-        .get_diagnostic_item(sym::IntoIterator)
-        .expect("Could not find IntoIterator trait. Please file a crubit bug.");
-
-    Ok([PassingMode::Value, PassingMode::SharedRef, PassingMode::MutRef]
+    Ok(passing_modes
         .into_iter()
         .map(|mode| generate_begin_and_end_for_type(db, core, into_iterator_trait_id, mode))
         .filter_map(|result| {

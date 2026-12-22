@@ -239,12 +239,6 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
     ":: into_iterator_rust_golden :: NonIterableWithBeginEndFields")
     [[clang::trivial_abi]] NonIterableWithBeginEndFields final {
  public:
-  // Error generating bindings for struct
-  // `into_iterator_rust_golden::NonIterableWithBeginEndFields`:
-  // into_iterator_rust_golden::NonIterableWithBeginEndFields has a field named
-  // `begin`, `end`, or `into_iter`, which prevents binding methods for
-  // IntoIterator.
-
   ::std::int32_t begin{};
   ::std::int32_t end{};
   ::std::int32_t into_iter{};
@@ -258,12 +252,6 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
     [[clang::trivial_abi]] NonIterableWithBeginMethod final {
  public:
   ::std::int32_t begin() const;
-
-  // Error generating bindings for struct
-  // `into_iterator_rust_golden::NonIterableWithBeginMethod`:
-  // into_iterator_rust_golden::NonIterableWithBeginMethod has a method named
-  // `begin`, `end`, or `into_iter`, which prevents binding methods for
-  // IntoIterator.
 
   ::std::int32_t x{};
 

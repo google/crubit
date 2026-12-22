@@ -2867,6 +2867,192 @@ fn test_into_iterator_by_value_no_drop_uses_raw_ptr() {
 }
 
 #[gtest]
+fn test_into_iterator_field_and_method_names_without_impl() {
+    let test_src = r#"
+            #![allow(unused)]
+            pub struct StructWithFields {
+                pub begin: i32,
+                pub end: i32,
+                pub into_iter: i32,
+            }
+
+            pub struct StructWithPrivateField {
+                begin: i32,
+            }
+
+            pub enum EnumWithBeginField {
+                Variant { begin: i32 },
+            }
+
+            pub struct StructWithMethods {
+                pub x: i32,
+            }
+
+            impl StructWithMethods {
+                pub fn begin(&self) -> i32 {
+                    self.x
+                }
+                pub fn end(&self) -> i32 {
+                    self.x
+                }
+                pub fn into_iter(self) -> i32 {
+                    self.x
+                }
+            }
+        "#;
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                struct CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: StructWithFields")
+                    [[clang::trivial_abi]] StructWithFields final {
+                    ...
+                    ::std::int32_t begin{};
+                    ::std::int32_t end{};
+                    ::std::int32_t into_iter{};
+                    ...
+                };
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                struct CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: StructWithPrivateField")
+                    ... StructWithPrivateField final {
+                    ...
+                };
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                struct CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: EnumWithBeginField")
+                    ... EnumWithBeginField final {
+                    ...
+                };
+                ...
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                ...
+                struct CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: StructWithMethods")
+                    [[clang::trivial_abi]] StructWithMethods final {
+                    ...
+                    ::std::int32_t begin() const;
+                    ::std::int32_t end() const;
+                    ::std::int32_t into_iter() &&;
+                    ...
+                };
+                ...
+            }
+        );
+        expect_that!(
+            bindings.cc_api.to_string(),
+            not(contains_substring("Error generating bindings"))
+        );
+    });
+}
+
+#[gtest]
+fn test_into_iterator_conflicting_field_reports_error() {
+    let test_src = r#"
+            pub struct Iter {
+                pub val: i32,
+            }
+
+            impl std::iter::Iterator for Iter {
+                type Item = i32;
+                fn next(&mut self) -> Option<Self::Item> {
+                    None
+                }
+            }
+
+            pub struct IterWithBeginField {
+                pub begin: i32,
+            }
+
+            impl std::iter::Iterator for IterWithBeginField {
+                type Item = i32;
+                fn next(&mut self) -> Option<Self::Item> {
+                    None
+                }
+            }
+
+            pub struct ContainerWithIntoIterField {
+                pub into_iter: i32,
+            }
+
+            impl std::iter::IntoIterator for ContainerWithIntoIterField {
+                type Item = i32;
+                type IntoIter = Iter;
+                fn into_iter(self) -> Self::IntoIter {
+                    Iter { val: self.into_iter }
+                }
+            }
+
+            pub struct RefContainerWithEndField {
+                pub end: i32,
+            }
+
+            impl<'a> std::iter::IntoIterator for &'a RefContainerWithEndField {
+                type Item = i32;
+                type IntoIter = Iter;
+                fn into_iter(self) -> Self::IntoIter {
+                    Iter { val: self.end }
+                }
+            }
+
+            pub struct MutRefContainerWithBeginField {
+                pub begin: i32,
+            }
+
+            impl<'a> std::iter::IntoIterator for &'a mut MutRefContainerWithBeginField {
+                type Item = i32;
+                type IntoIter = Iter;
+                fn into_iter(self) -> Self::IntoIter {
+                    Iter { val: self.begin }
+                }
+            }
+        "#;
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        for struct_name in [
+            "IterWithBeginField",
+            "ContainerWithIntoIterField",
+            "RefContainerWithEndField",
+            "MutRefContainerWithBeginField",
+        ] {
+            let ident = quote::format_ident!("{struct_name}");
+            let expected_msg = format!(
+                "Error generating bindings for struct `{struct_name}`: \
+                 {struct_name} has a field named `begin`, `end`, or `into_iter`, \
+                 which prevents binding methods for IntoIterator."
+            );
+            assert_cc_matches!(
+                bindings.cc_api,
+                quote! {
+                    ...
+                    struct CRUBIT_INTERNAL_RUST_TYPE(...) [[clang::trivial_abi]] #ident final {
+                        ...
+                        __COMMENT__ #expected_msg
+                        ...
+                    };
+                    ...
+                }
+            );
+        }
+    });
+}
+
+#[gtest]
 fn test_generic_mapped_cpp_type_with_derived_trait() {
     let test_src = r#"
             #![allow(unused)]
