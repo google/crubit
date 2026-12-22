@@ -416,7 +416,7 @@ pub mod internal {
 #[cfg(test)]
 mod tests {
     use super::internal::*;
-    use googletest::gtest;
+    use googletest::{expect_eq, gtest};
     use quote::quote;
 
     macro_rules! assert_rs_cc_matches {
@@ -507,7 +507,7 @@ fn foo() {}
 
     #[gtest]
     fn test_cc_error_message() {
-        assert_eq!(
+        expect_eq!(
             format!(
                 "{:?}",
                 match_tokens(
@@ -543,7 +543,7 @@ Caused by:
 
     #[gtest]
     fn test_reject_unfinished_pattern() {
-        assert_eq!(
+        expect_eq!(
             format!(
                 "{:#}",
                 match_tokens(
@@ -575,7 +575,7 @@ pattern:
 
     #[gtest]
     fn test_reject_mismatch_inside_group() {
-        assert_eq!(
+        expect_eq!(
             format!(
                 "{:#}",
                 match_tokens(
@@ -643,7 +643,7 @@ pattern:
     fn drop(&mut self) {}
 "#
         );
-        assert_eq!(
+        expect_eq!(
             format!(
                 "{:#}",
                 match_tokens(
@@ -732,7 +732,7 @@ pattern:
             expected '[a ... c]' got '[a b b]': \
             input:\n    [a b b]\npattern:\n    [a ... c]"
         );
-        assert_eq!(
+        expect_eq!(
             format!(
                 "{:#}",
                 match_tokens(

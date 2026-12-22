@@ -597,7 +597,7 @@ pub mod internal {
 #[cfg(test)]
 pub mod tests {
     use googletest::matchers::eq;
-    use googletest::{expect_that, gtest, verify_that};
+    use googletest::{expect_eq, expect_that, expect_true, gtest, verify_that};
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
     use std::rc::Rc;
@@ -622,14 +622,14 @@ pub mod tests {
         }
         let db = Add10::new(Rc::new(Cell::new(0)), add10);
 
-        assert_eq!(db.add10(100), 110);
-        assert_eq!(db.call_counter().get(), 1);
+        expect_eq!(db.add10(100), 110);
+        expect_eq!(db.call_counter().get(), 1);
 
-        assert_eq!(db.add10(100), 110);
-        assert_eq!(db.call_counter().get(), 1);
+        expect_eq!(db.add10(100), 110);
+        expect_eq!(db.call_counter().get(), 1);
 
-        assert_eq!(db.add10(200), 210);
-        assert_eq!(db.call_counter().get(), 2);
+        expect_eq!(db.add10(200), 210);
+        expect_eq!(db.call_counter().get(), 2);
     }
 
     /// The raison d'etre of this module: memoization with an attached lifetime.
@@ -658,20 +658,20 @@ pub mod tests {
         let count = Cell::new(0);
         let db = Add10::new(&count, add10, identity);
 
-        assert_eq!(db.add10(&100), 110);
-        assert_eq!(count.get(), 1);
+        expect_eq!(db.add10(&100), 110);
+        expect_eq!(count.get(), 1);
 
-        assert_eq!(db.add10(&100), 110);
-        assert_eq!(count.get(), 1);
+        expect_eq!(db.add10(&100), 110);
+        expect_eq!(count.get(), 1);
 
-        assert_eq!(db.add10(&200), 210);
-        assert_eq!(count.get(), 2);
+        expect_eq!(db.add10(&200), 210);
+        expect_eq!(count.get(), 2);
 
-        assert_eq!(db.identity(&100), &100);
-        assert_eq!(count.get(), 3);
+        expect_eq!(db.identity(&100), &100);
+        expect_eq!(count.get(), 3);
 
-        assert_eq!(db.identity(&100), &100);
-        assert_eq!(count.get(), 3);
+        expect_eq!(db.identity(&100), &100);
+        expect_eq!(count.get(), 3);
     }
 
     #[gtest]
@@ -701,7 +701,7 @@ pub mod tests {
             db.add10(arg)
         }
         let db = Add10::new(add10);
-        assert_eq!(db.add10(1), None);
+        expect_eq!(db.add10(1), None);
     }
 
     #[gtest]
@@ -716,7 +716,7 @@ pub mod tests {
             db.add10(arg)
         }
         let db = Add10::new(add10);
-        assert_eq!(db.add10(1), -1);
+        expect_eq!(db.add10(1), -1);
     }
 
     #[gtest]
@@ -776,9 +776,9 @@ pub mod tests {
         // will have correctly _not_ memoized that it's safe, and so it will ask
         // A again, which will again say "I am unsafe", and so B will correctly memoize
         // that it's unsafe.
-        assert!(db.is_unsafe("A"));
-        assert!(db.is_unsafe("B"));
-        assert_eq!(
+        expect_true!(db.is_unsafe("A"));
+        expect_true!(db.is_unsafe("B"));
+        expect_eq!(
             logging.borrow().clone(),
             vec![
                 "is_unsafe(B) = false".to_string(), // this is the cycle-default value
@@ -808,17 +808,17 @@ pub mod tests {
         }
         let db = Add10::new(Rc::new(Cell::new(0)), add10);
 
-        assert_eq!(db.add10(100), 110);
-        assert_eq!(db.call_counter().get(), 1);
+        expect_eq!(db.add10(100), 110);
+        expect_eq!(db.call_counter().get(), 1);
 
-        assert_eq!(db.add10(100), 110);
-        assert_eq!(db.call_counter().get(), 1);
+        expect_eq!(db.add10(100), 110);
+        expect_eq!(db.call_counter().get(), 1);
 
-        assert_eq!(db.add10(205), 215);
-        assert_eq!(db.call_counter().get(), 7);
+        expect_eq!(db.add10(205), 215);
+        expect_eq!(db.call_counter().get(), 7);
 
-        assert_eq!(db.add10(205), 215);
-        assert_eq!(db.call_counter().get(), 7);
+        expect_eq!(db.add10(205), 215);
+        expect_eq!(db.call_counter().get(), 7);
     }
 
     /// As an edge case (which perhaps isn't optimized well[^1]), you can even
@@ -842,12 +842,12 @@ pub mod tests {
         }
         let db = Argless::new(Rc::new(Cell::new(0)), argless_function);
 
-        assert_eq!(db.call_counter().get(), 0);
+        expect_eq!(db.call_counter().get(), 0);
         let argless_return = db.argless_function();
-        assert_eq!(db.call_counter().get(), 1);
+        expect_eq!(db.call_counter().get(), 1);
         let argless_return_2 = db.argless_function();
-        assert_eq!(db.call_counter().get(), 1);
-        assert!(Rc::ptr_eq(&argless_return, &argless_return_2));
+        expect_eq!(db.call_counter().get(), 1);
+        expect_true!(Rc::ptr_eq(&argless_return, &argless_return_2));
     }
 
     // Deliberately does NOT implement `Clone`, verifying `#[return_ref]` never clones values.

@@ -616,7 +616,7 @@ fn clang_format(input: &str, clang_format_exe_path: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use googletest::gtest;
+    use googletest::{expect_eq, expect_true, gtest};
 
     use super::Result;
     use quote::quote;
@@ -631,7 +631,7 @@ mod tests {
             fn bar(&self) {}
           }
         };
-        assert_eq!(
+        expect_eq!(
             tokens_to_string(token_stream)?,
             "struct Foo{  }impl Bar for Foo{ fn bar(&self){  } }"
         );
@@ -641,33 +641,33 @@ mod tests {
     #[gtest]
     fn test_space_idents_and_literals() -> Result<()> {
         let token_stream = quote! { foo 42 bar 23 };
-        assert_eq!(tokens_to_string(token_stream)?, "foo 42 bar 23");
+        expect_eq!(tokens_to_string(token_stream)?, "foo 42 bar 23");
         Ok(())
     }
 
     #[gtest]
     fn test_dont_space_punctuation() -> Result<()> {
         let token_stream = quote! { foo+42+bar+23 };
-        assert_eq!(tokens_to_string(token_stream)?, "foo+42+bar+23");
+        expect_eq!(tokens_to_string(token_stream)?, "foo+42+bar+23");
         Ok(())
     }
 
     /// `foo : ::bar` is valid syntax, but `foo:::bar` is not.
     #[gtest]
     fn test_paamayim_nekudotayim() -> Result<()> {
-        assert_eq!(tokens_to_string(quote! { x : :: y })?, "x: ::y");
+        expect_eq!(tokens_to_string(quote! { x : :: y })?, "x: ::y");
         // The following variants are not syntactically valid, but good to have working
         // anyway.
-        assert_eq!(tokens_to_string(quote! { x : : y })?, "x: : y");
-        assert_eq!(tokens_to_string(quote! { x :: :: y })?, "x:: ::y");
-        assert_eq!(tokens_to_string(quote! { x :: : y })?, "x:: : y");
+        expect_eq!(tokens_to_string(quote! { x : : y })?, "x: : y");
+        expect_eq!(tokens_to_string(quote! { x :: :: y })?, "x:: ::y");
+        expect_eq!(tokens_to_string(quote! { x :: : y })?, "x:: : y");
         Ok(())
     }
 
     #[gtest]
     fn test_capture_tokens_dont_change_output() -> Result<()> {
         let token_stream = quote! { a __CAPTURE_BEGIN__ b __CAPTURE_END__ c };
-        assert_eq!(tokens_to_string(token_stream)?, "a b c");
+        expect_eq!(tokens_to_string(token_stream)?, "a b c");
         Ok(())
     }
 
@@ -678,11 +678,11 @@ mod tests {
         let (result, provenance_map) = tokens_to_string_with_provenance(token_stream).unwrap();
         assert_eq!(result, "a b b c");
         let b_data = provenance_map.get(&1).unwrap();
-        assert_eq!(b_data.substring, "b");
-        assert_eq!(b_data.original_path, "foo");
-        assert_eq!(b_data.original_start, "44");
-        assert_eq!(b_data.original_end, "45");
-        assert_eq!(b_data.index, 1);
+        expect_eq!(b_data.substring, "b");
+        expect_eq!(b_data.original_path, "foo");
+        expect_eq!(b_data.original_start, "44");
+        expect_eq!(b_data.original_end, "45");
+        expect_eq!(b_data.index, 1);
         Ok(())
     }
 
@@ -692,11 +692,11 @@ mod tests {
         let (result, provenance_map) = tokens_to_string_with_provenance(token_stream).unwrap();
         assert_eq!(result, "a b[b ]c");
         let b_data = provenance_map.get(&1).unwrap();
-        assert_eq!(b_data.substring, "b");
-        assert_eq!(b_data.original_path, "foo");
-        assert_eq!(b_data.original_start, "44");
-        assert_eq!(b_data.original_end, "45");
-        assert_eq!(b_data.index, 1);
+        expect_eq!(b_data.substring, "b");
+        expect_eq!(b_data.original_path, "foo");
+        expect_eq!(b_data.original_start, "44");
+        expect_eq!(b_data.original_end, "45");
+        expect_eq!(b_data.index, 1);
         Ok(())
     }
 
@@ -712,12 +712,12 @@ mod tests {
             fix_provenance_map_postformatting(formatted_result, "/// G:", &mut provenance_map);
         let b_data = provenance_map.get(&1).unwrap();
         let fixed_b_data = fixed_provenance_map.get(&1).unwrap();
-        assert_eq!(b_data.substring, "b");
-        assert_eq!(fixed_b_data.original_path, "foo");
-        assert_eq!(fixed_b_data.original_start, "44");
-        assert_eq!(fixed_b_data.original_end, "45");
-        assert_eq!(fixed_b_data.formatted_start, second_b);
-        assert_eq!(fixed_b_data.formatted_end, second_b + 1);
+        expect_eq!(b_data.substring, "b");
+        expect_eq!(fixed_b_data.original_path, "foo");
+        expect_eq!(fixed_b_data.original_start, "44");
+        expect_eq!(fixed_b_data.original_end, "45");
+        expect_eq!(fixed_b_data.formatted_start, second_b);
+        expect_eq!(fixed_b_data.formatted_end, second_b + 1);
         Ok(())
     }
 
@@ -733,12 +733,12 @@ mod tests {
             fix_provenance_map_postformatting(formatted_result, "a", &mut provenance_map);
         let b_data = provenance_map.get(&1).unwrap();
         let fixed_b_data = fixed_provenance_map.get(&1).unwrap();
-        assert_eq!(b_data.substring, "b");
-        assert_eq!(fixed_b_data.original_path, "foo");
-        assert_eq!(fixed_b_data.original_start, "44");
-        assert_eq!(fixed_b_data.original_end, "45");
-        assert_eq!(fixed_b_data.formatted_start, b);
-        assert_eq!(fixed_b_data.formatted_end, b + 1);
+        expect_eq!(b_data.substring, "b");
+        expect_eq!(fixed_b_data.original_path, "foo");
+        expect_eq!(fixed_b_data.original_start, "44");
+        expect_eq!(fixed_b_data.original_end, "45");
+        expect_eq!(fixed_b_data.formatted_start, b);
+        expect_eq!(fixed_b_data.formatted_end, b + 1);
         Ok(())
     }
 
@@ -746,11 +746,11 @@ mod tests {
     fn test_produces_provenance_map_with_missing_captures() -> Result<()> {
         let token_stream = quote! { a __CAPTURE_TAG__ "foo" "44" "45" };
         let (result, mut provenance_map) = tokens_to_string_with_provenance(token_stream).unwrap();
-        assert_eq!(result, "a ");
+        expect_eq!(result, "a ");
         let formatted_result = "a ";
         let fixed_provenance_map =
             fix_provenance_map_postformatting(formatted_result, "a", &mut provenance_map);
-        assert!(fixed_provenance_map.is_empty());
+        expect_true!(fixed_provenance_map.is_empty());
         Ok(())
     }
 
@@ -774,61 +774,61 @@ mod tests {
         assert_eq!(fixed_first_b_data.formatted_end, first_b + 1);
         let second_b_data = provenance_map.get(&3).unwrap();
         let fixed_second_b_data = fixed_provenance_map.get(&3).unwrap();
-        assert_eq!(second_b_data.substring, "b");
-        assert_eq!(fixed_second_b_data.original_path, "bar");
-        assert_eq!(fixed_second_b_data.original_start, "46");
-        assert_eq!(fixed_second_b_data.original_end, "47");
-        assert_eq!(fixed_second_b_data.formatted_start, second_b);
-        assert_eq!(fixed_second_b_data.formatted_end, second_b + 1);
+        expect_eq!(second_b_data.substring, "b");
+        expect_eq!(fixed_second_b_data.original_path, "bar");
+        expect_eq!(fixed_second_b_data.original_start, "46");
+        expect_eq!(fixed_second_b_data.original_end, "47");
+        expect_eq!(fixed_second_b_data.formatted_start, second_b);
+        expect_eq!(fixed_second_b_data.formatted_end, second_b + 1);
         Ok(())
     }
 
     #[gtest]
     fn test_newline_token() -> Result<()> {
         let token_stream = quote! { a __NEWLINE__ b };
-        assert_eq!(tokens_to_string(token_stream)?, "a\nb");
+        expect_eq!(tokens_to_string(token_stream)?, "a\nb");
         Ok(())
     }
 
     #[gtest]
     fn test_space_token() -> Result<()> {
         let token_stream = quote! { a __SPACE__ = __SPACE__ b };
-        assert_eq!(tokens_to_string(token_stream)?, "a = b");
+        expect_eq!(tokens_to_string(token_stream)?, "a = b");
         Ok(())
     }
 
     #[gtest]
     fn test_redundant_space_token() -> Result<()> {
         let token_stream = quote! { a __SPACE__ b };
-        assert_eq!(tokens_to_string(token_stream)?, "a b");
+        expect_eq!(tokens_to_string(token_stream)?, "a b");
         Ok(())
     }
 
     #[gtest]
     fn test_hash_token() -> Result<()> {
         let token_stream = quote! { a __HASH_TOKEN__ b };
-        assert_eq!(tokens_to_string(token_stream)?, "a #b");
+        expect_eq!(tokens_to_string(token_stream)?, "a #b");
         Ok(())
     }
 
     #[gtest]
     fn test_include_standard_header() -> Result<()> {
         let token_stream = quote! { __HASH_TOKEN__ include <cstddef> };
-        assert_eq!(tokens_to_string(token_stream)?, "#include<cstddef>");
+        expect_eq!(tokens_to_string(token_stream)?, "#include<cstddef>");
         Ok(())
     }
 
     #[gtest]
     fn test_comments() -> Result<()> {
         let token_stream = quote! { __COMMENT__ "line1\nline2" };
-        assert_eq!(tokens_to_string(token_stream)?, "// line1\n// line2\n");
+        expect_eq!(tokens_to_string(token_stream)?, "// line1\n// line2\n");
         Ok(())
     }
 
     #[gtest]
     fn test_invalid_comment() -> Result<()> {
-        assert!(tokens_to_string(quote! { __COMMENT__ }).is_err());
-        assert!(tokens_to_string(quote! { __COMMENT__ ident }).is_err());
+        expect_true!(tokens_to_string(quote! { __COMMENT__ }).is_err());
+        expect_true!(tokens_to_string(quote! { __COMMENT__ ident }).is_err());
         Ok(())
     }
 
@@ -836,11 +836,11 @@ mod tests {
     fn test_doc_comment() -> Result<()> {
         // token_stream_printer (and rustfmt) don't put a space between /// and the doc
         // comment, if the space is desired, it has to appear in the annotation.
-        assert_eq!(
+        expect_eq!(
             rs_tokens_to_formatted_string_for_tests(quote! { #[doc = "hello"] struct X {} })?,
             "///hello\nstruct X {}\n"
         );
-        assert_eq!(
+        expect_eq!(
             rs_tokens_to_formatted_string_for_tests(
                 quote! { #[doc = "hello\nworld"] struct X {} }
             )?,
@@ -851,11 +851,11 @@ mod tests {
 
     #[gtest]
     fn test_doc_comment_leading_spaces() -> Result<()> {
-        assert_eq!(
+        expect_eq!(
             rs_tokens_to_formatted_string_for_tests(quote! { #[doc = " hello"] struct X {} })?,
             "/// hello\nstruct X {}\n"
         );
-        assert_eq!(
+        expect_eq!(
             rs_tokens_to_formatted_string_for_tests(
                 quote! { #[doc = " hello\n world"] struct X {} }
             )?,
@@ -866,10 +866,10 @@ mod tests {
 
     #[gtest]
     fn test_special_tokens_in_groups() -> Result<()> {
-        assert_eq!(tokens_to_string(quote! {{ a __NEWLINE__ b }})?, "{ a\nb }");
-        assert_eq!(tokens_to_string(quote! {{ a __SPACE__ b }})?, "{ a b }");
-        assert_eq!(tokens_to_string(quote! {(a __COMMENT__ "b")})?, "(a // b\n)");
-        assert_eq!(tokens_to_string(quote! {[__HASH_TOKEN__ a]})?, "[#a]");
+        expect_eq!(tokens_to_string(quote! {{ a __NEWLINE__ b }})?, "{ a\nb }");
+        expect_eq!(tokens_to_string(quote! {{ a __SPACE__ b }})?, "{ a b }");
+        expect_eq!(tokens_to_string(quote! {(a __COMMENT__ "b")})?, "(a // b\n)");
+        expect_eq!(tokens_to_string(quote! {[__HASH_TOKEN__ a]})?, "[#a]");
         Ok(())
     }
 
@@ -880,7 +880,7 @@ mod tests {
             fn bar() {}
         };
         let output = rs_tokens_to_formatted_string_for_tests(input).unwrap();
-        assert_eq!(
+        expect_eq!(
             output,
             r#"fn foo() {}
 fn bar() {}
@@ -896,7 +896,7 @@ fn bar() {}
             fn foo(x: i32, y: i32) -> i32 { x + y }
         };
         let output = rs_tokens_to_formatted_string(input, Some(&cfg)).unwrap();
-        assert_eq!(
+        expect_eq!(
             output,
             r#"fn bar() {}
 fn foo(x: i32, y: i32) -> i32 {
@@ -926,7 +926,7 @@ fn foo(x: i32, y: i32) -> i32 {
         };
 
         let output = rs_tokens_to_formatted_string(input, Some(&cfg)).unwrap();
-        assert_eq!(
+        expect_eq!(
             output,
             r#"fn bar() {}
 fn foo(
@@ -951,7 +951,7 @@ fn foo(
             }
         };
         let output = cc_tokens_to_formatted_string_for_tests(input).unwrap();
-        assert_eq!(
+        expect_eq!(
             output,
             r#"namespace ns {
 using b::B;
@@ -964,7 +964,7 @@ void bar() {}
 
     #[gtest]
     fn test_quote_in_comment() -> Result<()> {
-        assert_eq!(
+        expect_eq!(
             tokens_to_string(quote! { a __COMMENT__ "test \" - quote" })?,
             r#"a // test " - quote
 "#
@@ -991,7 +991,7 @@ void bar() {}
             }
         };
 
-        assert_eq!(
+        expect_eq!(
             rs_tokens_to_formatted_string_for_tests(input)?,
             r#"pub mod my_module {
     /// Generated from: example.h;l=27
@@ -1036,8 +1036,11 @@ void bar() {}
         };
 
         let output = rs_tokens_to_formatted_string_for_tests(input)?;
-        assert!(output.contains("#[inline(always)]\npub(crate) fn first<'__this>"), "{output}");
-        assert!(output.contains("__this,\n            __count,\n"), "{output}");
+        expect_true!(
+            output.contains("#[inline(always)]\npub(crate) fn first<'__this>"),
+            "{output}"
+        );
+        expect_true!(output.contains("__this,\n            __count,\n"), "{output}");
         Ok(())
     }
 }

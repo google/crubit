@@ -104,7 +104,7 @@ fn embed_provenance_map(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use googletest::gtest;
+    use googletest::{expect_eq, gtest};
 
     use anyhow::Result;
     use token_stream_printer::SubstringWithProvenance;
@@ -118,7 +118,7 @@ mod tests {
         let empty_map = SubstringProvenanceMap::new();
         let result = cc_embed_provenance_map(&empty_map, "corpus", header);
         // Check for the empty record: {"type":"kythe0","meta":[]}
-        assert_eq!(
+        expect_eq!(
             result,
             r#"#ifndef GUARD
 #endif
@@ -171,7 +171,7 @@ bar
         let encoding = &result[prefix.len()..result.len() - 1];
         let json_str = BASE64_STANDARD.decode(encoding)?;
         let decoded: KytheMetadata = serde_json::from_slice(&json_str)?;
-        assert_eq!(
+        expect_eq!(
             decoded,
             KytheMetadata {
                 typ: "kythe0".to_owned(),

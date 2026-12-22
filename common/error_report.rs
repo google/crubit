@@ -688,10 +688,10 @@ mod tests {
     fn anyhow_1arg_static_plain() {
         let arc_err = anyhow!("abc");
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Borrowed(_)));
-        assert_eq!(err.fmt, "abc");
-        assert!(matches!(err.full_error, Cow::Borrowed(_)));
-        assert_eq!(err.full_error, "");
+        expect_true!(matches!(err.fmt, Cow::Borrowed(_)));
+        expect_eq!(err.fmt, "abc");
+        expect_true!(matches!(err.full_error, Cow::Borrowed(_)));
+        expect_eq!(err.full_error, "");
     }
 
     #[gtest]
@@ -699,40 +699,40 @@ mod tests {
         let some_var = "def";
         let arc_err = anyhow!("abc{some_var}");
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Borrowed(_)));
-        assert_eq!(err.fmt, "abc{some_var}");
-        assert!(matches!(err.full_error, Cow::Owned(_)));
-        assert_eq!(err.full_error, "abcdef");
+        expect_true!(matches!(err.fmt, Cow::Borrowed(_)));
+        expect_eq!(err.fmt, "abc{some_var}");
+        expect_true!(matches!(err.full_error, Cow::Owned(_)));
+        expect_eq!(err.full_error, "abcdef");
     }
 
     #[gtest]
     fn anyhow_1arg_dynamic() {
         let arc_err = anyhow!(format!("abc{}", "def"));
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Owned(_)));
-        assert_eq!(err.fmt, "abcdef");
-        assert!(matches!(err.full_error, Cow::Borrowed(_)));
-        assert_eq!(err.full_error, "");
+        expect_true!(matches!(err.fmt, Cow::Owned(_)));
+        expect_eq!(err.fmt, "abcdef");
+        expect_true!(matches!(err.full_error, Cow::Borrowed(_)));
+        expect_eq!(err.full_error, "");
     }
 
     #[gtest]
     fn anyhow_2arg() {
         let arc_err = anyhow!("abc{}", "def");
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Borrowed(_)));
-        assert_eq!(err.fmt, "abc{}");
-        assert!(matches!(err.full_error, Cow::Borrowed(_)));
-        assert_eq!(err.full_error, "abcdef");
+        expect_true!(matches!(err.fmt, Cow::Borrowed(_)));
+        expect_eq!(err.fmt, "abc{}");
+        expect_true!(matches!(err.full_error, Cow::Borrowed(_)));
+        expect_eq!(err.full_error, "abcdef");
     }
 
     #[gtest]
     fn bail_1arg_static_plain() {
         let arc_err = (|| -> arc_anyhow::Result<()> { bail!("abc") })().unwrap_err();
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Borrowed(_)));
-        assert_eq!(err.fmt, "abc");
-        assert!(matches!(err.full_error, Cow::Borrowed(_)));
-        assert_eq!(err.full_error, "");
+        expect_true!(matches!(err.fmt, Cow::Borrowed(_)));
+        expect_eq!(err.fmt, "abc");
+        expect_true!(matches!(err.full_error, Cow::Borrowed(_)));
+        expect_eq!(err.full_error, "");
     }
 
     #[gtest]
@@ -740,10 +740,10 @@ mod tests {
         let some_var = "def";
         let arc_err = (|| -> arc_anyhow::Result<()> { bail!("abc{some_var}") })().unwrap_err();
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Borrowed(_)));
-        assert_eq!(err.fmt, "abc{some_var}");
-        assert!(matches!(err.full_error, Cow::Owned(_)));
-        assert_eq!(err.full_error, "abcdef");
+        expect_true!(matches!(err.fmt, Cow::Borrowed(_)));
+        expect_eq!(err.fmt, "abc{some_var}");
+        expect_true!(matches!(err.full_error, Cow::Owned(_)));
+        expect_eq!(err.full_error, "abcdef");
     }
 
     #[gtest]
@@ -751,20 +751,20 @@ mod tests {
         let arc_err =
             (|| -> arc_anyhow::Result<()> { bail!(format!("abc{}", "def")) })().unwrap_err();
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Owned(_)));
-        assert_eq!(err.fmt, "abcdef");
-        assert!(matches!(err.full_error, Cow::Borrowed(_)));
-        assert_eq!(err.full_error, "");
+        expect_true!(matches!(err.fmt, Cow::Owned(_)));
+        expect_eq!(err.fmt, "abcdef");
+        expect_true!(matches!(err.full_error, Cow::Borrowed(_)));
+        expect_eq!(err.full_error, "");
     }
 
     #[gtest]
     fn bail_2arg() {
         let arc_err = (|| -> arc_anyhow::Result<()> { bail!("abc{}", "def") })().unwrap_err();
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Borrowed(_)));
-        assert_eq!(err.fmt, "abc{}");
-        assert!(matches!(err.full_error, Cow::Borrowed(_)));
-        assert_eq!(err.full_error, "abcdef");
+        expect_true!(matches!(err.fmt, Cow::Borrowed(_)));
+        expect_eq!(err.fmt, "abc{}");
+        expect_true!(matches!(err.full_error, Cow::Borrowed(_)));
+        expect_eq!(err.full_error, "abcdef");
     }
 
     #[gtest]
@@ -784,10 +784,10 @@ mod tests {
         })()
         .unwrap_err();
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Borrowed(_)));
-        assert_eq!(err.fmt, "abc");
-        assert!(matches!(err.full_error, Cow::Borrowed(_)));
-        assert_eq!(err.full_error, "");
+        expect_true!(matches!(err.fmt, Cow::Borrowed(_)));
+        expect_eq!(err.fmt, "abc");
+        expect_true!(matches!(err.full_error, Cow::Borrowed(_)));
+        expect_eq!(err.full_error, "");
     }
 
     #[gtest]
@@ -799,10 +799,10 @@ mod tests {
         })()
         .unwrap_err();
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Borrowed(_)));
-        assert_eq!(err.fmt, "abc{some_var}");
-        assert!(matches!(err.full_error, Cow::Owned(_)));
-        assert_eq!(err.full_error, "abcdef");
+        expect_true!(matches!(err.fmt, Cow::Borrowed(_)));
+        expect_eq!(err.fmt, "abc{some_var}");
+        expect_true!(matches!(err.full_error, Cow::Owned(_)));
+        expect_eq!(err.full_error, "abcdef");
     }
 
     #[gtest]
@@ -813,10 +813,10 @@ mod tests {
         })()
         .unwrap_err();
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Owned(_)));
-        assert_eq!(err.fmt, "abcdef");
-        assert!(matches!(err.full_error, Cow::Borrowed(_)));
-        assert_eq!(err.full_error, "");
+        expect_true!(matches!(err.fmt, Cow::Owned(_)));
+        expect_eq!(err.fmt, "abcdef");
+        expect_true!(matches!(err.full_error, Cow::Borrowed(_)));
+        expect_eq!(err.full_error, "");
     }
 
     #[gtest]
@@ -827,10 +827,10 @@ mod tests {
         })()
         .unwrap_err();
         let err: &FormattedError = arc_err.downcast_ref().unwrap();
-        assert!(matches!(err.fmt, Cow::Borrowed(_)));
-        assert_eq!(err.fmt, "abc{}");
-        assert!(matches!(err.full_error, Cow::Borrowed(_)));
-        assert_eq!(err.full_error, "abcdef");
+        expect_true!(matches!(err.fmt, Cow::Borrowed(_)));
+        expect_eq!(err.fmt, "abc{}");
+        expect_true!(matches!(err.full_error, Cow::Borrowed(_)));
+        expect_eq!(err.full_error, "abcdef");
     }
 
     #[gtest]

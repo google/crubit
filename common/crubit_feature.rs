@@ -426,12 +426,12 @@ impl<'de> Deserialize<'de> for SerializedCrubitFeatures {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use googletest::gtest;
+    use googletest::{expect_eq, expect_true, gtest};
 
     #[gtest]
     fn test_serialized_crubit_feature() {
         let SerializedCrubitFeature(features) = serde_json::from_str("\"supported\"").unwrap();
-        assert_eq!(
+        expect_eq!(
             features,
             CrubitFeature::Supported | CrubitFeature::Types | CrubitFeature::ImplCxxExternType
         );
@@ -440,89 +440,89 @@ mod tests {
     #[gtest]
     fn test_serialized_crubit_feature_types() {
         let SerializedCrubitFeature(features) = serde_json::from_str("\"types\"").unwrap();
-        assert_eq!(features, CrubitFeature::Types | CrubitFeature::ImplCxxExternType);
+        expect_eq!(features, CrubitFeature::Types | CrubitFeature::ImplCxxExternType);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_generics() {
         let SerializedCrubitFeature(features) = serde_json::from_str("\"generics\"").unwrap();
-        assert_eq!(features, CrubitFeature::Generics);
+        expect_eq!(features, CrubitFeature::Generics);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_impl_cxx_extern_type() {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"impl_cxx_extern_type\"").unwrap();
-        assert_eq!(features, CrubitFeature::ImplCxxExternType);
+        expect_eq!(features, CrubitFeature::ImplCxxExternType);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_no_impl_cxx_extern_type() {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"no_impl_cxx_extern_type\"").unwrap();
-        assert_eq!(features, CrubitFeature::NoImplCxxExternType);
+        expect_eq!(features, CrubitFeature::NoImplCxxExternType);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_repr_c_enum_api_v2() {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"repr_c_enum_api_v2\"").unwrap();
-        assert_eq!(features, CrubitFeature::ReprCEnumApiV2);
+        expect_eq!(features, CrubitFeature::ReprCEnumApiV2);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_iterator_item_references() {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"iterator_item_references\"").unwrap();
-        assert_eq!(features, CrubitFeature::IteratorItemReferences);
+        expect_eq!(features, CrubitFeature::IteratorItemReferences);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_unsafe_template_params() {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"unsafe_template_params\"").unwrap();
-        assert_eq!(features, CrubitFeature::UnsafeTemplateParams);
+        expect_eq!(features, CrubitFeature::UnsafeTemplateParams);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_movable_return_values() {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"movable_return_values\"").unwrap();
-        assert_eq!(features, CrubitFeature::MovableReturnValues);
+        expect_eq!(features, CrubitFeature::MovableReturnValues);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_constant_arrays() {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"constant_arrays\"").unwrap();
-        assert_eq!(features, CrubitFeature::ConstantArrays);
+        expect_eq!(features, CrubitFeature::ConstantArrays);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_macro_constants() {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"macro_constants\"").unwrap();
-        assert_eq!(features, CrubitFeature::MacroConstants);
+        expect_eq!(features, CrubitFeature::MacroConstants);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_param_name_insensitive_operator_lookup() {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"param_name_insensitive_operator_lookup\"").unwrap();
-        assert_eq!(features, CrubitFeature::ParamNameInsensitiveOperatorLookup);
+        expect_eq!(features, CrubitFeature::ParamNameInsensitiveOperatorLookup);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_option_references() {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"option_references\"").unwrap();
-        assert_eq!(features, CrubitFeature::OptionReferences);
+        expect_eq!(features, CrubitFeature::OptionReferences);
     }
 
     #[gtest]
     fn test_serialized_crubit_feature_all() {
         let SerializedCrubitFeature(features) = serde_json::from_str("\"all\"").unwrap();
-        assert_eq!(
+        expect_eq!(
             features,
             CrubitFeature::Supported
                 | CrubitFeature::Types
@@ -547,14 +547,14 @@ mod tests {
     #[gtest]
     fn test_serialized_crubit_features_empty() {
         let SerializedCrubitFeatures(features) = serde_json::from_str("[]").unwrap();
-        assert!(features.is_empty());
+        expect_true!(features.is_empty());
     }
 
     #[gtest]
     fn test_serialized_crubit_features() {
         let SerializedCrubitFeatures(features) =
             serde_json::from_str("[\"supported\", \"experimental\"]").unwrap();
-        assert_eq!(
+        expect_eq!(
             features,
             CrubitFeature::Supported
                 | CrubitFeature::Types
@@ -566,7 +566,7 @@ mod tests {
     #[gtest]
     fn test_serialized_crubit_features_all() {
         let SerializedCrubitFeatures(features) = serde_json::from_str("[\"all\"]").unwrap();
-        assert_eq!(
+        expect_eq!(
             features,
             CrubitFeature::Supported
                 | CrubitFeature::Types
@@ -592,7 +592,7 @@ mod tests {
     fn test_serialized_crubit_features_all_overlapping() {
         let SerializedCrubitFeatures(features) =
             serde_json::from_str("[\"all\", \"supported\", \"experimental\"]").unwrap();
-        assert_eq!(
+        expect_eq!(
             features,
             CrubitFeature::Supported
                 | CrubitFeature::Types
@@ -620,7 +620,7 @@ mod tests {
             "[\"all\", \"supported\", \"experimental\", \"no_assume_lifetimes\"]",
         )
         .unwrap();
-        assert_eq!(
+        expect_eq!(
             features,
             CrubitFeature::Supported
                 | CrubitFeature::Types
@@ -647,7 +647,7 @@ mod tests {
             "[\"all\", \"supported\", \"experimental\", \"no_template_instantiation\"]",
         )
         .unwrap();
-        assert_eq!(
+        expect_eq!(
             features,
             CrubitFeature::Supported
                 | CrubitFeature::Types
@@ -674,7 +674,7 @@ mod tests {
             "[\"all\", \"supported\", \"experimental\", \"no_impl_cxx_extern_type\"]",
         )
         .unwrap();
-        assert_eq!(
+        expect_eq!(
             features,
             CrubitFeature::Supported
                 | CrubitFeature::Types

@@ -1198,7 +1198,7 @@ pub fn format_cc_includes(set_of_includes: &BTreeSet<CcInclude>) -> TokenStream 
 pub mod tests {
     use super::*;
     use googletest::matchers::starts_with;
-    use googletest::{expect_that, gtest};
+    use googletest::{expect_eq, expect_that, expect_true, gtest};
     use itertools::Itertools;
     use quote::{quote, ToTokens};
     use token_stream_matchers::{assert_cc_matches, assert_rs_matches};
@@ -1228,16 +1228,16 @@ pub mod tests {
     fn test_format_cc_ident_reserved_cc_keyword() {
         let err = format_cc_ident("reinterpret_cast").unwrap_err();
         let msg = err.to_string();
-        assert!(msg.contains("`reinterpret_cast`"));
-        assert!(msg.contains("C++ reserved word"));
+        expect_true!(msg.contains("`reinterpret_cast`"));
+        expect_true!(msg.contains("C++ reserved word"));
     }
 
     #[gtest]
     fn test_format_cc_ident_reserved_standard_macros() {
         let err = format_cc_ident("stdin").unwrap_err();
         let msg = err.to_string();
-        assert!(msg.contains("`stdin`"));
-        assert!(msg.contains("C++ reserved word"));
+        expect_true!(msg.contains("`stdin`"));
+        expect_true!(msg.contains("C++ reserved word"));
     }
 
     #[gtest]
@@ -1276,7 +1276,7 @@ pub mod tests {
     fn test_format_cc_ident_empty() {
         let err = format_cc_ident("").unwrap_err();
         let msg = err.to_string();
-        assert_eq!(msg, "Empty string is not a valid C++ identifier");
+        expect_eq!(msg, "Empty string is not a valid C++ identifier");
     }
 
     #[gtest]
@@ -1334,13 +1334,13 @@ pub mod tests {
         // token tree.  (I vaguely remember that the test was introduced after discovering
         // or suspecting that an old implementation was sensitive to this distinction.)
         let result = try_make_rs_ident("(foo"); // No closing `)`.
-        assert!(result.is_err());
+        expect_true!(result.is_err());
     }
 
     #[gtest]
     fn test_try_make_rs_ident_empty() {
         let result = try_make_rs_ident("");
-        assert!(result.is_err());
+        expect_true!(result.is_err());
     }
 
     #[gtest]
@@ -1381,15 +1381,15 @@ pub mod tests {
         let memory = CcInclude::memory();
         let a = CcInclude::user_header("a.h".into());
         let b = CcInclude::user_header("b.h".into());
-        assert!(support_bridge < support_internal);
-        assert!(support_internal < support_rs_std);
-        assert!(support_rs_std < cstddef);
-        assert!(cstddef < memory);
-        assert!(cstddef < a);
-        assert!(cstddef < b);
-        assert!(memory < a);
-        assert!(memory < b);
-        assert!(a < b);
+        expect_true!(support_bridge < support_internal);
+        expect_true!(support_internal < support_rs_std);
+        expect_true!(support_rs_std < cstddef);
+        expect_true!(cstddef < memory);
+        expect_true!(cstddef < a);
+        expect_true!(cstddef < b);
+        expect_true!(memory < a);
+        expect_true!(memory < b);
+        expect_true!(a < b);
     }
 
     #[gtest]
@@ -1410,7 +1410,7 @@ pub mod tests {
         let tokens = format_cc_includes(&includes);
         let actual =
             cc_tokens_to_formatted_string_for_tests(quote! { __NEWLINE__ #tokens }).unwrap();
-        assert_eq!(
+        expect_eq!(
             actual,
             r#"
 #include "support/internal/slot.h"
@@ -1439,7 +1439,7 @@ pub mod tests {
         let tokens = format_cc_includes(&includes);
         let actual =
             cc_tokens_to_formatted_string_for_tests(quote! { __NEWLINE__ #tokens }).unwrap();
-        assert_eq!(
+        expect_eq!(
             actual,
             r#"
 #include <cstddef>
@@ -1484,8 +1484,8 @@ pub mod tests {
         assert_rs_matches!(actual_rs, quote! { foo :: reinterpret_cast :: bar :: });
         let cc_error = ns.format_for_cc().unwrap_err();
         let msg = cc_error.to_string();
-        assert!(msg.contains("`reinterpret_cast`"));
-        assert!(msg.contains("C++ reserved word"));
+        expect_true!(msg.contains("`reinterpret_cast`"));
+        expect_true!(msg.contains("C++ reserved word"));
     }
 
     #[gtest]
@@ -1548,7 +1548,7 @@ pub mod tests {
 
         for (input, expected_output) in tests.iter() {
             let actual_output = escape_non_identifier_chars(input);
-            assert_eq!(&actual_output, expected_output);
+            expect_eq!(&actual_output, expected_output);
         }
 
         // Asserting that each distinct, unique test input should result in a unique,
@@ -1557,7 +1557,7 @@ pub mod tests {
         let duplicate_expectations =
             tests.iter().map(|(_, expected)| *expected).duplicates().collect_vec();
         let empty_vec: Vec<&'static str> = vec![];
-        assert_eq!(empty_vec, duplicate_expectations);
+        expect_eq!(empty_vec, duplicate_expectations);
     }
 
     #[gtest]
@@ -1574,7 +1574,7 @@ pub mod tests {
 
         for (input, expected_output) in tests.into_iter() {
             let actual_output = is_cpp_pointer_type(input.parse().unwrap());
-            assert_eq!(actual_output, expected_output);
+            expect_eq!(actual_output, expected_output);
         }
     }
 }

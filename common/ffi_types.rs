@@ -135,12 +135,12 @@ impl FfiU8SliceBox {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use googletest::gtest;
+    use googletest::{expect_eq, gtest};
 
     #[gtest]
     fn test_from_into_ffi_u8_slice_box() {
         let slice = Box::<[u8]>::from(*b"Hello World!");
         let ffi_slice = FfiU8SliceBox::from_boxed_slice(slice.clone());
-        assert_eq!(ffi_slice.into_boxed_slice(), slice);
+        expect_eq!(ffi_slice.into_boxed_slice(), slice);
     }
 }

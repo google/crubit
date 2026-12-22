@@ -312,7 +312,7 @@ macro_rules! bail {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use googletest::gtest;
+    use googletest::{expect_eq, expect_true, gtest};
 
     use super::Result as AAResult;
 
@@ -323,9 +323,9 @@ mod tests {
             .context("context 2");
         let err = result.unwrap_err();
 
-        assert_eq!(&format!("{err}"), "context 2",);
-        assert_eq!(&format!("{err:#}"), "context 2: context 1: Something went wrong!",);
-        assert_eq!(
+        expect_eq!(&format!("{err}"), "context 2",);
+        expect_eq!(&format!("{err:#}"), "context 2: context 1: Something went wrong!",);
+        expect_eq!(
             &format!("{err:?}"),
             "context 2\n\n\
                 Caused by:\
@@ -353,9 +353,9 @@ mod tests {
     #[gtest]
     fn test_error_context() {
         let err = anyhow!("Something went wrong!").context("context 1").context("context 2");
-        assert_eq!(&format!("{err}"), "context 2",);
-        assert_eq!(&format!("{err:#}"), "context 2: context 1: Something went wrong!",);
-        assert_eq!(
+        expect_eq!(&format!("{err}"), "context 2",);
+        expect_eq!(&format!("{err:#}"), "context 2: context 1: Something went wrong!",);
+        expect_eq!(
             &format!("{err:?}"),
             "context 2\n\n\
                 Caused by:\
@@ -367,13 +367,13 @@ mod tests {
 
     #[gtest]
     fn test_macro_anyhow() {
-        assert_eq!(&format!("{}", anyhow!("message")), "message");
+        expect_eq!(&format!("{}", anyhow!("message")), "message");
     }
 
     #[gtest]
     fn test_macro_bail() {
         let err = (|| -> AAResult<()> { bail!("message") })().unwrap_err();
-        assert_eq!(&format!("{err}"), "message");
+        expect_eq!(&format!("{err}"), "message");
     }
 
     #[gtest]
@@ -383,7 +383,7 @@ mod tests {
             Ok(())
         })()
         .unwrap_err();
-        assert_eq!(&format!("{err}"), "message");
+        expect_eq!(&format!("{err}"), "message");
     }
 
     #[gtest]
@@ -404,10 +404,10 @@ mod tests {
         assert!(with_context.find_cause::<Marker>().is_some());
         let result: AAResult<()> = AAResult::Err(with_context);
         let with_more_context = result.context("context 2").unwrap_err();
-        assert!(with_more_context.find_cause::<Marker>().is_some());
-        assert_eq!(&format!("{with_more_context:#}"), "context 2: context 1: marker");
+        expect_true!(with_more_context.find_cause::<Marker>().is_some());
+        expect_eq!(&format!("{with_more_context:#}"), "context 2: context 1: marker");
 
-        assert!(anyhow!("message").find_cause::<Marker>().is_none());
+        expect_true!(anyhow!("message").find_cause::<Marker>().is_none());
     }
 
     #[gtest]
@@ -422,7 +422,7 @@ mod tests {
 
         let e1 = anyhow!("message");
         let e2 = e1.clone();
-        assert_eq!(e1, e2);
-        assert_eq!(hash(&e1), hash(&e2));
+        expect_eq!(e1, e2);
+        expect_eq!(hash(&e1), hash(&e2));
     }
 }

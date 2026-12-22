@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::gtest;
+use googletest::{expect_false, expect_true, gtest};
 
 // shadow core and std to try to break the proc macro :)
 mod std {}
@@ -15,7 +15,7 @@ mod type_exists {
     #[gtest]
     fn type_doesnt_exist() {
         mod m {}
-        assert!(!item_exists::type_exists!(m::DoesNotExist));
+        expect_false!(item_exists::type_exists!(m::DoesNotExist));
     }
 
     #[gtest]
@@ -23,7 +23,7 @@ mod type_exists {
         mod m {
             pub struct S {}
         }
-        assert!(item_exists::type_exists!(m::S));
+        expect_true!(item_exists::type_exists!(m::S));
     }
 
     #[gtest]
@@ -31,7 +31,7 @@ mod type_exists {
         mod m {
             pub struct S;
         }
-        assert!(item_exists::type_exists!(m::S));
+        expect_true!(item_exists::type_exists!(m::S));
     }
 
     #[gtest]
@@ -39,7 +39,7 @@ mod type_exists {
         mod m {
             pub struct S();
         }
-        assert!(item_exists::type_exists!(m::S));
+        expect_true!(item_exists::type_exists!(m::S));
     }
 
     #[gtest]
@@ -47,7 +47,7 @@ mod type_exists {
         mod m {
             pub enum E {}
         }
-        assert!(item_exists::type_exists!(m::E));
+        expect_true!(item_exists::type_exists!(m::E));
     }
 
     #[gtest]
@@ -57,7 +57,7 @@ mod type_exists {
                 _x: i32,
             }
         }
-        assert!(item_exists::type_exists!(m::U));
+        expect_true!(item_exists::type_exists!(m::U));
     }
 
     /// When we use the same name in a type context, we find no such type
@@ -68,7 +68,7 @@ mod type_exists {
             #[allow(unused)]
             pub fn foo() {}
         }
-        assert!(!item_exists::type_exists!(m::foo));
+        expect_false!(item_exists::type_exists!(m::foo));
     }
 
     #[gtest]
@@ -77,7 +77,7 @@ mod type_exists {
             #[allow(unused)]
             pub const X: () = ();
         }
-        assert!(!item_exists::type_exists!(m::X));
+        expect_false!(item_exists::type_exists!(m::X));
     }
 
     #[gtest]
@@ -86,7 +86,7 @@ mod type_exists {
             #[allow(unused)]
             pub static X: () = ();
         }
-        assert!(!item_exists::type_exists!(m::X));
+        expect_false!(item_exists::type_exists!(m::X));
     }
 
     #[gtest]
@@ -94,7 +94,7 @@ mod type_exists {
         mod m {
             mod m2 {}
         }
-        assert!(!item_exists::type_exists!(m::m2));
+        expect_false!(item_exists::type_exists!(m::m2));
     }
 
     #[gtest]
@@ -104,19 +104,19 @@ mod type_exists {
                 pub struct S;
             }
         }
-        assert!(item_exists::type_exists!(m::m2::S));
-        assert!(!item_exists::type_exists!(m::S));
-        assert!(!item_exists::type_exists!(m::m2::DoesNotExist));
+        expect_true!(item_exists::type_exists!(m::m2::S));
+        expect_false!(item_exists::type_exists!(m::S));
+        expect_false!(item_exists::type_exists!(m::m2::DoesNotExist));
     }
 
     #[gtest]
     fn std_type() {
-        assert!(item_exists::type_exists!(::std::num::NonZeroU8));
+        expect_true!(item_exists::type_exists!(::std::num::NonZeroU8));
     }
 
     #[gtest]
     fn function_type() {
-        assert!(item_exists::type_exists!(::std::num::NonZeroU8));
+        expect_true!(item_exists::type_exists!(::std::num::NonZeroU8));
     }
 
     #[gtest]
@@ -124,7 +124,7 @@ mod type_exists {
         mod m {
             pub type X = ::std::num::NonZeroU8;
         }
-        assert!(item_exists::type_exists!(m::X));
+        expect_true!(item_exists::type_exists!(m::X));
     }
 
     #[gtest]
@@ -132,7 +132,7 @@ mod type_exists {
         mod m {
             pub use ::std::num::NonZeroU8 as X;
         }
-        assert!(item_exists::type_exists!(m::X));
+        expect_true!(item_exists::type_exists!(m::X));
     }
 
     /// Invoke the proc-macro twice in the same scope. This can expose some
@@ -154,7 +154,7 @@ mod value_exists {
     #[gtest]
     fn value_doesnt_exist() {
         mod m {}
-        assert!(!item_exists::value_exists!(m::does_not_exist));
+        expect_false!(item_exists::value_exists!(m::does_not_exist));
     }
 
     #[gtest]
@@ -163,7 +163,7 @@ mod value_exists {
             #[allow(dead_code)]
             pub struct S {}
         }
-        assert!(!item_exists::value_exists!(m::S));
+        expect_false!(item_exists::value_exists!(m::S));
     }
 
     /// In type_exists!, we find the type. In value_exists!, we find the
@@ -173,7 +173,7 @@ mod value_exists {
         mod m {
             pub struct S;
         }
-        assert!(item_exists::value_exists!(m::S));
+        expect_true!(item_exists::value_exists!(m::S));
     }
 
     /// This one may be surprising, but it's ultimately similar to unit structs.
@@ -184,7 +184,7 @@ mod value_exists {
         mod m {
             pub struct S();
         }
-        assert!(item_exists::value_exists!(m::S));
+        expect_true!(item_exists::value_exists!(m::S));
     }
 
     #[gtest]
@@ -193,7 +193,7 @@ mod value_exists {
             #[allow(dead_code)]
             pub enum E {}
         }
-        assert!(!item_exists::value_exists!(m::E));
+        expect_false!(item_exists::value_exists!(m::E));
     }
 
     #[gtest]
@@ -204,7 +204,7 @@ mod value_exists {
                 _x: i32,
             }
         }
-        assert!(!item_exists::value_exists!(m::U));
+        expect_false!(item_exists::value_exists!(m::U));
     }
 
     #[gtest]
@@ -212,7 +212,7 @@ mod value_exists {
         mod m {
             pub fn foo() {}
         }
-        assert!(item_exists::value_exists!(m::foo));
+        expect_true!(item_exists::value_exists!(m::foo));
     }
 
     #[gtest]
@@ -220,7 +220,7 @@ mod value_exists {
         mod m {
             pub const X: () = ();
         }
-        assert!(item_exists::value_exists!(m::X));
+        expect_true!(item_exists::value_exists!(m::X));
     }
 
     #[gtest]
@@ -228,7 +228,7 @@ mod value_exists {
         mod m {
             pub static X: () = ();
         }
-        assert!(item_exists::value_exists!(m::X));
+        expect_true!(item_exists::value_exists!(m::X));
     }
 
     #[gtest]
@@ -236,7 +236,7 @@ mod value_exists {
         mod m {
             mod m2 {}
         }
-        assert!(!item_exists::value_exists!(m::m2));
+        expect_false!(item_exists::value_exists!(m::m2));
     }
 
     #[gtest]
@@ -246,14 +246,14 @@ mod value_exists {
                 pub const X: () = ();
             }
         }
-        assert!(item_exists::value_exists!(m::m2::X));
-        assert!(!item_exists::value_exists!(m::X));
-        assert!(!item_exists::value_exists!(m::m2::DoesNotExist));
+        expect_true!(item_exists::value_exists!(m::m2::X));
+        expect_false!(item_exists::value_exists!(m::X));
+        expect_false!(item_exists::value_exists!(m::m2::DoesNotExist));
     }
 
     #[gtest]
     fn std_value() {
-        assert!(item_exists::value_exists!(::std::f32::consts::E));
+        expect_true!(item_exists::value_exists!(::std::f32::consts::E));
     }
 
     #[gtest]
@@ -262,7 +262,7 @@ mod value_exists {
             #[allow(dead_code)]
             pub type X = ::std::num::NonZeroU8;
         }
-        assert!(!item_exists::value_exists!(m::X));
+        expect_false!(item_exists::value_exists!(m::X));
     }
 
     #[gtest]
@@ -271,7 +271,7 @@ mod value_exists {
             #[allow(unused_imports)]
             pub use ::std::num::NonZeroU8 as X;
         }
-        assert!(!item_exists::value_exists!(m::X));
+        expect_false!(item_exists::value_exists!(m::X));
     }
 
     #[gtest]
@@ -279,6 +279,6 @@ mod value_exists {
         mod m {
             pub use ::std::f32::consts::E as X;
         }
-        assert!(item_exists::value_exists!(m::X));
+        expect_true!(item_exists::value_exists!(m::X));
     }
 }
