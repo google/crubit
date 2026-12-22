@@ -19,6 +19,19 @@ struct GenericMappedCppType {
   T value;
 };
 
+// Non-aggregate trivially copyable wrapper with private storage.
+template <typename Tag, typename T>
+class TransparentScalarWrapper {
+ public:
+  constexpr TransparentScalarWrapper() = default;
+  constexpr explicit TransparentScalarWrapper(T value) : value_(value) {}
+  constexpr T value() const { return value_; }
+  constexpr bool operator==(const TransparentScalarWrapper&) const = default;
+
+ private:
+  T value_ = 0;
+};
+
 // Not C++ move-constructible, but relocatable via `crubit::UnsafeRelocateTag`.
 struct UnmovableMappedCppType {
   int32_t value;

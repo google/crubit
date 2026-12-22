@@ -65,3 +65,37 @@ pub fn create_unmovable_mapped_cpp_type(x: i32) -> UnmovableMappedCppType {
 pub fn take_unmovable_mapped_cpp_type(x: UnmovableMappedCppType) -> i32 {
     x.0
 }
+
+#[derive(Clone, Copy)]
+pub struct ScalarTag {
+    _unused: u8,
+}
+
+#[cpp_layout_equivalent(
+    cpp_type = "mapped_cpp_type::TransparentScalarWrapper<{Tag}, {T}>",
+    include_path = "cc_bindings_from_rs/test/bridging/mapped_cpp_type_def.h"
+)]
+#[repr(transparent)]
+pub struct TransparentScalarWrapper<Tag, T>(pub T, core::marker::PhantomData<Tag>);
+
+impl<Tag, T: Copy> Copy for TransparentScalarWrapper<Tag, T> {}
+
+impl<Tag, T: Copy> Clone for TransparentScalarWrapper<Tag, T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<Tag, T: Default> Default for TransparentScalarWrapper<Tag, T> {
+    fn default() -> Self {
+        Self(T::default(), core::marker::PhantomData)
+    }
+}
+
+#[must_bind]
+pub const TRANSPARENT_U8_CONST: TransparentScalarWrapper<ScalarTag, u8> =
+    TransparentScalarWrapper(127, core::marker::PhantomData);
+
+#[must_bind]
+pub const TRANSPARENT_I32_CONST: TransparentScalarWrapper<ScalarTag, i32> =
+    TransparentScalarWrapper(-42, core::marker::PhantomData);

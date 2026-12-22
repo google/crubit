@@ -15,7 +15,8 @@ extern crate rustc_trait_selection;
 
 use avoid_colliding_types::{AvoidCollidingTypes, TypeCollisionRisk};
 use format_type::{
-    format_cc_ident, get_cc_template_args, replace_all_regions_with_static, CcParamTy,
+    cpp_layout_equivalent_type, format_cc_ident, get_cc_template_args,
+    replace_all_regions_with_static, CcParamTy, CcType,
 };
 use generate_comment::{
     capture_for_kythe, generate_deprecated_tag, generate_doc_comment, generate_must_use_tag,
@@ -58,6 +59,7 @@ use query_compiler::{
 use quote::{format_ident, quote};
 use rustc_abi::{Endian, FieldIdx, FieldsShape, LayoutData, VariantIdx, VariantLayout, Variants};
 
+use rustc_middle::mir::interpret::Scalar;
 use rustc_middle::mir::ConstValue;
 use rustc_middle::ty::fast_reject::DeepRejectCtxt;
 use rustc_middle::ty::layout::PrimitiveExt;
@@ -4558,6 +4560,60 @@ fn generate_into_iterator_impls<'tcx>(
         .collect())
 }
 
+/// Formats a `pub const` of a `#[repr(transparent)]` `Copy` `cpp_layout_equivalent` struct
+/// wrapping a single non-ZST scalar field via C++20 `constexpr std::bit_cast`.
+fn try_format_transparent_cpp_layout_equivalent_scalar_const<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    adt_def: ty::AdtDef<'tcx>,
+    substs: GenericArgs<'tcx>,
+    const_value: ConstValue,
+    ty: Ty<'tcx>,
+) -> Result<Option<CcSnippet<'tcx>>> {
+    let tcx = db.tcx();
+    if !adt_def.repr().transparent() || !is_copy(tcx, ty) || !db.is_bitwise_relocatable(ty) {
+        return Ok(None);
+    }
+    if !matches!(cpp_layout_equivalent_type(db, ty)?, Some((CcType::Other(_), _))) {
+        return Ok(None);
+    }
+    if !matches!(const_value, ConstValue::Scalar(Scalar::Int(_))) {
+        return Ok(None);
+    }
+
+    let mut non_zst_field_ty = None;
+    for field_def in &adt_def.non_enum_variant().fields {
+        let field_ty = normalize_ty(tcx, tcx.param_env(field_def.did), field_def.ty(tcx, substs));
+        let Ok(layout) = get_layout(tcx, field_ty) else {
+            return Ok(None);
+        };
+        if layout.size().bytes() == 0 {
+            continue;
+        }
+        if non_zst_field_ty.is_some() {
+            return Ok(None);
+        }
+        non_zst_field_ty = Some(field_ty);
+    }
+    let Some(inner_ty) = non_zst_field_ty else {
+        return Ok(None);
+    };
+    if !matches!(
+        ty_kind(inner_ty),
+        ty::TyKind::Bool | ty::TyKind::Int(_) | ty::TyKind::Uint(_) | ty::TyKind::Float(_)
+    ) {
+        return Ok(None);
+    }
+
+    let mut prereqs = CcPrerequisites::default();
+    prereqs.includes.insert(CcInclude::bit());
+    let inner_cc_type =
+        db.format_ty_for_cc(inner_ty, TypeLocation::Const)?.into_tokens(&mut prereqs);
+    let inner_val = format_const_value(db, const_value, inner_ty)?.into_tokens(&mut prereqs);
+    let cc_type = db.format_ty_for_cc(ty, TypeLocation::Const)?.into_tokens(&mut prereqs);
+    let tokens = quote! { ::std::bit_cast<#cc_type>(static_cast<#inner_cc_type>(#inner_val)) };
+    Ok(Some(CcSnippet { tokens, prereqs }))
+}
+
 fn format_const_value<'tcx>(
     db: &BindingsGenerator<'tcx>,
     const_value: ConstValue,
@@ -4593,7 +4649,7 @@ fn format_const_value<'tcx>(
             let tokens = quote! { ::rs::StrRef(#str_data) };
             Ok(CcSnippet::with_include(tokens, db.support_header("rs/str_ref.h")))
         }
-        ty::TyKind::Adt(adt_def, _) if adt_def.is_struct() => {
+        ty::TyKind::Adt(adt_def, substs) if adt_def.is_struct() => {
             if tcx.crate_name(adt_def.did().krate).as_str() == "ffi_11"
                 && let ConstValue::Scalar(scalar) = const_value
             {
@@ -4602,6 +4658,16 @@ fn format_const_value<'tcx>(
                     .parse::<TokenStream>()
                     .map_err(|e| anyhow!("Failed to parse scalar tokens: {e}"))?;
                 return Ok(CcSnippet::new(tokens));
+            }
+
+            if let Some(snippet) = try_format_transparent_cpp_layout_equivalent_scalar_const(
+                db,
+                adt_def,
+                substs,
+                const_value,
+                ty,
+            )? {
+                return Ok(snippet);
             }
 
             if let Err(reason) = is_struct_aggregate(db, Some(adt_def.did()), ty) {
