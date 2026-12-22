@@ -24,6 +24,8 @@ pub mod test_use_glob {
     struct X2 {
         x: i32,
     }
+
+    pub const C_PUB: i32 = 10;
 }
 
 pub use test_use_glob::*;
@@ -58,6 +60,8 @@ mod private_module {
     pub fn g2() -> i32 {
         private_fn()
     }
+
+    pub const C_PRIV: i32 = 20;
 }
 
 pub use private_module::*;
@@ -77,9 +81,22 @@ pub mod test_mod {
     pub struct S {
         pub field: i32,
     }
+
+    pub const C_RENAMED: i32 = 30;
+    pub const S_CONST: S = S { field: 7 };
 }
 
+pub use test_mod::C_RENAMED as C_ALIAS;
 pub use test_mod::S as G;
+pub use test_mod::S_CONST as S_CONST_ALIAS;
+
+pub mod const_src {
+    pub const C_CROSS: i32 = 40;
+}
+
+pub mod const_reexport {
+    pub use super::const_src::*;
+}
 
 // Unsupported case: `use` mod.
 /*

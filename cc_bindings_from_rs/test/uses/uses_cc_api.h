@@ -90,6 +90,27 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: uses_golden :: AliasOfExportedStruct")
 // CRUBIT_ANNOTATE: must_bind=
 ::std::int32_t f();
 
+// Error generating bindings for constant `uses_golden::EXTERN_CONST`:
+// Unsupported use statement that refers to this type of the entity:
+// uses_golden::EXTERN_CONST of kind Const
+
+// Error generating bindings for constant `uses_golden::EXTERN_CONST`:
+// Unsupported use statement that refers to this type of the entity:
+// uses_golden::EXTERN_CONST of kind Const
+
+// Error generating bindings for constant `uses_golden::EXTERN_STR`: Unsupported
+// use statement that refers to this type of the entity: uses_golden::EXTERN_STR
+// of kind Const
+
+// Error generating bindings for constant `uses_golden::EXTERN_STR`: Unsupported
+// use statement that refers to this type of the entity: uses_golden::EXTERN_STR
+// of kind Const
+
+// Error generating bindings for constant
+// `uses_golden::UNSUPPORTED_EXTERN_CONST`: Unsupported use statement that
+// refers to this type of the entity: uses_golden::UNSUPPORTED_EXTERN_CONST of
+// kind Const
+
 using X CRUBIT_INTERNAL_RUST_TYPE(":: extern_crate :: X") = ::extern_crate::X;
 using XFromExternCrate CRUBIT_INTERNAL_RUST_TYPE(":: extern_crate :: X") =
     ::extern_crate::X;

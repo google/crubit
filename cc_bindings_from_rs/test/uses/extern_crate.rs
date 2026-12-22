@@ -14,3 +14,7 @@ mod private_mod {
 
 pub use self::private_mod::X;
 pub use self::private_mod::Y;
+
+pub const EXTERN_CONST: i32 = 123;
+pub const UNSUPPORTED_EXTERN_CONST: () = ();
+pub const EXTERN_STR: &str = "hello";

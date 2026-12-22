@@ -45,6 +45,11 @@ mod gg {
     pub use extern_crate::X;
 }
 
+pub use extern_crate::EXTERN_CONST;
+pub use extern_crate::EXTERN_CONST as RENAMED_EXTERN_CONST;
+pub use extern_crate::EXTERN_STR;
+pub use extern_crate::EXTERN_STR as RENAMED_EXTERN_STR;
+pub use extern_crate::UNSUPPORTED_EXTERN_CONST;
 pub use extern_crate::X as XFromExternCrate;
 #[must_bind]
 pub use gg::X;

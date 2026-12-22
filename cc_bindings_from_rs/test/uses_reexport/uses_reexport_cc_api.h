@@ -26,6 +26,10 @@
 
 #pragma clang assume_nonnull begin
 
+namespace uses_reexport::const_src {
+static constexpr ::std::int32_t C_CROSS = INT32_C(40);
+}
+
 namespace uses_reexport {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(":: uses_reexport_golden :: InnerX")
@@ -60,7 +64,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: uses_reexport_golden :: Bar") alignas(4)
  private:
   static void __crubit_field_offset_assertions();
 };
-
+static constexpr ::std::int32_t C_PRIV = INT32_C(20);
 struct CRUBIT_INTERNAL_RUST_TYPE(":: uses_reexport_golden :: Foo") alignas(4)
     [[clang::trivial_abi]] Foo final {
  public:
@@ -99,7 +103,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: uses_reexport_golden :: Foo") alignas(4)
 ::std::int32_t g1();
 
 ::std::int32_t g2();
-
+static constexpr ::std::int32_t C_ALIAS = INT32_C(30);
 struct CRUBIT_INTERNAL_RUST_TYPE(":: uses_reexport_golden :: G")
     [[clang::trivial_abi]] G final {
  public:
@@ -108,7 +112,9 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: uses_reexport_golden :: G")
  private:
   static void __crubit_field_offset_assertions();
 };
-
+static constexpr ::uses_reexport::G S_CONST_ALIAS =
+    ::uses_reexport::G{.field = INT32_C(7)};
+static constexpr ::std::int32_t C_PUB = INT32_C(10);
 struct CRUBIT_INTERNAL_RUST_TYPE(":: uses_reexport_golden :: X1") alignas(4)
     [[clang::trivial_abi]] X1 final {
  public:
@@ -136,6 +142,19 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: uses_reexport_golden :: X1") alignas(4)
 ::std::int32_t f1();
 
 ::std::int32_t f2();
+
+}
+
+namespace uses_reexport::const_reexport {
+
+// Error generating bindings for constant
+// `uses_reexport_golden::const_src::C_CROSS`: Unsupported use statement that
+// refers to this type of the entity: uses_reexport_golden::const_src::C_CROSS
+// of kind Const
+
+}
+
+namespace uses_reexport {
 
 static_assert(
     sizeof(::uses_reexport::InnerX) == 4,
@@ -212,6 +231,14 @@ inline ::std::int32_t g2() { return __crubit_internal::__crubit_thunk_g2(); }
 
 namespace uses_reexport::test_mod {
 
+// Error generating bindings for constant `uses_reexport_golden::C_RENAMED`:
+// Unsupported use statement that refers to this type of the entity:
+// uses_reexport_golden::C_RENAMED of kind Const
+
+}
+
+namespace uses_reexport::test_mod {
+
 using S CRUBIT_INTERNAL_RUST_TYPE(":: uses_reexport_golden :: G") =
     ::uses_reexport::G;
 }
@@ -231,6 +258,22 @@ inline void ::uses_reexport::G::__crubit_field_offset_assertions() {
   using __crubit_assert_type = ::uses_reexport::G;
   static_assert(0 == offsetof(__crubit_assert_type, field));
 }
+}
+
+namespace uses_reexport::test_mod {
+
+// Error generating bindings for constant `uses_reexport_golden::S_CONST`:
+// Unsupported use statement that refers to this type of the entity:
+// uses_reexport_golden::S_CONST of kind Const
+
+}
+
+namespace uses_reexport::test_use_glob {
+
+// Error generating bindings for constant `uses_reexport_golden::C_PUB`:
+// Unsupported use statement that refers to this type of the entity:
+// uses_reexport_golden::C_PUB of kind Const
+
 }
 
 namespace uses_reexport::test_use_glob {
