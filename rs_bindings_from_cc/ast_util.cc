@@ -188,7 +188,7 @@ llvm::Expected<std::optional<std::string>> CollectUnknownAttrs(
     const clang::Decl& decl,
     llvm::function_ref<bool(const clang::Attr&)> is_known) {
   std::optional<std::string> unknown_attr;
-  if (!decl.hasAttrs()) {
+  if (!decl.hasAttrs() && !clang::isa<clang::FieldDecl>(decl)) {
     // Surprisingly, getAttrs() does not return an empty vec if there are no
     // attrs, it crashes.
     return unknown_attr;
@@ -207,6 +207,10 @@ llvm::Expected<std::optional<std::string>> CollectUnknownAttrs(
         ignored_attr_names.insert(name);
       }
     }
+  }
+
+  if (!decl.hasAttrs()) {
+    return unknown_attr;
   }
 
   for (clang::Attr* attr : decl.getAttrs()) {

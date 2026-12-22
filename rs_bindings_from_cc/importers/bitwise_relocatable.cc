@@ -263,6 +263,25 @@ std::optional<std::string> CheckOwnSpecialMembers(
   return std::nullopt;
 }
 
+clang::QualType StripOuterTypeAttributes(clang::ASTContext& ast_context,
+                                         clang::QualType qt) {
+  while (!qt.isNull()) {
+    const clang::Qualifiers quals = qt.getLocalQualifiers();
+    if (const auto* attributed =
+            clang::dyn_cast<clang::AttributedType>(qt.getTypePtr())) {
+      qt = ast_context.getQualifiedType(attributed->getModifiedType(), quals);
+    } else if (const auto* macro_qualified =
+                   clang::dyn_cast<clang::MacroQualifiedType>(
+                       qt.getTypePtr())) {
+      qt = ast_context.getQualifiedType(macro_qualified->getUnderlyingType(),
+                                        quals);
+    } else {
+      break;
+    }
+  }
+  return qt;
+}
+
 }  // namespace
 
 BitwiseRelocatableResult RelocatabilityAnalysis::GetBitwiseRelocatability(
@@ -461,9 +480,36 @@ BitwiseRelocatableResult RelocatabilityAnalysis::ComputeBitwiseRelocatability(
   auto check_member = [&](const clang::QualType& qt,
                           const clang::Decl* decl_for_attr, std::string name) {
     if (decl_for_attr) {
-      if (HasAnnotation(
-              decl_for_attr,
-              "crubit_bitwise_relocatable_std_string_only_on_libcxx")) {
+      llvm::Expected<bool> is_std_string_only_on_libcxx =
+          HasAnnotationWithoutArgs(
+              *decl_for_attr,
+              "crubit_bitwise_relocatable_std_string_only_on_libcxx");
+      if (!is_std_string_only_on_libcxx) {
+        hard_error = true;
+        members_ok = false;
+        members_reason =
+            llvm::toString(is_std_string_only_on_libcxx.takeError());
+        return;
+      }
+      llvm::Expected<bool> is_unsafe_field = HasAnnotationWithoutArgs(
+          *decl_for_attr, "crubit_unsafe_bitwise_relocatable_field");
+      if (!is_unsafe_field) {
+        hard_error = true;
+        members_ok = false;
+        members_reason = llvm::toString(is_unsafe_field.takeError());
+        return;
+      }
+      if (*is_std_string_only_on_libcxx && *is_unsafe_field) {
+        hard_error = true;
+        members_ok = false;
+        members_reason =
+            "member `" + name +
+            "` cannot be annotated with both "
+            "CRUBIT_BITWISE_RELOCATABLE_STD_STRING_ONLY_ON_LIBCXX and "
+            "CRUBIT_UNSAFE_BITWISE_RELOCATABLE_FIELD";
+        return;
+      }
+      if (*is_std_string_only_on_libcxx) {
         if (!IsCompiledAgainstLibcxx(ictx.sema_.getPreprocessor())) {
           hard_error = true;
           members_ok = false;
@@ -486,18 +532,18 @@ BitwiseRelocatableResult RelocatabilityAnalysis::ComputeBitwiseRelocatability(
         if (!is_basic_string) {
           hard_error = true;
           members_ok = false;
+          clang::QualType clean_qt = StripOuterTypeAttributes(ictx.ctx_, qt);
           members_reason =
               "CRUBIT_BITWISE_RELOCATABLE_STD_STRING_ONLY_ON_LIBCXX may only "
               "be applied to std::basic_string fields; field `" +
-              name + "` has type `" + qt.getAsString() + "`";
+              name + "` has type `" + clean_qt.getAsString() + "`";
           return;
         }
 
         libcxx_only_fields.push_back(name);
         return;
       }
-      if (HasAnnotation(decl_for_attr,
-                        "crubit_unsafe_bitwise_relocatable_field")) {
+      if (*is_unsafe_field) {
         const clang::Type* t = qt->getBaseElementTypeUnsafe();
         if (auto* rec = t->getAsCXXRecordDecl()) {
           NeverBRKind k = IsNeverBR(rec);
