@@ -403,7 +403,9 @@ std::optional<PropertyFieldInfo> GetPropertyFieldInfo(
   // Matches direct non-bitfield data member access: `<a>.<field>`.
   auto* field_decl =
       clang::dyn_cast_or_null<clang::FieldDecl>(member_expr->getMemberDecl());
-  if (!field_decl || field_decl->isBitField()) {
+  if (!field_decl || field_decl->isBitField() ||
+      field_decl->getType().isVolatileQualified() ||
+      member_expr->getType().isVolatileQualified()) {
     return std::nullopt;
   }
 
@@ -617,7 +619,7 @@ std::optional<crubit::ffi::RustBody> GetRustBody(
     }
   }
 
-  if (!FunctionBodyIsDefinedInHeader(ictx, def)) {
+  if (def->isWeak() || !FunctionBodyIsDefinedInHeader(ictx, def)) {
     return std::nullopt;
   }
 
