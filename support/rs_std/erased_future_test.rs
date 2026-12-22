@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use erased_future::*;
+use erased_future::ErasedFuture;
 use googletest::{expect_eq, gtest};
 use std::future;
 use std::ptr;

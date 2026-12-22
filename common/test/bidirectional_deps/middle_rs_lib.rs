@@ -2,27 +2,27 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use leaf_cc_lib::crubit::*;
+use leaf_cc_lib::crubit::{self, LeafCcEnum, LeafCcType, LeafCcTypeAlias, MoveOnlyCcType};
 
 pub fn wrap(x: u8) -> LeafCcType {
-    Wrap(x)
+    crubit::Wrap(x)
 }
 pub fn unwrap(x: LeafCcType) -> u8 {
-    Unwrap(x)
+    crubit::Unwrap(x)
 }
 
 pub fn wrap_enum(x: u8) -> LeafCcEnum {
-    WrapEnum(x)
+    crubit::WrapEnum(x)
 }
 pub fn unwrap_enum(x: LeafCcEnum) -> u8 {
-    UnwrapEnum(x)
+    crubit::UnwrapEnum(x)
 }
 
 pub use leaf_cc_lib::crubit::LeafCcTypeAlias as LeafCcTypeAlias2;
 pub type LeafCcTypeAlias3 = LeafCcTypeAlias;
 
 pub fn unwrap_move_only(x: MoveOnlyCcType) -> i32 {
-    InspectMoveOnly(&x)
+    crubit::InspectMoveOnly(&x)
 }
 
 pub fn round_trip_move_only(x: MoveOnlyCcType) -> MoveOnlyCcType {
