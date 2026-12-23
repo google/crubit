@@ -1940,6 +1940,142 @@ fn test_generate_bindings_use_glob() {
 }
 
 #[gtest]
+fn test_generate_bindings_use_const_collides_with_type_alias() {
+    let test_src = r#"
+        #![allow(non_camel_case_types)]
+
+        pub mod m_src {
+            pub const FOO: i32 = 1;
+        }
+        pub mod m_dst {
+            // In Rust types and constants occupy separate namespaces, so this is allowed.
+            // In C++, both `FOO`s will collide, unless Crubit takes care to avoid the collision.
+            pub type FOO = i32;
+            pub use super::m_src::FOO;
+        }
+    "#;
+
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::m_dst {
+                    ...
+                    using FOO CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: m_dst :: FOO") = ::std::int32_t;
+                    ...
+                }
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::m_dst {
+                    ...
+                    __COMMENT__ "Error generating bindings for constant `m_src::FOO`: Unsupported use statement that refers to this type of the entity: m_src::FOO of kind Const"
+                    ...
+                }
+            }
+        );
+    });
+}
+
+#[gtest]
+fn test_generate_bindings_use_const_collides_with_module() {
+    let test_src = r#"
+        #![allow(non_upper_case_globals)]
+
+        pub mod m_src {
+            pub const sub: i32 = 1;
+        }
+        pub mod m_dst {
+            // In Rust modules and constants occupy separate namespaces, so this is allowed.
+            // In C++, both `sub`s will collide, unless Crubit takes care to avoid the collision.
+            pub mod sub {
+                pub fn bar() -> i32 {
+                    2
+                }
+            }
+            pub use super::m_src::sub;
+        }
+    "#;
+
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::m_dst::sub {
+                    ...
+                    ::std::int32_t bar();
+                    ...
+                }
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::m_dst {
+                    ...
+                    __COMMENT__ "Error generating bindings for constant `m_src::sub`: Unsupported use statement that refers to this type of the entity: m_src::sub of kind Const"
+                    ...
+                }
+            }
+        );
+    });
+}
+
+#[gtest]
+fn test_generate_bindings_use_const_shadows_struct() {
+    let test_src = r#"
+        #![allow(non_camel_case_types)]
+
+        pub mod m_src {
+            pub const FOO: i32 = 1;
+        }
+        pub mod m_dst {
+            // In Rust types and constants occupy separate namespaces, so this is allowed.
+            // In C++, a constant and a `struct` with the same name do not cause a redeclaration
+            // error, but the constant shadows `struct FOO` for ordinary name lookup (i.e.
+            // `FOO` refers to the constant, and `struct FOO` can be used to refer to the struct).
+            pub struct FOO {
+                pub x: i32,
+            }
+            pub use super::m_src::FOO;
+        }
+    "#;
+
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::m_dst {
+                    ...
+                    struct CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: m_dst :: FOO")
+                        [[clang::trivial_abi]] FOO final {
+                        ...
+                        ::std::int32_t x{};
+                        ...
+                    };
+                    ...
+                }
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::m_dst {
+                    ...
+                    __COMMENT__ "Error generating bindings for constant `m_src::FOO`: Unsupported use statement that refers to this type of the entity: m_src::FOO of kind Const"
+                    ...
+                }
+            }
+        );
+    });
+}
+
+#[gtest]
 fn test_generate_bindings_use_glob_of_do_not_bind_fn() {
     // `rs_bindings_from_cc` marks the free functions that it generates for C++ methods as
     // `do_not_bind`. Re-exporting them must not generate anything in C++, not even an
