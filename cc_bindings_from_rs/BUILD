@@ -48,7 +48,7 @@ crubit_rust_binary(
         "@crate_index//:cargo_metadata",  # v0_23
         "@crate_index//:clap",  # v4
         "@crate_index//:clap-cargo",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
     ],
 )
 
@@ -131,7 +131,7 @@ crubit_rust_test(
     tags = ["not_run:mac"],
     deps = [
         "@crate_index//:googletest",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:tempfile",  # v3
     ],
 )
@@ -202,7 +202,7 @@ rust_library(
     deps = [
         ":run_compiler",
         ":rustversion",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:tempfile",  # v3
         "@rules_rust//tools/runfiles",
     ],

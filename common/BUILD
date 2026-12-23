@@ -116,7 +116,7 @@ crubit_rust_test(
         ":token_stream_matchers",
         ":token_stream_printer",
         "@crate_index//:googletest",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
     ],
 )
 

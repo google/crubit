@@ -474,7 +474,7 @@ rust_library(
         "//common:ffi_types",
         "//common:memoized",
         "@crate_index//:flagset",  # v0_4
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],
@@ -534,7 +534,7 @@ rust_library(
         "//common:ffi_types",
         "//common:multiplatform_testing",
         "@crate_index//:flagset",  # v0_4
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
     ],
 )
 
@@ -610,7 +610,7 @@ multiplatform_rust_test(
         "//common:multiplatform_testing",
         "//rs_bindings_from_cc/generate_bindings:multiplatform_ir_testing",
         "@crate_index//:googletest",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],
@@ -704,7 +704,7 @@ rust_library(
         "//common:token_stream_matchers",
         "//common:token_stream_printer",
         "@crate_index//:anyhow",  # v1
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],

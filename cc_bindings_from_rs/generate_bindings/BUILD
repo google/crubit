@@ -40,7 +40,7 @@ rust_library(
         "//common:dyn_format",
         "//common:error_report",
         "@crate_index//:flagset",  # v0_4
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],
@@ -69,7 +69,7 @@ rust_library(
         "//common:crubit_abi_type",
         "//common:crubit_feature",
         "//common:error_report",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
         "@crate_index//:syn",  # v1
@@ -84,7 +84,7 @@ rust_library(
         "//cc_bindings_from_rs:crubit_attr",
         "//cc_bindings_from_rs:rustversion",
         "//cc_bindings_from_rs/generate_bindings/database",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],
@@ -114,7 +114,7 @@ rust_library(
         "//common:crubit_abi_type",
         "//common:crubit_feature",
         "//common:error_report",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],
@@ -132,7 +132,7 @@ rust_library(
         "//common:arc_anyhow",
         "//common:code_gen_utils",
         "//common:error_report",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],
@@ -184,7 +184,7 @@ rust_library(
         "//common:code_gen_utils",
         "//common:crubit_abi_type",
         "//common:error_report",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],
@@ -211,7 +211,7 @@ rust_library(
         "//common:code_gen_utils",
         "//common:crubit_feature",
         "//common:error_report",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],
@@ -234,7 +234,7 @@ rust_library(
         "//common:arc_anyhow",
         "//common:code_gen_utils",
         "//common:error_report",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
         "@crate_index//:proc-macro2",
         "@crate_index//:quote",  # v1
     ],
@@ -349,6 +349,6 @@ rust_library(
         "//cc_bindings_from_rs/generate_bindings/database",
         "//common:arc_anyhow",
         "//common:error_report",
-        "@crate_index//:itertools",  # v0_13
+        "@crate_index//:itertools",  # v0_15
     ],
 )
