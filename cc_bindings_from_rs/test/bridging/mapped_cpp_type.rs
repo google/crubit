@@ -65,3 +65,66 @@ pub fn create_unmovable_mapped_cpp_type(x: i32) -> UnmovableMappedCppType {
 pub fn take_unmovable_mapped_cpp_type(x: UnmovableMappedCppType) -> i32 {
     x.0
 }
+
+#[derive(Clone, Copy)]
+pub struct ScalarTag {
+    _unused: u8,
+}
+
+#[cpp_layout_equivalent(
+    cpp_type = "mapped_cpp_type::TransparentScalarWrapper<{Tag}, {T}>",
+    include_path = "cc_bindings_from_rs/test/bridging/mapped_cpp_type_def.h"
+)]
+#[repr(transparent)]
+pub struct TransparentScalarWrapper<Tag, T>(pub T, core::marker::PhantomData<Tag>);
+
+impl<Tag, T: Copy> Copy for TransparentScalarWrapper<Tag, T> {}
+
+impl<Tag, T: Copy> Clone for TransparentScalarWrapper<Tag, T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<Tag, T: Default> Default for TransparentScalarWrapper<Tag, T> {
+    fn default() -> Self {
+        Self(T::default(), core::marker::PhantomData)
+    }
+}
+
+#[must_bind]
+pub const TRANSPARENT_U8_CONST: TransparentScalarWrapper<ScalarTag, u8> =
+    TransparentScalarWrapper(127, core::marker::PhantomData);
+
+#[must_bind]
+pub const TRANSPARENT_I32_CONST: TransparentScalarWrapper<ScalarTag, i32> =
+    TransparentScalarWrapper(-42, core::marker::PhantomData);
+
+#[must_bind]
+pub const TRANSPARENT_BOOL_CONST: TransparentScalarWrapper<ScalarTag, bool> =
+    TransparentScalarWrapper(true, core::marker::PhantomData);
+
+#[must_bind]
+pub const TRANSPARENT_F32_CONST: TransparentScalarWrapper<ScalarTag, f32> =
+    TransparentScalarWrapper(1.5, core::marker::PhantomData);
+
+#[must_bind]
+pub const TRANSPARENT_F64_CONST: TransparentScalarWrapper<ScalarTag, f64> =
+    TransparentScalarWrapper(-2.5, core::marker::PhantomData);
+
+pub struct TransparentAggregate {
+    pub wrapper: TransparentScalarWrapper<ScalarTag, i32>,
+    pub other: i32,
+}
+
+#[must_bind]
+pub const TRANSPARENT_AGGREGATE_CONST: TransparentAggregate =
+    TransparentAggregate { wrapper: TRANSPARENT_I32_CONST, other: 7 };
+
+#[must_bind]
+pub const TRANSPARENT_ARRAY_CONST: [TransparentScalarWrapper<ScalarTag, u8>; 2] =
+    [TRANSPARENT_U8_CONST, TransparentScalarWrapper(3, core::marker::PhantomData)];
+
+/// Not bound, because the C++ type's field is not named `__field0`. If it were, the generated
+/// header would not compile.
+pub const REPR_C_CONST: MappedCppType = MappedCppType(1);
