@@ -793,5 +793,5 @@ rust_bindings_from_cc_aspect = aspect(
     fragments = [
         "cpp",
     ],
-    **_ASPECT_PROPAGATION_KWARGS
+    **_ASPECT_PROPAGATION_KWARGS,
 )

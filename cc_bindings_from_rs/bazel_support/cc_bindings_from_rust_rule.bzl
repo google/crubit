@@ -106,7 +106,6 @@ def _make_round_trip_rust_bindings_info(label, headers, dep_variant_info, dep_ta
                 if RustBindingsFromCcInfo in dep
             ],
         ),
-        namespaces = None,
         additional_rust_srcs = depset(),
     )
 
@@ -206,7 +205,7 @@ def cpp_api_from_rust(name, crate, namespace = None, extra_cc_hdrs = [], extra_c
         namespace = namespace,
         extra_cc_hdrs = extra_cc_hdrs,
         extra_cc_srcs = extra_cc_srcs,
-        **hint_kwargs
+        **hint_kwargs,
     )
 
     config_hint = ":" + hint_name if (namespace or extra_cc_hdrs or extra_cc_srcs) else None
@@ -215,7 +214,7 @@ def cpp_api_from_rust(name, crate, namespace = None, extra_cc_hdrs = [], extra_c
         name = name,
         crate = crate,
         config_hint = config_hint,
-        **kwargs
+        **kwargs,
     )
 
 cc_bindings_from_rs = cc_bindings_from_rust
