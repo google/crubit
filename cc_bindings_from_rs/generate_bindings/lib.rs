@@ -888,7 +888,10 @@ fn renamed_mod_segments(
                     Symbol::intern(code_gen_utils::unkeyword_cpp_ident(ep.name.as_str()).as_ref())
                 }
             } else {
-                if def_kind != DefKind::Fn || ep.name.as_str().starts_with("__CrubitProject") {
+                #[allow(clippy::unneeded_struct_pattern)]
+                if !matches!(def_kind, DefKind::Fn | DefKind::Const { .. })
+                    || ep.name.as_str().starts_with("__CrubitProject")
+                {
                     continue;
                 }
                 Symbol::intern(code_gen_utils::unkeyword_cpp_ident(ep.name.as_str()).as_ref())
@@ -1099,6 +1102,28 @@ fn trait_has_generic_ty_args(tcx: TyCtxt<'_>, def_id: DefId) -> bool {
         .is_some()
 }
 
+fn generate_value_using<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    def_id: DefId,
+    using_name: &str,
+    kind_label: &str,
+) -> Result<CcSnippet<'tcx>> {
+    let fully_qualified_name = db.symbol_canonical_name(def_id)?;
+    let formatted_fully_qualified_name = fully_qualified_name.format_for_cc(db)?;
+    let main_api_name = format_cc_ident(fully_qualified_name.unqualified.cpp_name.as_str())
+        .with_context(|| format!("Error formatting {kind_label} name"))?;
+    let using_name_ident = format_cc_ident(using_name).context("Error formatting using name")?;
+
+    let mut prereqs = CcPrerequisites::default();
+    prereqs.depend_on_def(db, def_id)?;
+    let tokens = if using_name_ident == main_api_name {
+        quote! { using #formatted_fully_qualified_name; }
+    } else {
+        quote! { constexpr auto #using_name_ident = #formatted_fully_qualified_name; }
+    };
+    Ok(CcSnippet { prereqs, tokens })
+}
+
 /// Generates the C++ declaration that makes `def_id` available under another of its paths.
 ///
 /// `using_name` is the Rust name of that path. `cc_alias_name` is the C++ name chosen for it; an
@@ -1129,22 +1154,14 @@ fn generate_using<'tcx>(
                     bail!("Unable to `use` function whose bindings failed: {err:?}");
                 }
             }
-            let fully_qualified_fn_name = db.symbol_canonical_name(def_id)?;
-            let formatted_fully_qualified_fn_name = fully_qualified_fn_name.format_for_cc(db)?;
-            let main_api_fn_name =
-                format_cc_ident(fully_qualified_fn_name.unqualified.cpp_name.as_str())
-                    .context("Error formatting function name")?;
-            let using_name_ident =
-                format_cc_ident(using_name.as_str()).context("Error formatting using name")?;
-
-            let mut prereqs = CcPrerequisites::default();
-            prereqs.depend_on_def(db, def_id)?;
-            let tokens = if using_name_ident == main_api_fn_name {
-                quote! { using #formatted_fully_qualified_fn_name; }
-            } else {
-                quote! { constexpr auto #using_name_ident = #formatted_fully_qualified_fn_name; }
-            };
-            CcSnippet { prereqs, tokens }
+            generate_value_using(db, def_id, using_name.as_str(), "function")?
+        }
+        #[allow(clippy::unneeded_struct_pattern)]
+        DefKind::Const { .. } => {
+            if let Err(err) = generate_const(db, def_id, None) {
+                bail!("Unable to `use` constant whose bindings failed: {err:?}");
+            }
+            generate_value_using(db, def_id, cc_alias_name.as_str(), "constant")?
         }
         DefKind::Struct | DefKind::Enum | DefKind::Union => {
             if query_compiler::has_non_lifetime_generics(tcx, def_id) {
@@ -1509,16 +1526,17 @@ fn cc_alias_names(db: &BindingsGenerator<'_>) -> HashMap<ExportedPath, Result<Sy
             }
 
             // A definition keeps its name unless it is itself a type alias. Of the other paths,
-            // those of types and traits become `using` aliases, and a re-exported function keeps
-            // its name.
+            // those of types and traits become `using` aliases, and a re-exported function or
+            // constant keeps its name.
             let is_alias = if is_canonical_path(db, path) {
                 kind == DefKind::TyAlias
             } else {
                 if rs_name.as_str().starts_with("__CrubitProject") {
                     continue;
                 }
+                #[allow(clippy::unneeded_struct_pattern)]
                 match kind {
-                    DefKind::Fn => false,
+                    DefKind::Fn | DefKind::Const { .. } => false,
                     DefKind::Struct | DefKind::Enum | DefKind::Union | DefKind::TyAlias => true,
                     DefKind::Trait if !trait_has_generic_ty_args(tcx, def_id) => true,
                     _ => continue,

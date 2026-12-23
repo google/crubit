@@ -89,27 +89,15 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: uses_golden :: AliasOfExportedStruct")
 
 // CRUBIT_ANNOTATE: must_bind=
 ::std::int32_t f();
-
-// Error generating bindings for constant `uses_golden::EXTERN_CONST`:
-// Unsupported use statement that refers to this type of the entity:
-// uses_golden::EXTERN_CONST of kind Const
-
-// Error generating bindings for constant `uses_golden::EXTERN_CONST`:
-// Unsupported use statement that refers to this type of the entity:
-// uses_golden::EXTERN_CONST of kind Const
-
-// Error generating bindings for constant `uses_golden::EXTERN_STR`: Unsupported
-// use statement that refers to this type of the entity: uses_golden::EXTERN_STR
-// of kind Const
-
-// Error generating bindings for constant `uses_golden::EXTERN_STR`: Unsupported
-// use statement that refers to this type of the entity: uses_golden::EXTERN_STR
-// of kind Const
+using ::extern_crate::EXTERN_CONST;
+constexpr auto RENAMED_EXTERN_CONST = ::extern_crate::EXTERN_CONST;
+using ::extern_crate::EXTERN_STR;
+constexpr auto RENAMED_EXTERN_STR = ::extern_crate::EXTERN_STR;
 
 // Error generating bindings for constant
-// `uses_golden::UNSUPPORTED_EXTERN_CONST`: Unsupported use statement that
-// refers to this type of the entity: uses_golden::UNSUPPORTED_EXTERN_CONST of
-// kind Const
+// `uses_golden::UNSUPPORTED_EXTERN_CONST`: Unable to `use` constant whose
+// bindings failed: const of type `()` cannot be generated as zero-sized consts
+// are not supported in C++.
 
 using X CRUBIT_INTERNAL_RUST_TYPE(":: extern_crate :: X") = ::extern_crate::X;
 using XFromExternCrate CRUBIT_INTERNAL_RUST_TYPE(":: extern_crate :: X") =

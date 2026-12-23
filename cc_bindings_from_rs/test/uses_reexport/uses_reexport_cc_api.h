@@ -146,12 +146,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: uses_reexport_golden :: X1") alignas(4)
 }
 
 namespace uses_reexport::const_reexport {
-
-// Error generating bindings for constant
-// `uses_reexport_golden::const_src::C_CROSS`: Unsupported use statement that
-// refers to this type of the entity: uses_reexport_golden::const_src::C_CROSS
-// of kind Const
-
+using ::uses_reexport::const_src::C_CROSS;
 }
 
 namespace uses_reexport {
@@ -230,11 +225,7 @@ inline ::std::int32_t g2() { return __crubit_internal::__crubit_thunk_g2(); }
 }
 
 namespace uses_reexport::test_mod {
-
-// Error generating bindings for constant `uses_reexport_golden::C_RENAMED`:
-// Unsupported use statement that refers to this type of the entity:
-// uses_reexport_golden::C_RENAMED of kind Const
-
+constexpr auto C_RENAMED = ::uses_reexport::C_ALIAS;
 }
 
 namespace uses_reexport::test_mod {
@@ -261,19 +252,11 @@ inline void ::uses_reexport::G::__crubit_field_offset_assertions() {
 }
 
 namespace uses_reexport::test_mod {
-
-// Error generating bindings for constant `uses_reexport_golden::S_CONST`:
-// Unsupported use statement that refers to this type of the entity:
-// uses_reexport_golden::S_CONST of kind Const
-
+constexpr auto S_CONST = ::uses_reexport::S_CONST_ALIAS;
 }
 
 namespace uses_reexport::test_use_glob {
-
-// Error generating bindings for constant `uses_reexport_golden::C_PUB`:
-// Unsupported use statement that refers to this type of the entity:
-// uses_reexport_golden::C_PUB of kind Const
-
+using ::uses_reexport::C_PUB;
 }
 
 namespace uses_reexport::test_use_glob {

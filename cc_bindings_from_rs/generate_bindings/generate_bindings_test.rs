@@ -1948,8 +1948,15 @@ fn test_generate_bindings_use_const_collides_with_type_alias() {
             pub const FOO: i32 = 1;
         }
         pub mod m_dst {
-            // In Rust types and constants occupy separate namespaces, so this is allowed.
-            // In C++, both `FOO`s will collide, unless Crubit takes care to avoid the collision.
+            // In Rust, types and constants occupy separate namespaces, so this is allowed.
+            // In C++, a type **alias** (`using FOO = ...`) and a constant
+            // cannot share a name in the same namespace, so both `FOO`s will
+            // collide unless Crubit avoids the collision.
+            //
+            // Side-note: Contrast this with a different scenario where a
+            // **type** like `struct FOO` (rather than a type alias) can
+            // co-exist with a constant named `FOO`, as in
+            // `test_generate_bindings_use_const_shadows_struct`.
             pub type FOO = i32;
             pub use super::m_src::FOO;
         }
@@ -1962,7 +1969,7 @@ fn test_generate_bindings_use_const_collides_with_type_alias() {
             quote! {
                 namespace rust_out::m_dst {
                     ...
-                    using FOO CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: m_dst :: FOO") = ::std::int32_t;
+                    using FOO_ CRUBIT_INTERNAL_RUST_TYPE(":: rust_out :: m_dst :: FOO") = ::std::int32_t;
                     ...
                 }
             }
@@ -1972,7 +1979,7 @@ fn test_generate_bindings_use_const_collides_with_type_alias() {
             quote! {
                 namespace rust_out::m_dst {
                     ...
-                    __COMMENT__ "Error generating bindings for constant `m_src::FOO`: Unsupported use statement that refers to this type of the entity: m_src::FOO of kind Const"
+                    using ::rust_out::m_src::FOO;
                     ...
                 }
             }
@@ -2005,7 +2012,7 @@ fn test_generate_bindings_use_const_collides_with_module() {
         assert_cc_matches!(
             bindings.cc_api,
             quote! {
-                namespace rust_out::m_dst::sub {
+                namespace rust_out::m_dst::sub_ {
                     ...
                     ::std::int32_t bar();
                     ...
@@ -2017,7 +2024,7 @@ fn test_generate_bindings_use_const_collides_with_module() {
             quote! {
                 namespace rust_out::m_dst {
                     ...
-                    __COMMENT__ "Error generating bindings for constant `m_src::sub`: Unsupported use statement that refers to this type of the entity: m_src::sub of kind Const"
+                    using ::rust_out::m_src::sub;
                     ...
                 }
             }
@@ -2067,11 +2074,155 @@ fn test_generate_bindings_use_const_shadows_struct() {
             quote! {
                 namespace rust_out::m_dst {
                     ...
-                    __COMMENT__ "Error generating bindings for constant `m_src::FOO`: Unsupported use statement that refers to this type of the entity: m_src::FOO of kind Const"
+                    using ::rust_out::m_src::FOO;
                     ...
                 }
             }
         );
+    });
+}
+
+#[gtest]
+fn test_generate_bindings_use_const_glob_to_crate_root() {
+    let test_src = r#"
+        pub mod sub {
+            pub const C: i32 = 1;
+        }
+        pub use sub::*;
+    "#;
+
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out {
+                    ...
+                    static constexpr ::std::int32_t C = INT32_C(1);
+                    ...
+                }
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::sub {
+                    ...
+                    using ::rust_out::C;
+                    ...
+                }
+            }
+        );
+    });
+}
+
+#[gtest]
+fn test_generate_bindings_use_const_glob_and_rename() {
+    let test_src = r#"
+        pub mod src {
+            pub const X: i32 = 2;
+        }
+        pub mod dst {
+            pub use super::src::*;
+        }
+        pub mod renamed {
+            pub use super::src::X as Y;
+        }
+    "#;
+
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::src {
+                    ...
+                    static constexpr ::std::int32_t X = INT32_C(2);
+                    ...
+                }
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::dst {
+                    ...
+                    using ::rust_out::src::X;
+                    ...
+                }
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::renamed {
+                    ...
+                    constexpr auto Y = ::rust_out::src::X;
+                    ...
+                }
+            }
+        );
+    });
+}
+
+#[gtest]
+fn test_generate_bindings_use_const_cpp_keyword() {
+    let test_src = r#"
+        #![allow(non_upper_case_globals)]
+
+        pub mod kw {
+            pub const r#class: i32 = 3;
+        }
+        pub use kw::*;
+    "#;
+
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out {
+                    ...
+                    static constexpr ::std::int32_t class_ = INT32_C(3);
+                    ...
+                }
+            }
+        );
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::kw {
+                    ...
+                    using ::rust_out::class_;
+                    ...
+                }
+            }
+        );
+    });
+}
+
+#[gtest]
+fn test_generate_bindings_use_const_unsupported() {
+    let test_src = r#"
+        pub mod bad {
+            pub const UNIT: () = ();
+        }
+        pub mod bad_reexport {
+            pub use super::bad::UNIT;
+        }
+    "#;
+
+    test_generated_bindings(test_src, |bindings| {
+        let bindings = bindings.unwrap();
+        assert_cc_matches!(
+            bindings.cc_api,
+            quote! {
+                namespace rust_out::bad {
+                    __COMMENT__ "Error generating bindings for constant `bad::UNIT`: const of type `()` cannot be generated as zero-sized consts are not supported in C++."
+                }
+            }
+        );
+        assert_cc_not_matches!(bindings.cc_api, quote! { bad_reexport });
     });
 }
 

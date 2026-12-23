@@ -50,5 +50,12 @@ TEST(UsesTest, FunctionWithMultipleAliases) {
   uses::other_public_name();
 }
 
+TEST(UsesTest, ReexportExternCrateConst) {
+  static_assert(uses::EXTERN_CONST == 123);
+  static_assert(uses::RENAMED_EXTERN_CONST == 123);
+  EXPECT_EQ(uses::EXTERN_STR, "hello");
+  EXPECT_EQ(uses::RENAMED_EXTERN_STR, "hello");
+}
+
 }  // namespace
 }  // namespace crubit
