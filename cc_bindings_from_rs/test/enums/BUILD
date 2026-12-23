@@ -49,6 +49,7 @@ crubit_cc_test(
     srcs = ["enums_test.cc"],
     deps = [
         ":enums_cc_api",
+        "//support/rs:enum",
         "@googletest//:gtest_main",
     ],
 )
