@@ -219,8 +219,12 @@ class CRUBIT_INTERNAL_RUST_TYPE("&[]", T) CRUBIT_TRIVIAL_ABI CRUBIT_VIEW
   constexpr size_t size() const noexcept { return size_; }
 
   using value_type = ::std::remove_cv_t<T>;
-  using iterator = T* crubit_nullable;
-  using const_iterator = const T* crubit_nullable;
+  // TODO(b/316099902): These should be `crubit_nullable` (they are null for
+  // empty slices), but that makes nullability checks flag range-based for loops
+  // as unsafe. `crubit_nullability_unknown` avoids that. It can't be omitted
+  // because of -Wnullability-completeness.
+  using iterator = T* crubit_nullability_unknown;
+  using const_iterator = const T* crubit_nullability_unknown;
   constexpr iterator begin() const noexcept { return data(); }
   constexpr iterator end() const noexcept { return data() + size(); }
   constexpr const_iterator cbegin() const noexcept { return data(); }
