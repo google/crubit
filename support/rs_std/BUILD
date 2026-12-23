@@ -579,10 +579,13 @@ cpp_api_from_rust_toolchain_bindings(
     compatible_with = ["//buildenv/target:non_prod"],
     cpp_namespace = "rs::alloc",
     crate_name = "alloc",
-    # Prefer //support/rs:rs_alloc.
+    # Prefer //support/rs:rs_alloc. `ignore_all_exports`
+    # prevents build_cleaner from treating this srcless rule as re-exporting
+    # `:rs_core`, which Bazel's layering_check rejects.
     tags = [
         "alt_dep=//support/rs:rs_alloc",
         "avoid_dep",
+        "ignore_all_exports",
     ],
     visibility = ["//visibility:public"],
     deps = [":rs_core"],
@@ -593,10 +596,13 @@ cpp_api_from_rust_toolchain_bindings(
     compatible_with = ["//buildenv/target:non_prod"],
     cpp_namespace = "rs::std",
     crate_name = "std",
-    # Prefer //support/rs:rs_std.
+    # Prefer //support/rs:rs_std. `ignore_all_exports`
+    # prevents build_cleaner from treating this srcless rule as re-exporting
+    # `:rs_alloc`/`:rs_core`, which Bazel's layering_check rejects.
     tags = [
         "alt_dep=//support/rs:rs_std",
         "avoid_dep",
+        "ignore_all_exports",
     ],
     visibility = ["//visibility:public"],
     deps = [
