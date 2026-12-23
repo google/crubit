@@ -146,4 +146,16 @@ struct TrivialDefaultNotUnpin {
   const int* p;
 };
 
+enum class Color : int { kRed = 0, kGreen = 1, kBlue = 2 };
+
+class EnumField {
+ public:
+  explicit EnumField(Color color) : color_(color) {}
+  Color color() const { return color_; }
+  void set_color(Color color) { color_ = color; }
+
+ private:
+  Color color_;
+};
+
 #endif  // CRUBIT_RS_BINDINGS_FROM_CC_TEST_FUNCTION_SEMANTIC_IMPORT_SEMANTIC_IMPORT_H_

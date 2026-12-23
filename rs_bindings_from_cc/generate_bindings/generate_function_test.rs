@@ -4574,6 +4574,60 @@ fn test_thunkless_accessors_non_const_getter() -> Result<()> {
 }
 
 #[gtest]
+fn test_thunkless_accessors_enum() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        enum class Color : int { kRed = 0, kGreen = 1 };
+        class S {
+         public:
+          Color color() const { return color_; }
+          void set_color(Color color) { color_ = color; }
+         private:
+          Color color_ = Color::kRed;
+        };
+        "#,
+    )?;
+    let ir = make_test_ir_dependency(&proto, Some("thunkless_accessors"))?;
+    let BindingsTokens { rs_api, rs_api_impl } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            (&raw const *__this).cast::<crate::Color>().read()
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            (&raw mut *__this).cast::<crate::Color>().write(color)
+        }
+    );
+    assert_cc_not_matches!(rs_api_impl, quote! { __this->color() });
+    assert_cc_not_matches!(rs_api_impl, quote! { __this->set_color(color) });
+    Ok(())
+}
+
+#[gtest]
+fn test_thunkless_accessors_volatile_keeps_thunk() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        class S {
+         public:
+          int vol() const { return vol_; }
+          void set_vol(int v) { vol_ = v; }
+         private:
+          volatile int vol_ = 0;
+        };
+        "#,
+    )?;
+    let ir = make_test_ir_dependency(&proto, Some("thunkless_accessors"))?;
+    let BindingsTokens { rs_api: _, rs_api_impl } = generate_bindings_tokens_for_test(ir)?;
+    // `volatile` fields must keep their C++ thunks.
+    assert_cc_matches!(rs_api_impl, quote! { __this->vol() });
+    assert_cc_matches!(rs_api_impl, quote! { __this->set_vol(v) });
+    Ok(())
+}
+
+#[gtest]
 fn test_thunkless_accessors_disabled() -> Result<()> {
     let BindingsTokens { rs_api, rs_api_impl } = generate_bindings_tokens_from_cc(
         r#"

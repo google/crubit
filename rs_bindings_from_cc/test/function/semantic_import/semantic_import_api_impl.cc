@@ -166,4 +166,12 @@ extern "C" void __rust_thunk___ZN22TrivialDefaultNotUnpinD1Ev(
   std::destroy_at(__this);
 }
 
+static_assert(CRUBIT_SIZEOF(class EnumField) == 4);
+static_assert(alignof(class EnumField) == 4);
+
+extern "C" void __rust_thunk___ZN9EnumFieldC1E5Color(class EnumField* __this,
+                                                     Color color) {
+  crubit::construct_at(__this, color);
+}
+
 #pragma clang diagnostic pop
