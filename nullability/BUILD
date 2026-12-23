@@ -10,6 +10,7 @@ cc_library(
     hdrs = ["ast_helpers.h"],
     visibility = ["//nullability/inference:__pkg__"],
     deps = [
+        ":type_nullability",
         "@llvm-project//clang:ast",
         "@llvm-project//clang:basic",
     ],
@@ -68,6 +69,7 @@ cc_library(
     hdrs = ["pointer_nullability_matchers.h"],
     visibility = ["//visibility:private"],
     deps = [
+        ":ast_helpers",
         ":type_nullability",
         "@llvm-project//clang:ast",
         "@llvm-project//clang:ast_matchers",

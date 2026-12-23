@@ -18,7 +18,12 @@ TEST(PointerNullabilityTest, ReturnStatements) {
     }
   )cc"));
   EXPECT_TRUE(checkDiagnostics(R"cc(
-    int *_Nonnull target(int *_Nonnull ptr_nonnull) {
+    int* _Nonnull target() {
+      return {};  // [[unsafe]]
+    }
+  )cc"));
+  EXPECT_TRUE(checkDiagnostics(R"cc(
+    int* _Nonnull target(int* _Nonnull ptr_nonnull) {
       return ptr_nonnull;
     }
   )cc"));

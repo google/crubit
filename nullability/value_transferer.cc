@@ -1466,6 +1466,8 @@ buildValueTransferer() {
                                              transferNullPointer)
       .CaseOfCFGStmt<ImplicitValueInitExpr>(isRawPointerImplicitValueInit(),
                                             transferNullPointer)
+      .CaseOfCFGStmt<InitListExpr>(isRawPointerEmptyInitList(),
+                                   transferNullPointer)
       .CaseOfCFGStmt<CXXDefaultInitExpr>(isNullPointerDefaultInit(),
                                          transferNullPointer)
       .CaseOfCFGStmt<UnaryOperator>(isPointerIncOrDec(),

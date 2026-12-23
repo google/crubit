@@ -5,6 +5,7 @@
 #ifndef CRUBIT_NULLABILITY_POINTER_NULLABILITY_MATCHERS_H_
 #define CRUBIT_NULLABILITY_POINTER_NULLABILITY_MATCHERS_H_
 
+#include "nullability/ast_helpers.h"
 #include "nullability/type_nullability.h"
 #include "clang/AST/Decl.h"
 #include "clang/AST/DeclCXX.h"
@@ -51,6 +52,10 @@ AST_MATCHER(Stmt, isRawPointerImplicitValueInit) {
   const auto* ValueInit = dyn_cast<ImplicitValueInitExpr>(&Node);
   return ValueInit != nullptr &&
          isSupportedRawPointerType(ValueInit->getType());
+}
+
+AST_MATCHER(Stmt, isRawPointerEmptyInitList) {
+  return isEmptyBraceInitOfRawPointer(Node);
 }
 
 AST_MATCHER(QualType, isNullPtrType) { return Node->isNullPtrType(); }

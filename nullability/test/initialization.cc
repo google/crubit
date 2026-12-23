@@ -9,6 +9,18 @@
 TEST void valueInitializedPointerIsNull() {
   using Pointer = int *;
   provable(Pointer() == nullptr);
+  provable(Pointer{} == nullptr);
+
+  int* X{};
+  nullable(X);
+  int* Y = {};
+  nullable(Y);
+
+  int A = 0;
+  int* Z{&A};
+  nonnull(Z);
+  Z = {};
+  nullable(Z);
 }
 
 template <class>

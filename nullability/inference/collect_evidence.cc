@@ -555,7 +555,10 @@ static bool isOrIsConstructedFromNullPointerConstant(const Expr *absl_nonnull E,
   if (auto *BindTemp = dyn_cast<CXXBindTemporaryExpr>(SubExpr)) {
     SubExpr = BindTemp->getSubExpr();
   }
-  auto *CE = dyn_cast<CXXConstructExpr>(SubExpr->IgnoreImpCasts());
+  SubExpr = SubExpr->IgnoreImpCasts();
+  // `isNullPointerConstant` does not recognize `{}`.
+  if (isEmptyBraceInitOfRawPointer(*SubExpr)) return true;
+  auto* CE = dyn_cast<CXXConstructExpr>(SubExpr);
   if (!CE) return false;
   return CE != nullptr && CE->getNumArgs() == 1 &&
          CE->getArg(0)->isNullPointerConstant(

@@ -13,12 +13,13 @@ namespace {
 TEST(PointerNullabilityTest, CallExprParamAssignment) {
   // free function with single param
   EXPECT_TRUE(checkDiagnostics(R"cc(
-    void takeNonnull(int *_Nonnull);
-    void takeNullable(int *_Nullable);
-    void takeUnannotated(int *);
-    void target(int *_Nonnull ptr_nonnull, int *_Nullable ptr_nullable,
-                int *ptr_unannotated) {
+    void takeNonnull(int* _Nonnull);
+    void takeNullable(int* _Nullable);
+    void takeUnannotated(int*);
+    void target(int* _Nonnull ptr_nonnull, int* _Nullable ptr_nullable,
+                int* ptr_unannotated) {
       takeNonnull(nullptr);  // [[unsafe]]
+      takeNonnull({});       // [[unsafe]]
       takeNonnull(ptr_nonnull);
       takeNonnull(ptr_nullable);  // [[unsafe]]
       takeNonnull(ptr_unannotated);

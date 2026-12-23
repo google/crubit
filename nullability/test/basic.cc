@@ -82,6 +82,14 @@ TEST(PointerNullabilityTest, DerefNullPtr) {
       *x;  // [[unsafe]]
     }
   )cc"));
+
+  // empty braces
+  EXPECT_TRUE(checkDiagnostics(R"cc(
+    void target() {
+      int* x{};
+      *x;  // [[unsafe]]
+    }
+  )cc"));
 }
 
 TEST(PointerNullabilityTest, DerefAddrOf) {
@@ -240,17 +248,18 @@ TEST(PointerNullabilityTest, DeclarationWithInit) {
     // fixing b/395869919, we should address both and remove the TODO below to
     // enable the [[unsafe]] expectation for the initialization of
     // global_nonnull with nullptr.
-    int *_Nonnull global_nonnull = nullptr;  // TODO: b/395869919 - [[unsafe]]
-    int *_Nonnull global_nonnull_safe = new int;
-    int *_Nullable global_nullable = nullptr;
-    int *global_unknown = nullptr;
+    int* _Nonnull global_nonnull = nullptr;  // TODO: b/395869919 - [[unsafe]]
+    int* _Nonnull global_nonnull_safe = new int;
+    int* _Nullable global_nullable = nullptr;
+    int* global_unknown = nullptr;
 
-    void target(int *_Nullable nullable) {
-      int *_Nonnull local_nonnull_decl_with_init = nullptr;  // [[unsafe]]
-      int *_Nonnull local_nonnull_decl_with_init_nullable = nullable;  // [[unsafe]]
-      int *_Nonnull a = nullptr,  // [[unsafe]]
-          *_Nonnull b = nullptr;  // [[unsafe]]
-      int *_Nonnull c = new int;
+    void target(int* _Nullable nullable) {
+      int* _Nonnull local_nonnull_decl_with_init = nullptr;  // [[unsafe]]
+      int* _Nonnull local_nonnull_decl_with_init_nullable = nullable;  // [[unsafe]]
+      int* _Nonnull a = nullptr,   // [[unsafe]]
+          * _Nonnull b = nullptr;  // [[unsafe]]
+      int* _Nonnull c = new int;
+      int* _Nonnull d{};  // [[unsafe]]
     }
   )cc"));
 

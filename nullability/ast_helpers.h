@@ -9,13 +9,23 @@
 
 #include <type_traits>
 
+#include "nullability/type_nullability.h"
 #include "clang/AST/Decl.h"
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/Expr.h"
 #include "clang/AST/ExprCXX.h"
+#include "clang/AST/Stmt.h"
 #include "clang/Basic/LLVM.h"
 
 namespace clang::tidy::nullability {
+
+/// Returns true if `S` is an empty initializer list (`{}`) of raw pointer type,
+/// which value-initializes the pointer to null.
+inline bool isEmptyBraceInitOfRawPointer(const Stmt& S) {
+  const auto* InitList = dyn_cast<InitListExpr>(&S);
+  return InitList != nullptr && InitList->hasZeroInits() &&
+         isSupportedRawPointerType(InitList->getType());
+}
 
 /// Jointly iterates over the parameters and arguments of a CallExpr or
 /// CXXConstructExpr.

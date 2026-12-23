@@ -1754,6 +1754,24 @@ TEST(CollectEvidenceFromDefinitionTest, DefaultFieldInitializerNullptr) {
                   fieldNamed("Target::I"))));
 }
 
+TEST(CollectEvidenceFromDefinitionTest, DefaultFieldInitializerEmptyBraces) {
+  static constexpr llvm::StringRef Src = R"cc(
+    struct Target {
+      Target() {};
+      int* I{};
+      int* J = {};
+    };
+  )cc";
+  EXPECT_THAT(
+      collectFromDefinitionMatching(cxxConstructorDecl(isDefaultConstructor()),
+                                    Src),
+      UnorderedElementsAre(
+          evidence(Slot(0), Evidence::NULLPTR_DEFAULT_MEMBER_INITIALIZER,
+                   fieldNamed("Target::I")),
+          evidence(Slot(0), Evidence::NULLPTR_DEFAULT_MEMBER_INITIALIZER,
+                   fieldNamed("Target::J"))));
+}
+
 TEST(CollectEvidenceFromDefinitionTest, DefaultFieldInitializerNullable) {
   static constexpr llvm::StringRef Src = R"cc(
     Nullable<int*> G;
@@ -5148,6 +5166,16 @@ TEST(CollectEvidenceFromDeclarationTest, DefaultArgumentZeroLiteral) {
   EXPECT_THAT(collectFromTargetFuncDecl(Src),
               UnorderedElementsAre(
                   evidence(paramSlot(0), Evidence::NULLABLE_ARGUMENT)));
+}
+
+TEST(CollectEvidenceFromDeclarationTest, DefaultArgumentEmptyBraces) {
+  static constexpr llvm::StringRef Src = R"cc(
+    void target(int* = {}, int* const& = {});
+  )cc";
+  EXPECT_THAT(collectFromTargetFuncDecl(Src),
+              UnorderedElementsAre(
+                  evidence(paramSlot(0), Evidence::NULLABLE_ARGUMENT),
+                  evidence(paramSlot(1), Evidence::NULLABLE_ARGUMENT)));
 }
 
 TEST(CollectEvidenceFromDeclarationTest, DefaultArgumentAnnotatedVariable) {
