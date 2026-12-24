@@ -3545,6 +3545,159 @@ fn test_const_non_aggregate_struct_fails() {
 }
 
 #[gtest]
+fn test_const_transparent_cpp_layout_equivalent_scalar() {
+    let test_src = r#"
+        #[derive(Clone, Copy)]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=::some_ns::Wrapper<{T}>")]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=some_ns/wrapper.h")]
+        #[repr(transparent)]
+        pub struct Wrapper<T>(pub T);
+
+        pub const U8: Wrapper<u8> = Wrapper(127);
+        pub const BOOL: Wrapper<bool> = Wrapper(true);
+        pub const F32: Wrapper<f32> = Wrapper(1.5);
+        pub const F64: Wrapper<f64> = Wrapper(-2.5);
+    "#;
+    test_generated_bindings(test_src, |bindings| {
+        let cc_api = &bindings.unwrap().cc_api;
+        assert_cc_matches!(cc_api, quote! { __HASH_TOKEN__ include <bit> });
+        assert_cc_matches!(
+            cc_api,
+            quote! {
+                static constexpr ::some_ns::Wrapper<::std::uint8_t> U8 =
+                    ::std::bit_cast<::some_ns::Wrapper<::std::uint8_t>>(
+                        static_cast<::std::uint8_t>(127));
+            }
+        );
+        assert_cc_matches!(
+            cc_api,
+            quote! {
+                static constexpr ::some_ns::Wrapper<bool> BOOL =
+                    ::std::bit_cast<::some_ns::Wrapper<bool>>(static_cast<bool>(true));
+            }
+        );
+        assert_cc_matches!(
+            cc_api,
+            quote! {
+                static constexpr ::some_ns::Wrapper<float> F32 =
+                    ::std::bit_cast<::some_ns::Wrapper<float>>(static_cast<float>(1.5f));
+            }
+        );
+        assert_cc_matches!(
+            cc_api,
+            quote! {
+                static constexpr ::some_ns::Wrapper<double> F64 =
+                    ::std::bit_cast<::some_ns::Wrapper<double>>(static_cast<double>(-2.5));
+            }
+        );
+        assert_cc_matches!(
+            cc_api,
+            quote! {
+                static_assert(
+                    sizeof(::some_ns::Wrapper<double>) == 8
+                        && alignof(::some_ns::Wrapper<double>) == 8,
+                    "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
+            }
+        );
+    });
+}
+
+#[gtest]
+fn test_const_nested_cpp_layout_equivalent_scalar() {
+    let test_src = r#"
+        #[derive(Clone, Copy, Default)]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=::some_ns::Wrapper")]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=some_ns/wrapper.h")]
+        #[repr(transparent)]
+        pub struct Wrapper(pub u16);
+
+        pub struct Outer {
+            pub inner: Wrapper,
+            pub b: i32,
+        }
+        pub const NESTED: Outer = Outer { inner: Wrapper(3), b: 20 };
+        pub const ARR: [Wrapper; 2] = [Wrapper(4), Wrapper(5)];
+    "#;
+    test_generated_bindings(test_src, |bindings| {
+        let cc_api = &bindings.unwrap().cc_api;
+        assert_cc_matches!(
+            cc_api,
+            quote! {
+                static constexpr ::rust_out::Outer NESTED =
+                    ::rust_out::Outer {
+                        .inner = ::std::bit_cast<::some_ns::Wrapper>(
+                            static_cast<::std::uint16_t>(3)),
+                        .b = INT32_C(20)
+                    };
+            }
+        );
+        assert_cc_matches!(
+            cc_api,
+            quote! {
+                static constexpr ::std::array<::some_ns::Wrapper, 2> ARR =
+                    ::std::array<::some_ns::Wrapper, 2> {
+                        ::std::bit_cast<::some_ns::Wrapper>(static_cast<::std::uint16_t>(4)),
+                        ::std::bit_cast<::some_ns::Wrapper>(static_cast<::std::uint16_t>(5))
+                    };
+            }
+        );
+        // One check per const, even though `ARR` has two elements.
+        expect_eq!(cc_api.to_string().matches("alignof (:: some_ns :: Wrapper) == 2").count(), 2);
+    });
+}
+
+#[gtest]
+fn test_const_unsupported_cpp_layout_equivalent_struct_fails() {
+    let test_src = r#"
+        #[derive(Clone, Copy)]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=::some_ns::ReprC")]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=some_ns/types.h")]
+        #[repr(C)]
+        pub struct ReprC(pub i32);
+        pub const REPR_C: ReprC = ReprC(1);
+
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=::some_ns::NonCopy")]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=some_ns/types.h")]
+        #[repr(transparent)]
+        pub struct NonCopy(pub i32);
+        pub const NON_COPY: NonCopy = NonCopy(2);
+
+        #[derive(Clone, Copy)]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=::some_ns::NonScalar")]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=some_ns/types.h")]
+        #[repr(transparent)]
+        pub struct NonScalar(pub [u8; 4]);
+        pub const NON_SCALAR: NonScalar = NonScalar([1, 2, 3, 4]);
+
+        #[derive(Clone, Copy)]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=const int*")]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: include_path=some_ns/types.h")]
+        #[repr(transparent)]
+        pub struct Pointer(pub *const i32);
+        pub const POINTER: Pointer = Pointer(std::ptr::null());
+    "#;
+    test_generated_bindings(test_src, |bindings| {
+        let cc_api = &bindings.unwrap().cc_api;
+        assert_cc_not_matches!(cc_api, quote! { static constexpr ::some_ns::ReprC REPR_C });
+        assert_cc_not_matches!(cc_api, quote! { static constexpr ::some_ns::NonCopy NON_COPY });
+        assert_cc_not_matches!(cc_api, quote! { static constexpr ::some_ns::NonScalar NON_SCALAR });
+        let cc_api_str = cc_api.to_string();
+        for (name, reason) in [
+            ("ReprC", "is not `#[repr(transparent)]`"),
+            ("NonCopy", "is not `Copy`"),
+            ("NonScalar", "does not wrap a bool, integer, or float"),
+            ("Pointer", "maps to a C++ pointer type"),
+        ] {
+            let msg = cc_api_str
+                .split("const of type `")
+                .find(|msg| msg.split('`').next().is_some_and(|ty| ty.ends_with(name)))
+                .unwrap_or_default();
+            expect_that!(msg, contains_substring(reason), "for {name}");
+        }
+    });
+}
+
+#[gtest]
 fn test_const_float() {
     let test_src = r#"
         pub const WHOLE_F32: f32 = 64.0;

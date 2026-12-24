@@ -124,7 +124,7 @@ fn ident_for_each(prefix: &str, n: usize) -> Vec<Ident> {
 
 /// Returns a `static_assert` verifying that a `cpp_layout_equivalent` type has the same size and
 /// alignment in C++ as in Rust.
-fn check_cpp_layout_equivalent_type_layout<'tcx>(
+pub fn check_cpp_layout_equivalent_type_layout<'tcx>(
     db: &BindingsGenerator<'tcx>,
     ty: Ty<'tcx>,
 ) -> Result<CcSnippet<'tcx>> {
