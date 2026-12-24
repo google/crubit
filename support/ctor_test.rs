@@ -1639,3 +1639,11 @@ fn test_rust_move_ref_ctor_unsafe_new_manual_slot() {
     drop(unused);
     expect_eq!(drops.get(), 2);
 }
+
+#[gtest]
+fn test_ctor_macro_generic_tuple_struct() {
+    #[recursively_pinned]
+    struct MyStruct<T>(T);
+    let my_struct = emplace!(ctor!(MyStruct::<u32>(42)));
+    assert_eq!(my_struct.0, 42);
+}
