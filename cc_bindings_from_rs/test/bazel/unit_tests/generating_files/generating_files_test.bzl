@@ -13,6 +13,10 @@ load(
 )
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load(
+    "//cc_bindings_from_rs/bazel_support:cc_bindings_from_rust_aspect.bzl",
+    "private_common_attrs",
+)
+load(
     "//cc_bindings_from_rs/bazel_support:providers.bzl",
     "CcBindingsFromRustInfo",
 )
@@ -264,6 +268,56 @@ def _path_mapping_test_impl(ctx):
 
 path_mapping_test = crubit_make_analysis_test(_path_mapping_test_impl)
 
+_RUSTFMT_TEST_ATTRS = {
+    "_rustfmt": private_common_attrs["_rustfmt"],
+    "_rustfmt_cfg": private_common_attrs["_rustfmt_cfg"],
+}
+
+def _rs_impl_formatting_default_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    bindings_action = _find_action_by_mnemonic(env, "CcBindingsFromRust")
+    cmdline = bindings_action.argv
+    inputs = [i.short_path for i in bindings_action.inputs.to_list()]
+    rustfmt = ctx.executable._rustfmt.short_path
+    rustfmt_cfg = ctx.file._rustfmt_cfg.short_path
+
+    asserts.false(env, "--rustfmt-exe-path" in cmdline, "Expected no --rustfmt-exe-path by default: %s" % cmdline)
+    asserts.false(env, "--rustfmt-config-path" in cmdline, "Expected no --rustfmt-config-path by default: %s" % cmdline)
+    asserts.false(env, rustfmt_cfg in inputs, "Expected no rustfmt config (%s) input by default: %s" % (rustfmt_cfg, inputs))
+    asserts.false(env, rustfmt in inputs, "Expected no rustfmt binary (%s) input by default: %s" % (rustfmt, inputs))
+    asserts.true(env, "--clang-format-exe-path" in cmdline, "Expected --clang-format-exe-path by default: %s" % cmdline)
+
+    return analysistest.end(env)
+
+rs_impl_formatting_default_test = crubit_make_analysis_test(
+    _rs_impl_formatting_default_test_impl,
+    attrs = _RUSTFMT_TEST_ATTRS,
+)
+
+def _rs_impl_formatting_golden_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    bindings_action = _find_action_by_mnemonic(env, "CcBindingsFromRust")
+    cmdline = bindings_action.argv
+    inputs = [i.short_path for i in bindings_action.inputs.to_list()]
+    rustfmt = ctx.executable._rustfmt.short_path
+    rustfmt_cfg = ctx.file._rustfmt_cfg.short_path
+
+    asserts.true(env, "--rustfmt-exe-path" in cmdline, "Expected --rustfmt-exe-path for golden tests: %s" % cmdline)
+    asserts.true(env, "--rustfmt-config-path" in cmdline, "Expected --rustfmt-config-path for golden tests: %s" % cmdline)
+    asserts.true(env, rustfmt_cfg in inputs, "Expected rustfmt config (%s) input for golden tests: %s" % (rustfmt_cfg, inputs))
+    asserts.true(env, rustfmt in inputs, "Expected rustfmt binary (%s) input for golden tests: %s" % (rustfmt, inputs))
+    asserts.true(env, "--clang-format-exe-path" in cmdline, "Expected --clang-format-exe-path for golden tests: %s" % cmdline)
+
+    return analysistest.end(env)
+
+rs_impl_formatting_golden_test = crubit_make_analysis_test(
+    _rs_impl_formatting_golden_test_impl,
+    attrs = _RUSTFMT_TEST_ATTRS,
+    config_settings = {
+        str(Label("//common/bazel_support:is_golden_test")): True,
+    },
+)
+
 def _skips_non_library_target_test_impl(ctx):
     env = analysistest.begin(ctx)
     target_under_test = analysistest.target_under_test(env)
@@ -357,6 +411,16 @@ def _tests():
         target_under_test = ":rusty_lib_bindings",
     )
 
+    rs_impl_formatting_default_test(
+        name = "rs_impl_formatting_default_test",
+        target_under_test = ":rusty_lib_bindings",
+    )
+
+    rs_impl_formatting_golden_test(
+        name = "rs_impl_formatting_golden_test",
+        target_under_test = ":rusty_lib_bindings",
+    )
+
     skips_non_library_target_test(
         name = "skips_rust_test_test",
         target_under_test = ":rusty_test_bindings",
@@ -390,6 +454,8 @@ def generating_files_test(name):
             ":header_generation_test",
             ":cmdline_flags_test",
             ":path_mapping_test",
+            ":rs_impl_formatting_default_test",
+            ":rs_impl_formatting_golden_test",
             ":skips_rust_test_test",
             ":skips_rust_crate_test_test",
             ":skips_rust_binary_test",

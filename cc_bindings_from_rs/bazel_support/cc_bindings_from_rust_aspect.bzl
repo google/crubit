@@ -359,10 +359,13 @@ def generate_bindings(ctx, dep_bindings_infos, config, label, features, cli_flag
 
     crubit_args.add("--crubit-support-path-format", "\"support/{header}\"")
 
+    is_golden_test = is_golden_test_override if is_golden_test_override != None else ctx.attr._is_golden_test[BuildSettingInfo].value
+
     if ctx.executable._clang_format:
         crubit_args.add("--clang-format-exe-path", ctx.executable._clang_format)
-    crubit_args.add("--rustfmt-exe-path", ctx.file._rustfmt)
-    crubit_args.add("--rustfmt-config-path", ctx.file._rustfmt_cfg)
+    if is_golden_test:
+        crubit_args.add("--rustfmt-exe-path", ctx.file._rustfmt)
+        crubit_args.add("--rustfmt-config-path", ctx.file._rustfmt_cfg)
 
     for dep_bindings_info in dep_bindings_infos:
         dep_key = _dep_crate_key(dep_bindings_info, use_label_encoded_names_for_deps)
@@ -431,7 +434,6 @@ def generate_bindings(ctx, dep_bindings_infos, config, label, features, cli_flag
 
     crubit_args.add("--enable-rmeta-interface")
     crubit_args.add("--portable-abi-compatible")
-    is_golden_test = is_golden_test_override if is_golden_test_override != None else ctx.attr._is_golden_test[BuildSettingInfo].value
     if is_golden_test:
         crubit_args.add("--is-golden-test")
     toolchain = ctx.toolchains[CC_BINDINGS_FROM_RS_TOOLCHAIN_TYPE]
@@ -461,14 +463,14 @@ def generate_bindings(ctx, dep_bindings_infos, config, label, features, cli_flag
         ctx.actions.run(
             outputs = outputs,
             inputs = depset(
-                [f for f in [ctx.file._rustfmt_cfg, self_rmeta] if f != None] + [
+                [f for f in ([ctx.file._rustfmt_cfg] if is_golden_test else []) + [self_rmeta] if f != None] + [
                     _aliasable_dep_to_file(d)
                     for d in dep_extra_named_deps.to_list()
                 ],
                 transitive = [inputs],
             ),
             env = action_env,
-            tools = [toolchain.binary, ctx.executable._rustfmt, ctx.executable._clang_format],
+            tools = [toolchain.binary, ctx.executable._clang_format] + ([ctx.executable._rustfmt] if is_golden_test else []),
             executable = ctx.executable._process_wrapper,
             mnemonic = "CcBindingsFromRust",
             progress_message = "Generating C++ bindings from Rust: %s" % h_out_file,
