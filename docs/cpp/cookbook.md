@@ -526,8 +526,8 @@ removed from consideration by Crubit. Once disabled, Crubit will avoid reading
 the header directly, although it is still included via `#include` preprocessor
 directives.
 
-Add the target name and header name to `public_headers_to_remove` in
-rs_bindings_from_cc/bazel_support/rust_bindings_from_cc_aspect.bzl.
+Add the target name and header name to `PUBLIC_HEADERS_TO_REMOVE` in
+rs_bindings_from_cc/bazel_support/denylists/public_headers_to_remove.bzl.
 See the example in
 rs_bindings_from_cc/test/disable/disable_header/.
 
