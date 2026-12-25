@@ -93,12 +93,6 @@ static_assert((struct crubit::test::ItemUnpin &
 static_assert(CRUBIT_SIZEOF(class crubit::test::ContainerUnpinItemNonUnpin) ==
               48);
 static_assert(alignof(class crubit::test::ContainerUnpinItemNonUnpin) == 8);
-static_assert(
-    CRUBIT_OFFSET_OF(items_storage_,
-                     class crubit::test::ContainerUnpinItemNonUnpin) == 0);
-static_assert(
-    CRUBIT_OFFSET_OF(items_, class crubit::test::ContainerUnpinItemNonUnpin) ==
-    40);
 
 extern "C" void
 __rust_thunk___ZN6crubit4test26ContainerUnpinItemNonUnpinC1ERKS1_(
