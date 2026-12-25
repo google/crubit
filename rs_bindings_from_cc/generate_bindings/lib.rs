@@ -1916,17 +1916,18 @@ fn generate_dyn_callable_invoker_and_manager_decls(
     );
     let params = param_idents
         .iter()
-        .zip(callable.param_types.iter())
-        .map(|(param_ident, param_type)| -> Option<TokenStream> {
+        .enumerate()
+        .map(|(i, param_ident)| -> Option<TokenStream> {
+            let param_type = callable.cpp_param_type(i);
             match param_type.passing_convention() {
                 PassingConvention::AbiCompatible => {
                     let param_type_tokens =
-                        cpp_type_name::format_cpp_type_with_references(param_type, db).ok()?;
+                        cpp_type_name::format_cpp_type_with_references(&param_type, db).ok()?;
                     Some(quote! { , #param_type_tokens #param_ident })
                 }
                 PassingConvention::LayoutCompatible => {
                     let param_type_tokens =
-                        cpp_type_name::format_cpp_type_with_references(param_type, db).ok()?;
+                        cpp_type_name::format_cpp_type_with_references(&param_type, db).ok()?;
                     Some(quote! { , #param_type_tokens* #param_ident })
                 }
                 PassingConvention::ComposablyBridged => {
@@ -2327,8 +2328,9 @@ fn generate_any_invocable_invoker_def(
     let mut arg_exprs = Vec::with_capacity(param_idents.len());
     let params = param_idents
         .iter()
-        .zip(callable.param_types.iter())
-        .map(|(param_ident, param_type)| -> Option<TokenStream> {
+        .enumerate()
+        .map(|(i, param_ident)| -> Option<TokenStream> {
+            let param_type = callable.cpp_param_type(i);
             match param_type.passing_convention() {
                 PassingConvention::AbiCompatible => {
                     if param_type.as_rvalue_referee().is_some() {
@@ -2338,7 +2340,7 @@ fn generate_any_invocable_invoker_def(
                         arg_exprs.push(quote! { #param_ident });
                     };
                     let param_type_tokens =
-                        cpp_type_name::format_cpp_type_with_references(param_type, db).ok()?;
+                        cpp_type_name::format_cpp_type_with_references(&param_type, db).ok()?;
                     Some(quote! { , #param_type_tokens #param_ident })
                 }
                 PassingConvention::LayoutCompatible => {
@@ -2348,11 +2350,11 @@ fn generate_any_invocable_invoker_def(
                     ));
                     arg_exprs.push(quote! { ::crubit::UnsafeTakeValue(#param_ident) });
                     let param_type_tokens =
-                        cpp_type_name::format_cpp_type_with_references(param_type, db).ok()?;
+                        cpp_type_name::format_cpp_type_with_references(&param_type, db).ok()?;
                     Some(quote! { , #param_type_tokens* #param_ident })
                 }
                 PassingConvention::ComposablyBridged => {
-                    let crubit_abi_type = db.crubit_abi_type(RsTypeKind::clone(param_type)).ok()?;
+                    let crubit_abi_type = db.crubit_abi_type(param_type).ok()?;
                     let crubit_abi_type_tokens = CrubitAbiTypeToCppTokens(crubit_abi_type);
                     let crubit_abi_type_expr_tokens = CrubitAbiTypeToCppExprTokens(crubit_abi_type);
                     arg_exprs.push(quote! { ::crubit::internal::Decode<#crubit_abi_type_tokens>(#crubit_abi_type_expr_tokens, #param_ident) });
