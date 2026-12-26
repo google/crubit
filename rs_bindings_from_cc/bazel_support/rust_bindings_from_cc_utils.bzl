@@ -181,7 +181,8 @@ def generate_and_compile_bindings(
         extra_hdrs = [],
         compile_textually = False,
         exported_cc_infos = [],
-        support_cc_infos = []):
+        support_cc_infos = [],
+        format_generated_bindings = True):
     """Runs the bindings generator.
 
     Args:
@@ -238,6 +239,8 @@ def generate_and_compile_bindings(
       support_cc_infos: list[CcInfo]: This target's `cpp_deps` and the
         `support_cc_info` of its bindings deps. They are exported transitively through
         `RustBindingsFromCcInfo.support_cc_info` and `RustBindingsFromCcInfo.cc_info`.
+      format_generated_bindings: Whether to format generated `*_rust_api_impl.cc` and
+        `*_rust_api.rs` files with `clang-format` and `rustfmt`.
     Returns:
       A RustBindingsFromCcInfo containing the result of the compilation of the generated source
       files, as well a GeneratedBindingsInfo provider containing the generated source files.
@@ -310,6 +313,7 @@ def generate_and_compile_bindings(
         extra_rs_bindings_from_cc_cli_flags = extra_rs_bindings_from_cc_cli_flags,
         use_header_modules = use_header_modules,
         per_file_copts = per_file_copts,
+        format_generated_bindings = format_generated_bindings,
     )
 
     # Relocate the rs files so that they can be read by rustc using relative paths.

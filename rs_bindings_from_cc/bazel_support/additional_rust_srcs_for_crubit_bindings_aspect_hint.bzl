@@ -104,7 +104,8 @@ def make_additional_rust_srcs_provider(
         rustc_flags = [],
         rustc_env = {},
         rustc_env_files = [],
-        crubit_target = ""):
+        crubit_target = "",
+        format_generated_bindings = True):
     return AdditionalRustSrcsProviderInfo(
         srcs = srcs,
         compile_data = compile_data,
@@ -131,6 +132,7 @@ def make_additional_rust_srcs_provider(
         root_namespaces = root_namespaces,
         aliases = aliases,
         crubit_target = crubit_target,
+        format_generated_bindings = format_generated_bindings,
     )
 
 def _additional_rust_srcs_for_crubit_bindings_impl(ctx):
@@ -177,6 +179,7 @@ def _additional_rust_srcs_for_crubit_bindings_impl(ctx):
         rustc_env = ctx.attr.rustc_env,
         rustc_env_files = ctx.files.rustc_env_files,
         crubit_target = ctx.attr.crubit_target,
+        format_generated_bindings = ctx.attr.format_generated_bindings,
     )]
     crubit_features = []
     for hint in ctx.attr.crubit_features:
@@ -282,6 +285,11 @@ _additional_rust_srcs_for_crubit_bindings_rule = rule(
             mandatory = False,
             default = "",
         ),
+        "format_generated_bindings": attr.bool(
+            doc = "Whether to format generated `*_rust_api_impl.cc` and `*_rust_api.rs` files with `clang-format` and `rustfmt`.",
+            mandatory = False,
+            default = True,
+        ),
     },
     implementation = _additional_rust_srcs_for_crubit_bindings_impl,
     provides = [AdditionalRustSrcsProviderInfo],
@@ -307,6 +315,7 @@ def additional_rust_srcs_for_crubit_bindings(
         aliases = {},
         warn_on_raw_cc_deps = False,
         crubit_target = "",
+        format_generated_bindings = True,
         **kwargs):
     """
     Defines an aspect hint that is used to pass extra Rust source files to `rs_bindings_from_cc` tool's `extra_rs_srcs` CLI argument.
@@ -368,6 +377,7 @@ def additional_rust_srcs_for_crubit_bindings(
         warn_on_raw_cc_deps: Whether to emit a warning when a direct dependency in `deps` is a raw C++ library without Rust bindings.
         crubit_target: Internal, for extracting embedded C++ from `srcs`; don't set it directly.
             The label that `extract_cpp` used, passed to rustc as `CRUBIT_TARGET`.
+        format_generated_bindings: Whether to format generated `*_rust_api_impl.cc` and `*_rust_api.rs` files with `clang-format` and `rustfmt`.
         **kwargs: Args passed through to the underlying rule (visibility, etc.).
     """
     has_cpp_srcs = type(cpp_srcs) != type([]) or len(cpp_srcs) > 0
@@ -396,6 +406,7 @@ def additional_rust_srcs_for_crubit_bindings(
         aliases = aliases,
         warn_on_raw_cc_deps = warn_on_raw_cc_deps,
         crubit_target = crubit_target,
+        format_generated_bindings = format_generated_bindings,
         **kwargs
     )
 
