@@ -318,6 +318,10 @@ rust_library(
         "crubit_support/src/unsafe_wrapper.rs",
     ],
     compatible_with = ["//buildenv/target:non_prod"],
+    crate_features = select({
+        "@platforms//os:none": [],
+        "//conditions:default": ["alloc"],
+    }),
     edition = "2024",
     link_deps = [
         "//support/rs:waker",
@@ -331,6 +335,7 @@ rust_library(
 rust_test(
     name = "crubit_support_test",
     crate = ":crubit_support",
+    crate_features = ["alloc"],
     deps = [
         "@crate_index//:googletest",
     ],
