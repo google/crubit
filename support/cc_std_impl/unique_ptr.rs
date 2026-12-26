@@ -8,6 +8,7 @@ use core::mem::MaybeUninit;
 use core::ops::{Deref, DerefMut};
 use core::pin::Pin;
 use core::ptr::null_mut;
+use cref::{CMut, CMutArg, CRefArg};
 use ctor::{Ctor, Infallible};
 
 pub use operator::Delete;
@@ -265,6 +266,49 @@ impl<T: Sized> Deref for unique_ptr<T> {
     }
 }
 
+// SAFETY: the pointer is the stored pointer to the exclusively owned pointee (this panics on
+// null), which stays valid while `*self` remains borrowed, and can't be mutated through Rust
+// meanwhile, since `DerefMut` needs `&mut self`. Lets a `&unique_ptr<T>` argument be passed for a
+// C++ `const T&` parameter, as deref coercion would.
+unsafe impl<'a, T: Sized> CRefArg<'a, T> for &'a unique_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn into_ptr(self) -> *const T {
+        if unique_ptr::is_null(self) {
+            panic!("dereferencing a null unique_ptr");
+        }
+        unique_ptr::as_ptr(self)
+    }
+}
+// SAFETY: as above, for an exclusively borrowed `unique_ptr`. The stored pointer is taken from
+// the `&mut`, with no `&T` made on the way, so it keeps the write permission of the `&mut`.
+unsafe impl<'a, T: Sized> CRefArg<'a, T> for &'a mut unique_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn into_ptr(self) -> *const T {
+        if unique_ptr::is_null(self) {
+            panic!("dereferencing a null unique_ptr");
+        }
+        unique_ptr::as_mut_ptr(self)
+    }
+}
+
+// SAFETY: the pointer is the stored pointer to the exclusively owned pointee (this panics on
+// null, as `DerefMut` does), which stays valid, and is reachable only through `*self`, while
+// `*self` remains mutably borrowed. `T: Unpin`, as for `DerefMut`. Lets a `&mut unique_ptr<T>`
+// argument be passed for a C++ `T&` parameter, as deref coercion would.
+unsafe impl<'a, T: Unpin> CMutArg<'a, T> for &'a mut unique_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn into_cmut(self) -> CMut<'a, T> {
+        if unique_ptr::is_null(self) {
+            panic!("dereferencing a null unique_ptr");
+        }
+        // SAFETY: see above; the pointer is non-null.
+        unsafe { CMut::from_ptr(unique_ptr::as_mut_ptr(self)) }
+    }
+}
+
 /// Mutably dereferences the `unique_ptr`.
 ///
 /// This requires `T: Unpin`, because the pointee is pinned. For other `T`, use
@@ -494,6 +538,31 @@ impl<T: Delete> Deref for virtual_unique_ptr<T> {
     }
 }
 
+// SAFETY: as for `unique_ptr`: the pointer is the stored pointer to the exclusively owned pointee
+// (this panics on null), which stays valid while `*self` remains borrowed, and can't be mutated
+// through Rust meanwhile, since `DerefMut` needs `&mut self`.
+unsafe impl<'a, T: Delete> CRefArg<'a, T> for &'a virtual_unique_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn into_ptr(self) -> *const T {
+        if virtual_unique_ptr::is_null(self) {
+            panic!("dereferencing a null virtual_unique_ptr");
+        }
+        virtual_unique_ptr::as_ptr(self)
+    }
+}
+// SAFETY: as for `&mut unique_ptr<T>`.
+unsafe impl<'a, T: Delete> CRefArg<'a, T> for &'a mut virtual_unique_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn into_ptr(self) -> *const T {
+        if virtual_unique_ptr::is_null(self) {
+            panic!("dereferencing a null virtual_unique_ptr");
+        }
+        virtual_unique_ptr::as_mut_ptr(self)
+    }
+}
+
 /// Mutably dereferences the `virtual_unique_ptr`.
 ///
 /// This requires `T: Unpin`, because the pointee is pinned. For other `T`, use
@@ -509,6 +578,21 @@ impl<T: Delete + Unpin> DerefMut for virtual_unique_ptr<T> {
         // valid, exclusively owned `T`. The pointee is pinned, but `T: Unpin`, so it may be
         // moved.
         unsafe { self.ptr.cast_mut().as_mut() }.expect("dereferencing a null virtual_unique_ptr")
+    }
+}
+
+// SAFETY: as for `unique_ptr`: the pointer is the stored pointer to the exclusively owned pointee
+// (this panics on null), which stays valid, and is reachable only through `*self`, while `*self`
+// remains mutably borrowed.
+unsafe impl<'a, T: Delete + Unpin> CMutArg<'a, T> for &'a mut virtual_unique_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn into_cmut(self) -> CMut<'a, T> {
+        if virtual_unique_ptr::is_null(self) {
+            panic!("dereferencing a null virtual_unique_ptr");
+        }
+        // SAFETY: see above; the pointer is non-null.
+        unsafe { CMut::from_ptr(virtual_unique_ptr::as_mut_ptr(self)) }
     }
 }
 

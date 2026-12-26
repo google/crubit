@@ -15,6 +15,7 @@ use core::fmt::{Debug, Formatter, Result};
 use core::mem::{DropGuard, ManuallyDrop, MaybeUninit};
 use core::ops::Deref;
 use core::pin::Pin;
+use cref::CRefArg;
 use ctor::{Ctor, Infallible};
 
 /// A smart pointer that shares ownership of another object of type `T` via a pointer,
@@ -458,6 +459,40 @@ impl<T: Sized> Deref for shared_ptr<T> {
     #[track_caller]
     fn deref(&self) -> &T {
         shared_ptr::try_as_ref(self).expect("dereferencing a null shared_ptr")
+    }
+}
+
+/// Returns the pointer for a `CRefArg` (it panics on null).
+#[inline(always)]
+#[track_caller]
+fn cref_arg_ptr<T: Sized>(this: &shared_ptr<T>) -> *const T {
+    // Not `&**this`: making a `&T` on the way would tell Rust that the pointee is immutable for
+    // that borrow, while C++ may change it through another `shared_ptr` to the same object. The
+    // raw pointer carries no such promise.
+    if shared_ptr::is_null(this) {
+        panic!("dereferencing a null shared_ptr");
+    }
+    shared_ptr::as_ptr(this)
+}
+
+// SAFETY: `cref_arg_ptr` returns a pointer to the pointee (it panics on null), which this
+// `shared_ptr`'s strong reference keeps alive while `*self` remains borrowed. `shared_ptr` gives
+// no `&mut T`, so Rust can't mutate the pointee meanwhile (C++ may, as for any `&T` from a
+// `shared_ptr`; see the type documentation). Lets a `&shared_ptr<T>` argument be passed for a C++
+// `const T&` parameter, as deref coercion would.
+unsafe impl<'a, T: Sized> CRefArg<'a, T> for &'a shared_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn into_ptr(self) -> *const T {
+        cref_arg_ptr(self)
+    }
+}
+// SAFETY: as above. Other `shared_ptr`s may share the pointee, so this gives no exclusive access.
+unsafe impl<'a, T: Sized> CRefArg<'a, T> for &'a mut shared_ptr<T> {
+    #[inline(always)]
+    #[track_caller]
+    fn into_ptr(self) -> *const T {
+        cref_arg_ptr(self)
     }
 }
 
