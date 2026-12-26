@@ -3741,6 +3741,43 @@ fn test_referenced_forward_declared_nested_record_in_dependency_is_imported_lazi
 }
 
 #[gtest]
+fn test_elaborated_type_specifier_in_dependency_class_is_imported_lazily() -> Result<()> {
+    // An elaborated type specifier inside a class body in a dependency header
+    // declares an incomplete tag in the enclosing namespace, not in the class.
+    // Even after lazy namespace refreshes, the incomplete record must be a
+    // child of the namespace so it is reachable in the IR tree.
+    let dependency_src = r#"
+                namespace dep_ns {
+                class Holder {
+                 public:
+                  typedef const struct Fwd* FwdPtr;
+                };
+                }  // namespace dep_ns "#;
+    let current_target_src = r#"
+                struct User { dep_ns::Holder* holder; }; "#;
+    let proto = ir_proto_from_cc_dependency_with_lazy_import(current_target_src, dependency_src)?;
+    let ir = ir_testing::make_test_ir_dependency(&proto, None)?;
+
+    let dep_ns = ir.namespaces().find(|ns| ns.rs_name().as_str() == "dep_ns").unwrap();
+    let holder = retrieve_record(&ir, "Holder");
+    expect_true!(
+        !holder
+            .children()
+            .iter()
+            .any(|c| matches!(c, Item::IncompleteRecord(r) if r.cc_name().as_str() == "Fwd")),
+        "Fwd must not be a child of Holder"
+    );
+    expect_true!(
+        dep_ns
+            .children()
+            .iter()
+            .any(|c| matches!(c, Item::IncompleteRecord(r) if r.cc_name().as_str() == "Fwd")),
+        "Fwd must be a child of dep_ns"
+    );
+    Ok(())
+}
+
+#[gtest]
 fn test_base_classes_in_dependency_are_imported_lazily() -> Result<()> {
     // Regression test for b/584422449: direct and indirect base classes in a
     // dependency header must be imported lazily when a derived class in the
@@ -4751,6 +4788,73 @@ fn test_struct_forward_declaration_in_namespace() -> Result<()> {
         }
     );
 
+    Ok(())
+}
+
+#[gtest]
+fn test_elaborated_type_specifier_in_class_in_namespace() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        namespace MyNamespace {
+        class Holder {
+         public:
+          typedef const struct Fwd* FwdPtr;
+        };
+        }
+        "#,
+    )?;
+
+    let ir = ir_testing::make_test_ir(&proto)?;
+    let ns = ir.namespaces().next().unwrap();
+    let holder = retrieve_record(&ir, "Holder");
+    expect_true!(
+        !holder
+            .children()
+            .iter()
+            .any(|c| matches!(c, Item::IncompleteRecord(r) if r.cc_name().as_str() == "Fwd")),
+        "Fwd must not be a child of Holder"
+    );
+    let fwd = ns
+        .children()
+        .iter()
+        .find_map(|c| match c {
+            Item::IncompleteRecord(r) if r.cc_name().as_str() == "Fwd" => Some(r),
+            _ => None,
+        })
+        .expect("Fwd must be a child of MyNamespace");
+    expect_eq!(fwd.enclosing_item_id(), Some(ns.id()));
+    Ok(())
+}
+
+#[gtest]
+fn test_elaborated_type_specifier_in_class_at_global_scope() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        class Holder {
+         public:
+          typedef const struct GlobalFwd* FwdPtr;
+        };
+        "#,
+    )?;
+
+    let ir = ir_testing::make_test_ir(&proto)?;
+    let holder = retrieve_record(&ir, "Holder");
+    expect_true!(
+        !holder
+            .children()
+            .iter()
+            .any(|c| matches!(c, Item::IncompleteRecord(r) if r.cc_name().as_str() == "GlobalFwd")),
+        "GlobalFwd must not be a child of Holder"
+    );
+    let fwd = ir
+        .top_level_items()
+        .iter()
+        .find_map(|item| match item {
+            Item::IncompleteRecord(r) if r.cc_name().as_str() == "GlobalFwd" => Some(r),
+            _ => None,
+        })
+        .expect("GlobalFwd must be a top-level item");
+    expect_eq!(fwd.enclosing_item_id(), None);
     Ok(())
 }
 

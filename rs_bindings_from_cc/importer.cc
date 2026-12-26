@@ -1432,6 +1432,17 @@ std::vector<ItemId> Importer::GetItemIdsInSourceOrder(
         llvm::isa<clang::CXXRecordDecl>(decl->getDeclContext())) {
       continue;
     }
+    // Skip file-scoped tag declarations (e.g. elaborated type specifiers such
+    // as `typedef const struct Fwd* FwdPtr;` inside a class body) that appear
+    // lexically inside a record but semantically belong to an enclosing
+    // namespace or the translation unit. They are attached to their semantic
+    // parent in `Import()`.
+    if (llvm::isa<clang::RecordDecl>(parent_decl) &&
+        llvm::isa<clang::TagDecl>(decl) &&
+        !llvm::isa<clang::ClassTemplateSpecializationDecl>(decl) &&
+        decl->getDeclContext()->getRedeclContext()->isFileContext()) {
+      continue;
+    }
     items.push_back({GetSourceOrderKey(*decl), item_id});
   }
 
@@ -2427,6 +2438,64 @@ void Importer::Import(
 
   invocation_.top_level_item_ids_ =
       GetTopLevelItemIdsInSourceOrder(*translation_unit_decl);
+
+  // Augment namespace `child_item_ids_` and `top_level_item_ids_` with
+  // file-scoped tag declarations whose lexical parent is not a file context
+  // (e.g. `typedef const struct Fwd* FwdPtr;` inside a class body, or
+  // `void f(struct Fwd* p);`), so they were never listed in their enclosing
+  // namespace's or translation unit's `decls()`.
+  //
+  // This runs after the `lazy_import_alien_decls` namespace-refresh loop so
+  // refreshes cannot overwrite these entries.
+  std::vector<std::pair<SourceOrderKey, const clang::Decl*>>
+      hoisted_file_scoped_tags;
+  for (const clang::Decl* decl : import_cache_insertion_order_) {
+    const ItemCacheEntry& entry = import_cache_.at(decl);
+    if (entry.proto_item == nullptr) continue;
+    if (!llvm::isa<clang::TagDecl>(decl) ||
+        llvm::isa<clang::ClassTemplateSpecializationDecl>(decl)) {
+      continue;
+    }
+    const clang::DeclContext* semantic_dc =
+        decl->getDeclContext()->getRedeclContext();
+    const clang::DeclContext* lexical_dc =
+        decl->getLexicalDeclContext()->getRedeclContext();
+    if (!semantic_dc->isFileContext() || lexical_dc->isFileContext()) {
+      continue;
+    }
+    hoisted_file_scoped_tags.push_back({GetSourceOrderKey(*decl), decl});
+  }
+  llvm::stable_sort(hoisted_file_scoped_tags, compare_locations);
+
+  for (const auto& [key, decl] : hoisted_file_scoped_tags) {
+    ItemId child_id = GenerateItemId(*decl);
+    if (IsUnsupportedAndAlien(child_id)) continue;
+
+    const clang::DeclContext* semantic_dc =
+        decl->getDeclContext()->getRedeclContext();
+    if (const auto* parent_ns =
+            llvm::dyn_cast<clang::NamespaceDecl>(semantic_dc)) {
+      auto parent_it = import_cache_.find(parent_ns);
+      if (parent_it == import_cache_.end()) {
+        parent_it = import_cache_.find(parent_ns->getCanonicalDecl());
+      }
+      if (parent_it != import_cache_.end() &&
+          parent_it->second.proto_item != nullptr &&
+          parent_it->second.proto_item->has_namespace_decl()) {
+        ItemId parent_id(parent_it->second.proto_item->namespace_decl().id());
+        auto& parent_child_ids = invocation_.child_item_ids_[parent_id];
+        if (!llvm::is_contained(parent_child_ids, child_id)) {
+          parent_child_ids.push_back(child_id);
+        }
+      }
+    } else if (llvm::isa<clang::TranslationUnitDecl>(semantic_dc)) {
+      auto& top_level_ids =
+          invocation_.top_level_item_ids_[GetOwningTarget(*decl)];
+      if (!llvm::is_contained(top_level_ids, child_id)) {
+        top_level_ids.push_back(child_id);
+      }
+    }
+  }
 
   // Map each ItemId to its corresponding crubit::ffi::Item pointer.
   llvm::DenseMap<ItemId, crubit::ffi::Item* _Nonnull> id_to_item;
