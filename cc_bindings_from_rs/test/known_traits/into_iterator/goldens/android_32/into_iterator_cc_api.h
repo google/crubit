@@ -290,9 +290,11 @@ SimpleIntoIter final {
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::into_iterator_rust::ContainerWithInherentBegin,
-                  ::rs::core::iter::IntoIterator> {
+struct impl<::into_iterator_rust::ContainerWithInherentBegin,
+            ::rs::core::iter::IntoIterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<into_iterator_rust_golden::ContainerWithInherentBegin as :: core :: "
@@ -306,8 +308,8 @@ struct ::rs::impl<::into_iterator_rust::ContainerWithInherentBegin,
 };
 
 template <>
-struct ::rs::impl<::into_iterator_rust::ContainerWithRefIntoIter,
-                  ::rs::core::iter::IntoIterator> {
+struct impl<::into_iterator_rust::ContainerWithRefIntoIter,
+            ::rs::core::iter::IntoIterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<into_iterator_rust_golden::ContainerWithRefIntoIter<'a> as :: core :: "
@@ -322,8 +324,8 @@ struct ::rs::impl<::into_iterator_rust::ContainerWithRefIntoIter,
 };
 
 template <>
-struct ::rs::impl<::into_iterator_rust::MoveOnlyIterator,
-                  ::rs::core::iter::Iterator> {
+struct impl<::into_iterator_rust::MoveOnlyIterator,
+            ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<into_iterator_rust_golden::MoveOnlyIterator as :: core :: iter :: "
@@ -334,8 +336,7 @@ struct ::rs::impl<::into_iterator_rust::MoveOnlyIterator,
 };
 
 template <>
-struct ::rs::impl<::into_iterator_rust::MyContainer,
-                  ::rs::core::iter::IntoIterator> {
+struct impl<::into_iterator_rust::MyContainer, ::rs::core::iter::IntoIterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<into_iterator_rust_golden::MyContainer as :: core :: iter :: "
@@ -349,8 +350,8 @@ struct ::rs::impl<::into_iterator_rust::MyContainer,
 };
 
 template <>
-struct ::rs::impl<::into_iterator_rust::MyContainerIntoIter,
-                  ::rs::core::iter::Iterator> {
+struct impl<::into_iterator_rust::MyContainerIntoIter,
+            ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<into_iterator_rust_golden::MyContainerIntoIter as :: core :: iter :: "
@@ -361,8 +362,7 @@ struct ::rs::impl<::into_iterator_rust::MyContainerIntoIter,
 };
 
 template <>
-struct ::rs::impl<::into_iterator_rust::MyContainerIter,
-                  ::rs::core::iter::Iterator> {
+struct impl<::into_iterator_rust::MyContainerIter, ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<into_iterator_rust_golden::MyContainerIter<'a> as :: core :: iter :: "
@@ -373,8 +373,8 @@ struct ::rs::impl<::into_iterator_rust::MyContainerIter,
 };
 
 template <>
-struct ::rs::impl<::into_iterator_rust::MyContainerIterMut,
-                  ::rs::core::iter::Iterator> {
+struct impl<::into_iterator_rust::MyContainerIterMut,
+            ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<into_iterator_rust_golden::MyContainerIterMut<'a> as :: core :: iter "
@@ -383,6 +383,8 @@ struct ::rs::impl<::into_iterator_rust::MyContainerIterMut,
   static ::rs::Option<::std::int32_t* $static crubit_nonnull> next(
       ::into_iterator_rust::MyContainerIterMut& self);
 };
+
+}
 
 namespace into_iterator_rust {
 
@@ -407,9 +409,10 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: into_iterator_rust_golden :: MyContainer")
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::into_iterator_rust::MyIterator,
-                  ::rs::core::iter::Iterator> {
+struct impl<::into_iterator_rust::MyIterator, ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<into_iterator_rust_golden::MyIterator as :: core :: iter :: "
@@ -420,8 +423,7 @@ struct ::rs::impl<::into_iterator_rust::MyIterator,
 };
 
 template <>
-struct ::rs::impl<::into_iterator_rust::SimpleIntoIter,
-                  ::rs::core::iter::Iterator> {
+struct impl<::into_iterator_rust::SimpleIntoIter, ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
       "<into_iterator_rust_golden::SimpleIntoIter as :: core :: iter :: "
@@ -434,8 +436,8 @@ struct ::rs::impl<::into_iterator_rust::SimpleIntoIter,
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020const_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e
 template <>
 struct alignas(4)
-    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < & 'static i32 >")::
-        rs::Option<::std::int32_t const * $static crubit_nonnull>
+    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < & 'static i32 >")
+        Option<::std::int32_t const * $static crubit_nonnull>
     : public ::rs::OptionBase<
           ::rs::Option<::std::int32_t const * $static crubit_nonnull>,
           ::std::int32_t const * $static crubit_nonnull> {
@@ -502,9 +504,9 @@ struct alignas(4)
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < & 'static mut i32 >")::rs::
-    Option<::std::int32_t* $static crubit_nonnull>
+struct alignas(4)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < & 'static mut i32 >")
+        Option<::std::int32_t* $static crubit_nonnull>
     : public ::rs::OptionBase<
           ::rs::Option<::std::int32_t* $static crubit_nonnull>,
           ::std::int32_t* $static crubit_nonnull> {
@@ -568,8 +570,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < i32 >")::rs::Option<::std::int32_t>
+struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < i32 >")
+    Option<::std::int32_t>
     : public ::rs::OptionBase<::rs::Option<::std::int32_t>, ::std::int32_t> {
  public:
   // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
@@ -627,7 +629,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: option :: Option < :: into_iterator_rust_golden :: "
-    "MoveOnlyPayload >")::rs::Option<::into_iterator_rust::MoveOnlyPayload>
+    "MoveOnlyPayload >") Option<::into_iterator_rust::MoveOnlyPayload>
     : public ::rs::OptionBase<
           ::rs::Option<::into_iterator_rust::MoveOnlyPayload>,
           ::into_iterator_rust::MoveOnlyPayload> {
@@ -687,6 +689,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   unsigned char storage_[8];
 };
 #endif
+
+}
 
 namespace into_iterator_rust {
 

@@ -33,12 +33,16 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: trait_golden :: Trait") Trait {
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::CcType, ::trait::Trait> {
+struct impl<::CcType, ::trait::Trait> {
   static constexpr bool kIsImplemented = true;
 
   static ::std::int32_t get_value(::CcType const& self);
 };
+
+}
 
 namespace trait {
 namespace __crubit_internal {

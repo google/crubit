@@ -2487,12 +2487,14 @@ fn generate_crate<'tcx>(db: &BindingsGenerator<'tcx>) -> Result<GeneratedCrate<'
                         tokens,
                     )
                 }
-                // Specializations always live in the top-level namespace.
-                Node::Specialization(_) => {
+                // Place specializations in their enclosing namespace so consecutive ones coalesce.
+                Node::Specialization(spec) => {
                     let use_leading_colons = db
                         .crate_features(db.source_crate_num())
                         .contains(crubit_feature::CrubitFeature::LeadingColonsForCppType);
-                    (None, NamespaceQualifier::new::<Rc<str>>([], use_leading_colons), tokens)
+                    let ns = generate_template_specialization::specialization_namespace(&spec)
+                        .map(Rc::<str>::from);
+                    (None, NamespaceQualifier::new(ns, use_leading_colons), tokens)
                 }
             })
             .chain(cc_details.into_iter().map(|details| {

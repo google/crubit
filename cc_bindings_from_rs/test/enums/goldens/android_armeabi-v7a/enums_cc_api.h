@@ -2471,30 +2471,30 @@ RustReprWithSingleTuplePayloadVariant final {
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::enums::param_name_collisions::FooBar, ::rs::core::cmp::Eq> {
+struct impl<::enums::param_name_collisions::FooBar, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::enums::param_name_collisions::KeywordEnum,
-                  ::rs::core::cmp::Eq> {
+struct impl<::enums::param_name_collisions::KeywordEnum, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::enums::param_name_collisions::OptionLike,
-                  ::rs::core::cmp::Eq> {
+struct impl<::enums::param_name_collisions::OptionLike, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::enums::qr_error::QrError, ::rs::core::cmp::Eq> {
+struct impl<::enums::qr_error::QrError, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::enums::qr_error::QrError, ::rs::core::fmt::Debug> {
+struct impl<::enums::qr_error::QrError, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -2505,13 +2505,12 @@ struct ::rs::impl<::enums::qr_error::QrError, ::rs::core::fmt::Debug> {
 };
 
 template <>
-struct ::rs::impl<::enums::qr_error::StructuredQrError, ::rs::core::cmp::Eq> {
+struct impl<::enums::qr_error::StructuredQrError, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::enums::qr_error::StructuredQrError,
-                  ::rs::core::fmt::Debug> {
+struct impl<::enums::qr_error::StructuredQrError, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -2520,6 +2519,8 @@ struct ::rs::impl<::enums::qr_error::StructuredQrError,
   // std::fmt::Error>`: Failed to format type for the definition of
   // `std::fmt::Error`: Zero-sized types (ZSTs) are not supported (b/258259459)
 };
+
+}
 
 namespace enums::param_name_collisions {
 

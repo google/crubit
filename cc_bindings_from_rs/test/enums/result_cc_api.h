@@ -159,11 +159,12 @@ bool take_result_unit_ok(::rs::Result<::rs::unit_t, ::std::uint8_t> val);
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020unit_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020DropNoDefault_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020unit_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020DropNoDefault_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < () , :: result_golden :: DropNoDefault >")::rs::
+    "core :: result :: Result < () , :: result_golden :: DropNoDefault >")
     Result<::rs::unit_t, ::result::DropNoDefault>
     : public ::rs::ResultBase<
           ::rs::Result<::rs::unit_t, ::result::DropNoDefault>, ::rs::unit_t,
@@ -230,9 +231,9 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020unit_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020unit_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
-struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < () , u8 >")::rs::Result<::rs::unit_t,
-                                                        ::std::uint8_t>
+struct alignas(1)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: result :: Result < () , u8 >")
+        Result<::rs::unit_t, ::std::uint8_t>
     : public ::rs::ResultBase<::rs::Result<::rs::unit_t, ::std::uint8_t>,
                               ::rs::unit_t, ::std::uint8_t> {
  public:
@@ -294,9 +295,9 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int64_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int64_ut_x00000020_x0000003e
 template <>
-struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < i8 , isize >")::rs::Result<::std::int8_t,
-                                                           ::std::int64_t>
+struct alignas(8)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: result :: Result < i8 , isize >")
+        Result<::std::int8_t, ::std::int64_t>
     : public ::rs::ResultBase<::rs::Result<::std::int8_t, ::std::int64_t>,
                               ::std::int8_t, ::std::int64_t> {
  public:
@@ -359,9 +360,9 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int64_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int8_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int64_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int8_ut_x00000020_x0000003e
 template <>
-struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < isize , i8 >")::rs::Result<::std::int64_t,
-                                                           ::std::int8_t>
+struct alignas(8)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: result :: Result < isize , i8 >")
+        Result<::std::int64_t, ::std::int8_t>
     : public ::rs::ResultBase<::rs::Result<::std::int64_t, ::std::int8_t>,
                               ::std::int64_t, ::std::int8_t> {
  public:
@@ -425,8 +426,8 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020CloneNoDefault_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < :: result_golden :: CloneNoDefault , u8 >")::
-    rs::Result<::result::CloneNoDefault, ::std::uint8_t>
+    "core :: result :: Result < :: result_golden :: CloneNoDefault , u8 >")
+    Result<::result::CloneNoDefault, ::std::uint8_t>
     : public ::rs::ResultBase<
           ::rs::Result<::result::CloneNoDefault, ::std::uint8_t>,
           ::result::CloneNoDefault, ::std::uint8_t> {
@@ -496,7 +497,7 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020CopyNoDefault_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < :: result_golden :: CopyNoDefault , u8 >")::rs::
+    "core :: result :: Result < :: result_golden :: CopyNoDefault , u8 >")
     Result<::result::CopyNoDefault, ::std::uint8_t>
     : public ::rs::ResultBase<
           ::rs::Result<::result::CopyNoDefault, ::std::uint8_t>,
@@ -564,7 +565,7 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020DropNoDefault_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < :: result_golden :: DropNoDefault , u8 >")::rs::
+    "core :: result :: Result < :: result_golden :: DropNoDefault , u8 >")
     Result<::result::DropNoDefault, ::std::uint8_t>
     : public ::rs::ResultBase<
           ::rs::Result<::result::DropNoDefault, ::std::uint8_t>,
@@ -634,7 +635,7 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020HasDefault_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
 struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < :: result_golden :: HasDefault , u8 >")::rs::
+    "core :: result :: Result < :: result_golden :: HasDefault , u8 >")
     Result<::result::HasDefault, ::std::uint8_t>
     : public ::rs::ResultBase<
           ::rs::Result<::result::HasDefault, ::std::uint8_t>,
@@ -704,7 +705,7 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020HasNoDefault_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
 struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < :: result_golden :: HasNoDefault , u8 >")::rs::
+    "core :: result :: Result < :: result_golden :: HasNoDefault , u8 >")
     Result<::result::HasNoDefault, ::std::uint8_t>
     : public ::rs::ResultBase<
           ::rs::Result<::result::HasNoDefault, ::std::uint8_t>,
@@ -777,8 +778,8 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: result :: Result < :: core :: result :: Result < u32 , u32 > , "
-    "u32 >")::rs::Result<::rs::Result<::std::uint32_t, ::std::uint32_t>,
-                         ::std::uint32_t>
+    "u32 >")
+    Result<::rs::Result<::std::uint32_t, ::std::uint32_t>, ::std::uint32_t>
     : public ::rs::ResultBase<
           ::rs::Result<::rs::Result<::std::uint32_t, ::std::uint32_t>,
                        ::std::uint32_t>,
@@ -851,8 +852,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: result :: Result < u32 , :: core :: result :: Result < u32 , u32 "
-    "> >")::rs::Result<::std::uint32_t,
-                       ::rs::Result<::std::uint32_t, ::std::uint32_t>>
+    "> >")
+    Result<::std::uint32_t, ::rs::Result<::std::uint32_t, ::std::uint32_t>>
     : public ::rs::ResultBase<
           ::rs::Result<::std::uint32_t,
                        ::rs::Result<::std::uint32_t, ::std::uint32_t>>,
@@ -920,6 +921,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace result {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(":: result_golden :: NestedResult") alignas(4)
@@ -960,12 +963,13 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: result_golden :: NestedResult") alignas(4)
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < u32 , u32 >")::rs::Result<::std::uint32_t,
-                                                          ::std::uint32_t>
+struct alignas(4)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: result :: Result < u32 , u32 >")
+        Result<::std::uint32_t, ::std::uint32_t>
     : public ::rs::ResultBase<::rs::Result<::std::uint32_t, ::std::uint32_t>,
                               ::std::uint32_t, ::std::uint32_t> {
  public:
@@ -1025,6 +1029,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace result {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(":: result_golden :: GetsResult") alignas(4)
@@ -1058,12 +1064,13 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: result_golden :: GetsResult") alignas(4)
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020unit_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020unit_ut_x00000020_x0000003e
 template <>
-struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < u8 , () >")::rs::Result<::std::uint8_t,
-                                                        ::rs::unit_t>
+struct alignas(1)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: result :: Result < u8 , () >")
+        Result<::std::uint8_t, ::rs::unit_t>
     : public ::rs::ResultBase<::rs::Result<::std::uint8_t, ::rs::unit_t>,
                               ::std::uint8_t, ::rs::unit_t> {
  public:
@@ -1126,8 +1133,8 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020CloneNoDefault_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < u8 , :: result_golden :: CloneNoDefault >")::
-    rs::Result<::std::uint8_t, ::result::CloneNoDefault>
+    "core :: result :: Result < u8 , :: result_golden :: CloneNoDefault >")
+    Result<::std::uint8_t, ::result::CloneNoDefault>
     : public ::rs::ResultBase<
           ::rs::Result<::std::uint8_t, ::result::CloneNoDefault>,
           ::std::uint8_t, ::result::CloneNoDefault> {
@@ -1191,6 +1198,8 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace result {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
@@ -1229,11 +1238,12 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020CopyNoDefault_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020CopyNoDefault_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < u8 , :: result_golden :: CopyNoDefault >")::rs::
+    "core :: result :: Result < u8 , :: result_golden :: CopyNoDefault >")
     Result<::std::uint8_t, ::result::CopyNoDefault>
     : public ::rs::ResultBase<
           ::rs::Result<::std::uint8_t, ::result::CopyNoDefault>, ::std::uint8_t,
@@ -1295,6 +1305,8 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace result {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
@@ -1332,11 +1344,12 @@ CopyNoDefaultResult final {
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020DropNoDefault_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020DropNoDefault_x00000020_x0000003e
 template <>
 struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < u8 , :: result_golden :: DropNoDefault >")::rs::
+    "core :: result :: Result < u8 , :: result_golden :: DropNoDefault >")
     Result<::std::uint8_t, ::result::DropNoDefault>
     : public ::rs::ResultBase<
           ::rs::Result<::std::uint8_t, ::result::DropNoDefault>, ::std::uint8_t,
@@ -1404,7 +1417,7 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020HasDefault_x00000020_x0000003e
 template <>
 struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < u8 , :: result_golden :: HasDefault >")::rs::
+    "core :: result :: Result < u8 , :: result_golden :: HasDefault >")
     Result<::std::uint8_t, ::result::HasDefault>
     : public ::rs::ResultBase<
           ::rs::Result<::std::uint8_t, ::result::HasDefault>, ::std::uint8_t,
@@ -1470,6 +1483,8 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace result {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
@@ -1509,11 +1524,12 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020HasNoDefault_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020result_x00000020_x0000003a_x0000003a_x00000020HasNoDefault_x00000020_x0000003e
 template <>
 struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < u8 , :: result_golden :: HasNoDefault >")::rs::
+    "core :: result :: Result < u8 , :: result_golden :: HasNoDefault >")
     Result<::std::uint8_t, ::result::HasNoDefault>
     : public ::rs::ResultBase<
           ::rs::Result<::std::uint8_t, ::result::HasNoDefault>, ::std::uint8_t,
@@ -1579,6 +1595,8 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace result {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
@@ -1619,12 +1637,13 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
-struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < u8 , u8 >")::rs::Result<::std::uint8_t,
-                                                        ::std::uint8_t>
+struct alignas(1)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: result :: Result < u8 , u8 >")
+        Result<::std::uint8_t, ::std::uint8_t>
     : public ::rs::ResultBase<::rs::Result<::std::uint8_t, ::std::uint8_t>,
                               ::std::uint8_t, ::std::uint8_t> {
  public:
@@ -1687,9 +1706,9 @@ struct alignas(1) CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint64_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint64_ut_x00000020_x0000003e
 template <>
-struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < u8 , usize >")::rs::Result<::std::uint8_t,
-                                                           ::std::uint64_t>
+struct alignas(8)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: result :: Result < u8 , usize >")
+        Result<::std::uint8_t, ::std::uint64_t>
     : public ::rs::ResultBase<::rs::Result<::std::uint8_t, ::std::uint64_t>,
                               ::std::uint8_t, ::std::uint64_t> {
  public:
@@ -1755,7 +1774,7 @@ template <>
 struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
     "core :: result :: Result < unsafe extern \"C\" fn (* mut :: core :: ffi "
     ":: c_void , * mut :: core :: ffi :: c_void) , unsafe extern \"C\" fn (* "
-    "mut :: core :: ffi :: c_void , * mut :: core :: ffi :: c_void) >")::rs::
+    "mut :: core :: ffi :: c_void , * mut :: core :: ffi :: c_void) >")
     Result<crubit::type_identity_t<void(void* crubit_nullable,
                                         void* crubit_nullable)> *
                crubit_nonnull,
@@ -1874,6 +1893,8 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace result {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(":: result_golden :: ZStream") alignas(8)
@@ -1911,12 +1932,13 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: result_golden :: ZStream") alignas(8)
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint64_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint64_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
-struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < usize , u8 >")::rs::Result<::std::uint64_t,
-                                                           ::std::uint8_t>
+struct alignas(8)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: result :: Result < usize , u8 >")
+        Result<::std::uint64_t, ::std::uint8_t>
     : public ::rs::ResultBase<::rs::Result<::std::uint64_t, ::std::uint8_t>,
                               ::std::uint64_t, ::std::uint8_t> {
  public:
@@ -1975,6 +1997,8 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
   unsigned char __storage[16];
 };
 #endif
+
+}
 
 namespace result {
 

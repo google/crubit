@@ -477,13 +477,15 @@ return_fn_with_tuple_option();
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::callables::Point, ::rs::core::cmp::Eq> {
+struct impl<::callables::Point, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::callables::Point, ::rs::core::fmt::Debug> {
+struct impl<::callables::Point, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function `<callables_golden::Point
@@ -495,8 +497,8 @@ struct ::rs::impl<::callables::Point, ::rs::core::fmt::Debug> {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < i32 >")::rs::Option<::std::int32_t>
+struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < i32 >")
+    Option<::std::int32_t>
     : public ::rs::OptionBase<::rs::Option<::std::int32_t>, ::std::int32_t> {
  public:
   // Rust types that are `Copy` get trivial, `default` C++ copy constructor and
@@ -553,8 +555,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e_x00000020_x0000003e
 template <>
 struct alignas(4)
-    CRUBIT_INTERNAL_RUST_TYPE("(i32 , :: core :: option :: Option < i32 > ,)")::
-        rs::Tuple<::std::int32_t, ::rs::Option<::std::int32_t>> {
+    CRUBIT_INTERNAL_RUST_TYPE("(i32 , :: core :: option :: Option < i32 > ,)")
+        Tuple<::std::int32_t, ::rs::Option<::std::int32_t>> {
  public:
   // Default::default
   Tuple();
@@ -629,6 +631,8 @@ struct alignas(4)
   static void __crubit_field_offset_assertions();
 };
 #endif
+
+}
 
 namespace callables {
 

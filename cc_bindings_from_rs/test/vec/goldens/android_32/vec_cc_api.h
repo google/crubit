@@ -181,12 +181,13 @@ void rust_add_elements(::rs::Vec<::std::int32_t>& v);
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(":: alloc :: vec :: Vec < i32 >")
-    [[clang::trivial_abi]] ::rs::Vec<::std::int32_t>
-    : public ::rs::VecBase<::std::int32_t> {
+    [[clang::trivial_abi]]
+    Vec<::std::int32_t> : public ::rs::VecBase<::std::int32_t> {
  public:
   using ::rs::VecBase<::std::int32_t>::VecBase;
 
@@ -214,6 +215,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(":: alloc :: vec :: Vec < i32 >")
 };
 #endif
 
+}
+
 namespace vec {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(":: vec_golden :: StructWithVec")
@@ -229,12 +232,13 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: vec_golden :: StructWithVec")
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Vec_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(":: alloc :: vec :: Vec < u8 >")
-    [[clang::trivial_abi]] ::rs::Vec<::std::uint8_t>
-    : public ::rs::VecBase<::std::uint8_t> {
+    [[clang::trivial_abi]]
+    Vec<::std::uint8_t> : public ::rs::VecBase<::std::uint8_t> {
  public:
   using ::rs::VecBase<::std::uint8_t>::VecBase;
 
@@ -267,8 +271,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(":: alloc :: vec :: Vec < u8 >")
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     ":: alloc :: vec :: Vec < :: vec_golden :: MoveOnly >")
-    [[clang::trivial_abi]] ::rs::Vec<::vec::MoveOnly>
-    : public ::rs::VecBase<::vec::MoveOnly> {
+    [[clang::trivial_abi]]
+    Vec<::vec::MoveOnly> : public ::rs::VecBase<::vec::MoveOnly> {
  public:
   using ::rs::VecBase<::vec::MoveOnly>::VecBase;
 
@@ -298,8 +302,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     ":: alloc :: vec :: Vec < :: vec_golden :: NonDefault >")
-    [[clang::trivial_abi]] ::rs::Vec<::vec::NonDefault>
-    : public ::rs::VecBase<::vec::NonDefault> {
+    [[clang::trivial_abi]]
+    Vec<::vec::NonDefault> : public ::rs::VecBase<::vec::NonDefault> {
  public:
   using ::rs::VecBase<::vec::NonDefault>::VecBase;
 
@@ -332,8 +336,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
     ":: alloc :: vec :: Vec < :: vec_golden :: Tracked >")
-    [[clang::trivial_abi]] ::rs::Vec<::vec::Tracked>
-    : public ::rs::VecBase<::vec::Tracked> {
+    [[clang::trivial_abi]]
+    Vec<::vec::Tracked> : public ::rs::VecBase<::vec::Tracked> {
  public:
   using ::rs::VecBase<::vec::Tracked>::VecBase;
 
@@ -360,6 +364,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   unsigned char storage_[12];
 };
 #endif
+
+}
 
 namespace vec {
 

@@ -148,12 +148,13 @@ using TypeAlias2 CRUBIT_INTERNAL_RUST_TYPE(
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < i32 , i32 >")::rs::Result<::std::int32_t,
-                                                          ::std::int32_t>
+struct alignas(4)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: result :: Result < i32 , i32 >")
+        Result<::std::int32_t, ::std::int32_t>
     : public ::rs::ResultBase<::rs::Result<::std::int32_t, ::std::int32_t>,
                               ::std::int32_t, ::std::int32_t> {
  public:
@@ -216,9 +217,9 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int8_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int8_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < u32 , i8 >")::rs::Result<::std::uint32_t,
-                                                         ::std::int8_t>
+struct alignas(4)
+    CRUBIT_INTERNAL_RUST_TYPE("core :: result :: Result < u32 , i8 >")
+        Result<::std::uint32_t, ::std::int8_t>
     : public ::rs::ResultBase<::rs::Result<::std::uint32_t, ::std::int8_t>,
                               ::std::uint32_t, ::std::int8_t> {
  public:
@@ -277,6 +278,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   unsigned char __storage[8];
 };
 #endif
+
+}
 
 namespace type_aliases::test_generics_matching {
 

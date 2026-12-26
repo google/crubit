@@ -277,8 +277,10 @@ double roundtrip_f64(double x);
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::consts::FloatStruct, ::rs::core::fmt::Debug> {
+struct impl<::consts::FloatStruct, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -289,12 +291,12 @@ struct ::rs::impl<::consts::FloatStruct, ::rs::core::fmt::Debug> {
 };
 
 template <>
-struct ::rs::impl<::consts::NestedStruct, ::rs::core::cmp::Eq> {
+struct impl<::consts::NestedStruct, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::consts::NestedStruct, ::rs::core::fmt::Debug> {
+struct impl<::consts::NestedStruct, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -305,12 +307,12 @@ struct ::rs::impl<::consts::NestedStruct, ::rs::core::fmt::Debug> {
 };
 
 template <>
-struct ::rs::impl<::consts::Point, ::rs::core::cmp::Eq> {
+struct impl<::consts::Point, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::consts::Point, ::rs::core::fmt::Debug> {
+struct impl<::consts::Point, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function `<consts_golden::Point as
@@ -321,12 +323,12 @@ struct ::rs::impl<::consts::Point, ::rs::core::fmt::Debug> {
 };
 
 template <>
-struct ::rs::impl<::consts::StructWithArray, ::rs::core::cmp::Eq> {
+struct impl<::consts::StructWithArray, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::consts::StructWithArray, ::rs::core::fmt::Debug> {
+struct impl<::consts::StructWithArray, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -337,12 +339,12 @@ struct ::rs::impl<::consts::StructWithArray, ::rs::core::fmt::Debug> {
 };
 
 template <>
-struct ::rs::impl<::consts::StructWithRef, ::rs::core::cmp::Eq> {
+struct impl<::consts::StructWithRef, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::consts::StructWithRef, ::rs::core::fmt::Debug> {
+struct impl<::consts::StructWithRef, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -353,12 +355,12 @@ struct ::rs::impl<::consts::StructWithRef, ::rs::core::fmt::Debug> {
 };
 
 template <>
-struct ::rs::impl<::consts::StructWithStr, ::rs::core::cmp::Eq> {
+struct impl<::consts::StructWithStr, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::consts::StructWithStr, ::rs::core::fmt::Debug> {
+struct impl<::consts::StructWithStr, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -369,12 +371,12 @@ struct ::rs::impl<::consts::StructWithStr, ::rs::core::fmt::Debug> {
 };
 
 template <>
-struct ::rs::impl<::consts::TupleStruct, ::rs::core::cmp::Eq> {
+struct impl<::consts::TupleStruct, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::consts::TupleStruct, ::rs::core::fmt::Debug> {
+struct impl<::consts::TupleStruct, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -383,6 +385,8 @@ struct ::rs::impl<::consts::TupleStruct, ::rs::core::fmt::Debug> {
   // format type for the definition of `std::fmt::Error`: Zero-sized types
   // (ZSTs) are not supported (b/258259459)
 };
+
+}
 
 namespace consts {
 

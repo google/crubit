@@ -769,11 +769,12 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "(i32 , i32 ,)")::rs::Tuple<::std::int32_t, ::std::int32_t> {
+struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE("(i32 , i32 ,)")
+    Tuple<::std::int32_t, ::std::int32_t> {
  public:
   // Default::default
   Tuple();
@@ -846,6 +847,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 };
 #endif
 
+}
+
 namespace tuple_structs {
 
 // CRUBIT_ANNOTATE: must_bind=
@@ -868,17 +871,21 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::tuple_structs::DefaultAndCloneNoUnpin,
-                  ::rs::core::marker::Unpin> {
+struct impl<::tuple_structs::DefaultAndCloneNoUnpin,
+            ::rs::core::marker::Unpin> {
   static constexpr bool kIsImplemented = false;
 };
 
 template <>
-struct ::rs::impl<::tuple_structs::TupleStructWithDefaultAndCloneNoUnpin,
-                  ::rs::core::marker::Unpin> {
+struct impl<::tuple_structs::TupleStructWithDefaultAndCloneNoUnpin,
+            ::rs::core::marker::Unpin> {
   static constexpr bool kIsImplemented = false;
 };
+
+}
 
 namespace tuple_structs {
 

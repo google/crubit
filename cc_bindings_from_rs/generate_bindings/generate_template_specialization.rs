@@ -998,7 +998,7 @@ fn specialize_tuple<'tcx>(
         template<> __NEWLINE__
         struct alignas(#align_literal)
         CRUBIT_INTERNAL_RUST_TYPE(#internal_rust_type_string)
-        ::rs::Tuple<#(#element_cc_tys),*> { __NEWLINE__
+        Tuple<#(#element_cc_tys),*> { __NEWLINE__
         public:
             #main_api_tokens __NEWLINE__
         };
@@ -1272,7 +1272,7 @@ fn specialize_vec<'tcx>(
         struct alignas(#align_literal)
         CRUBIT_INTERNAL_RUST_TYPE(#internal_rust_type_string)
         [[clang::trivial_abi]]
-        ::rs::Vec<#inner_ty_cc> : public ::rs::VecBase<#inner_ty_cc> { __NEWLINE__
+        Vec<#inner_ty_cc> : public ::rs::VecBase<#inner_ty_cc> { __NEWLINE__
         public:
             using ::rs::VecBase<#inner_ty_cc>::VecBase; __NEWLINE__
             #default_ctor_decl __NEWLINE__
@@ -1465,7 +1465,7 @@ fn specialize_result<'tcx>(
         struct
         alignas(#align_literal) __NEWLINE__
         CRUBIT_INTERNAL_RUST_TYPE(#internal_rust_type_string)
-        ::rs::Result<#ok_ty_tokens, #err_ty_tokens>
+        Result<#ok_ty_tokens, #err_ty_tokens>
             : public ::rs::ResultBase<::rs::Result<#ok_ty_tokens, #err_ty_tokens>, #ok_ty_tokens, #err_ty_tokens> { __NEWLINE__
         public:
             #main_api_tokens __NEWLINE__
@@ -1643,7 +1643,7 @@ fn specialize_option<'tcx>(
         template<> __NEWLINE__
         struct alignas(#align_literal)
         CRUBIT_INTERNAL_RUST_TYPE(#internal_rust_type_string)
-        ::rs::Option<#ty_tokens>
+        Option<#ty_tokens>
             : public ::rs::OptionBase<::rs::Option<#ty_tokens>, #ty_tokens> { __NEWLINE__
         public:
             #main_api_tokens __NEWLINE__
@@ -2046,7 +2046,7 @@ fn generate_trait_impl_specialization<'tcx>(
             tokens: quote! {
                 __NEWLINE__
                 template<>
-                struct ::rs::impl<#self_ty_cc_name, #trait_name_with_args> {
+                struct impl<#self_ty_cc_name, #trait_name_with_args> {
                     static constexpr bool kIsImplemented = true;
 
                     #main_api
@@ -2085,7 +2085,7 @@ fn generate_negative_auto_trait_impl_specialization<'tcx>(
             tokens: quote! {
                 __NEWLINE__
                 template<>
-                struct ::rs::impl<#self_ty_cc_name, #trait_name> {
+                struct impl<#self_ty_cc_name, #trait_name> {
                     static constexpr bool kIsImplemented = false;
                 };
                 __NEWLINE__
@@ -2135,6 +2135,26 @@ fn generate_std_hash_specialization<'tcx>(
     );
 
     Ok(CcSnippet { tokens: main_api_tokens, prereqs }.into_main_api())
+}
+
+/// Returns the C++ namespace that `generate_template_specialization` expects to be wrapped in, or
+/// `None` if it is emitted at the global namespace.
+pub fn specialization_namespace(
+    specialization: &TemplateSpecialization<'_>,
+) -> Option<&'static str> {
+    match specialization {
+        TemplateSpecialization::Adt(adt) => match adt.args {
+            AdtSpecializationArgs::Option { .. }
+            | AdtSpecializationArgs::Result { .. }
+            | AdtSpecializationArgs::Tuple(_)
+            | AdtSpecializationArgs::Vec(_) => Some("rs"),
+            AdtSpecializationArgs::UserDefinedAdt => None,
+        },
+        TemplateSpecialization::TraitImpl(_) | TemplateSpecialization::NegativeAutoTraitImpl(_) => {
+            Some("rs")
+        }
+        TemplateSpecialization::StdHash(_) => None,
+    }
 }
 
 /// Generate a template specialization.

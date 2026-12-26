@@ -110,13 +110,15 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: rs_ops_golden :: MyInt")
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::rs_ops::MyBorrowedInt, ::rs::core::cmp::Eq> {
+struct impl<::rs_ops::MyBorrowedInt, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::rs_ops::MyBorrowedInt, ::rs::core::fmt::Debug> {
+struct impl<::rs_ops::MyBorrowedInt, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -127,12 +129,12 @@ struct ::rs::impl<::rs_ops::MyBorrowedInt, ::rs::core::fmt::Debug> {
 };
 
 template <>
-struct ::rs::impl<::rs_ops::MyInt, ::rs::core::cmp::Eq> {
+struct impl<::rs_ops::MyInt, ::rs::core::cmp::Eq> {
   static constexpr bool kIsImplemented = true;
 };
 
 template <>
-struct ::rs::impl<::rs_ops::MyInt, ::rs::core::fmt::Debug> {
+struct impl<::rs_ops::MyInt, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function `<rs_ops_golden::MyInt as
@@ -141,6 +143,8 @@ struct ::rs::impl<::rs_ops::MyInt, ::rs::core::fmt::Debug> {
   // definition of `std::fmt::Error`: Zero-sized types (ZSTs) are not supported
   // (b/258259459)
 };
+
+}
 
 namespace rs_ops {
 

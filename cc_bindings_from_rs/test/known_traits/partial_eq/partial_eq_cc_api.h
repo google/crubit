@@ -229,11 +229,12 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint64_ut_x00000020_x0000002c_x00000020bool_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint64_ut_x00000020_x0000002c_x00000020bool_x00000020_x0000003e
 template <>
-struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "(usize , bool ,)")::rs::Tuple<::std::uint64_t, bool> {
+struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE("(usize , bool ,)")
+    Tuple<::std::uint64_t, bool> {
  public:
   // Default::default
   Tuple();
@@ -308,6 +309,8 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
   static void __crubit_field_offset_assertions();
 };
 #endif
+
+}
 
 namespace partial_eq::basic_test {
 

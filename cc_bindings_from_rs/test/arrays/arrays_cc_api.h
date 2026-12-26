@@ -358,12 +358,13 @@ make_has_drop_tuple_array(::std::int32_t first);
 
 }
 
+namespace rs {
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
 struct alignas(4)
-    CRUBIT_INTERNAL_RUST_TYPE("([:: arrays_golden :: HasDrop ; 2] , i32 ,)")::
-        rs::Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t> {
+    CRUBIT_INTERNAL_RUST_TYPE("([:: arrays_golden :: HasDrop ; 2] , i32 ,)")
+        Tuple<::std::array<::arrays::HasDrop, 2>, ::std::int32_t> {
  public:
   // `([arrays_golden::HasDrop; 2], i32)` doesn't implement the `Default` trait
   Tuple() = delete;
@@ -444,9 +445,9 @@ struct alignas(4)
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "(:: arrays_golden :: HasDrop , i32 ,)")::rs::Tuple<::arrays::HasDrop,
-                                                        ::std::int32_t> {
+struct alignas(4)
+    CRUBIT_INTERNAL_RUST_TYPE("(:: arrays_golden :: HasDrop , i32 ,)")
+        Tuple<::arrays::HasDrop, ::std::int32_t> {
  public:
   // `(arrays_golden::HasDrop, i32)` doesn't implement the `Default` trait
   Tuple() = delete;
@@ -524,9 +525,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020arrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "((:: arrays_golden :: HasDrop , i32 ,) , :: arrays_golden :: HasDrop ,)")::
-    rs::Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>,
-              ::arrays::HasDrop> {
+    "((:: arrays_golden :: HasDrop , i32 ,) , :: arrays_golden :: HasDrop ,)")
+    Tuple<::rs::Tuple<::arrays::HasDrop, ::std::int32_t>, ::arrays::HasDrop> {
  public:
   // `((arrays_golden::HasDrop, i32), arrays_golden::HasDrop)` doesn't implement
   // the `Default` trait
@@ -610,8 +610,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #ifndef _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
-struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "(i32 , i32 ,)")::rs::Tuple<::std::int32_t, ::std::int32_t> {
+struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE("(i32 , i32 ,)")
+    Tuple<::std::int32_t, ::std::int32_t> {
  public:
   // Default::default
   Tuple();
@@ -683,6 +683,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
   static void __crubit_field_offset_assertions();
 };
 #endif
+
+}
 
 namespace arrays {
 

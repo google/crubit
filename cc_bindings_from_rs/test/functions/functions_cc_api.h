@@ -413,11 +413,12 @@ namespace functions::unsafe_fn_tests {
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<
-    ::functions::generic_fn_tests::as_ref_trait_tests::MyStruct,
-    ::rs::core::convert::AsRef<
-        ::functions::generic_fn_tests::as_ref_trait_tests::MyStruct>> {
+struct impl<::functions::generic_fn_tests::as_ref_trait_tests::MyStruct,
+            ::rs::core::convert::AsRef<
+                ::functions::generic_fn_tests::as_ref_trait_tests::MyStruct>> {
   static constexpr bool kIsImplemented = true;
 
   static ::functions::generic_fn_tests::as_ref_trait_tests::MyStruct const& $(
@@ -427,11 +428,10 @@ struct ::rs::impl<
 };
 
 template <>
-struct ::rs::impl<
-    ::functions::generic_fn_tests::ctor_trait_tests::CppMovable,
-    ::ctor::CtorNew<
-        ::functions::generic_fn_tests::ctor_trait_tests::CppMovable *
-        $a crubit_nonnull>> {
+struct impl<::functions::generic_fn_tests::ctor_trait_tests::CppMovable,
+            ::ctor::CtorNew<
+                ::functions::generic_fn_tests::ctor_trait_tests::CppMovable *
+                $a crubit_nonnull>> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated type
@@ -454,6 +454,8 @@ struct ::rs::impl<
   // `ctor::RustMoveCtor<functions_golden::generic_fn_tests::ctor_trait_tests::CppMovable>`:
   // Generic types are not supported yet (b/259749095)
 };
+
+}
 
 namespace functions::fn_abi_tests {
 

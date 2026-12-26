@@ -2791,14 +2791,16 @@ fn test_trait_impl_for_std_iter_iterator_trait() {
         assert_cc_matches!(
             bindings.cc_api,
             quote! {
-                template <>
-                struct ::rs::impl<::rust_out::MyStruct, ::rs::core::iter::Iterator> {
-                    static constexpr bool kIsImplemented = true;
-                    ...
-                    using Item CRUBIT_INTERNAL_RUST_TYPE(
-                        "<MyStruct as :: core :: iter :: Iterator>::Item") = ::std::int32_t;
-                    ...
-                };
+                namespace rs {
+                    template <>
+                    struct impl<::rust_out::MyStruct, ::rs::core::iter::Iterator> {
+                        static constexpr bool kIsImplemented = true;
+                        ...
+                        using Item CRUBIT_INTERNAL_RUST_TYPE(
+                            "<MyStruct as :: core :: iter :: Iterator>::Item") = ::std::int32_t;
+                        ...
+                    };
+                }
             }
         );
 
@@ -2823,7 +2825,7 @@ fn test_trait_impl_for_unpin_trait() {
         assert_cc_not_matches!(
             bindings.cc_api,
             quote! {
-                struct ::rs::impl<::rust_out::MyStruct, ::rs::core::marker::Unpin>
+                struct impl<::rust_out::MyStruct, ::rs::core::marker::Unpin>
             }
         );
 
@@ -2831,10 +2833,12 @@ fn test_trait_impl_for_unpin_trait() {
         assert_cc_matches!(
             bindings.cc_api,
             quote! {
-                template <>
-                struct ::rs::impl<::rust_out::NonUnpinStruct, ::rs::core::marker::Unpin> {
-                    static constexpr bool kIsImplemented = false;
-                };
+                namespace rs {
+                    template <>
+                    struct impl<::rust_out::NonUnpinStruct, ::rs::core::marker::Unpin> {
+                        static constexpr bool kIsImplemented = false;
+                    };
+                }
             }
         );
     });
@@ -2863,14 +2867,16 @@ fn test_trait_impl_for_std_future_future_trait() {
         assert_cc_matches!(
             bindings.cc_api,
             quote! {
-                template <>
-                struct ::rs::impl<::rust_out::MyStruct, ::rs::core::future::Future> {
-                    static constexpr bool kIsImplemented = true;
-                    ...
-                    using Output CRUBIT_INTERNAL_RUST_TYPE(
-                        "<MyStruct as :: core :: future :: Future>::Output") = ::std::int32_t;
-                    ...
-                };
+                namespace rs {
+                    template <>
+                    struct impl<::rust_out::MyStruct, ::rs::core::future::Future> {
+                        static constexpr bool kIsImplemented = true;
+                        ...
+                        using Output CRUBIT_INTERNAL_RUST_TYPE(
+                            "<MyStruct as :: core :: future :: Future>::Output") = ::std::int32_t;
+                        ...
+                    };
+                }
             }
         );
     });
@@ -2980,10 +2986,12 @@ fn test_trait_impl_for_mapped_cpp_type() {
                 __HASH_TOKEN__ include "some_ns/another_header.h"
                 __HASH_TOKEN__ include "some_ns/some_cpp_struct.h"
                 ...
-                template <>
-                struct ::rs::impl<::some_ns::SomeCppStruct, ::rs::core::iter::Iterator> {
-                    ...
-                };
+                namespace rs {
+                    template <>
+                    struct impl<::some_ns::SomeCppStruct, ::rs::core::iter::Iterator> {
+                        ...
+                    };
+                }
                 ...
             }
         );
@@ -4198,18 +4206,22 @@ fn test_method_returning_self_in_tuple() {
                     ...
                 }
                 ...
-                template <>
-                struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(...)
-                    ::rs::Tuple<::rust_out::Foo, ::std::int32_t> {
+                namespace rs {
                     ...
-                    union {
-                        ::rust_out::Foo __field0;
-                    };
-                    union {
-                        ::std::int32_t __field1;
+                    template <>
+                    struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(...)
+                        Tuple<::rust_out::Foo, ::std::int32_t> {
+                        ...
+                        union {
+                            ::rust_out::Foo __field0;
+                        };
+                        union {
+                            ::std::int32_t __field1;
+                        };
+                        ...
                     };
                     ...
-                };
+                }
                 ...
             }
         );
@@ -4914,12 +4926,16 @@ fn test_iterator_item_references() {
             bindings.cc_api,
             quote! {
                 ...
-                template<>
-                struct ::rs::impl<::rust_out::MutRefIter, ::rs::core::iter::Iterator> {
-                    static constexpr bool kIsImplemented = true;
-                    using Item CRUBIT_INTERNAL_RUST_TYPE(...) = ::std::int32_t& $a;
-                    static ::rs::Option<::std::int32_t* $static crubit_nonnull> next(::rust_out::MutRefIter& self);
-                };
+                namespace rs {
+                    ...
+                    template<>
+                    struct impl<::rust_out::MutRefIter, ::rs::core::iter::Iterator> {
+                        static constexpr bool kIsImplemented = true;
+                        using Item CRUBIT_INTERNAL_RUST_TYPE(...) = ::std::int32_t& $a;
+                        static ::rs::Option<::std::int32_t* $static crubit_nonnull> next(::rust_out::MutRefIter& self);
+                    };
+                    ...
+                }
                 ...
             }
         );
@@ -4927,12 +4943,16 @@ fn test_iterator_item_references() {
             bindings.cc_api,
             quote! {
                 ...
-                template<>
-                struct ::rs::impl<::rust_out::RefIter, ::rs::core::iter::Iterator> {
-                    static constexpr bool kIsImplemented = true;
-                    using Item CRUBIT_INTERNAL_RUST_TYPE(...) = ::std::int32_t const& $a;
-                    static ::rs::Option<::std::int32_t const* $static crubit_nonnull> next(::rust_out::RefIter& self);
-                };
+                namespace rs {
+                    ...
+                    template<>
+                    struct impl<::rust_out::RefIter, ::rs::core::iter::Iterator> {
+                        static constexpr bool kIsImplemented = true;
+                        using Item CRUBIT_INTERNAL_RUST_TYPE(...) = ::std::int32_t const& $a;
+                        static ::rs::Option<::std::int32_t const* $static crubit_nonnull> next(::rust_out::RefIter& self);
+                    };
+                    ...
+                }
                 ...
             }
         );
@@ -5023,12 +5043,16 @@ fn test_option_references() {
             bindings.cc_api,
             quote! {
                 ...
-                template<>
-                struct ::rs::impl<::rust_out::RefIter, ::rs::core::iter::Iterator> {
-                    static constexpr bool kIsImplemented = true;
-                    using Item CRUBIT_INTERNAL_RUST_TYPE(...) = ::std::int32_t const& $a;
-                    static ::rs::Option<::std::int32_t const& $static> next(::rust_out::RefIter& self);
-                };
+                namespace rs {
+                    ...
+                    template<>
+                    struct impl<::rust_out::RefIter, ::rs::core::iter::Iterator> {
+                        static constexpr bool kIsImplemented = true;
+                        using Item CRUBIT_INTERNAL_RUST_TYPE(...) = ::std::int32_t const& $a;
+                        static ::rs::Option<::std::int32_t const& $static> next(::rust_out::RefIter& self);
+                    };
+                    ...
+                }
                 ...
             }
         );
@@ -5037,14 +5061,18 @@ fn test_option_references() {
             bindings.cc_api,
             quote! {
                 ...
-                template<>
-                struct alignas(...) CRUBIT_INTERNAL_RUST_TYPE(...)
-                ::rs::Option<::rust_out::Value const& $static>
-                    : public ::rs::OptionBase<
-                        ::rs::Option<::rust_out::Value const& $static>,
-                        ::rust_out::Value const& $static> {
+                namespace rs {
                     ...
-                };
+                    template<>
+                    struct alignas(...) CRUBIT_INTERNAL_RUST_TYPE(...)
+                    Option<::rust_out::Value const& $static>
+                        : public ::rs::OptionBase<
+                            ::rs::Option<::rust_out::Value const& $static>,
+                            ::rust_out::Value const& $static> {
+                        ...
+                    };
+                    ...
+                }
                 ...
             }
         );
@@ -5052,14 +5080,18 @@ fn test_option_references() {
             bindings.cc_api,
             quote! {
                 ...
-                template<>
-                struct alignas(...) CRUBIT_INTERNAL_RUST_TYPE(...)
-                ::rs::Option<::rust_out::Value const* crubit_nullable>
-                    : public ::rs::OptionBase<
-                        ::rs::Option<::rust_out::Value const* crubit_nullable>,
-                        ::rust_out::Value const* crubit_nullable> {
+                namespace rs {
                     ...
-                };
+                    template<>
+                    struct alignas(...) CRUBIT_INTERNAL_RUST_TYPE(...)
+                    Option<::rust_out::Value const* crubit_nullable>
+                        : public ::rs::OptionBase<
+                            ::rs::Option<::rust_out::Value const* crubit_nullable>,
+                            ::rust_out::Value const* crubit_nullable> {
+                        ...
+                    };
+                    ...
+                }
                 ...
             }
         );
@@ -5096,12 +5128,16 @@ fn test_option_references_without_iterator_item_references() {
             bindings.cc_api,
             quote! {
                 ...
-                template<>
-                struct ::rs::impl<::rust_out::RefIter, ::rs::core::iter::Iterator> {
-                    static constexpr bool kIsImplemented = true;
-                    using Item CRUBIT_INTERNAL_RUST_TYPE(...) = ::std::int32_t const* $a crubit_nonnull;
-                    static ::rs::Option<::std::int32_t const& $static> next(::rust_out::RefIter& self);
-                };
+                namespace rs {
+                    ...
+                    template<>
+                    struct impl<::rust_out::RefIter, ::rs::core::iter::Iterator> {
+                        static constexpr bool kIsImplemented = true;
+                        using Item CRUBIT_INTERNAL_RUST_TYPE(...) = ::std::int32_t const* $a crubit_nonnull;
+                        static ::rs::Option<::std::int32_t const& $static> next(::rust_out::RefIter& self);
+                    };
+                    ...
+                }
                 ...
             }
         );
@@ -5131,31 +5167,35 @@ fn test_option_references_specialization() {
             bindings.cc_api,
             quote! {
                 ...
-                template<>
-                struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < & 'static i32 >")
-                ::rs::Option<::std::int32_t const& $static>
-                    : public ::rs::OptionBase<
-                        ::rs::Option<::std::int32_t const& $static>,
-                        ::std::int32_t const& $static> {
-                    public:
+                namespace rs {
                     ...
-                    Option(const Option&) = default;
-                    Option& operator=(const Option&) = default;
+                    template<>
+                    struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE("core :: option :: Option < & 'static i32 >")
+                    Option<::std::int32_t const& $static>
+                        : public ::rs::OptionBase<
+                            ::rs::Option<::std::int32_t const& $static>,
+                            ::std::int32_t const& $static> {
+                        public:
+                        ...
+                        Option(const Option&) = default;
+                        Option& operator=(const Option&) = default;
+                        ...
+                        using base_type = ::rs::OptionBase<
+                            ::rs::Option<::std::int32_t const& $static>,
+                            ::std::int32_t const& $static>;
+                        constexpr Option() = default;
+                        constexpr Option(::std::nullopt_t) noexcept;
+                        constexpr Option& operator=(::std::nullopt_t) noexcept;
+                        template <typename U>
+                          requires ::rs::OptionRefBindable<::std::int32_t const& $static, U>
+                        constexpr Option(U&& value) noexcept;
+                        template <typename U>
+                          requires ::rs::OptionRefBindable<::std::int32_t const& $static, U>
+                        constexpr Option& operator=(U&& value) noexcept;
+                        ~Option() noexcept = default;
+                    };
                     ...
-                    using base_type = ::rs::OptionBase<
-                        ::rs::Option<::std::int32_t const& $static>,
-                        ::std::int32_t const& $static>;
-                    constexpr Option() = default;
-                    constexpr Option(::std::nullopt_t) noexcept;
-                    constexpr Option& operator=(::std::nullopt_t) noexcept;
-                    template <typename U>
-                      requires ::rs::OptionRefBindable<::std::int32_t const& $static, U>
-                    constexpr Option(U&& value) noexcept;
-                    template <typename U>
-                      requires ::rs::OptionRefBindable<::std::int32_t const& $static, U>
-                    constexpr Option& operator=(U&& value) noexcept;
-                    ~Option() noexcept = default;
-                };
+                }
                 ...
             }
         );

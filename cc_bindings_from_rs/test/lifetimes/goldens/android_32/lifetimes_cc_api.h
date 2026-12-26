@@ -137,8 +137,10 @@ void function_with_trivial_unnamed_lifetime_param(
 
 }
 
+namespace rs {
+
 template <>
-struct ::rs::impl<::lifetimes::StructWithLifetime, ::rs::core::fmt::Debug> {
+struct impl<::lifetimes::StructWithLifetime, ::rs::core::fmt::Debug> {
   static constexpr bool kIsImplemented = true;
 
   // Error generating bindings for associated function
@@ -147,6 +149,8 @@ struct ::rs::impl<::lifetimes::StructWithLifetime, ::rs::core::fmt::Debug> {
   // Failed to format type for the definition of `std::fmt::Error`: Zero-sized
   // types (ZSTs) are not supported (b/258259459)
 };
+
+}
 
 namespace lifetimes {
 
