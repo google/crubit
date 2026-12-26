@@ -82,7 +82,9 @@ jobs:
       # the state of the other.
       fail-fast: false
       matrix:
-        project: [cmake/cpp_api_from_rust, cmake/rust_api_from_cpp, cmake_demo]
+        # cmake/rust_api_from_cpp needs rs_bindings_from_cc, so it runs as a
+        # fixture in cmake_rust_api_from_cpp instead.
+        project: [cmake/cpp_api_from_rust, cmake_demo]
 
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -96,29 +98,70 @@ jobs:
         # Covers both the C++ compiled directly by CMake and the Rust that
         # Corrosion builds through Cargo.
         sccache: 'true'
-    - name: Install libc++ and LLVM link dependencies
-      if: matrix.project == 'cmake/rust_api_from_cpp'
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y libc++-dev libc++abi-dev zlib1g-dev libzstd-dev libxml2-dev
     - name: Test CMake project
       run: |
         cd examples/build_systems/${{ matrix.project }}
-        EXTRA_CMAKE_FLAGS=()
-        if [[ "${{ matrix.project }}" == "cmake/rust_api_from_cpp" ]]; then
-          EXTRA_CMAKE_FLAGS+=(
-            -DCMAKE_C_COMPILER=clang
-            -DCMAKE_CXX_COMPILER=clang++
-            -DCMAKE_CXX_FLAGS=-stdlib=libc++
-            -DCMAKE_CXX_SCAN_FOR_MODULES=OFF
-            -DCMAKE_TRY_COMPILE_PLATFORM_VARIABLES=CMAKE_CXX_SCAN_FOR_MODULES
-            -DCRUBIT_CARGO_PROFILE=dev
-          )
-        fi
-        cmake -B build -S . -G Ninja $LAUNCHER_FLAGS "${EXTRA_CMAKE_FLAGS[@]}"
+        cmake -B build -S . -G Ninja $LAUNCHER_FLAGS
         cmake --build build --parallel
         cd build
         ctest --output-on-failure --parallel 2
+    - name: Show sccache stats
+      if: steps.setup.outputs.sccache_enabled == 'true' && always()
+      run: sccache --show-stats
+
+  # Builds rs_bindings_from_cc with CMake and runs the cmake/test fixture suite
+  # in parallel with bazel_bridge, using the prebuilt relocatable LLVM bundle
+  # published to GCS by the nightly test-matrix workflow for the pinned commit.
+  cmake_rust_api_from_cpp:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        persist-credentials: false
+    - name: Setup CI
+      id: setup
+      uses: ./.github/actions/setup_ci
+      with:
+        gcp_sa_key: ${{ secrets.GCP_SA_KEY }}
+        llvm: 'pinned'
+        llvm_prebuilt: 'download'
+        sccache: 'true'
+    - name: Build rs_bindings_from_cc using CMake
+      run: |
+        source "${CRUBIT_PREBUILT_LLVM_DIR}/cmake-vars.sh"
+        cmake -S cmake/rs_bindings_from_cc -B cmake_build -G Ninja \
+          ${LAUNCHER_FLAGS:-} \
+          -DCMAKE_C_COMPILER="$CRUBIT_CMAKE_C_COMPILER" \
+          -DCMAKE_CXX_COMPILER="$CRUBIT_CMAKE_CXX_COMPILER" \
+          -DCRUBIT_LLVM_ROOT="$CRUBIT_LLVM_ROOT" \
+          -DCRUBIT_LLVM_DEV_DATE="$CRUBIT_LLVM_DEV_DATE" \
+          -DCRUBIT_CARGO_PROFILE=dev
+        cmake --build cmake_build
+        ./cmake_build/bin/rs_bindings_from_cc --help
+        # Keep only the final binary and delete Cargo/archive intermediates
+        # (~5+ GB) before configuring and running the cmake/test fixtures.
+        mkdir -p "${RUNNER_TEMP}/crubit-bin"
+        cp cmake_build/bin/rs_bindings_from_cc "${RUNNER_TEMP}/crubit-bin/rs_bindings_from_cc"
+        rm -rf cmake_build
+    - name: Run cmake/test fixture suite
+      run: |
+        source "${CRUBIT_PREBUILT_LLVM_DIR}/cmake-vars.sh"
+        cmake -S cmake/test -B build-cmake-test -G Ninja \
+          ${LAUNCHER_FLAGS:-} \
+          -DCRUBIT_RS_BINDINGS_FROM_CC="${RUNNER_TEMP}/crubit-bin/rs_bindings_from_cc" \
+          -DCRUBIT_CLANG_RESOURCE_DIR="$CRUBIT_CLANG_RESOURCE_DIR" \
+          -DCMAKE_C_COMPILER="$CRUBIT_CMAKE_C_COMPILER" \
+          -DCMAKE_CXX_COMPILER="$CRUBIT_CMAKE_CXX_COMPILER" \
+          -DCMAKE_CXX_FLAGS="$CRUBIT_CMAKE_CXX_FLAGS" \
+          -DCMAKE_EXE_LINKER_FLAGS="$CRUBIT_CMAKE_EXE_LINKER_FLAGS" \
+          -DCMAKE_SHARED_LINKER_FLAGS="$CRUBIT_CMAKE_SHARED_LINKER_FLAGS" \
+          -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
+          -DCMAKE_TRY_COMPILE_PLATFORM_VARIABLES=CMAKE_CXX_SCAN_FOR_MODULES
+        ctest --test-dir build-cmake-test --output-on-failure --parallel 4
+        rm -rf build-cmake-test "${RUNNER_TEMP}/crubit-bin"
     - name: Show sccache stats
       if: steps.setup.outputs.sccache_enabled == 'true' && always()
       run: sccache --show-stats
@@ -214,23 +257,8 @@ jobs:
         --remote_download_outputs=minimal
         --remote_download_regex='.*\.(a|h|inc|def)$'
         rs_bindings_from_cc:rs_bindings_from_cc_main
-    # Stage both CMake (bin/llvm-config + cmake-vars.sh) and Cargo
-    # (bazel-env.sh) setups in one pass without modifying GITHUB_ENV, so each
-    # step explicitly sources only its own environment variables.
-    - name: "Set up Bazel LLVM outputs for CMake and Cargo"
-      run: python3 cargo/build/setup_bazel_env.py --cmake-llvm-root target/bazel_llvm_root
-    - name: "Build rs_bindings_from_cc using CMake"
-      run: |
-        source target/bazel_llvm_root/cmake-vars.sh
-        cmake -S cmake/rs_bindings_from_cc -B cmake_build -G Ninja \
-          $LAUNCHER_FLAGS \
-          -DCMAKE_C_COMPILER="$CRUBIT_CMAKE_C_COMPILER" \
-          -DCMAKE_CXX_COMPILER="$CRUBIT_CMAKE_CXX_COMPILER" \
-          -DCRUBIT_LLVM_ROOT="$CRUBIT_LLVM_ROOT" \
-          -DCRUBIT_LLVM_DEV_DATE="$CRUBIT_LLVM_DEV_DATE" \
-          -DCRUBIT_CARGO_PROFILE=dev
-        cmake --build cmake_build
-        ./cmake_build/bin/rs_bindings_from_cc --help
+    - name: "Set up Bazel LLVM outputs for Cargo"
+      run: python3 cargo/build/setup_bazel_env.py
     - name: "Build rs_bindings_from_cc using Cargo"
       run: |
         source target/bazel_outputs/bazel-env.sh
@@ -246,7 +274,7 @@ jobs:
   ci-status:
 
     if: always()
-    needs: [cargo_test, cmake, bazel_example, bazel_bridge, bazel_test]
+    needs: [bazel_bridge, bazel_example, bazel_test, cargo_test, cmake, cmake_rust_api_from_cpp]
     runs-on: ubuntu-latest
 
     steps:
