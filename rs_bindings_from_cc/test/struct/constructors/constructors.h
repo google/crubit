@@ -7,6 +7,8 @@
 
 #include <memory>
 
+#include "support/annotations.h"
+
 // `[[clang::trivial_abi]]` is used so that `is_rust_movable` doesn't prevent
 // generating bindings for constructors, even though the presence of a
 // user-defined copy constructor technically means that the struct below
@@ -111,6 +113,40 @@ struct NonTrivialStructWithConstructors final {
 struct StructWithUnsafeConstructor final {
   explicit StructWithUnsafeConstructor(int* p) : ptr_field(p) {}
   int* ptr_field;
+};
+
+struct NonTrivialStructWithAnnotatedUnsafeConstructors final {
+  CRUBIT_UNSAFE NonTrivialStructWithAnnotatedUnsafeConstructors()
+      : int_field(7) {}
+  CRUBIT_UNSAFE explicit NonTrivialStructWithAnnotatedUnsafeConstructors(int i)
+      : int_field(i) {}
+  CRUBIT_UNSAFE NonTrivialStructWithAnnotatedUnsafeConstructors(int i, int j)
+      : int_field(i + j) {}
+  CRUBIT_UNSAFE_MARK_SAFE explicit NonTrivialStructWithAnnotatedUnsafeConstructors(
+      const int* p)
+      : int_field(p == nullptr ? -1 : 1) {}
+  CRUBIT_UNSAFE NonTrivialStructWithAnnotatedUnsafeConstructors(
+      const NonTrivialStructWithAnnotatedUnsafeConstructors&) = default;
+  CRUBIT_UNSAFE NonTrivialStructWithAnnotatedUnsafeConstructors(
+      NonTrivialStructWithAnnotatedUnsafeConstructors&&) = default;
+  ~NonTrivialStructWithAnnotatedUnsafeConstructors() {}
+
+  int int_field;
+};
+
+struct StructWithAnnotatedUnsafeConstructors final {
+  CRUBIT_UNSAFE StructWithAnnotatedUnsafeConstructors() : int_field(11) {}
+  CRUBIT_UNSAFE explicit StructWithAnnotatedUnsafeConstructors(int i)
+      : int_field(i) {}
+  CRUBIT_UNSAFE StructWithAnnotatedUnsafeConstructors(int i, int j)
+      : int_field(i + j) {}
+  CRUBIT_UNSAFE explicit StructWithAnnotatedUnsafeConstructors(int* p)
+      : int_field(p == nullptr ? -2 : 2) {}
+  CRUBIT_UNSAFE_MARK_SAFE explicit StructWithAnnotatedUnsafeConstructors(
+      const int* p)
+      : int_field(p == nullptr ? -1 : 1) {}
+
+  int int_field;
 };
 
 struct [[clang::trivial_abi]]
