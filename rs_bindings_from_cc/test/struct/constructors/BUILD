@@ -16,6 +16,7 @@ crubit_test_cc_library(
     hdrs = ["constructors.h"],
     # operator lifetime inference and ctor
     aspect_hints = ["//features:supported"],
+    deps = ["//support:annotations"],
 )
 
 rust_api_from_cpp(

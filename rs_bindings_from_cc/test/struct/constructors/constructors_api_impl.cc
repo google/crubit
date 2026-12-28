@@ -218,6 +218,77 @@ extern "C" void __rust_thunk___ZN27StructWithUnsafeConstructorC1EPi(
 }
 
 static_assert(
+    CRUBIT_SIZEOF(struct NonTrivialStructWithAnnotatedUnsafeConstructors) == 4);
+static_assert(alignof(struct NonTrivialStructWithAnnotatedUnsafeConstructors) ==
+              4);
+static_assert(CRUBIT_OFFSET_OF(
+                  int_field,
+                  struct NonTrivialStructWithAnnotatedUnsafeConstructors) == 0);
+
+extern "C" void
+__rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1Ev(
+    struct NonTrivialStructWithAnnotatedUnsafeConstructors* __this) {
+  crubit::construct_at(__this);
+}
+
+extern "C" void
+__rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1Ei(
+    struct NonTrivialStructWithAnnotatedUnsafeConstructors* __this, int i) {
+  crubit::construct_at(__this, i);
+}
+
+extern "C" void
+__rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1Eii(
+    struct NonTrivialStructWithAnnotatedUnsafeConstructors* __this, int i,
+    int j) {
+  crubit::construct_at(__this, i, j);
+}
+
+extern "C" void
+__rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1EPKi(
+    struct NonTrivialStructWithAnnotatedUnsafeConstructors* __this,
+    int const* p) {
+  crubit::construct_at(__this, p);
+}
+
+extern "C" void
+__rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsD1Ev(
+    struct NonTrivialStructWithAnnotatedUnsafeConstructors* __this) {
+  std::destroy_at(__this);
+}
+
+static_assert(CRUBIT_SIZEOF(struct StructWithAnnotatedUnsafeConstructors) == 4);
+static_assert(alignof(struct StructWithAnnotatedUnsafeConstructors) == 4);
+static_assert(CRUBIT_OFFSET_OF(int_field,
+                               struct StructWithAnnotatedUnsafeConstructors) ==
+              0);
+
+extern "C" void __rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1Ev(
+    struct StructWithAnnotatedUnsafeConstructors* __this) {
+  crubit::construct_at(__this);
+}
+
+extern "C" void __rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1Ei(
+    struct StructWithAnnotatedUnsafeConstructors* __this, int i) {
+  crubit::construct_at(__this, i);
+}
+
+extern "C" void __rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1Eii(
+    struct StructWithAnnotatedUnsafeConstructors* __this, int i, int j) {
+  crubit::construct_at(__this, i, j);
+}
+
+extern "C" void __rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1EPi(
+    struct StructWithAnnotatedUnsafeConstructors* __this, int* p) {
+  crubit::construct_at(__this, p);
+}
+
+extern "C" void __rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1EPKi(
+    struct StructWithAnnotatedUnsafeConstructors* __this, int const* p) {
+  crubit::construct_at(__this, p);
+}
+
+static_assert(
     CRUBIT_SIZEOF(struct CopyCtorHasUnevaluatableExprInUnevaluatedContext) ==
     8);
 static_assert(
