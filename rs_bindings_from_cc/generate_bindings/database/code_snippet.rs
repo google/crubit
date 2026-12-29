@@ -2143,7 +2143,7 @@ impl ToTokens for CppDetails {
             // so C++ deprecation warnings about their use in the generated code are redundant.
             __HASH_TOKEN__ pragma clang diagnostic ignored "-Wdeprecated-declarations" __NEWLINE__ __NEWLINE__
 
-            #dyn_callable_cpp_decls
+            #dyn_callable_cpp_decls __NEWLINE__
             #( #thunks __NEWLINE__ __NEWLINE__ )*
 
             __HASH_TOKEN__ pragma clang diagnostic pop __NEWLINE__
