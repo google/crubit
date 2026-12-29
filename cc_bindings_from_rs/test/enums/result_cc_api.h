@@ -776,9 +776,8 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < :: core :: result :: Result < u32 , u32 > , "
-    "u32 >")::rs::Result<::rs::Result<::std::uint32_t, ::std::uint32_t>,
-                         ::std::uint32_t>
+    "core :: result :: Result < :: core :: result :: Result < u32 , u32 > , u32 >")::
+    rs::Result<::rs::Result<::std::uint32_t, ::std::uint32_t>, ::std::uint32_t>
     : public ::rs::ResultBase<
           ::rs::Result<::rs::Result<::std::uint32_t, ::std::uint32_t>,
                        ::std::uint32_t>,
@@ -850,9 +849,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint32_ut_x00000020_x0000003e_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < u32 , :: core :: result :: Result < u32 , u32 "
-    "> >")::rs::Result<::std::uint32_t,
-                       ::rs::Result<::std::uint32_t, ::std::uint32_t>>
+    "core :: result :: Result < u32 , :: core :: result :: Result < u32 , u32 > >")::
+    rs::Result<::std::uint32_t, ::rs::Result<::std::uint32_t, ::std::uint32_t>>
     : public ::rs::ResultBase<
           ::rs::Result<::std::uint32_t,
                        ::rs::Result<::std::uint32_t, ::std::uint32_t>>,
@@ -1753,15 +1751,13 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020crubit_x00000020_x0000003a_x0000003a_x00000020type_uidentity_ut_x00000020_x0000003c_x00000020void_x00000020_x00000028void_x00000020_x0000002a_x00000020crubit_unullable_x00000020_x0000002c_x00000020void_x00000020_x0000002a_x00000020crubit_unullable_x00000029_x00000020_x0000003e_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000002c_x00000020crubit_x00000020_x0000003a_x0000003a_x00000020type_uidentity_ut_x00000020_x0000003c_x00000020void_x00000020_x00000028void_x00000020_x0000002a_x00000020crubit_unullable_x00000020_x0000002c_x00000020void_x00000020_x0000002a_x00000020crubit_unullable_x00000029_x00000020_x0000003e_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e
 template <>
 struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < unsafe extern \"C\" fn (* mut :: core :: ffi "
-    ":: c_void , * mut :: core :: ffi :: c_void) , unsafe extern \"C\" fn (* "
-    "mut :: core :: ffi :: c_void , * mut :: core :: ffi :: c_void) >")::rs::
-    Result<crubit::type_identity_t<void(void* crubit_nullable,
-                                        void* crubit_nullable)> *
-               crubit_nonnull,
-           crubit::type_identity_t<void(void* crubit_nullable,
-                                        void* crubit_nullable)> *
-               crubit_nonnull>
+    "core :: result :: Result < unsafe extern \"C\" fn (* mut :: core :: ffi :: c_void , * mut :: core :: ffi :: c_void) , unsafe extern \"C\" fn (* mut :: core :: ffi :: c_void , * mut :: core :: ffi :: c_void) >")::
+    rs::Result<crubit::type_identity_t<void(void* crubit_nullable,
+                                            void* crubit_nullable)> *
+                   crubit_nonnull,
+               crubit::type_identity_t<void(void* crubit_nullable,
+                                            void* crubit_nullable)> *
+                   crubit_nonnull>
     : public ::rs::ResultBase<
           ::rs::Result<crubit::type_identity_t<void(void* crubit_nullable,
                                                     void* crubit_nullable)> *

@@ -100,9 +100,8 @@ namespace rs_default::field_with_no_default {
 //  above is typed correctly in the C++ bindings and not replaced with a
 //  blob of bytes.
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: rs_default_golden :: field_with_no_default :: "
-    "StructWithoutDefault") alignas(4) [[clang::trivial_abi]]
-StructWithoutDefault final {
+    ":: rs_default_golden :: field_with_no_default :: StructWithoutDefault") alignas(4)
+    [[clang::trivial_abi]] StructWithoutDefault final {
  public:
   // `rs_default_golden::field_with_no_default::StructWithoutDefault` doesn't
   // implement the `Default` trait
@@ -129,9 +128,8 @@ StructWithoutDefault final {
 };
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: rs_default_golden :: field_with_no_default :: "
-    "StructWithFieldWithNoDefault") alignas(4) [[clang::trivial_abi]]
-StructWithFieldWithNoDefault final {
+    ":: rs_default_golden :: field_with_no_default :: StructWithFieldWithNoDefault") alignas(4)
+    [[clang::trivial_abi]] StructWithFieldWithNoDefault final {
  public:
   // Type is not a C++ aggregate: Type has a manual `Default` implementation
 

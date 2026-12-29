@@ -227,8 +227,7 @@ struct RenamedSubGeneric {
 
 template <>
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: generics_golden :: DerivedGeneric < :: generics_golden :: "
-    "NotPartialEqOrDefault >")
+    ":: generics_golden :: DerivedGeneric < :: generics_golden :: NotPartialEqOrDefault >")
     [[clang::trivial_abi]] ::generics::DerivedGeneric<
         ::generics::NotPartialEqOrDefault> final {
  public:
@@ -435,8 +434,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 template <>
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: generics_golden :: GenericStruct < :: generics_golden :: "
-    "NotPartialEqOrDefault >")
+    ":: generics_golden :: GenericStruct < :: generics_golden :: NotPartialEqOrDefault >")
     [[clang::trivial_abi]] ::generics::GenericStruct<
         ::generics::NotPartialEqOrDefault> final {
  public:
@@ -489,8 +487,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 template <>
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: generics_golden :: GenericStruct < :: generics_golden :: "
-    "PartialEqAndDefault >")
+    ":: generics_golden :: GenericStruct < :: generics_golden :: PartialEqAndDefault >")
     [[clang::trivial_abi]] ::generics::GenericStruct<
         ::generics::PartialEqAndDefault> final {
  public:
@@ -783,8 +780,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: generics_golden :: GenericStruct < u32 >")
 
 template <>
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: generics_golden :: GenericStruct < :: generics_golden :: GenericStruct "
-    "< u32 > >")
+    ":: generics_golden :: GenericStruct < :: generics_golden :: GenericStruct < u32 > >")
     [[clang::trivial_abi]] ::generics::GenericStruct<
         ::generics::GenericStruct<::std::uint32_t>> final {
  public:
@@ -904,9 +900,8 @@ union CRUBIT_INTERNAL_RUST_TYPE(
 
 template <>
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: generics_golden :: GenericWithDrop < :: generics_golden :: "
-    "NotPartialEqOrDefault >") alignas(4)::generics::
-    GenericWithDrop<::generics::NotPartialEqOrDefault> final {
+    ":: generics_golden :: GenericWithDrop < :: generics_golden :: NotPartialEqOrDefault >") alignas(4)::
+    generics::GenericWithDrop<::generics::NotPartialEqOrDefault> final {
  public:
   // Type is not a C++ aggregate: Type implements `Drop`
 
@@ -1023,8 +1018,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 template <>
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: generics_golden :: PhantomGeneric < :: generics_golden :: "
-    "SelfReferentialViaPhantom >") alignas(4)
+    ":: generics_golden :: PhantomGeneric < :: generics_golden :: SelfReferentialViaPhantom >") alignas(4)
     [[clang::trivial_abi]] ::generics::PhantomGeneric<
         ::generics::SelfReferentialViaPhantom> final {
  public:
@@ -1127,8 +1121,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 template <>
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: generics_golden :: Wrapper < :: generics_golden :: "
-    "NotPartialEqOrDefault >")
+    ":: generics_golden :: Wrapper < :: generics_golden :: NotPartialEqOrDefault >")
     [[clang::trivial_abi]] ::generics::Wrapper<
         ::generics::NotPartialEqOrDefault> final {
  public:

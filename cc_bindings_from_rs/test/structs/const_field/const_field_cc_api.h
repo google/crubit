@@ -107,8 +107,8 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020struct_uwith_uconst_ufield_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020uint8_ut_x00000020_x0000003e
 template <>
 struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < :: cc_struct :: struct_with_const_field , u8 "
-    ">")::rs::Result<::struct_with_const_field, ::std::uint8_t>
+    "core :: result :: Result < :: cc_struct :: struct_with_const_field , u8 >")::
+    rs::Result<::struct_with_const_field, ::std::uint8_t>
     : public ::rs::ResultBase<
           ::rs::Result<::struct_with_const_field, ::std::uint8_t>,
           ::struct_with_const_field, ::std::uint8_t> {

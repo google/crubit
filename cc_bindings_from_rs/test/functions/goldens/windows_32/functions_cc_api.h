@@ -88,9 +88,9 @@ namespace functions::fn_must_use_tests {
 namespace functions::fn_param_ty_tests {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: functions_golden :: fn_param_ty_tests :: StructWithPinnedRefs < { 'a } "
-    ">") $lifetime_params("a") alignas(4)
-    [[clang::trivial_abi]] StructWithPinnedRefs final {
+    ":: functions_golden :: fn_param_ty_tests :: StructWithPinnedRefs < { 'a } >")
+    $lifetime_params("a") alignas(4)
+        [[clang::trivial_abi]] StructWithPinnedRefs final {
  public:
   // Type is not a C++ aggregate: Field `pinned_ref` is not
   // default-constructible in C++
@@ -179,8 +179,8 @@ void prefix_sums(::rs::SliceRef<::std::int32_t> arg);
 namespace functions::generic_fn_tests::as_ref_trait_tests {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: functions_golden :: generic_fn_tests :: as_ref_trait_tests :: "
-    "MyStruct") alignas(4) [[clang::trivial_abi]] MyStruct final {
+    ":: functions_golden :: generic_fn_tests :: as_ref_trait_tests :: MyStruct") alignas(4)
+    [[clang::trivial_abi]] MyStruct final {
  public:
   // `functions_golden::generic_fn_tests::as_ref_trait_tests::MyStruct` doesn't
   // implement the `Default` trait

@@ -134,11 +134,10 @@ tuple_of_arrays_id(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020layout_ucompat_utuple_uarrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020layout_ucompat_utuple_uarrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "([:: layout_compat_tuple_arrays_golden :: HasDrop ; 2] , [[:: "
-    "layout_compat_tuple_arrays_golden :: HasDrop ; 2] ; 2] ,)")::rs::
-    Tuple<::std::array<::layout_compat_tuple_arrays::HasDrop, 2>,
-          ::std::array<::std::array<::layout_compat_tuple_arrays::HasDrop, 2>,
-                       2>> {
+    "([:: layout_compat_tuple_arrays_golden :: HasDrop ; 2] , [[:: layout_compat_tuple_arrays_golden :: HasDrop ; 2] ; 2] ,)")::
+    rs::Tuple<::std::array<::layout_compat_tuple_arrays::HasDrop, 2>,
+              ::std::array<
+                  ::std::array<::layout_compat_tuple_arrays::HasDrop, 2>, 2>> {
  public:
   // `([layout_compat_tuple_arrays_golden::HasDrop; 2],
   // [[layout_compat_tuple_arrays_golden::HasDrop; 2]; 2])` doesn't implement
@@ -232,10 +231,9 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020layout_ucompat_utuple_uarrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020layout_ucompat_utuple_uarrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "(:: layout_compat_tuple_arrays_golden :: HasDrop , [:: "
-    "layout_compat_tuple_arrays_golden :: HasDrop ; 2] ,)")::rs::
-    Tuple<::layout_compat_tuple_arrays::HasDrop,
-          ::std::array<::layout_compat_tuple_arrays::HasDrop, 2>> {
+    "(:: layout_compat_tuple_arrays_golden :: HasDrop , [:: layout_compat_tuple_arrays_golden :: HasDrop ; 2] ,)")::
+    rs::Tuple<::layout_compat_tuple_arrays::HasDrop,
+              ::std::array<::layout_compat_tuple_arrays::HasDrop, 2>> {
  public:
   // `(layout_compat_tuple_arrays_golden::HasDrop,
   // [layout_compat_tuple_arrays_golden::HasDrop; 2])` doesn't implement the
@@ -325,11 +323,11 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020layout_ucompat_utuple_uarrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020array_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020layout_ucompat_utuple_uarrays_x00000020_x0000003a_x0000003a_x00000020HasDrop_x00000020_x0000002c_x000000202_x00000020_x0000003e_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "((:: layout_compat_tuple_arrays_golden :: HasDrop , [:: "
-    "layout_compat_tuple_arrays_golden :: HasDrop ; 2] ,) , i32 ,)")::rs::
-    Tuple<::rs::Tuple<::layout_compat_tuple_arrays::HasDrop,
-                      ::std::array<::layout_compat_tuple_arrays::HasDrop, 2>>,
-          ::std::int32_t> {
+    "((:: layout_compat_tuple_arrays_golden :: HasDrop , [:: layout_compat_tuple_arrays_golden :: HasDrop ; 2] ,) , i32 ,)")::
+    rs::Tuple<
+        ::rs::Tuple<::layout_compat_tuple_arrays::HasDrop,
+                    ::std::array<::layout_compat_tuple_arrays::HasDrop, 2>>,
+        ::std::int32_t> {
  public:
   // `((layout_compat_tuple_arrays_golden::HasDrop,
   // [layout_compat_tuple_arrays_golden::HasDrop; 2]), i32)` doesn't implement

@@ -237,9 +237,8 @@ crubit::type_identity_t<void(::std::int8_t)>& i8_func();
 namespace primitive_types::test_c_void_ptr {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: primitive_types_golden :: test_c_void_ptr :: "
-    "StructWithCVoidPointerMember") [[clang::trivial_abi]]
-StructWithCVoidPointerMember final {
+    ":: primitive_types_golden :: test_c_void_ptr :: StructWithCVoidPointerMember")
+    [[clang::trivial_abi]] StructWithCVoidPointerMember final {
  public:
   const void* crubit_nullable ptr_const{};
   void* crubit_nullable ptr_mut{};

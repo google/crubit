@@ -63,22 +63,22 @@ namespace type_aliases::test_same_name_type_alias_and_function {
 ::std::int32_t Reexported(::std::int32_t x);
 
 using SAME_CONST_ CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "SAME_CONST") = ::std::int32_t;
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: SAME_CONST") =
+    ::std::int32_t;
 static constexpr ::std::int32_t SAME_CONST = INT32_C(99);
 
 ::type_aliases::test_same_name_type_alias_and_function::Wrapped SameAdt(
     ::std::int32_t value);
 
 using SameName_ CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "SameName") = ::std::int32_t;
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: SameName") =
+    ::std::int32_t;
 
 ::std::int32_t SameName(::std::int32_t x);
 
 using Secondary_1 CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "Secondary") = ::std::int16_t;
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: Secondary") =
+    ::std::int16_t;
 
 ::std::int16_t Secondary();
 
@@ -87,23 +87,23 @@ using Secondary_1 CRUBIT_INTERNAL_RUST_TYPE(
 ::std::uint16_t Shared();
 
 using Sibling_1 CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "Sibling") = ::std::int32_t;
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: Sibling") =
+    ::std::int32_t;
 
 ::std::int32_t Sibling();
 
 using Sibling_ CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "Sibling_") = ::std::uint32_t;
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: Sibling_") =
+    ::std::uint32_t;
 using Trailing_1 CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "Trailing_") = ::std::int64_t;
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: Trailing_") =
+    ::std::int64_t;
 
 ::std::int64_t Trailing_(::std::int64_t x);
 
 using WithSubmod_1 CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "WithSubmod") = ::std::int32_t;
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: WithSubmod") =
+    ::std::int32_t;
 
 ::std::int32_t WithSubmod();
 
@@ -118,8 +118,8 @@ namespace type_aliases::test_same_name_type_alias_and_function::WithSubmod_ {
 namespace type_aliases::test_same_name_type_alias_and_function {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "Wrapped") [[clang::trivial_abi]] Wrapped final {
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: Wrapped")
+    [[clang::trivial_abi]] Wrapped final {
  public:
   ::std::int32_t value{};
 
@@ -128,11 +128,11 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 };
 
 using Reexported_ CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "Reexported") = ::std::int32_t;
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: Reexported") =
+    ::std::int32_t;
 using Shared_ CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "Shared") = ::std::uint16_t;
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: Shared") =
+    ::std::uint16_t;
 }
 
 namespace type_aliases::test_type_aliases {
@@ -401,8 +401,7 @@ inline ::std::int32_t inside() {
 namespace type_aliases::test_same_name_type_alias_and_function {
 
 using SameAdt_ CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "Wrapped") =
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: Wrapped") =
     ::type_aliases::test_same_name_type_alias_and_function::Wrapped;
 static_assert(
     sizeof(::type_aliases::test_same_name_type_alias_and_function::Wrapped) ==
@@ -433,8 +432,8 @@ inline void ::type_aliases::test_same_name_type_alias_and_function::Wrapped::
 namespace type_aliases::test_same_name_type_alias_and_function::other {
 
 using Shared CRUBIT_INTERNAL_RUST_TYPE(
-    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: "
-    "Shared") = ::std::uint16_t;
+    ":: type_aliases_golden :: test_same_name_type_alias_and_function :: Shared") =
+    ::std::uint16_t;
 }
 
 namespace type_aliases::test_type_aliases {

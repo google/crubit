@@ -129,10 +129,10 @@ extern "C" ::std::int32_t __crubit_thunk_accept_uoptional_uby_uvalue(
 }
 inline ::std::int32_t accept_optional_by_value(
     crubit::test::MyOptional<::std::int32_t> opt) {
-  static_assert(sizeof(crubit::test::MyOptional<::std::int32_t>) == 8 &&
-                    alignof(crubit::test::MyOptional<::std::int32_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyOptional<::std::int32_t>) == 8 &&
+          alignof(crubit::test::MyOptional<::std::int32_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return __crubit_internal::__crubit_thunk_accept_uoptional_uby_uvalue(&opt);
 }
 
@@ -142,10 +142,10 @@ extern "C" ::std::intptr_t __crubit_thunk_accept_uoptional_uisize(
 }
 inline ::std::intptr_t accept_optional_isize(
     crubit::test::MyOptional<::std::intptr_t> opt) {
-  static_assert(sizeof(crubit::test::MyOptional<::std::intptr_t>) == 8 &&
-                    alignof(crubit::test::MyOptional<::std::intptr_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyOptional<::std::intptr_t>) == 8 &&
+          alignof(crubit::test::MyOptional<::std::intptr_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return __crubit_internal::__crubit_thunk_accept_uoptional_uisize(&opt);
 }
 
@@ -155,10 +155,10 @@ extern "C" ::std::uintptr_t __crubit_thunk_accept_uoptional_uusize(
 }
 inline ::std::uintptr_t accept_optional_usize(
     crubit::test::MyOptional<::std::uintptr_t> opt) {
-  static_assert(sizeof(crubit::test::MyOptional<::std::uintptr_t>) == 8 &&
-                    alignof(crubit::test::MyOptional<::std::uintptr_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyOptional<::std::uintptr_t>) == 8 &&
+          alignof(crubit::test::MyOptional<::std::uintptr_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return __crubit_internal::__crubit_thunk_accept_uoptional_uusize(&opt);
 }
 
@@ -166,10 +166,10 @@ namespace __crubit_internal {
 extern "C" bool __crubit_thunk_accept_ustatus(crubit::test::MyStatus*);
 }
 inline bool accept_status(crubit::test::MyStatus status) {
-  static_assert(sizeof(crubit::test::MyStatus) == 1 &&
-                    alignof(crubit::test::MyStatus) == 1,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatus) == 1 &&
+          alignof(crubit::test::MyStatus) == 1,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return __crubit_internal::__crubit_thunk_accept_ustatus(&status);
 }
 
@@ -178,10 +178,10 @@ extern "C" bool __crubit_thunk_accept_ustatus_uor_uunit(
     crubit::test::MyStatus*);
 }
 inline bool accept_status_or_unit(crubit::test::MyStatus status) {
-  static_assert(sizeof(crubit::test::MyStatus) == 1 &&
-                    alignof(crubit::test::MyStatus) == 1,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatus) == 1 &&
+          alignof(crubit::test::MyStatus) == 1,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return __crubit_internal::__crubit_thunk_accept_ustatus_uor_uunit(&status);
 }
 
@@ -190,10 +190,10 @@ extern "C" void __crubit_thunk_create_ubool_ubool_upair(
     crubit::test::MyPair<bool, bool>* __ret_ptr);
 }
 inline crubit::test::MyPair<bool, bool> create_bool_bool_pair() {
-  static_assert(sizeof(crubit::test::MyPair<bool, bool>) == 2 &&
-                    alignof(crubit::test::MyPair<bool, bool>) == 1,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyPair<bool, bool>) == 2 &&
+          alignof(crubit::test::MyPair<bool, bool>) == 1,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_create_ubool_ubool_upair>();
 }
@@ -203,10 +203,10 @@ extern "C" void __crubit_thunk_create_uint_ubool_upair(
     crubit::test::MyIntBoolPair* __ret_ptr);
 }
 inline crubit::test::MyIntBoolPair create_int_bool_pair() {
-  static_assert(sizeof(crubit::test::MyIntBoolPair) == 8 &&
-                    alignof(crubit::test::MyIntBoolPair) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyIntBoolPair) == 8 &&
+          alignof(crubit::test::MyIntBoolPair) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_create_uint_ubool_upair>();
 }
@@ -216,10 +216,10 @@ extern "C" void __crubit_thunk_create_ustatus_uwith_uprivate_usecret(
     crubit::test::MyStatusOr<int32_t>* __ret_ptr);
 }
 inline crubit::test::MyStatusOr<int32_t> create_status_with_private_secret() {
-  static_assert(sizeof(crubit::test::MyStatusOr<int32_t>) == 8 &&
-                    alignof(crubit::test::MyStatusOr<int32_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatusOr<int32_t>) == 8 &&
+          alignof(crubit::test::MyStatusOr<int32_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::
           __crubit_thunk_create_ustatus_uwith_uprivate_usecret>();
@@ -230,10 +230,10 @@ extern "C" void __crubit_thunk_create_ustatus_uwith_usecret(
     crubit::test::MyStatusOr<int32_t>* __ret_ptr);
 }
 inline crubit::test::MyStatusOr<int32_t> create_status_with_secret() {
-  static_assert(sizeof(crubit::test::MyStatusOr<int32_t>) == 8 &&
-                    alignof(crubit::test::MyStatusOr<int32_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatusOr<int32_t>) == 8 &&
+          alignof(crubit::test::MyStatusOr<int32_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_create_ustatus_uwith_usecret>();
 }
@@ -243,10 +243,10 @@ extern "C" void __crubit_thunk_create_ustatus_uwith_usecret_ualias(
     crubit::test::MyStatusOr<int32_t>* __ret_ptr);
 }
 inline crubit::test::MyStatusOr<int32_t> create_status_with_secret_alias() {
-  static_assert(sizeof(crubit::test::MyStatusOr<int32_t>) == 8 &&
-                    alignof(crubit::test::MyStatusOr<int32_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatusOr<int32_t>) == 8 &&
+          alignof(crubit::test::MyStatusOr<int32_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_create_ustatus_uwith_usecret_ualias>();
 }
@@ -256,10 +256,10 @@ extern "C" bool __crubit_thunk_is_uok_usecret(
     crubit::test::MyStatusOr<int32_t>*);
 }
 inline bool is_ok_secret(crubit::test::MyStatusOr<int32_t> status) {
-  static_assert(sizeof(crubit::test::MyStatusOr<int32_t>) == 8 &&
-                    alignof(crubit::test::MyStatusOr<int32_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatusOr<int32_t>) == 8 &&
+          alignof(crubit::test::MyStatusOr<int32_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return __crubit_internal::__crubit_thunk_is_uok_usecret(&status);
 }
 
@@ -269,10 +269,10 @@ extern "C" void __crubit_thunk_return_uoptional_uby_uvalue(
 }
 inline crubit::test::MyOptional<::std::int32_t> return_optional_by_value(
     ::std::int32_t x) {
-  static_assert(sizeof(crubit::test::MyOptional<::std::int32_t>) == 8 &&
-                    alignof(crubit::test::MyOptional<::std::int32_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyOptional<::std::int32_t>) == 8 &&
+          alignof(crubit::test::MyOptional<::std::int32_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_return_uoptional_uby_uvalue>(x);
 }
@@ -283,10 +283,10 @@ extern "C" void __crubit_thunk_return_uoptional_uisize(
 }
 inline crubit::test::MyOptional<::std::intptr_t> return_optional_isize(
     ::std::intptr_t x) {
-  static_assert(sizeof(crubit::test::MyOptional<::std::intptr_t>) == 8 &&
-                    alignof(crubit::test::MyOptional<::std::intptr_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyOptional<::std::intptr_t>) == 8 &&
+          alignof(crubit::test::MyOptional<::std::intptr_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_return_uoptional_uisize>(x);
 }
@@ -297,10 +297,10 @@ extern "C" void __crubit_thunk_return_uoptional_uusize(
 }
 inline crubit::test::MyOptional<::std::uintptr_t> return_optional_usize(
     ::std::uintptr_t x) {
-  static_assert(sizeof(crubit::test::MyOptional<::std::uintptr_t>) == 8 &&
-                    alignof(crubit::test::MyOptional<::std::uintptr_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyOptional<::std::uintptr_t>) == 8 &&
+          alignof(crubit::test::MyOptional<::std::uintptr_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_return_uoptional_uusize>(x);
 }
@@ -310,10 +310,10 @@ extern "C" void __crubit_thunk_return_ustatus(
     crubit::test::MyStatus* __ret_ptr);
 }
 inline crubit::test::MyStatus return_status() {
-  static_assert(sizeof(crubit::test::MyStatus) == 1 &&
-                    alignof(crubit::test::MyStatus) == 1,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatus) == 1 &&
+          alignof(crubit::test::MyStatus) == 1,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_return_ustatus>();
 }
@@ -323,10 +323,10 @@ extern "C" void __crubit_thunk_return_ustatus_ualias(
     crubit::test::MyStatus* __ret_ptr);
 }
 inline crubit::test::MyStatus return_status_alias() {
-  static_assert(sizeof(crubit::test::MyStatus) == 1 &&
-                    alignof(crubit::test::MyStatus) == 1,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatus) == 1 &&
+          alignof(crubit::test::MyStatus) == 1,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_return_ustatus_ualias>();
 }
@@ -338,14 +338,14 @@ extern "C" void __crubit_thunk_return_ustatus_unon_uunit(
 }
 inline crubit::test::MyStatusOr<::std::uint64_t> return_status_non_unit(
     crubit::test::MyStatusOr<::std::uint32_t> status) {
-  static_assert(sizeof(crubit::test::MyStatusOr<::std::uint32_t>) == 8 &&
-                    alignof(crubit::test::MyStatusOr<::std::uint32_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
-  static_assert(sizeof(crubit::test::MyStatusOr<::std::uint64_t>) == 12 &&
-                    alignof(crubit::test::MyStatusOr<::std::uint64_t>) == 4,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatusOr<::std::uint32_t>) == 8 &&
+          alignof(crubit::test::MyStatusOr<::std::uint32_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatusOr<::std::uint64_t>) == 12 &&
+          alignof(crubit::test::MyStatusOr<::std::uint64_t>) == 4,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_return_ustatus_unon_uunit>(&status);
 }
@@ -355,10 +355,10 @@ extern "C" void __crubit_thunk_return_ustatus_uor_uunit(
     crubit::test::MyStatus* __ret_ptr);
 }
 inline crubit::test::MyStatus return_status_or_unit() {
-  static_assert(sizeof(crubit::test::MyStatus) == 1 &&
-                    alignof(crubit::test::MyStatus) == 1,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatus) == 1 &&
+          alignof(crubit::test::MyStatus) == 1,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_return_ustatus_uor_uunit>();
 }
@@ -368,10 +368,10 @@ extern "C" void __crubit_thunk_return_ustatus_uor_uunit_ualias(
     crubit::test::MyStatus* __ret_ptr);
 }
 inline crubit::test::MyStatus return_status_or_unit_alias() {
-  static_assert(sizeof(crubit::test::MyStatus) == 1 &&
-                    alignof(crubit::test::MyStatus) == 1,
-                "Verify that C++ layout-equivalent type has the same size and "
-                "alignment as the Rust type");
+  static_assert(
+      sizeof(crubit::test::MyStatus) == 1 &&
+          alignof(crubit::test::MyStatus) == 1,
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_return_ustatus_uor_uunit_ualias>();
 }

@@ -42,8 +42,8 @@ namespace modules::conflicting_names_in_different_rust_namespaces {
 ::std::int32_t naming_conflict();
 
 using naming_conflict_1 CRUBIT_INTERNAL_RUST_TYPE(
-    ":: modules_golden :: conflicting_names_in_different_rust_namespaces :: "
-    "naming_conflict_") = ::std::int32_t;
+    ":: modules_golden :: conflicting_names_in_different_rust_namespaces :: naming_conflict_") =
+    ::std::int32_t;
 }
 
 namespace modules {

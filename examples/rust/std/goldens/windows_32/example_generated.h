@@ -98,9 +98,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020StrRef_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020alloc_x00000020_x0000003a_x0000003a_x00000020string_x00000020_x0000003a_x0000003a_x00000020String_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: result :: Result < :: core :: option :: Option < & 'static str > "
-    ", :: alloc :: string :: String >")::rs::Result<::rs::Option<::rs::StrRef>,
-                                                    ::rs::alloc::string::String>
+    "core :: result :: Result < :: core :: option :: Option < & 'static str > , :: alloc :: string :: String >")::
+    rs::Result<::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>
     : public ::rs::ResultBase<
           ::rs::Result<::rs::Option<::rs::StrRef>, ::rs::alloc::string::String>,
           ::rs::Option<::rs::StrRef>, ::rs::alloc::string::String> {

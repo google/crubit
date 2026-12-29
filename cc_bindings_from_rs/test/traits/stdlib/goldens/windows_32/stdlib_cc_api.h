@@ -159,8 +159,8 @@ template <>
 struct ::rs::impl<::stdlib::NonCloneableIterator, ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
-      "<stdlib_golden::NonCloneableIterator as :: core :: iter :: "
-      "Iterator>::Item") = ::stdlib::NonCloneableValue;
+      "<stdlib_golden::NonCloneableIterator as :: core :: iter :: Iterator>::Item") =
+      ::stdlib::NonCloneableValue;
 
   static ::rs::Option<::stdlib::NonCloneableValue> next(
       ::stdlib::NonCloneableIterator& self);

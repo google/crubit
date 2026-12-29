@@ -46,8 +46,7 @@ clone_shared_ptr(::std::shared_ptr<::std::int32_t> crubit_nonnull const& val) {
   static_assert(
       sizeof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 16 &&
           alignof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 8,
-      "Verify that C++ layout-equivalent type has the same size and alignment "
-      "as the Rust type");
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_clone_ushared_uptr>(val);
 }
@@ -61,8 +60,7 @@ inline void consume_shared_ptr(
   static_assert(
       sizeof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 16 &&
           alignof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 8,
-      "Verify that C++ layout-equivalent type has the same size and alignment "
-      "as the Rust type");
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   crubit::Slot _val_slot((::std::move(_val)));
   return __crubit_internal::__crubit_thunk_consume_ushared_uptr(
       _val_slot.Get());
@@ -78,14 +76,12 @@ roundtrip_shared_ptr(::std::shared_ptr<::std::int32_t> crubit_nonnull val) {
   static_assert(
       sizeof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 16 &&
           alignof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 8,
-      "Verify that C++ layout-equivalent type has the same size and alignment "
-      "as the Rust type");
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   crubit::Slot val_slot((::std::move(val)));
   static_assert(
       sizeof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 16 &&
           alignof(::std::shared_ptr<::std::int32_t> crubit_nonnull) == 8,
-      "Verify that C++ layout-equivalent type has the same size and alignment "
-      "as the Rust type");
+      "Verify that C++ layout-equivalent type has the same size and alignment as the Rust type");
   return ::crubit::ReturnVia<
       __crubit_internal::__crubit_thunk_roundtrip_ushared_uptr>(val_slot.Get());
 }

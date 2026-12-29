@@ -156,9 +156,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 // CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: tuple_structs_golden :: "
-    "InnerNestedTupleStructWithManualDefault") alignas(2) [[clang::trivial_abi]]
-InnerNestedTupleStructWithManualDefault final {
+    ":: tuple_structs_golden :: InnerNestedTupleStructWithManualDefault") alignas(2)
+    [[clang::trivial_abi]] InnerNestedTupleStructWithManualDefault final {
  public:
   // Type is not a C++ aggregate: Type has a manual `Default` implementation
 
@@ -244,9 +243,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 // CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: tuple_structs_golden :: "
-    "ReprCPaddedTupleStructWithManualDefault") alignas(4) [[clang::trivial_abi]]
-ReprCPaddedTupleStructWithManualDefault final {
+    ":: tuple_structs_golden :: ReprCPaddedTupleStructWithManualDefault") alignas(4)
+    [[clang::trivial_abi]] ReprCPaddedTupleStructWithManualDefault final {
  public:
   // Type is not a C++ aggregate: Type has a manual `Default` implementation
 
@@ -340,11 +338,9 @@ TupleStructOnePublicArg final {
 };
 
 // CRUBIT_ANNOTATE: must_bind=
-struct
-    CRUBIT_INTERNAL_RUST_TYPE(
-        ":: tuple_structs_golden :: "
-        "TupleStructOnePublicArgOnePrivateArg") alignas(4)
-        [[clang::trivial_abi]] TupleStructOnePublicArgOnePrivateArg final {
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: tuple_structs_golden :: TupleStructOnePublicArgOnePrivateArg") alignas(4)
+    [[clang::trivial_abi]] TupleStructOnePublicArgOnePrivateArg final {
  public:
   // Type is not a C++ aggregate: Field `1` is not public
 

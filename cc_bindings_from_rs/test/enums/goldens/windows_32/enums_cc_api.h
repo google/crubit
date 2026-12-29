@@ -1123,9 +1123,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 namespace enums::repr_c_clone_active_variant {
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: enums_golden :: repr_c_clone_active_variant :: "
-    "CloneActiveVariant") alignas(4) [[clang::trivial_abi]]
-CloneActiveVariant final {
+    ":: enums_golden :: repr_c_clone_active_variant :: CloneActiveVariant") alignas(4)
+    [[clang::trivial_abi]] CloneActiveVariant final {
  public:
   // Default::default
   CloneActiveVariant();
@@ -1454,9 +1453,8 @@ namespace enums::repr_c_variant_alignment {
 //  and `alignas(12)` is a hard "requested alignment is not a positive power
 //  of 2" C++ error.
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: enums_golden :: repr_c_variant_alignment :: "
-    "OverAlignedNarrowPayload") alignas(16) [[clang::trivial_abi]]
-OverAlignedNarrowPayload final {
+    ":: enums_golden :: repr_c_variant_alignment :: OverAlignedNarrowPayload") alignas(16)
+    [[clang::trivial_abi]] OverAlignedNarrowPayload final {
  public:
   // `enums_golden::repr_c_variant_alignment::OverAlignedNarrowPayload` doesn't
   // implement the `Default` trait
@@ -1571,9 +1569,8 @@ OverAlignedNarrowPayload final {
 //  `enum_alignment - payload_offset` happened to produce a correct value
 //  for it.
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: enums_golden :: repr_c_variant_alignment :: "
-    "OverAlignedWidePayload") alignas(16) [[clang::trivial_abi]]
-OverAlignedWidePayload final {
+    ":: enums_golden :: repr_c_variant_alignment :: OverAlignedWidePayload") alignas(16)
+    [[clang::trivial_abi]] OverAlignedWidePayload final {
  public:
   // `enums_golden::repr_c_variant_alignment::OverAlignedWidePayload` doesn't
   // implement the `Default` trait
@@ -1687,9 +1684,8 @@ OverAlignedWidePayload final {
 //  throws away the Rust field's alignment. Without a correct `alignas` on the
 //  payload struct the union lands at offset 4 instead of Rust's 8.
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: enums_golden :: repr_c_variant_alignment :: "
-    "UnbindableFieldPayload") alignas(8) [[clang::trivial_abi]]
-UnbindableFieldPayload final {
+    ":: enums_golden :: repr_c_variant_alignment :: UnbindableFieldPayload") alignas(8)
+    [[clang::trivial_abi]] UnbindableFieldPayload final {
  public:
   // `enums_golden::repr_c_variant_alignment::UnbindableFieldPayload` doesn't
   // implement the `Default` trait
@@ -1760,9 +1756,8 @@ UnbindableFieldPayload final {
 //  alignment as `enum_alignment - payload_offset` underflowed `u64` here and
 //  panicked while generating bindings.
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: enums_golden :: repr_c_variant_alignment :: "
-    "WideTagNarrowAlignment") alignas(8) [[clang::trivial_abi]]
-WideTagNarrowAlignment final {
+    ":: enums_golden :: repr_c_variant_alignment :: WideTagNarrowAlignment") alignas(8)
+    [[clang::trivial_abi]] WideTagNarrowAlignment final {
  public:
   // `enums_golden::repr_c_variant_alignment::WideTagNarrowAlignment` doesn't
   // implement the `Default` trait
@@ -1947,11 +1942,9 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 //  This enum is **not** a "ZST" (Zero-Sized Type), because of `#[repr(u32)]`
 //  (even though it has only a single variant with no payload).
-struct
-    CRUBIT_INTERNAL_RUST_TYPE(
-        ":: enums_golden :: repr_int :: "
-        "IntReprWithSingleNoPayloadVariant") alignas(4) [[clang::trivial_abi]]
-    IntReprWithSingleNoPayloadVariant final {
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: enums_golden :: repr_int :: IntReprWithSingleNoPayloadVariant") alignas(4)
+    [[clang::trivial_abi]] IntReprWithSingleNoPayloadVariant final {
  public:
   // `enums_golden::repr_int::IntReprWithSingleNoPayloadVariant` doesn't
   // implement the `Default` trait
@@ -2246,8 +2239,7 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 };
 
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: enums_golden :: repr_rust :: "
-    "RustReprWithNamingConflictBetweenCtorsAndMethods") alignas(4)
+    ":: enums_golden :: repr_rust :: RustReprWithNamingConflictBetweenCtorsAndMethods") alignas(4)
     [[clang::trivial_abi]]
     RustReprWithNamingConflictBetweenCtorsAndMethods final {
  public:
@@ -2394,9 +2386,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 //  This enum is not a "ZST" (Zero-Sized Type), because of the payload.
 //  There is no tag / discriminant field, because there is only one variant.
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: enums_golden :: repr_rust :: "
-    "RustReprWithSingleTuplePayloadVariant") alignas(4) [[clang::trivial_abi]]
-RustReprWithSingleTuplePayloadVariant final {
+    ":: enums_golden :: repr_rust :: RustReprWithSingleTuplePayloadVariant") alignas(4)
+    [[clang::trivial_abi]] RustReprWithSingleTuplePayloadVariant final {
  public:
   // `enums_golden::repr_rust::RustReprWithSingleTuplePayloadVariant` doesn't
   // implement the `Default` trait

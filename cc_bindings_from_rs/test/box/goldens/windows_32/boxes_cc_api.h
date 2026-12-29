@@ -234,9 +234,8 @@ struct ::rs::impl<::boxes::NotUnpin, ::rs::core::marker::Unpin> {
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Box_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e_x00000020const_x00000020_x0000002a_x00000020crubit_unonnull_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < & 'static :: alloc :: boxed :: Box < i32 , :: "
-    "alloc :: alloc :: Global > >")::rs::
-    Option<::rs::Box<::std::int32_t> const * $static crubit_nonnull>
+    "core :: option :: Option < & 'static :: alloc :: boxed :: Box < i32 , :: alloc :: alloc :: Global > >")::
+    rs::Option<::rs::Box<::std::int32_t> const * $static crubit_nonnull>
     : public ::rs::OptionBase<::rs::Option<::rs::Box<::std::int32_t> const *
                                            $static crubit_nonnull>,
                               ::rs::Box<::std::int32_t> const *
@@ -305,8 +304,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020SliceBox_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: alloc :: boxed :: Box < [i32] , :: alloc :: "
-    "alloc :: Global > >")::rs::Option<::rs::SliceBox<::std::int32_t>>
+    "core :: option :: Option < :: alloc :: boxed :: Box < [i32] , :: alloc :: alloc :: Global > >")::
+    rs::Option<::rs::SliceBox<::std::int32_t>>
     : public ::rs::OptionBase<::rs::Option<::rs::SliceBox<::std::int32_t>>,
                               ::rs::SliceBox<::std::int32_t>> {
  public:
@@ -369,8 +368,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Box_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: alloc :: boxed :: Box < i32 , :: alloc :: "
-    "alloc :: Global > >")::rs::Option<::rs::Box<::std::int32_t>>
+    "core :: option :: Option < :: alloc :: boxed :: Box < i32 , :: alloc :: alloc :: Global > >")::
+    rs::Option<::rs::Box<::std::int32_t>>
     : public ::rs::OptionBase<::rs::Option<::rs::Box<::std::int32_t>>,
                               ::rs::Box<::std::int32_t>> {
  public:
@@ -444,8 +443,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(":: boxes_golden :: OptHolder")
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020StrBox_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: alloc :: boxed :: Box < str , :: alloc :: "
-    "alloc :: Global > >")::rs::Option<::rs::StrBox>
+    "core :: option :: Option < :: alloc :: boxed :: Box < str , :: alloc :: alloc :: Global > >")::
+    rs::Option<::rs::StrBox>
     : public ::rs::OptionBase<::rs::Option<::rs::StrBox>, ::rs::StrBox> {
  public:
   // Clone::clone
@@ -502,8 +501,7 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020PinBox_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020boxes_x00000020_x0000003a_x0000003a_x00000020NotUnpin_x00000020_x0000003e_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: core :: pin :: Pin < :: alloc :: boxed :: "
-    "Box < :: boxes_golden :: NotUnpin , :: alloc :: alloc :: Global > > >")::
+    "core :: option :: Option < :: core :: pin :: Pin < :: alloc :: boxed :: Box < :: boxes_golden :: NotUnpin , :: alloc :: alloc :: Global > > >")::
     rs::Option<::rs::PinBox<::boxes::NotUnpin>>
     : public ::rs::OptionBase<::rs::Option<::rs::PinBox<::boxes::NotUnpin>>,
                               ::rs::PinBox<::boxes::NotUnpin>> {

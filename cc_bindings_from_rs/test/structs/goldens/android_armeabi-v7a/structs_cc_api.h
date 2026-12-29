@@ -195,8 +195,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 // CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: structs_golden :: aggregate_initialization :: "
-    "CustomDropStruct") alignas(4) CustomDropStruct final {
+    ":: structs_golden :: aggregate_initialization :: CustomDropStruct") alignas(4)
+    CustomDropStruct final {
  public:
   // Type is not a C++ aggregate: Type implements `Drop`
 
@@ -233,9 +233,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 // CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: structs_golden :: aggregate_initialization :: "
-    "NonExhaustiveStruct") alignas(4) [[clang::trivial_abi]]
-NonExhaustiveStruct final {
+    ":: structs_golden :: aggregate_initialization :: NonExhaustiveStruct") alignas(4)
+    [[clang::trivial_abi]] NonExhaustiveStruct final {
  public:
   // Type is not a C++ aggregate: Type is marked `#[non_exhaustive]`
 
@@ -282,9 +281,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 // CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: structs_golden :: aggregate_initialization :: "
-    "StructWithPrivateField") alignas(4) [[clang::trivial_abi]]
-StructWithPrivateField final {
+    ":: structs_golden :: aggregate_initialization :: StructWithPrivateField") alignas(4)
+    [[clang::trivial_abi]] StructWithPrivateField final {
  public:
   // Type is not a C++ aggregate: Field `y` is not public
 
@@ -334,8 +332,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 // CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: structs_golden :: aggregate_initialization :: "
-    "UnannotatedTwoDrops") alignas(4) UnannotatedTwoDrops final {
+    ":: structs_golden :: aggregate_initialization :: UnannotatedTwoDrops") alignas(4)
+    UnannotatedTwoDrops final {
  public:
   // Type is not a C++ aggregate: Multiple fields require drop glue (annotate
   // with `#[crubit_annotate::field_drop_order_does_not_matter]` if field drop
@@ -480,10 +478,9 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 namespace structs::keyword_named_fields_and_methods {
 
 // CRUBIT_ANNOTATE: must_bind=
-struct
-    CRUBIT_INTERNAL_RUST_TYPE(
-        ":: structs_golden :: keyword_named_fields_and_methods :: "
-        "AField") alignas(4) [[clang::trivial_abi]] AField final {
+struct CRUBIT_INTERNAL_RUST_TYPE(
+    ":: structs_golden :: keyword_named_fields_and_methods :: AField") alignas(4)
+    [[clang::trivial_abi]] AField final {
  public:
   // `structs_golden::keyword_named_fields_and_methods::AField` doesn't
   // implement the `Default` trait
@@ -517,8 +514,8 @@ namespace structs::nested_ptr_type_mutability_qualifiers {
 
 // CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: structs_golden :: nested_ptr_type_mutability_qualifiers :: "
-    "SomeStruct") alignas(4) [[clang::trivial_abi]] SomeStruct final {
+    ":: structs_golden :: nested_ptr_type_mutability_qualifiers :: SomeStruct") alignas(4)
+    [[clang::trivial_abi]] SomeStruct final {
  public:
   // Type is not a C++ aggregate: Type has a manual `Default` implementation
 
@@ -620,8 +617,8 @@ namespace structs::requested_alignment_passing_with_no_thunk {
 
 // CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: structs_golden :: requested_alignment_passing_with_no_thunk :: "
-    "Aligned16") alignas(16) [[clang::trivial_abi]] Aligned16 final {
+    ":: structs_golden :: requested_alignment_passing_with_no_thunk :: Aligned16") alignas(16)
+    [[clang::trivial_abi]] Aligned16 final {
  public:
   double __field0{};
   double __field1{};
@@ -632,9 +629,8 @@ struct CRUBIT_INTERNAL_RUST_TYPE(
 
 // CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: structs_golden :: requested_alignment_passing_with_no_thunk :: "
-    "Packed") alignas(1) [[clang::trivial_abi]] __attribute__((packed))
-Packed final {
+    ":: structs_golden :: requested_alignment_passing_with_no_thunk :: Packed") alignas(1)
+    [[clang::trivial_abi]] __attribute__((packed)) Packed final {
  public:
   ::std::uint64_t __field0{};
   ::std::uint8_t __field1{};
@@ -676,8 +672,8 @@ namespace structs::struct_by_float_passing_with_no_cc_definition {
 
 // CRUBIT_ANNOTATE: must_bind=
 struct CRUBIT_INTERNAL_RUST_TYPE(
-    ":: structs_golden :: struct_by_float_passing_with_no_cc_definition :: "
-    "StructFloat") alignas(8) [[clang::trivial_abi]] StructFloat final {
+    ":: structs_golden :: struct_by_float_passing_with_no_cc_definition :: StructFloat") alignas(8)
+    [[clang::trivial_abi]] StructFloat final {
  public:
   // `structs_golden::struct_by_float_passing_with_no_cc_definition::StructFloat`
   // doesn't implement the `Default` trait

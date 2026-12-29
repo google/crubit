@@ -2373,10 +2373,9 @@ struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Tuple_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000003e_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Result_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020std_x00000020_x0000003a_x0000003a_x00000020int32_ut_x00000020_x0000002c_x00000020_x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020alloc_x00000020_x0000003a_x0000003a_x00000020string_x00000020_x0000003a_x0000003a_x00000020String_x00000020_x0000003e_x00000020_x0000003e
 template <>
 struct alignas(8) CRUBIT_INTERNAL_RUST_TYPE(
-    "(:: core :: option :: Option < i32 > , :: core :: result :: Result < i32 "
-    ", :: alloc :: string :: String > ,)")::rs::
-    Tuple<::rs::Option<::std::int32_t>,
-          ::rs::Result<::std::int32_t, ::rs::alloc::string::String>> {
+    "(:: core :: option :: Option < i32 > , :: core :: result :: Result < i32 , :: alloc :: string :: String > ,)")::
+    rs::Tuple<::rs::Option<::std::int32_t>,
+              ::rs::Result<::std::int32_t, ::rs::alloc::string::String>> {
  public:
   // `(std::option::Option<i32>, std::result::Result<i32, std::string::String>)`
   // doesn't implement the `Default` trait

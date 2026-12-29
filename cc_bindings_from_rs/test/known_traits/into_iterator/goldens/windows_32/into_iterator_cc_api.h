@@ -295,11 +295,11 @@ struct ::rs::impl<::into_iterator_rust::ContainerWithInherentBegin,
                   ::rs::core::iter::IntoIterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::ContainerWithInherentBegin as :: core :: "
-      "iter :: IntoIterator>::Item") = ::std::int32_t;
+      "<into_iterator_rust_golden::ContainerWithInherentBegin as :: core :: iter :: IntoIterator>::Item") =
+      ::std::int32_t;
   using IntoIter CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::ContainerWithInherentBegin as :: core :: "
-      "iter :: IntoIterator>::IntoIter") = ::into_iterator_rust::SimpleIntoIter;
+      "<into_iterator_rust_golden::ContainerWithInherentBegin as :: core :: iter :: IntoIterator>::IntoIter") =
+      ::into_iterator_rust::SimpleIntoIter;
 
   static ::into_iterator_rust::SimpleIntoIter into_iter(
       ::into_iterator_rust::ContainerWithInherentBegin self);
@@ -310,11 +310,10 @@ struct ::rs::impl<::into_iterator_rust::ContainerWithRefIntoIter,
                   ::rs::core::iter::IntoIterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::ContainerWithRefIntoIter<'a> as :: core :: "
-      "iter :: IntoIterator>::Item") = ::std::int32_t;
+      "<into_iterator_rust_golden::ContainerWithRefIntoIter<'a> as :: core :: iter :: IntoIterator>::Item") =
+      ::std::int32_t;
   using IntoIter CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::ContainerWithRefIntoIter<'a> as :: core :: "
-      "iter :: IntoIterator>::IntoIter") =
+      "<into_iterator_rust_golden::ContainerWithRefIntoIter<'a> as :: core :: iter :: IntoIterator>::IntoIter") =
       ::into_iterator_rust::MyIterator* $a crubit_nonnull;
 
   static ::into_iterator_rust::MyIterator& $a
@@ -326,8 +325,8 @@ struct ::rs::impl<::into_iterator_rust::MoveOnlyIterator,
                   ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::MoveOnlyIterator as :: core :: iter :: "
-      "Iterator>::Item") = ::into_iterator_rust::MoveOnlyPayload;
+      "<into_iterator_rust_golden::MoveOnlyIterator as :: core :: iter :: Iterator>::Item") =
+      ::into_iterator_rust::MoveOnlyPayload;
 
   static ::rs::Option<::into_iterator_rust::MoveOnlyPayload> next(
       ::into_iterator_rust::MoveOnlyIterator& self);
@@ -338,11 +337,11 @@ struct ::rs::impl<::into_iterator_rust::MyContainer,
                   ::rs::core::iter::IntoIterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::MyContainer as :: core :: iter :: "
-      "IntoIterator>::Item") = ::std::int32_t;
+      "<into_iterator_rust_golden::MyContainer as :: core :: iter :: IntoIterator>::Item") =
+      ::std::int32_t;
   using IntoIter CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::MyContainer as :: core :: iter :: "
-      "IntoIterator>::IntoIter") = ::into_iterator_rust::MyContainerIntoIter;
+      "<into_iterator_rust_golden::MyContainer as :: core :: iter :: IntoIterator>::IntoIter") =
+      ::into_iterator_rust::MyContainerIntoIter;
 
   static ::into_iterator_rust::MyContainerIntoIter into_iter(
       ::into_iterator_rust::MyContainer self);
@@ -353,8 +352,8 @@ struct ::rs::impl<::into_iterator_rust::MyContainerIntoIter,
                   ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::MyContainerIntoIter as :: core :: iter :: "
-      "Iterator>::Item") = ::std::int32_t;
+      "<into_iterator_rust_golden::MyContainerIntoIter as :: core :: iter :: Iterator>::Item") =
+      ::std::int32_t;
 
   static ::rs::Option<::std::int32_t> next(
       ::into_iterator_rust::MyContainerIntoIter& self);
@@ -365,8 +364,8 @@ struct ::rs::impl<::into_iterator_rust::MyContainerIter,
                   ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::MyContainerIter<'a> as :: core :: iter :: "
-      "Iterator>::Item") = ::std::int32_t const& $a;
+      "<into_iterator_rust_golden::MyContainerIter<'a> as :: core :: iter :: Iterator>::Item") =
+      ::std::int32_t const& $a;
 
   static ::rs::Option<::std::int32_t const * $static crubit_nonnull> next(
       ::into_iterator_rust::MyContainerIter& self);
@@ -377,8 +376,8 @@ struct ::rs::impl<::into_iterator_rust::MyContainerIterMut,
                   ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::MyContainerIterMut<'a> as :: core :: iter "
-      ":: Iterator>::Item") = ::std::int32_t& $a;
+      "<into_iterator_rust_golden::MyContainerIterMut<'a> as :: core :: iter :: Iterator>::Item") =
+      ::std::int32_t& $a;
 
   static ::rs::Option<::std::int32_t* $static crubit_nonnull> next(
       ::into_iterator_rust::MyContainerIterMut& self);
@@ -412,8 +411,8 @@ struct ::rs::impl<::into_iterator_rust::MyIterator,
                   ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::MyIterator as :: core :: iter :: "
-      "Iterator>::Item") = ::std::int32_t;
+      "<into_iterator_rust_golden::MyIterator as :: core :: iter :: Iterator>::Item") =
+      ::std::int32_t;
 
   static ::rs::Option<::std::int32_t> next(
       ::into_iterator_rust::MyIterator& self);
@@ -424,8 +423,8 @@ struct ::rs::impl<::into_iterator_rust::SimpleIntoIter,
                   ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
-      "<into_iterator_rust_golden::SimpleIntoIter as :: core :: iter :: "
-      "Iterator>::Item") = ::std::int32_t;
+      "<into_iterator_rust_golden::SimpleIntoIter as :: core :: iter :: Iterator>::Item") =
+      ::std::int32_t;
 
   static ::rs::Option<::std::int32_t> next(
       ::into_iterator_rust::SimpleIntoIter& self);
@@ -626,8 +625,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020into_uiterator_urust_x00000020_x0000003a_x0000003a_x00000020MoveOnlyPayload_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < :: into_iterator_rust_golden :: "
-    "MoveOnlyPayload >")::rs::Option<::into_iterator_rust::MoveOnlyPayload>
+    "core :: option :: Option < :: into_iterator_rust_golden :: MoveOnlyPayload >")::
+    rs::Option<::into_iterator_rust::MoveOnlyPayload>
     : public ::rs::OptionBase<
           ::rs::Option<::into_iterator_rust::MoveOnlyPayload>,
           ::into_iterator_rust::MoveOnlyPayload> {

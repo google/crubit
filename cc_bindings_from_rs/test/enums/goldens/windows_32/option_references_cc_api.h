@@ -144,8 +144,8 @@ template <>
 struct ::rs::impl<::option_references::ValuesIter, ::rs::core::iter::Iterator> {
   static constexpr bool kIsImplemented = true;
   using Item CRUBIT_INTERNAL_RUST_TYPE(
-      "<option_references_golden::ValuesIter<'a> as :: core :: iter :: "
-      "Iterator>::Item") = ::std::int32_t const& $a;
+      "<option_references_golden::ValuesIter<'a> as :: core :: iter :: Iterator>::Item") =
+      ::std::int32_t const& $a;
 
   static ::rs::Option<::std::int32_t const & $static> next(
       ::option_references::ValuesIter& self);
@@ -218,8 +218,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_ureferences_x00000020_x0000003a_x0000003a_x00000020Value_x00000020_x00000026_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < & 'static mut :: option_references_golden :: "
-    "Value >")::rs::Option<::option_references::Value & $static>
+    "core :: option :: Option < & 'static mut :: option_references_golden :: Value >")::
+    rs::Option<::option_references::Value & $static>
     : public ::rs::OptionBase<
           ::rs::Option<::option_references::Value & $static>,
           ::option_references::Value & $static> {
@@ -251,8 +251,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_ureferences_x00000020_x0000003a_x0000003a_x00000020Value_x00000020const_x00000020_x00000026_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < & 'static :: option_references_golden :: Value "
-    ">")::rs::Option<::option_references::Value const & $static>
+    "core :: option :: Option < & 'static :: option_references_golden :: Value >")::
+    rs::Option<::option_references::Value const & $static>
     : public ::rs::OptionBase<
           ::rs::Option<::option_references::Value const & $static>,
           ::option_references::Value const & $static> {
@@ -287,8 +287,8 @@ struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
 #define _CRUBIT_BINDINGS_FOR__x0000003a_x0000003a_x00000020rs_x00000020_x0000003a_x0000003a_x00000020Option_x00000020_x0000003c_x00000020_x0000003a_x0000003a_x00000020option_ureferences_x00000020_x0000003a_x0000003a_x00000020Value_x00000020const_x00000020_x0000002a_x00000020crubit_unullable_x00000020_x0000003e
 template <>
 struct alignas(4) CRUBIT_INTERNAL_RUST_TYPE(
-    "core :: option :: Option < * const :: option_references_golden :: Value "
-    ">")::rs::Option<::option_references::Value const * crubit_nullable>
+    "core :: option :: Option < * const :: option_references_golden :: Value >")::
+    rs::Option<::option_references::Value const * crubit_nullable>
     : public ::rs::OptionBase<
           ::rs::Option<::option_references::Value const * crubit_nullable>,
           ::option_references::Value const * crubit_nullable> {

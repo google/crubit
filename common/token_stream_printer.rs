@@ -606,7 +606,10 @@ fn clang_format(input: &str, clang_format_exe_path: &Path) -> Result<String> {
             // header size), `UsingDeclarationsSorter`, and `ObjCHeaderStyleGuesser` (which runs
             // when stdin's `<stdin>` filename has no extension or `.h`), avoiding extra full-file
             // passes on generated C++ files.
-            "--style={BasedOnStyle: Google, FixNamespaceComments: false, SortUsingDeclarations: Never}",
+            //
+            // `BreakStringLiterals: false` to avoid expensive string formatting.  It takes a minute
+            // to format a 190 KB string.
+            "--style={BasedOnStyle: Google, BreakStringLiterals: false, FixNamespaceComments: false, SortUsingDeclarations: Never}",
             "--sort-includes=false",
             "--assume-filename=input.cc",
         ],
@@ -960,6 +963,15 @@ void foo() {}
 void bar() {}
 }"#
         );
+    }
+
+    #[gtest]
+    fn test_cc_tokens_to_formatted_string_does_not_break_string_literals() -> Result<()> {
+        let text = "a string literal that is too long for one line ".repeat(4);
+        let output =
+            cc_tokens_to_formatted_string_for_tests(quote! { const char* kText = #text; })?;
+        expect_true!(output.contains(&format!("\"{text}\"")), "{output}");
+        Ok(())
     }
 
     #[gtest]

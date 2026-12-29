@@ -220,15 +220,14 @@ struct ::rs::impl<::traits::AssociatedTypeStruct,
                   ::traits::AssociatedTypeTrait> {
   static constexpr bool kIsImplemented = true;
   using MyAssocType CRUBIT_INTERNAL_RUST_TYPE(
-      "<traits_golden::AssociatedTypeStruct as :: traits_golden :: "
-      "AssociatedTypeTrait>::MyAssocType") = ::std::int32_t;
+      "<traits_golden::AssociatedTypeStruct as :: traits_golden :: AssociatedTypeTrait>::MyAssocType") =
+      ::std::int32_t;
 
   static ::std::int32_t get_my_assoc_type(
       ::traits::AssociatedTypeStruct const& self);
 
   using UnsupportedAssocType CRUBIT_INTERNAL_RUST_TYPE(
-      "<traits_golden::AssociatedTypeStruct as :: traits_golden :: "
-      "AssociatedTypeTrait>::UnsupportedAssocType") =
+      "<traits_golden::AssociatedTypeStruct as :: traits_golden :: AssociatedTypeTrait>::UnsupportedAssocType") =
       ::rs::alloc::string::String;
 
   static ::rs::alloc::string::String get_unsupported_assoc_type(
