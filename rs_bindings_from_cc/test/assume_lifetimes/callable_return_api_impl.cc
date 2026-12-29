@@ -31,27 +31,27 @@ __crubit_invoker___CcTemplateInstN4absl12AnyInvocableIKF7IntViewRKiEEE__2f_2fthi
     class IntView* out);
 extern "C" void
 __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKF7IntViewRKiEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" void
 __crubit_invoker___CcTemplateInstN4absl12AnyInvocableIKF7IntViewvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
     ::absl::internal_any_invocable::TypeErasedState* state, class IntView* out);
 extern "C" void
 __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKF7IntViewvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" void
 __crubit_invoker___CcTemplateInstN4absl12AnyInvocableIKFNS0_IKF7IntViewvEEEvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
     ::absl::internal_any_invocable::TypeErasedState* state, unsigned char* out);
 extern "C" void
 __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKFNS0_IKF7IntViewvEEEvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" int
 __crubit_invoker___CcTemplateInstN4absl12AnyInvocableIKFi7IntViewEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
@@ -59,18 +59,18 @@ __crubit_invoker___CcTemplateInstN4absl12AnyInvocableIKFi7IntViewEEE__2f_2fthird
     class IntView* param_0);
 extern "C" void
 __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKFi7IntViewEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" int
 __crubit_invoker___CcTemplateInstN4absl12AnyInvocableIKFivEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
     ::absl::internal_any_invocable::TypeErasedState* state);
 extern "C" void
 __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKFivEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" void
 __crubit_invoke_any_invocable___CcTemplateInstN4absl12AnyInvocableIKF7IntViewRKiEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
@@ -90,11 +90,12 @@ __crubit_invoke_any_invocable___CcTemplateInstN4absl12AnyInvocableIKFNS0_IKF7Int
     unsigned char* out) {
   ::crubit::internal::Encode(
       ::crubit::AnyInvocableAbi<class IntView() const>(
-          [](::absl::internal_any_invocable::FunctionToCall operation,
+          [](::absl::internal_any_invocable::TypeErasedState* to,
              ::absl::internal_any_invocable::TypeErasedState* from,
-             ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+             ::absl::internal_any_invocable::FunctionToCall
+                 operation) noexcept {
             __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKF7IntViewvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-                operation, from, to);
+                to, from, operation);
           },
           [](::absl::internal_any_invocable::TypeErasedState* state) noexcept
               -> class IntView {
@@ -135,11 +136,11 @@ extern "C" void __rust_thunk___Z17MakeIntViewGetterv(
       ::crubit::AnyInvocableAbi<class IntView() const>::kSize,
       __return_abi_buffer);
   ::crubit::AnyInvocableAbi<class IntView() const>(
-      [](::absl::internal_any_invocable::FunctionToCall operation,
+      [](::absl::internal_any_invocable::TypeErasedState* to,
          ::absl::internal_any_invocable::TypeErasedState* from,
-         ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+         ::absl::internal_any_invocable::FunctionToCall operation) noexcept {
         __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKF7IntViewvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-            operation, from, to);
+            to, from, operation);
       },
       [](::absl::internal_any_invocable::TypeErasedState* state) noexcept
           -> class IntView {
@@ -162,11 +163,11 @@ extern "C" void __rust_thunk___Z23MakeNestedIntViewGetterv(
       __return_abi_buffer);
   ::crubit::AnyInvocableAbi<class absl::AnyInvocable<class IntView() const>()
                                 const>(
-      [](::absl::internal_any_invocable::FunctionToCall operation,
+      [](::absl::internal_any_invocable::TypeErasedState* to,
          ::absl::internal_any_invocable::TypeErasedState* from,
-         ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+         ::absl::internal_any_invocable::FunctionToCall operation) noexcept {
         __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKFNS0_IKF7IntViewvEEEvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-            operation, from, to);
+            to, from, operation);
       },
       [](::absl::internal_any_invocable::TypeErasedState* state) noexcept
           -> class absl::AnyInvocable<class IntView() const> {
@@ -177,12 +178,12 @@ extern "C" void __rust_thunk___Z23MakeNestedIntViewGetterv(
         return ::crubit::internal::Decode<
             ::crubit::AnyInvocableAbi<class IntView() const>>(
             ::crubit::AnyInvocableAbi<class IntView() const>(
-                [](::absl::internal_any_invocable::FunctionToCall operation,
+                [](::absl::internal_any_invocable::TypeErasedState* to,
                    ::absl::internal_any_invocable::TypeErasedState* from,
-                   ::absl::internal_any_invocable::TypeErasedState*
-                       to) noexcept {
+                   ::absl::internal_any_invocable::FunctionToCall
+                       operation) noexcept {
                   __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKF7IntViewvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-                      operation, from, to);
+                      to, from, operation);
                 },
                 [](::absl::internal_any_invocable::TypeErasedState*
                        state) noexcept -> class IntView {
@@ -207,11 +208,11 @@ extern "C" void __rust_thunk___Z17MakeIntViewReaderv(
       ::crubit::AnyInvocableAbi<int(class IntView) const>::kSize,
       __return_abi_buffer);
   ::crubit::AnyInvocableAbi<int(class IntView) const>(
-      [](::absl::internal_any_invocable::FunctionToCall operation,
+      [](::absl::internal_any_invocable::TypeErasedState* to,
          ::absl::internal_any_invocable::TypeErasedState* from,
-         ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+         ::absl::internal_any_invocable::FunctionToCall operation) noexcept {
         __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKFi7IntViewEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-            operation, from, to);
+            to, from, operation);
       },
       [](::absl::internal_any_invocable::TypeErasedState* state,
          ::absl::internal_any_invocable::ForwardedParameterType<class IntView>
@@ -231,11 +232,11 @@ extern "C" void __rust_thunk___Z13MakeIntGetterv(
   ::crubit::Encoder __return_encoder(
       ::crubit::AnyInvocableAbi<int() const>::kSize, __return_abi_buffer);
   ::crubit::AnyInvocableAbi<int() const>(
-      [](::absl::internal_any_invocable::FunctionToCall operation,
+      [](::absl::internal_any_invocable::TypeErasedState* to,
          ::absl::internal_any_invocable::TypeErasedState* from,
-         ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+         ::absl::internal_any_invocable::FunctionToCall operation) noexcept {
         __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKFivEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-            operation, from, to);
+            to, from, operation);
       },
       [](::absl::internal_any_invocable::TypeErasedState* state) noexcept
           -> int {
@@ -253,11 +254,11 @@ extern "C" void __rust_thunk___Z10MakeViewOfv(
       ::crubit::AnyInvocableAbi<class IntView(int const&) const>::kSize,
       __return_abi_buffer);
   ::crubit::AnyInvocableAbi<class IntView(int const&) const>(
-      [](::absl::internal_any_invocable::FunctionToCall operation,
+      [](::absl::internal_any_invocable::TypeErasedState* to,
          ::absl::internal_any_invocable::TypeErasedState* from,
-         ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+         ::absl::internal_any_invocable::FunctionToCall operation) noexcept {
         __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKF7IntViewRKiEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-            operation, from, to);
+            to, from, operation);
       },
       [](::absl::internal_any_invocable::TypeErasedState* state,
          ::absl::internal_any_invocable::ForwardedParameterType<int const&>
@@ -288,11 +289,11 @@ extern "C" void __rust_thunk___ZNK13IntViewSource6GetterEv(
       ::crubit::AnyInvocableAbi<class IntView() const>::kSize,
       __return_abi_buffer);
   ::crubit::AnyInvocableAbi<class IntView() const>(
-      [](::absl::internal_any_invocable::FunctionToCall operation,
+      [](::absl::internal_any_invocable::TypeErasedState* to,
          ::absl::internal_any_invocable::TypeErasedState* from,
-         ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+         ::absl::internal_any_invocable::FunctionToCall operation) noexcept {
         __crubit_manager___CcTemplateInstN4absl12AnyInvocableIKF7IntViewvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fassume_5flifetimes_3acallable_5freturn(
-            operation, from, to);
+            to, from, operation);
       },
       [](::absl::internal_any_invocable::TypeErasedState* state) noexcept
           -> class IntView {

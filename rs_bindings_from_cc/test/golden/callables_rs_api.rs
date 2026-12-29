@@ -442,22 +442,22 @@ mod detail {
     }
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN6rs_std11DynCallableIFvRiEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-        operation: ::dyn_callable_rs::FunctionToCall,
-        from: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn(*mut ::ffi_11::c_int)
-                + ::core::marker::Send
-                + ::core::marker::Sync
-                + 'static,
-        >,
         to: *mut ::alloc::boxed::Box<
             dyn ::core::ops::Fn(*mut ::ffi_11::c_int)
                 + ::core::marker::Send
                 + ::core::marker::Sync
                 + 'static,
         >,
+        from: *mut ::alloc::boxed::Box<
+            dyn ::core::ops::Fn(*mut ::ffi_11::c_int)
+                + ::core::marker::Send
+                + ::core::marker::Sync
+                + 'static,
+        >,
+        operation: ::dyn_callable_rs::FunctionToCall,
     ) {
         unsafe {
-            ::dyn_callable_rs::manager(operation, from, to);
+            ::dyn_callable_rs::manager_v2(to, from, operation);
         }
     }
     #[unsafe(no_mangle)]
@@ -470,16 +470,16 @@ mod detail {
     }
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN6rs_std11DynCallableIFvvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-        operation: ::dyn_callable_rs::FunctionToCall,
-        from: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn() + ::core::marker::Send + ::core::marker::Sync + 'static,
-        >,
         to: *mut ::alloc::boxed::Box<
             dyn ::core::ops::Fn() + ::core::marker::Send + ::core::marker::Sync + 'static,
         >,
+        from: *mut ::alloc::boxed::Box<
+            dyn ::core::ops::Fn() + ::core::marker::Send + ::core::marker::Sync + 'static,
+        >,
+        operation: ::dyn_callable_rs::FunctionToCall,
     ) {
         unsafe {
-            ::dyn_callable_rs::manager(operation, from, to);
+            ::dyn_callable_rs::manager_v2(to, from, operation);
         }
     }
     #[unsafe(no_mangle)]
@@ -497,12 +497,12 @@ mod detail {
     }
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN6rs_std11DynCallableIFvvOEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-        operation: ::dyn_callable_rs::FunctionToCall,
-        from: *mut ::alloc::boxed::Box<dyn ::core::ops::FnOnce() + ::core::marker::Send + 'static>,
         to: *mut ::alloc::boxed::Box<dyn ::core::ops::FnOnce() + ::core::marker::Send + 'static>,
+        from: *mut ::alloc::boxed::Box<dyn ::core::ops::FnOnce() + ::core::marker::Send + 'static>,
+        operation: ::dyn_callable_rs::FunctionToCall,
     ) {
         unsafe {
-            ::dyn_callable_rs::manager(operation, from, to);
+            ::dyn_callable_rs::manager_v2(to, from, operation);
         }
     }
     #[unsafe(no_mangle)]
@@ -523,22 +523,22 @@ mod detail {
     }
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKF13ABICompatibleS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-        operation: ::dyn_callable_rs::FunctionToCall,
-        from: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn(crate::ABICompatible) -> crate::ABICompatible
-                + ::core::marker::Send
-                + ::core::marker::Sync
-                + 'static,
-        >,
         to: *mut ::alloc::boxed::Box<
             dyn ::core::ops::Fn(crate::ABICompatible) -> crate::ABICompatible
                 + ::core::marker::Send
                 + ::core::marker::Sync
                 + 'static,
         >,
+        from: *mut ::alloc::boxed::Box<
+            dyn ::core::ops::Fn(crate::ABICompatible) -> crate::ABICompatible
+                + ::core::marker::Send
+                + ::core::marker::Sync
+                + 'static,
+        >,
+        operation: ::dyn_callable_rs::FunctionToCall,
     ) {
         unsafe {
-            ::dyn_callable_rs::manager(operation, from, to);
+            ::dyn_callable_rs::manager_v2(to, from, operation);
         }
     }
     #[unsafe(no_mangle)]
@@ -559,22 +559,22 @@ mod detail {
     }
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKF16LayoutCompatibleS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-        operation: ::dyn_callable_rs::FunctionToCall,
-        from: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn(crate::LayoutCompatible) -> crate::LayoutCompatible
-                + ::core::marker::Send
-                + ::core::marker::Sync
-                + 'static,
-        >,
         to: *mut ::alloc::boxed::Box<
             dyn ::core::ops::Fn(crate::LayoutCompatible) -> crate::LayoutCompatible
                 + ::core::marker::Send
                 + ::core::marker::Sync
                 + 'static,
         >,
+        from: *mut ::alloc::boxed::Box<
+            dyn ::core::ops::Fn(crate::LayoutCompatible) -> crate::LayoutCompatible
+                + ::core::marker::Send
+                + ::core::marker::Sync
+                + 'static,
+        >,
+        operation: ::dyn_callable_rs::FunctionToCall,
     ) {
         unsafe {
-            ::dyn_callable_rs::manager(operation, from, to);
+            ::dyn_callable_rs::manager_v2(to, from, operation);
         }
     }
     #[unsafe(no_mangle)]
@@ -600,22 +600,22 @@ mod detail {
     }
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKF7BridgedS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-        operation: ::dyn_callable_rs::FunctionToCall,
-        from: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn(crate::RustBridged) -> crate::RustBridged
-                + ::core::marker::Send
-                + ::core::marker::Sync
-                + 'static,
-        >,
         to: *mut ::alloc::boxed::Box<
             dyn ::core::ops::Fn(crate::RustBridged) -> crate::RustBridged
                 + ::core::marker::Send
                 + ::core::marker::Sync
                 + 'static,
         >,
+        from: *mut ::alloc::boxed::Box<
+            dyn ::core::ops::Fn(crate::RustBridged) -> crate::RustBridged
+                + ::core::marker::Send
+                + ::core::marker::Sync
+                + 'static,
+        >,
+        operation: ::dyn_callable_rs::FunctionToCall,
     ) {
         unsafe {
-            ::dyn_callable_rs::manager(operation, from, to);
+            ::dyn_callable_rs::manager_v2(to, from, operation);
         }
     }
     #[unsafe(no_mangle)]
@@ -632,22 +632,22 @@ mod detail {
     }
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKFiiEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-        operation: ::dyn_callable_rs::FunctionToCall,
-        from: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn(::ffi_11::c_int) -> ::ffi_11::c_int
-                + ::core::marker::Send
-                + ::core::marker::Sync
-                + 'static,
-        >,
         to: *mut ::alloc::boxed::Box<
             dyn ::core::ops::Fn(::ffi_11::c_int) -> ::ffi_11::c_int
                 + ::core::marker::Send
                 + ::core::marker::Sync
                 + 'static,
         >,
+        from: *mut ::alloc::boxed::Box<
+            dyn ::core::ops::Fn(::ffi_11::c_int) -> ::ffi_11::c_int
+                + ::core::marker::Send
+                + ::core::marker::Sync
+                + 'static,
+        >,
+        operation: ::dyn_callable_rs::FunctionToCall,
     ) {
         unsafe {
-            ::dyn_callable_rs::manager(operation, from, to);
+            ::dyn_callable_rs::manager_v2(to, from, operation);
         }
     }
     #[unsafe(no_mangle)]
@@ -660,16 +660,16 @@ mod detail {
     }
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKFvvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-        operation: ::dyn_callable_rs::FunctionToCall,
-        from: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn() + ::core::marker::Send + ::core::marker::Sync + 'static,
-        >,
         to: *mut ::alloc::boxed::Box<
             dyn ::core::ops::Fn() + ::core::marker::Send + ::core::marker::Sync + 'static,
         >,
+        from: *mut ::alloc::boxed::Box<
+            dyn ::core::ops::Fn() + ::core::marker::Send + ::core::marker::Sync + 'static,
+        >,
+        operation: ::dyn_callable_rs::FunctionToCall,
     ) {
         unsafe {
-            ::dyn_callable_rs::manager(operation, from, to);
+            ::dyn_callable_rs::manager_v2(to, from, operation);
         }
     }
     #[unsafe(no_mangle)]

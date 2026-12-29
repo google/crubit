@@ -28,27 +28,27 @@ __crubit_invoker___CcTemplateInstN6rs_std11DynCallableIFvRiEEE__2f_2fthird_5fpar
     ::absl::internal_any_invocable::TypeErasedState* state, int& param_0);
 extern "C" void
 __crubit_manager___CcTemplateInstN6rs_std11DynCallableIFvRiEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" void
 __crubit_invoker___CcTemplateInstN6rs_std11DynCallableIFvvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
     ::absl::internal_any_invocable::TypeErasedState* state);
 extern "C" void
 __crubit_manager___CcTemplateInstN6rs_std11DynCallableIFvvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" void
 __crubit_invoker___CcTemplateInstN6rs_std11DynCallableIFvvOEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
     ::absl::internal_any_invocable::TypeErasedState* state);
 extern "C" void
 __crubit_manager___CcTemplateInstN6rs_std11DynCallableIFvvOEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" void
 __crubit_invoker___CcTemplateInstN6rs_std11DynCallableIKF13ABICompatibleS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
@@ -56,9 +56,9 @@ __crubit_invoker___CcTemplateInstN6rs_std11DynCallableIKF13ABICompatibleS1_EEE__
     struct ABICompatible* param_0, struct ABICompatible* out);
 extern "C" void
 __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKF13ABICompatibleS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" void
 __crubit_invoker___CcTemplateInstN6rs_std11DynCallableIKF16LayoutCompatibleS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
@@ -66,9 +66,9 @@ __crubit_invoker___CcTemplateInstN6rs_std11DynCallableIKF16LayoutCompatibleS1_EE
     class LayoutCompatible* param_0, class LayoutCompatible* out);
 extern "C" void
 __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKF16LayoutCompatibleS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" void
 __crubit_invoker___CcTemplateInstN6rs_std11DynCallableIKF7BridgedS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
@@ -76,27 +76,27 @@ __crubit_invoker___CcTemplateInstN6rs_std11DynCallableIKF7BridgedS1_EEE__2f_2fth
     unsigned char* param_0, unsigned char* out);
 extern "C" void
 __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKF7BridgedS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" int
 __crubit_invoker___CcTemplateInstN6rs_std11DynCallableIKFiiEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
     ::absl::internal_any_invocable::TypeErasedState* state, int param_0);
 extern "C" void
 __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKFiiEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" void
 __crubit_invoker___CcTemplateInstN6rs_std11DynCallableIKFvvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
     ::absl::internal_any_invocable::TypeErasedState* state);
 extern "C" void
 __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKFvvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-    ::absl::internal_any_invocable::FunctionToCall operation,
+    ::absl::internal_any_invocable::TypeErasedState* to,
     ::absl::internal_any_invocable::TypeErasedState* from,
-    ::absl::internal_any_invocable::TypeErasedState* to) noexcept;
+    ::absl::internal_any_invocable::FunctionToCall operation) noexcept;
 
 extern "C" bool
 __crubit_invoker___CcTemplateInstN2rs5FnRefIFbiEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
@@ -120,11 +120,12 @@ extern "C" void __rust_thunk___Z11invoke_onceN6rs_std11DynCallableIFvvOEEE(
       ::rs::internal_dyn_callable::DynCallableAbi<void() &&>::kSize, f);
   invoke_once(
       ::rs::internal_dyn_callable::DynCallableAbi<void() &&>(
-          [](::absl::internal_any_invocable::FunctionToCall operation,
+          [](::absl::internal_any_invocable::TypeErasedState* to,
              ::absl::internal_any_invocable::TypeErasedState* from,
-             ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+             ::absl::internal_any_invocable::FunctionToCall
+                 operation) noexcept {
             __crubit_manager___CcTemplateInstN6rs_std11DynCallableIFvvOEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-                operation, from, to);
+                to, from, operation);
           },
           [](::absl::internal_any_invocable::TypeErasedState* state) noexcept
               -> void {
@@ -142,11 +143,12 @@ extern "C" void __rust_thunk___Z6invokeN6rs_std11DynCallableIFvvEEE(
       ::rs::internal_dyn_callable::DynCallableAbi<void()>::kSize, f);
   invoke(
       ::rs::internal_dyn_callable::DynCallableAbi<void()>(
-          [](::absl::internal_any_invocable::FunctionToCall operation,
+          [](::absl::internal_any_invocable::TypeErasedState* to,
              ::absl::internal_any_invocable::TypeErasedState* from,
-             ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+             ::absl::internal_any_invocable::FunctionToCall
+                 operation) noexcept {
             __crubit_manager___CcTemplateInstN6rs_std11DynCallableIFvvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-                operation, from, to);
+                to, from, operation);
           },
           [](::absl::internal_any_invocable::TypeErasedState* state) noexcept
               -> void {
@@ -164,11 +166,12 @@ extern "C" void __rust_thunk___Z12invoke_constN6rs_std11DynCallableIKFvvEEE(
       ::rs::internal_dyn_callable::DynCallableAbi<void() const>::kSize, f);
   invoke_const(
       ::rs::internal_dyn_callable::DynCallableAbi<void() const>(
-          [](::absl::internal_any_invocable::FunctionToCall operation,
+          [](::absl::internal_any_invocable::TypeErasedState* to,
              ::absl::internal_any_invocable::TypeErasedState* from,
-             ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+             ::absl::internal_any_invocable::FunctionToCall
+                 operation) noexcept {
             __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKFvvEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-                operation, from, to);
+                to, from, operation);
           },
           [](::absl::internal_any_invocable::TypeErasedState* state) noexcept
               -> void {
@@ -187,11 +190,12 @@ extern "C" int __rust_thunk___Z7map_intN6rs_std11DynCallableIKFiiEEEi(
       ::rs::internal_dyn_callable::DynCallableAbi<int(int) const>::kSize, f);
   return map_int(
       ::rs::internal_dyn_callable::DynCallableAbi<int(int) const>(
-          [](::absl::internal_any_invocable::FunctionToCall operation,
+          [](::absl::internal_any_invocable::TypeErasedState* to,
              ::absl::internal_any_invocable::TypeErasedState* from,
-             ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+             ::absl::internal_any_invocable::FunctionToCall
+                 operation) noexcept {
             __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKFiiEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-                operation, from, to);
+                to, from, operation);
           },
           [](::absl::internal_any_invocable::TypeErasedState* state,
              ::absl::internal_any_invocable::ForwardedParameterType<int>
@@ -221,11 +225,12 @@ __rust_thunk___Z11map_bridgedN6rs_std11DynCallableIKF7BridgedS1_EEES1_(
       map_bridged(
           ::rs::internal_dyn_callable::DynCallableAbi<struct Bridged(
               struct Bridged) const>(
-              [](::absl::internal_any_invocable::FunctionToCall operation,
+              [](::absl::internal_any_invocable::TypeErasedState* to,
                  ::absl::internal_any_invocable::TypeErasedState* from,
-                 ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+                 ::absl::internal_any_invocable::FunctionToCall
+                     operation) noexcept {
                 __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKF7BridgedS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-                    operation, from, to);
+                    to, from, operation);
               },
               [](::absl::internal_any_invocable::TypeErasedState* state,
                  ::absl::internal_any_invocable::ForwardedParameterType<
@@ -272,11 +277,12 @@ __rust_thunk___Z18map_abi_compatibleN6rs_std11DynCallableIKF13ABICompatibleS1_EE
   new (__return) auto(map_abi_compatible(
       ::rs::internal_dyn_callable::DynCallableAbi<struct ABICompatible(
           struct ABICompatible) const>(
-          [](::absl::internal_any_invocable::FunctionToCall operation,
+          [](::absl::internal_any_invocable::TypeErasedState* to,
              ::absl::internal_any_invocable::TypeErasedState* from,
-             ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+             ::absl::internal_any_invocable::FunctionToCall
+                 operation) noexcept {
             __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKF13ABICompatibleS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-                operation, from, to);
+                to, from, operation);
           },
           [](::absl::internal_any_invocable::TypeErasedState* state,
              ::absl::internal_any_invocable::ForwardedParameterType<
@@ -327,11 +333,12 @@ __rust_thunk___Z21map_layout_compatibleN6rs_std11DynCallableIKF16LayoutCompatibl
   new (__return) auto(map_layout_compatible(
       ::rs::internal_dyn_callable::DynCallableAbi<class LayoutCompatible(
           class LayoutCompatible) const>(
-          [](::absl::internal_any_invocable::FunctionToCall operation,
+          [](::absl::internal_any_invocable::TypeErasedState* to,
              ::absl::internal_any_invocable::TypeErasedState* from,
-             ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+             ::absl::internal_any_invocable::FunctionToCall
+                 operation) noexcept {
             __crubit_manager___CcTemplateInstN6rs_std11DynCallableIKF16LayoutCompatibleS1_EEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-                operation, from, to);
+                to, from, operation);
           },
           [](::absl::internal_any_invocable::TypeErasedState* state,
              ::absl::internal_any_invocable::ForwardedParameterType<
@@ -361,11 +368,12 @@ __rust_thunk___Z25callable_taking_referenceN6rs_std11DynCallableIFvRiEEEi(
       ::rs::internal_dyn_callable::DynCallableAbi<void(int&)>::kSize, f);
   return callable_taking_reference(
       ::rs::internal_dyn_callable::DynCallableAbi<void(int&)>(
-          [](::absl::internal_any_invocable::FunctionToCall operation,
+          [](::absl::internal_any_invocable::TypeErasedState* to,
              ::absl::internal_any_invocable::TypeErasedState* from,
-             ::absl::internal_any_invocable::TypeErasedState* to) noexcept {
+             ::absl::internal_any_invocable::FunctionToCall
+                 operation) noexcept {
             __crubit_manager___CcTemplateInstN6rs_std11DynCallableIFvRiEEE__2f_2fthird_5fparty_2fcrubit_2frs_5fbindings_5ffrom_5fcc_2ftest_2fgolden_3acallables_5fcc(
-                operation, from, to);
+                to, from, operation);
           },
           [](::absl::internal_any_invocable::TypeErasedState* state,
              ::absl::internal_any_invocable::ForwardedParameterType<int&>

@@ -43,6 +43,33 @@ using absl::internal_any_invocable::ManagerType;
 using absl::internal_any_invocable::TypeErasedState;
 // NOLINTEND(abseil-no-internal-dependencies)
 
+template <std::nullptr_t Unused = nullptr>
+inline void DisposeStorage(ManagerType* absl_nonnull manager,
+                           TypeErasedState* absl_nonnull state) noexcept {
+  typedef std::conditional_t<false, decltype(Unused), FunctionToCall>
+      FunctionToCall;
+  if constexpr (std::is_invocable_v<ManagerType*, TypeErasedState*,
+                                    TypeErasedState*, FunctionToCall>) {
+    manager(state, nullptr, FunctionToCall::dispose);
+  } else {
+    manager(FunctionToCall::dispose, state, state);
+  }
+}
+
+template <std::nullptr_t Unused = nullptr>
+inline void RelocateStorage(ManagerType* absl_nonnull manager,
+                            TypeErasedState* absl_nonnull from,
+                            TypeErasedState* absl_nonnull to) noexcept {
+  typedef std::conditional_t<false, decltype(Unused), FunctionToCall>
+      FunctionToCall;
+  if constexpr (std::is_invocable_v<ManagerType*, TypeErasedState*,
+                                    TypeErasedState*, FunctionToCall>) {
+    manager(to, from, FunctionToCall::relocate_from_to);
+  } else {
+    manager(FunctionToCall::relocate_from_to, from, to);
+  }
+}
+
 // Storage type for managing relocation and destruction of the
 // `Box<dyn Trait>` received from Rust.
 class ManagedCallable {
@@ -54,16 +81,16 @@ class ManagedCallable {
   explicit ManagedCallable() : manager_(EmptyManager) {}
 
   ~ManagedCallable() {
-    ManagerType* manager = ::std::exchange(manager_, EmptyManager);
-    manager(FunctionToCall::dispose, &this->storage_, &this->storage_);
+    ManagerType* manager = std::exchange(manager_, EmptyManager);
+    DisposeStorage(manager, &this->storage_);
   }
 
   ManagedCallable(ManagedCallable&) = delete;
   ManagedCallable& operator=(ManagedCallable&) = delete;
 
   ManagedCallable(ManagedCallable&& other) noexcept : manager_(other.manager_) {
-    other.manager_(FunctionToCall::relocate_from_to, /*from=*/&other.storage_,
-                   /*to=*/&this->storage_);
+    RelocateStorage(other.manager_, /*from=*/&other.storage_,
+                    /*to=*/&this->storage_);
     other.manager_ = EmptyManager;
   }
 
@@ -103,17 +130,17 @@ class Impl {};
     Impl(const Impl& other) = delete;                                          \
     Impl& operator=(const Impl& other) = delete;                               \
     Impl(Impl&& other) noexcept                                                \
-        : ManagedCallable(::std::move(other)),                                 \
-          invoker_(::std::exchange(other.invoker_, nullptr)) {}                \
+        : ManagedCallable(std::move(other)),                                   \
+          invoker_(std::exchange(other.invoker_, nullptr)) {}                  \
     Impl& operator=(Impl&& other) noexcept {                                   \
       if (this == &other) {                                                    \
         return *this;                                                          \
       }                                                                        \
       /* Move the current target into a local so both `manager_` and */        \
       /* `invoker_` are updated before the old target is disposed. */          \
-      Impl old(::std::move(*this));                                            \
-      other.manager_(FunctionToCall::relocate_from_to,                         \
-                     /*from=*/&other.storage_, /*to=*/&this->storage_);        \
+      Impl old(std::move(*this));                                              \
+      RelocateStorage(other.manager_, /*from=*/&other.storage_,                \
+                      /*to=*/&this->storage_);                                 \
       manager_ = other.manager_;                                               \
       invoker_ = other.invoker_;                                               \
       other.manager_ = EmptyManager;                                           \
@@ -126,27 +153,25 @@ class Impl {};
                                                                                \
       InvokerType* invoker_copy = invoker_;                                    \
       if (invoker_copy == nullptr) {                                           \
-        ::std::terminate();                                                    \
+        std::terminate();                                                      \
       }                                                                        \
-      if constexpr (::std::is_rvalue_reference_v<QualifiedTestType>) {         \
+      if constexpr (std::is_rvalue_reference_v<QualifiedTestType>) {           \
         /* Relocate into a local so `*this` is empty before invoking. */       \
         /* Safe without disposing `storage` afterward because Crubit's */      \
         /* generated invoker is `noexcept` and replaces `*f` with a */         \
         /* forgettable ZST `Box`. */                                           \
         TypeErasedState storage;                                               \
-        manager_(FunctionToCall::relocate_from_to, &this->storage_, &storage); \
+        RelocateStorage(manager_, &this->storage_, &storage);                  \
         manager_ = EmptyManager;                                               \
         invoker_ = nullptr;                                                    \
-        return invoker_copy(                                                   \
-            &storage, ::std::forward<ForwardedParameterType<P>>(args)...);     \
-      } else if constexpr (::std::is_const_v<QualifiedTestType>) {             \
-        return invoker_copy(                                                   \
-            &const_cast<Impl*>(this)->storage_,                                \
-            ::std::forward<ForwardedParameterType<P>>(args)...);               \
+        return invoker_copy(&storage,                                          \
+                            std::forward<ForwardedParameterType<P>>(args)...); \
+      } else if constexpr (std::is_const_v<QualifiedTestType>) {               \
+        return invoker_copy(&const_cast<Impl*>(this)->storage_,                \
+                            std::forward<ForwardedParameterType<P>>(args)...); \
       } else {                                                                 \
-        return invoker_copy(                                                   \
-            &this->storage_,                                                   \
-            ::std::forward<ForwardedParameterType<P>>(args)...);               \
+        return invoker_copy(&this->storage_,                                   \
+                            std::forward<ForwardedParameterType<P>>(args)...); \
       }                                                                        \
     }                                                                          \
                                                                                \
@@ -197,6 +222,24 @@ struct DynCallableAbi {
   explicit DynCallableAbi(ManagerType* absl_nonnull manager,
                           Value::Impl::InvokerType* absl_nonnull invoker)
       : manager(manager), invoker(invoker) {}
+
+  // Adapts prebuilt Crubit bindings that still use the old parameter order.
+  template <class LegacyManager,
+            std::enable_if_t<
+                std::is_invocable_v<ManagerType*, TypeErasedState*,
+                                    TypeErasedState*, FunctionToCall> &&
+                    std::is_invocable_v<LegacyManager, FunctionToCall,
+                                        TypeErasedState*, TypeErasedState*> &&
+                    std::is_default_constructible_v<LegacyManager>,
+                int> = 0>
+  explicit DynCallableAbi(LegacyManager,
+                          Value::Impl::InvokerType* absl_nonnull invoker)
+      : manager(+[](TypeErasedState* to, TypeErasedState* from,
+                    FunctionToCall operation) noexcept {
+          LegacyManager{}(operation,
+                          operation == FunctionToCall::dispose ? to : from, to);
+        }),
+        invoker(invoker) {}
 
   ManagerType* absl_nonnull manager;
   Value::Impl::InvokerType* absl_nonnull invoker;
@@ -253,7 +296,7 @@ class DynCallable : private internal_dyn_callable::Impl<Sig> {
   // Constructs the `DynCallable` in an empty state.
   // Invoking it results in program termination.
   DynCallable() noexcept = default;
-  DynCallable(::std::nullptr_t) noexcept {}  // NOLINT
+  DynCallable(std::nullptr_t) noexcept {}  // NOLINT
 
   // DynCallable is not copyable.
   DynCallable(DynCallable& other) = delete;
@@ -270,7 +313,7 @@ class DynCallable : private internal_dyn_callable::Impl<Sig> {
   // rs_std::DynCallable::swap()
   //
   // Exchanges the targets of `*this` and `other`.
-  void swap(DynCallable& other) noexcept { ::std::swap(*this, other); }
+  void swap(DynCallable& other) noexcept { std::swap(*this, other); }
 
   // rs_std::DynCallable::operator bool()
   //
@@ -291,22 +334,22 @@ class DynCallable : private internal_dyn_callable::Impl<Sig> {
   }
 
   // Returns `true` if `f` is empty.
-  friend bool operator==(const DynCallable& f, ::std::nullptr_t) noexcept {
+  friend bool operator==(const DynCallable& f, std::nullptr_t) noexcept {
     return !f.HasValue();
   }
 
   // Returns `true` if `f` is empty.
-  friend bool operator==(::std::nullptr_t, const DynCallable& f) noexcept {
+  friend bool operator==(std::nullptr_t, const DynCallable& f) noexcept {
     return !f.HasValue();
   }
 
   // Returns `false` if `f` is empty.
-  friend bool operator!=(const DynCallable& f, ::std::nullptr_t) noexcept {
+  friend bool operator!=(const DynCallable& f, std::nullptr_t) noexcept {
     return f.HasValue();
   }
 
   // Returns `false` if `f` is empty.
-  friend bool operator!=(::std::nullptr_t, const DynCallable& f) noexcept {
+  friend bool operator!=(std::nullptr_t, const DynCallable& f) noexcept {
     return f.HasValue();
   }
 
@@ -334,7 +377,7 @@ class [[deprecated("Use rs::DynCallable instead")]] DynCallable
   using ::rs::DynCallable<Sig>::DynCallable;
   // NOLINTNEXTLINE(google-explicit-constructor)
   DynCallable(::rs::DynCallable<Sig>&& other) noexcept
-      : ::rs::DynCallable<Sig>(::std::move(other)) {}
+      : ::rs::DynCallable<Sig>(std::move(other)) {}
 };
 #endif
 }  // namespace rs_std
@@ -352,7 +395,7 @@ class DynCallable : public ::rs_std::DynCallable<Sig> {
   using ::rs_std::DynCallable<Sig>::DynCallable;
   // NOLINTNEXTLINE(google-explicit-constructor)
   DynCallable(::rs_std::DynCallable<Sig>&& other) noexcept
-      : ::rs_std::DynCallable<Sig>(::std::move(other)) {}
+      : ::rs_std::DynCallable<Sig>(std::move(other)) {}
 };
 }  // namespace rs
 #endif
