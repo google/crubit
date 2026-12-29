@@ -2,7 +2,7 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use arc_anyhow::Result;
+use arc_anyhow::{anyhow, Result};
 use code_gen_utils::make_rs_ident;
 use database::code_snippet::BindingsTokens;
 use database::rs_snippet::{format_generic_params, Lifetime};
@@ -8262,5 +8262,197 @@ fn test_thread_safe_record_wrapped_view_of_self_is_safe() -> Result<()> {
     assert_rs_matches!(rs_api, quote! { -> ::cc_std::std::vector::<crate::View<'__this>> });
     assert_rs_matches!(rs_api, quote! { pub fn Names });
     assert_rs_not_matches!(rs_api, quote! { pub unsafe fn Names });
+    Ok(())
+}
+
+/// Class template methods whose C++20 trailing `requires` clause is unsatisfied are skipped with
+/// "Function constraints are not satisfied" (whether or not their body would instantiate), while
+/// methods whose constraints are satisfied are still bound.
+#[gtest]
+fn test_trailing_requires_constraints_on_template_methods() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename T, bool kEnabled>
+        class [[clang::annotate("crubit_always_instantiate")]] Box {
+         public:
+          int Satisfied() const requires(kEnabled) { return value_; }
+          int UnsatisfiedInvalidBody() const requires(!kEnabled) {
+            return T::nonexistent;
+          }
+          int UnsatisfiedValidBody() const requires(!kEnabled) { return value_; }
+
+         private:
+          int value_ = 42;
+        };
+
+        using IntBox = Box<int, true>;
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    for name in ["UnsatisfiedInvalidBody", "UnsatisfiedValidBody"] {
+        let item = ir
+            .unsupported_items()
+            .find(|u| u.name().contains(name))
+            .ok_or_else(|| anyhow!("Missing unsupported item for {name}"))?;
+        expect_true!(
+            item.errors()
+                .iter()
+                .any(|e| e.message.contains("Function constraints are not satisfied")),
+            "Expected 'Function constraints are not satisfied' for {name}, got: {:?}",
+            item.errors()
+        );
+    }
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl IntBox {
+                ...
+                pub fn Satisfied<'a>(&'a self) -> ::ffi_11::c_int { ... }
+            }
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { UnsatisfiedInvalidBody });
+    assert_rs_not_matches!(rs_api, quote! { UnsatisfiedValidBody });
+    Ok(())
+}
+
+/// A hard error while checking a trailing `requires` clause must only drop the constrained method,
+/// rather than fail the whole target.
+#[gtest]
+fn test_trailing_requires_hard_error_only_drops_constrained_method() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename T>
+        struct Trait {
+          static_assert(sizeof(T) == 0);
+          static constexpr bool value = true;
+        };
+
+        template <typename T>
+        class [[clang::annotate("crubit_always_instantiate")]] Box {
+         public:
+          int Bad() const requires(Trait<T>::value) { return 1; }
+          int Good() const { return 2; }
+        };
+
+        using IntBox = Box<int>;
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_not_matches!(rs_api, quote! { pub fn Bad });
+    assert_rs_matches!(rs_api, quote! { pub fn Good });
+    Ok(())
+}
+
+/// Checking a trailing `requires` clause can queue an instantiation. If the clause is satisfied,
+/// then Crubit runs the queued instantiation together with the body of the method. If it fails,
+/// then the method and its callers must be dropped.
+#[gtest]
+fn test_trailing_requires_pending_instantiation_error_drops_method_and_callers() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename T>
+        void BrokenRuntime() {
+          (void)T::nonexistent;
+        }
+
+        template <typename T>
+        constexpr bool CheckWithRuntimeBranch() {
+          if (!__builtin_is_constant_evaluated()) {
+            BrokenRuntime<T>();
+          }
+          return true;
+        }
+
+        template <typename T>
+        class [[clang::annotate("crubit_always_instantiate")]] Box {
+         public:
+          int Bad() const requires(CheckWithRuntimeBranch<T>()) { return 1; }
+          int Caller() const { return Bad(); }
+          int Good() const { return 2; }
+        };
+
+        using IntBox = Box<int>;
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_not_matches!(rs_api, quote! { pub fn Bad });
+    assert_rs_not_matches!(rs_api, quote! { pub fn Caller });
+    assert_rs_matches!(rs_api, quote! { pub fn Good });
+    Ok(())
+}
+
+/// Crubit can instantiate the body of a copy constructor in two places: when it imports the class
+/// (`GetInvalidCallTarget`), and when it imports the constructor. Both must check the trailing
+/// `requires` clause first, so a constrained-out copy constructor does not instantiate and poison
+/// template specializations referenced only in its body.
+#[gtest]
+fn test_trailing_requires_skips_copy_ctor_body_instantiation() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename T>
+        struct Poison {
+          static_assert(sizeof(T) == 0, "must not instantiate Poison");
+        };
+
+        template <typename T>
+        class [[clang::annotate("crubit_always_instantiate")]] Box {
+         public:
+          Box() = default;
+          Box(const Box&) requires(sizeof(T) == 0) { (void)sizeof(Poison<T>); }
+          int value = 0;
+        };
+
+        using IntBox = Box<int>;
+        void TakePoison(Poison<int>*);
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    let rs_api_str = rs_api.to_string();
+    expect_that!(rs_api_str, contains_substring("must not instantiate Poison"));
+    expect_that!(
+        rs_api_str,
+        not(contains_substring("in instantiation of member function 'Box<int>::Box'"))
+    );
+    Ok(())
+}
+
+/// `Holder::operator=` calls `Box<int>::operator=`, which already failed to instantiate. Then Clang
+/// marks `Holder::operator=` as invalid without reporting an error, and it must not be bound.
+#[gtest]
+fn test_implicit_assignment_that_calls_invalid_template_method() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename T>
+        class [[clang::annotate("crubit_always_instantiate")]] Box {
+         public:
+          Box() = default;
+          Box(const Box&) {}
+          Box& operator=(const Box&) {
+            (void)T::nonexistent;
+            return *this;
+          }
+        };
+        using IntBox = Box<int>;
+
+        struct Holder {
+          int value = 0;
+          IntBox box;
+        };
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    let BindingsTokens { rs_api, rs_api_impl } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(rs_api, quote! { pub struct Holder });
+    assert_cc_not_matches!(rs_api_impl, quote! { __this->operator=(...) });
     Ok(())
 }

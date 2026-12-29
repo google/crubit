@@ -20,6 +20,7 @@
 #include "rs_bindings_from_cc/decl_importer.h"
 #include "rs_bindings_from_cc/ir.h"
 #include "rs_bindings_from_cc/recording_diagnostic_consumer.h"
+#include "clang/AST/ASTConcept.h"
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/Attr.h"
 #include "clang/AST/Attrs.inc"
@@ -722,6 +723,37 @@ bool EnsureFunctionDefined(ImportContext& ictx, clang::FunctionDecl* fn) {
   return true;
 }
 
+bool AreFunctionConstraintsSatisfied(ImportContext& ictx,
+                                     clang::FunctionDecl* function_decl) {
+  if (!function_decl->getTrailingRequiresClause()) {
+    return true;
+  }
+  // TODO(b/416658904): Ensure that 1) *all* errors are detected here, and 2)
+  // errors are attributed to the correct `FunctionDecl`. Known remaining
+  // problems include:
+  // * Clang reports a hard error only once, and can then cache the clause as
+  //   satisfied. cl/1053588746 addresses this problem by including failures
+  //   from here in `failed_functions` in
+  //   `RecordDiagnosticsAndMarkFailedInstantiations`.
+  // * The check can queue instantiations. Running them later can attribute
+  //   instantiation errors to the wrong function. cl/1053588747 addresses this
+  //   by calling `PerformPendingInstantiations` eagerly.
+  // * Clang does not report an error if another function already needed the
+  //   same broken template (b/601240287).
+  //   `Importer::CheckSpecializationInstantiable` has a TODO for a similar
+  //   problem.
+  clang::ConstraintSatisfaction satisfaction;
+  bool check_failed = false;
+  crubit::RecordingDiagnosticConsumer diagnostic_recorder =
+      crubit::RecordDiagnosticsAndMarkFailedInstantiations(ictx, [&] {
+        FakeTUScope fake_tu_scope(ictx);
+        check_failed =
+            ictx.sema_.CheckFunctionConstraints(function_decl, satisfaction);
+      });
+  return !check_failed && diagnostic_recorder.getNumErrors() == 0 &&
+         satisfaction.IsSatisfied;
+}
+
 std::string GetInvalidCallTarget(ImportContext& ictx,
                                  clang::FunctionDecl* function_decl) {
   // TODO(zarko): Should we ForceDefineImplicitFunction each function we
@@ -743,22 +775,20 @@ std::string GetInvalidCallTarget(ImportContext& ictx,
     bool CheckAndRecurse(clang::FunctionDecl* fn, bool force = false) {
       if (force || fn->isTemplateInstantiation() || fn->isDefaulted() ||
           fn->isImplicit()) {
+        if (fn->isInvalidDecl() || fn->isDeleted() ||
+            !AreFunctionConstraintsSatisfied(ictx, fn)) {
+          invalid_decl_name = fn->getQualifiedNameAsString();
+          return false;
+        }
         if (fn->getBody() == nullptr) {
+          // This must come before the next check: defining `fn` can make it
+          // invalid, even if Clang doesn't report an error.
           if (!EnsureFunctionDefined(ictx, fn)) {
             invalid_decl_name = fn->getQualifiedNameAsString();
             return false;
           }
         }
-        bool is_satisfied = true;
-        if (fn->getTrailingRequiresClause()) {
-          clang::ConstraintSatisfaction satisfaction;
-          if (ictx.sema_.CheckFunctionConstraints(fn, satisfaction)) {
-            is_satisfied = false;
-          } else {
-            is_satisfied = satisfaction.IsSatisfied;
-          }
-        }
-        if (fn->isInvalidDecl() || fn->isDeleted() || !is_satisfied) {
+        if (fn->isInvalidDecl() || fn->isDeleted()) {
           invalid_decl_name = fn->getQualifiedNameAsString();
           return false;
         }
@@ -816,15 +846,9 @@ std::string GetInvalidCallTarget(ImportContext& ictx,
       }
       return true;
     }
-  } visitor(invalid_decl_name, visited_decls, ictx, function_decl);
-  auto qnas = function_decl->getQualifiedNameAsString();
-  if (!EnsureFunctionDefined(ictx, function_decl)) {
-    return qnas;
-  }
-  if (function_decl->isInvalidDecl()) {
-    return qnas;
-  }
-  visitor.CheckAndRecurse(function_decl, true);
+  };
+  BodyVisitor visitor(invalid_decl_name, visited_decls, ictx, function_decl);
+  visitor.CheckAndRecurse(function_decl, /*force=*/true);
   return invalid_decl_name;
 }
 
