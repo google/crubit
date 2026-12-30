@@ -58,6 +58,20 @@ fn test_bare_deref_null_panics() {
 }
 
 #[gtest]
+fn test_cref_arg_points_to_the_pointee() {
+    use cref::CRefArg;
+    let shared = test_helpers::shared_ptr_test::create_shared_ptr();
+    expect_eq!(CRefArg::<i32>::into_ptr(&shared), shared_ptr::as_ptr(&shared));
+}
+
+#[gtest]
+#[should_panic(expected = "dereferencing a null shared_ptr")]
+fn test_cref_arg_null_panics() {
+    use cref::CRefArg;
+    let _ = CRefArg::<i32>::into_ptr(&null_shared_ptr::<i32>());
+}
+
+#[gtest]
 fn test_shared_ptr_null_returns_none() {
     let mut cpp_null_shared = test_helpers::shared_ptr_test::create_shared_ptr_void_ptr();
     expect_true!(cpp_null_shared.as_option().is_none());

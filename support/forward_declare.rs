@@ -349,17 +349,65 @@ unsafe impl<Name, Declarer> CppType for Incomplete<Name, Declarer> {
     type Name = Name;
 }
 
+/// Implemented by `unsafe_define!` for a complete definition without lifetimes, and never for an
+/// `Incomplete`.
+///
+/// It lets the conversions for a forward-declared C++ `T&` parameter (below, and in
+/// `unsafe_define!`) exclude `Incomplete` itself: this trait is local to this crate and no other
+/// crate can implement it for `Incomplete`, so those impls don't overlap the ones in `cref` that
+/// pass an `Incomplete` argument through unchanged.
+///
+/// # Safety
+///
+/// As for `CppType`: `Self` is a complete definition of the C++ type named `Name`.
+#[doc(hidden)]
+pub unsafe trait Defined {
+    /// The symbol that names this C++ type, as in `CppType::Name`.
+    type FwdName;
+}
+
+/// A handle to the complete type, vouched for with `CMut::unchecked`, can be passed for a
+/// forward-declared C++ `T&` parameter, as it can for a complete one.
+///
+/// SAFETY: `Incomplete` and `C` name the same C++ type, so the pointer is valid as one to the
+/// `Incomplete`; the caller of `CMut::unchecked` vouched for it.
+unsafe impl<'a, Name, Declarer, C> cref::CMutArg<'a, Incomplete<Name, Declarer>>
+    for cref::Unchecked<'a, C>
+where
+    C: Defined<FwdName = Name>,
+{
+    #[inline(always)]
+    fn into_cmut(self) -> cref::CMut<'a, Incomplete<Name, Declarer>> {
+        let ptr = cref::CMut::as_mut_ptr(<Self as cref::CMutArg<'a, C>>::into_cmut(self));
+        // SAFETY: see above.
+        unsafe { cref::CMut::from_ptr(ptr as *mut Incomplete<Name, Declarer>) }
+    }
+}
+
+#[doc(hidden)]
+pub use cref as __cref;
+
 /// `unsafe_define!(symbol!("..."), T)` claims that `T` is the unique definition
 /// of the type identified by that symbol, and implements the conversions for
 /// pointers to and from the corresponding `Incomplete` pointers.
+///
+/// It also lets the exclusive arguments for a C++ `T&` parameter be passed where the parameter's
+/// type is forward-declared: `Pin<&mut T>` and `&mut Pin<Box<T>>`, and, if `T: Unpin`, `&mut T`
+/// and `&mut Box<T>`.
+/// These impls must be in the crate that defines `T`: `&mut`, `Pin` and `Box` are fundamental, so
+/// only that crate may implement a foreign trait for them.
 ///
 /// Safety: if more than one type claim to be the definition, then they may be
 /// transmuted into each other in safe code. The safety requirements for
 /// `std::mem::transmute` apply.
 ///
 /// A type that mentions a lifetime anywhere (for example `View<'_>`, or `Wrapper<View<'_>>`) gets
-/// no `CppType` impl, and so no `cpp_coerce()`: `CppType::Name` doesn't record lifetimes, so the
-/// conversion could change `View<'a>` into `View<'static>` (b/377518395).
+/// none of these impls: no `CppType`, and so no `cpp_coerce()`, and no conversions to or from its
+/// forward declaration. `Incomplete` doesn't record lifetimes, so a conversion could change
+/// `View<'a>` into `View<'static>` (b/377518395). Even the conversions to the forward declaration,
+/// which only forget the lifetime, would let C++ code that has the definition store a
+/// `View<'short>` into a `View<'long>`, for example `void Swap(View&, View&)` called with
+/// `&mut View<'static>` and `&mut View<'local>`.
 ///
 /// The check reads the type's tokens, so it misses a lifetime that isn't written as a token: a
 /// type passed in from another macro as one `$t:ty` fragment, a path whose lifetime is elided
@@ -368,12 +416,142 @@ unsafe impl<Name, Declarer> CppType for Incomplete<Name, Declarer> {
 /// doesn't happen for them; other callers must do the same.
 #[macro_export]
 macro_rules! unsafe_define {
+    (@base $Name:ty, $Complete:ty) => {
+        unsafe impl $crate::Defined for $Complete {
+            type FwdName = $Name;
+        }
+
+        // SAFETY: the `Pin<&mut _>` gives exclusive access for `'a`, and `Incomplete` names the
+        // same C++ type.
+        unsafe impl<'a, Declarer> $crate::__cref::CMutArg<'a, $crate::Incomplete<$Name, Declarer>>
+            for ::core::pin::Pin<&'a mut $Complete>
+        {
+            #[inline(always)]
+            fn into_cmut(self) -> $crate::__cref::CMut<'a, $crate::Incomplete<$Name, Declarer>> {
+                let ptr = $crate::__cref::CMut::as_mut_ptr($crate::__cref::CMut::from_pin(self));
+                // SAFETY: see above.
+                unsafe {
+                    $crate::__cref::CMut::from_ptr(ptr as *mut $crate::Incomplete<$Name, Declarer>)
+                }
+            }
+        }
+
+        // SAFETY: the `Pin<Box<_>>` uniquely owns its pinned value, and `Incomplete` names the same
+        // C++ type. `Pin<P>` has the same layout as `P`, so the address is taken through the
+        // `Box`, with no reference made on the way: the value isn't moved, and the pointer keeps
+        // the write permission of the `&mut`.
+        unsafe impl<'a, Declarer> $crate::__cref::CMutArg<'a, $crate::Incomplete<$Name, Declarer>>
+            for &'a mut ::core::pin::Pin<::std::boxed::Box<$Complete>>
+        {
+            #[inline(always)]
+            fn into_cmut(self) -> $crate::__cref::CMut<'a, $crate::Incomplete<$Name, Declarer>> {
+                // SAFETY: see above.
+                let ptr: *mut $Complete = unsafe {
+                    &raw mut **(self as *mut ::core::pin::Pin<::std::boxed::Box<$Complete>>
+                        as *mut ::std::boxed::Box<$Complete>)
+                };
+                // SAFETY: see above.
+                unsafe {
+                    $crate::__cref::CMut::from_ptr(ptr as *mut $crate::Incomplete<$Name, Declarer>)
+                }
+            }
+        }
+
+        // SAFETY: a `&mut` to an `Unpin` value gives exclusive access, and `Incomplete` names the
+        // same C++ type. The bound mentions `Declarer` so that, for a `!Unpin` type, it isn't a
+        // trivially false bound (an error) but just leaves the impl unusable. It names the type
+        // through `Self`, not as `$Complete`, since `$Complete` may contain `'_`, which a where
+        // clause can't.
+        unsafe impl<'a, Declarer> $crate::__cref::CMutArg<'a, $crate::Incomplete<$Name, Declarer>>
+            for &'a mut $Complete
+        where
+            (
+                ::core::marker::PhantomData<Declarer>,
+                <Self as ::core::ops::Deref>::Target,
+            ): ::core::marker::Unpin,
+        {
+            #[inline(always)]
+            fn into_cmut(self) -> $crate::__cref::CMut<'a, $crate::Incomplete<$Name, Declarer>> {
+                let ptr = ::core::ptr::from_mut(self);
+                // SAFETY: see above.
+                unsafe {
+                    $crate::__cref::CMut::from_ptr(ptr as *mut $crate::Incomplete<$Name, Declarer>)
+                }
+            }
+        }
+
+        // SAFETY: as above, through the `Box`, which uniquely owns its value.
+        unsafe impl<'a, Declarer> $crate::__cref::CMutArg<'a, $crate::Incomplete<$Name, Declarer>>
+            for &'a mut ::std::boxed::Box<$Complete>
+        where
+            (
+                ::core::marker::PhantomData<Declarer>,
+                <<Self as ::core::ops::Deref>::Target as ::core::ops::Deref>::Target,
+            ): ::core::marker::Unpin,
+        {
+            #[inline(always)]
+            fn into_cmut(self) -> $crate::__cref::CMut<'a, $crate::Incomplete<$Name, Declarer>> {
+                let ptr: *mut $Complete = &raw mut **self;
+                // SAFETY: see above.
+                unsafe {
+                    $crate::__cref::CMut::from_ptr(ptr as *mut $crate::Incomplete<$Name, Declarer>)
+                }
+            }
+        }
+    };
+    // `CppType` (and so `cpp_coerce()`) and the conversions from a forward declaration, only for a
+    // type without lifetimes: `CppType::Name` doesn't record lifetimes (b/377518395), and a
+    // forward declaration doesn't know the lifetime to give back.
+    (@no_lifetimes $Name:ty, $Complete:ty) => {
+        unsafe impl $crate::internal::CppType for $Complete {
+            type Name = $Name;
+        }
+        $crate::unsafe_define!(@reverse $Name, $Complete);
+    };
+    (@reverse $Name:ty, $Complete:ty) => {
+        // A handle to a forward declaration of this type can be passed for a parameter whose type
+        // is this complete type.
+        // SAFETY: `Incomplete` and `$Complete` name the same C++ type, so the pointer is valid as
+        // one to `$Complete`, for as long as the handle's.
+        unsafe impl<'a, Declarer> $crate::__cref::CRefArg<'a, $Complete>
+            for $crate::__cref::CRef<'a, $crate::Incomplete<$Name, Declarer>>
+        {
+            #[inline(always)]
+            fn into_ptr(self) -> *const $Complete {
+                $crate::__cref::CRef::as_ptr(self) as *const $Complete
+            }
+        }
+
+        // SAFETY: as above.
+        unsafe impl<'a, Declarer> $crate::__cref::CRefArg<'a, $Complete>
+            for $crate::__cref::CMut<'a, $crate::Incomplete<$Name, Declarer>>
+        {
+            #[inline(always)]
+            fn into_ptr(self) -> *const $Complete {
+                $crate::__cref::CMut::as_ptr(self) as *const $Complete
+            }
+        }
+
+        // SAFETY: as above; the caller of `CMut::unchecked` vouched for exclusive access.
+        unsafe impl<'a, Declarer> $crate::__cref::CMutArg<'a, $Complete>
+            for $crate::__cref::Unchecked<'a, $crate::Incomplete<$Name, Declarer>>
+        {
+            #[inline(always)]
+            fn into_cmut(self) -> $crate::__cref::CMut<'a, $Complete> {
+                let ptr = $crate::__cref::CMut::as_mut_ptr(<Self as $crate::__cref::CMutArg<
+                    'a,
+                    $crate::Incomplete<$Name, Declarer>,
+                >>::into_cmut(self));
+                // SAFETY: see above.
+                unsafe { $crate::__cref::CMut::from_ptr(ptr as *mut $Complete) }
+            }
+        }
+    };
     // Scans the tokens of the type for a lifetime, descending into delimited groups. (`<...>` isn't
     // a group, so its contents are scanned in place.)
     (@scan [$Name:ty] [$($Complete:tt)+]) => {
-        unsafe impl $crate::internal::CppType for $($Complete)+ {
-            type Name = $Name;
-        }
+        $crate::unsafe_define!(@base $Name, $($Complete)+);
+        $crate::unsafe_define!(@no_lifetimes $Name, $($Complete)+);
     };
     (@scan [$Name:ty] [$($Complete:tt)+] $lt:lifetime $($rest:tt)*) => {};
     (@scan [$Name:ty] [$($Complete:tt)+] ($($inner:tt)*) $($rest:tt)*) => {
