@@ -3493,3 +3493,193 @@ fn test_supported_cold_and_hot_functions_and_destructor() -> Result<()> {
     );
     Ok(())
 }
+
+#[gtest]
+fn test_elaborated_type_specifier_in_class_in_namespace() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        namespace my_ns {
+        class Holder {
+         public:
+          typedef const struct Fwd* FwdPtr;
+        };
+        }  // namespace my_ns
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub mod my_ns {
+                ...
+                pub mod holder {
+                    ...
+                    pub type FwdPtr = *const crate::my_ns::Fwd;
+                }
+                ...
+                forward_declare::forward_declare!(pub Fwd = forward_declare::symbol!("my_ns :: Fwd"));
+            }
+        }
+    );
+    assert_rs_not_matches!(
+        rs_api,
+        quote! {
+            pub mod holder {
+                ...
+                forward_declare::forward_declare!(pub Fwd = ...);
+                ...
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_elaborated_type_specifier_in_class_at_global_scope() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        class Holder {
+         public:
+          typedef const struct GlobalFwd* FwdPtr;
+        };
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub mod holder {
+                ...
+                pub type FwdPtr = *const crate::GlobalFwd;
+            }
+            ...
+            forward_declare::forward_declare!(pub GlobalFwd = forward_declare::symbol!("GlobalFwd"));
+        }
+    );
+    assert_rs_not_matches!(
+        rs_api,
+        quote! {
+            pub mod holder {
+                ...
+                forward_declare::forward_declare!(pub GlobalFwd = ...);
+                ...
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_elaborated_type_specifier_in_nested_class() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        namespace my_ns {
+        class Outer {
+         public:
+          class Inner {
+           public:
+            typedef const struct SiblingFwd* FwdPtr;
+          };
+        };
+        }  // namespace my_ns
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub mod my_ns {
+                ...
+                pub mod outer {
+                    ...
+                    pub mod inner {
+                        ...
+                        pub type FwdPtr = *const crate::my_ns::SiblingFwd;
+                    }
+                }
+                ...
+                forward_declare::forward_declare!(pub SiblingFwd = forward_declare::symbol!("my_ns :: SiblingFwd"));
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_elaborated_type_specifier_in_function_parameter() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        namespace my_ns {
+        void Take(struct ParamFwd* p);
+        }  // namespace my_ns
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub mod my_ns {
+                ...
+                pub unsafe fn Take(p: *mut crate::my_ns::ParamFwd) { ... }
+                ...
+                forward_declare::forward_declare!(pub ParamFwd = forward_declare::symbol!("my_ns :: ParamFwd"));
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_elaborated_type_specifier_redeclared_or_defined_in_namespace() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        namespace my_ns {
+        class Holder {
+         public:
+          typedef const struct RedeclaredFwd* RedeclaredPtr;
+          typedef const struct LaterDefined* DefinedPtr;
+        };
+        }  // namespace my_ns
+
+        namespace my_ns {
+        struct RedeclaredFwd;
+        struct LaterDefined {
+          int x;
+        };
+        }  // namespace my_ns
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub mod my_ns {
+                ...
+                pub mod holder {
+                    ...
+                    pub type RedeclaredPtr = *const crate::my_ns::RedeclaredFwd;
+                    ...
+                    pub type DefinedPtr = *const crate::my_ns::LaterDefined;
+                }
+                ...
+                forward_declare::forward_declare!(pub RedeclaredFwd = forward_declare::symbol!("my_ns :: RedeclaredFwd"));
+                ...
+                pub struct LaterDefined {
+                    pub x: ::ffi_11::c_int,
+                }
+                ...
+            }
+        }
+    );
+    // Ensure `RedeclaredFwd` is only forward-declared once, not duplicated across
+    // the two namespace blocks.
+    let rs_api_str = rs_api.to_string();
+    expect_eq!(rs_api_str.matches("pub RedeclaredFwd").count(), 1, "{rs_api_str}");
+    assert_rs_not_matches!(
+        rs_api,
+        quote! {
+            forward_declare::forward_declare!(pub LaterDefined = ...);
+        }
+    );
+    Ok(())
+}
