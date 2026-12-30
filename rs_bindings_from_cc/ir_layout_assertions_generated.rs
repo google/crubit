@@ -484,6 +484,14 @@ const _: () = {
 #[rustfmt::skip]
 #[cfg(target_pointer_width = "64")]
 const _: () = {
+    assert!(core::mem::size_of::<ir::ir_generated::template_specialization::AbslOptionalRef>() == 136);
+    assert!(core::mem::align_of::<ir::ir_generated::template_specialization::AbslOptionalRef>() == 8);
+    assert!(core::mem::offset_of!(ir::ir_generated::template_specialization::AbslOptionalRef, element_type) == 0);
+};
+
+#[rustfmt::skip]
+#[cfg(target_pointer_width = "64")]
+const _: () = {
     assert!(core::mem::size_of::<ir::ir_generated::template_specialization::C9Co>() == 136);
     assert!(core::mem::align_of::<ir::ir_generated::template_specialization::C9Co>() == 8);
     assert!(core::mem::offset_of!(ir::ir_generated::template_specialization::C9Co, element_type) == 0);

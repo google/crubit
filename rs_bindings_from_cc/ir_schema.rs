@@ -489,6 +489,10 @@ pub(crate) fn schema() -> Schema {
             element_type: CcType,
         }
         #[scope("TemplateSpecialization")]
+        struct AbslOptionalRef {
+            element_type: CcType,
+        }
+        #[scope("TemplateSpecialization")]
         struct C9Co {
             element_type: CcType,
         }
@@ -515,6 +519,7 @@ pub(crate) fn schema() -> Schema {
             StdUniquePtr(template_specialization::StdUniquePtr),
             StdVariant(template_specialization::StdVariant),
             AbslSpan(template_specialization::AbslSpan),
+            AbslOptionalRef(template_specialization::AbslOptionalRef),
             AbslFlatHashMap(template_specialization::AbslFlatHashMap),
             AbslFlatHashSet(template_specialization::AbslFlatHashSet),
             C9Co(template_specialization::C9Co),

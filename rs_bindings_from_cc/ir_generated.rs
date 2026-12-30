@@ -23,6 +23,7 @@ macro_rules! __proto_call_setter {
     ($msg:ident, abi_rust, $($arg:tt)*) => { $msg.set_abi_rust($($arg)*) };
     ($msg:ident, absl_flat_hash_map, $($arg:tt)*) => { $msg.set_absl_flat_hash_map($($arg)*) };
     ($msg:ident, absl_flat_hash_set, $($arg:tt)*) => { $msg.set_absl_flat_hash_set($($arg)*) };
+    ($msg:ident, absl_optional_ref, $($arg:tt)*) => { $msg.set_absl_optional_ref($($arg)*) };
     ($msg:ident, absl_span, $($arg:tt)*) => { $msg.set_absl_span($($arg)*) };
     ($msg:ident, access, $($arg:tt)*) => { $msg.set_access($($arg)*) };
     ($msg:ident, adl_enclosing_record, $($arg:tt)*) => { $msg.set_adl_enclosing_record($($arg)*) };
@@ -6641,6 +6642,34 @@ mod __defs {
 
         #[repr(C)]
         #[derive(Debug,Clone, PartialEq, Eq, Hash)]
+        pub struct AbslOptionalRef {
+            pub element_type: super::CcType,
+        }
+
+        impl super::FfiDefault for AbslOptionalRef {
+            const EMPTY_REF: &'static Self = &Self::EMPTY;
+        }
+        impl Default for AbslOptionalRef {
+            fn default() -> Self {
+                Self::EMPTY
+            }
+        }
+
+        impl AbslOptionalRef {
+            pub const EMPTY: Self = Self {
+                element_type: super::CcType::EMPTY,
+            };
+            pub fn element_type(&self) -> &super::CcType {
+                &self.element_type
+            }
+            pub fn set_element_type(&mut self, val: super::CcType) -> &mut super::CcType {
+                self.element_type = val;
+                &mut self.element_type
+            }
+        }
+
+        #[repr(C)]
+        #[derive(Debug,Clone, PartialEq, Eq, Hash)]
         pub struct C9Co {
             pub element_type: super::CcType,
         }
@@ -6771,11 +6800,12 @@ mod __defs {
             StdUniquePtr(super::template_specialization::StdUniquePtr) = 5,
             StdVariant(super::template_specialization::StdVariant) = 6,
             AbslSpan(super::template_specialization::AbslSpan) = 7,
-            AbslFlatHashMap(super::template_specialization::AbslFlatHashMap) = 8,
-            AbslFlatHashSet(super::template_specialization::AbslFlatHashSet) = 9,
-            C9Co(super::template_specialization::C9Co) = 10,
-            StdAtomic(super::template_specialization::StdAtomic) = 11,
-            NonSpecial = 12,
+            AbslOptionalRef(super::template_specialization::AbslOptionalRef) = 8,
+            AbslFlatHashMap(super::template_specialization::AbslFlatHashMap) = 9,
+            AbslFlatHashSet(super::template_specialization::AbslFlatHashSet) = 10,
+            C9Co(super::template_specialization::C9Co) = 11,
+            StdAtomic(super::template_specialization::StdAtomic) = 12,
+            NonSpecial = 13,
         }
 
         impl Default for Kind {
@@ -6833,6 +6863,13 @@ mod __defs {
             pub fn set_absl_span(&mut self, val: super::template_specialization::AbslSpan) -> &mut super::template_specialization::AbslSpan {
                 *self = Self::AbslSpan(val);
                 let Self::AbslSpan(ref mut inner) = *self else {
+                    unreachable!()
+                };
+                inner
+            }
+            pub fn set_absl_optional_ref(&mut self, val: super::template_specialization::AbslOptionalRef) -> &mut super::template_specialization::AbslOptionalRef {
+                *self = Self::AbslOptionalRef(val);
+                let Self::AbslOptionalRef(ref mut inner) = *self else {
                     unreachable!()
                 };
                 inner

@@ -9,6 +9,7 @@ use database::code_snippet::{missing_feature_descriptions, NoBindingsReason, Res
 use database::rs_snippet::{
     borrowed_callable_return_type_error, cc_type_contains_borrowed_callable,
     record_contains_borrowed_callable, LifetimeOptions, RsTypeKind,
+    ABSL_OPTIONAL_REF_RETURN_UNSUPPORTED_ERROR,
 };
 use database::{intern, BindingsGenerator};
 use error_report::{anyhow, bail};
@@ -304,6 +305,11 @@ pub fn has_bindings(db: &BindingsGenerator, item: Item) -> Result<(), NoBindings
                     "borrowed callable type cannot be used as a global variable"
                 )));
             }
+            if rs_type_kind.contains_absl_optional_ref() {
+                return Err(NoBindingsReason::Unsupported(anyhow!(
+                    "`absl::optional_ref` cannot be used as a global variable"
+                )));
+            }
             Ok(())
         }
         // Other items are public.
@@ -405,6 +411,12 @@ fn func_has_bindings(db: &BindingsGenerator, func: FfiRc<Func>) -> Result<(), No
         return Err(NoBindingsReason::Unsupported(anyhow!(
             "borrowed callable type `{}` cannot be used as a return type",
             rs_type_kind.display_cc_type_name_for_rs_type()
+        )));
+    } else if let Ok(rs_type_kind) = db.rs_type_kind(func.return_type().clone())
+        && rs_type_kind.contains_absl_optional_ref()
+    {
+        return Err(NoBindingsReason::Unsupported(anyhow!(
+            ABSL_OPTIONAL_REF_RETURN_UNSUPPORTED_ERROR
         )));
     }
 

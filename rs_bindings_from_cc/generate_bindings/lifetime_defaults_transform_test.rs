@@ -2600,3 +2600,294 @@ fn test_coro_and_lifetimebound_with_enum_parameter() -> Result<()> {
     );
     Ok(())
 }
+
+const ABSL_OPTIONAL_REF_PRELUDE: &str = r#"
+namespace absl {
+template <typename T>
+class optional_ref {
+ public:
+  explicit optional_ref(T* p) : ptr_(p) {}
+ private:
+  T* ptr_;
+};
+}  // namespace absl
+"#;
+
+#[gtest]
+fn test_c9_co_with_absl_optional_ref() -> Result<()> {
+    let proto = ir_proto_from_assumed_lifetimes_cc(&format!(
+        r#"
+        {C9_CO_PRELUDE}
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        c9::Co<int> f(absl::optional_ref<const int> x);
+        "#
+    ))?;
+
+    let dir = transform_from_proto(&proto)?;
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "f",
+                rs_name: "f", ...
+                return_type: CcType { ... explicit_lifetimes: ["__rv"] ... }, ...
+                params: [
+                    FuncParam {
+                        type_: CcType { ... explicit_lifetimes: ["__rv"] ... },
+                        identifier: "x", ...
+                    }
+                ],
+                ...
+                lifetime_inputs: ["__rv"],
+                ...
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_absl_optional_ref_default_return_elision_and_template_arg_rewrite() -> Result<()> {
+    let proto = ir_proto_from_assumed_lifetimes_cc(&format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        struct LIFETIME_PARAMS("a") View {{ int* $a p; }};
+        const int& borrow(absl::optional_ref<const int> x);
+        const int& $a extract(absl::optional_ref<const View $a> v);
+        "#
+    ))?;
+
+    let dir = transform_from_proto(&proto)?;
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "borrow", ...
+                return_type: CcType { ... explicit_lifetimes: ["x"] ... }, ...
+                params: [
+                    FuncParam {
+                        type_: CcType { ... explicit_lifetimes: ["x"] ... },
+                        identifier: "x", ...
+                    }
+                ], ...
+                lifetime_inputs: ["x"], ...
+            }
+        }
+    );
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "extract", ...
+                return_type: CcType { ... explicit_lifetimes: ["a"] ... }, ...
+                params: [
+                    FuncParam {
+                        type_: CcType {
+                            variant: Decl {
+                                ...
+                                template_args: Some([
+                                    CcType { ... explicit_lifetimes: ["a"], ... }
+                                ]),
+                            },
+                            ...
+                            explicit_lifetimes: ["v"], ...
+                        },
+                        identifier: "v", ...
+                    }
+                ], ...
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_self_types_of_class_template_with_argument_lifetime_tied_through_optional_ref() -> Result<()>
+{
+    let proto = ir_proto_from_assumed_lifetimes_cc(&format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        template <class T>
+        struct [[clang::annotate("crubit_always_instantiate")]] Box {{
+          explicit Box(absl::optional_ref<const Box> other);
+          Box& operator=(absl::optional_ref<const Box> other);
+          void swap_opt(absl::optional_ref<Box> other);
+          friend void swap_opt_friend(absl::optional_ref<Box> a, absl::optional_ref<Box> b) {{}}
+          T value;
+        }};
+        Box<int& $a> make(int& $a x);
+        "#
+    ))?;
+
+    let dir = transform_from_proto(&proto)?;
+    // Constructor parameter `absl::optional_ref<const Box>` constrains `T` and ties its element
+    // lifetime to `T`.
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: Constructor, ...
+                params: [
+                    FuncParam { ... identifier: "__this", ... },
+                    FuncParam {
+                        type_: CcType {
+                            variant: Decl {
+                                ...
+                                template_args: Some([
+                                    CcType { ... explicit_lifetimes: ["T"], ... }
+                                ]),
+                            },
+                            ...
+                        },
+                        identifier: "other", ...
+                    },
+                ], ...
+            }
+        }
+    );
+    // `operator=` ties `absl::optional_ref<const Box>` to `T`.
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "operator=", ...
+                params: [
+                    FuncParam { ... identifier: "__this", ... },
+                    FuncParam {
+                        type_: CcType {
+                            variant: Decl {
+                                ...
+                                template_args: Some([
+                                    CcType { ... explicit_lifetimes: ["T"], ... }
+                                ]),
+                            },
+                            ...
+                        },
+                        identifier: "other", ...
+                    },
+                ], ...
+            }
+        }
+    );
+    // Member `swap_opt` ties `absl::optional_ref<Box>` to `T`.
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "swap_opt", ...
+                params: [
+                    FuncParam { ... identifier: "__this", ... },
+                    FuncParam {
+                        type_: CcType {
+                            variant: Decl {
+                                ...
+                                template_args: Some([
+                                    CcType { ... explicit_lifetimes: ["T"], ... }
+                                ]),
+                            },
+                            ...
+                        },
+                        identifier: "other", ...
+                    },
+                ], ...
+            }
+        }
+    );
+    // Friend `swap_opt_friend` shares a single `'T` across both `absl::optional_ref<Box>` params.
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: "swap_opt_friend", ...
+                params: [
+                    FuncParam {
+                        type_: CcType {
+                            variant: Decl {
+                                ...
+                                template_args: Some([
+                                    CcType { ... explicit_lifetimes: ["T"], ... }
+                                ]),
+                            },
+                            ...
+                        },
+                        identifier: "a", ...
+                    },
+                    FuncParam {
+                        type_: CcType {
+                            variant: Decl {
+                                ...
+                                template_args: Some([
+                                    CcType { ... explicit_lifetimes: ["T"], ... }
+                                ]),
+                            },
+                            ...
+                        },
+                        identifier: "b", ...
+                    },
+                ], ...
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_constructor_writable_destination_with_absl_optional_ref() -> Result<()> {
+    // `absl::optional_ref<const View $a>` is NOT a writable destination (matching `const View $a&`),
+    // so undeclared lifetime `'a` on the constructor is rejected.
+    let const_proto = ir_proto_from_assumed_lifetimes_cc(&format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        struct LIFETIME_PARAMS("a") View {{ int* $a p; }};
+        struct R {{
+          R(absl::optional_ref<const View $a> v, const int& $a in);
+        }};
+        "#
+    ))?;
+    let const_err = transform_from_proto(&const_proto).unwrap_err();
+    expect_that!(
+        const_err.to_string(),
+        contains_substring("no parameter is a writable destination")
+    );
+
+    // Mutable `absl::optional_ref<View $a>` IS a writable destination (matching `View $a&`), so
+    // sharing `'a` between `v` and `in` is accepted.
+    let mut_proto = ir_proto_from_assumed_lifetimes_cc(&format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        struct LIFETIME_PARAMS("a") View {{ int* $a p; }};
+        struct R {{
+          R(absl::optional_ref<View $a> v, const int& $a in);
+        }};
+        "#
+    ))?;
+    let dir = transform_from_proto(&mut_proto)?;
+    assert_ir_matches!(
+        dir,
+        quote! {
+            Func {
+                cc_name: Constructor, ...
+                params: [
+                    FuncParam { ... identifier: "__this", ... },
+                    FuncParam {
+                        type_: CcType {
+                            variant: Decl {
+                                ...
+                                template_args: Some([
+                                    CcType { ... explicit_lifetimes: ["a"], ... }
+                                ]),
+                            },
+                            ...
+                        },
+                        identifier: "v", ...
+                    },
+                    FuncParam {
+                        type_: CcType { ... explicit_lifetimes: ["a"] ... },
+                        identifier: "in", ...
+                    },
+                ], ...
+            }
+        }
+    );
+    Ok(())
+}

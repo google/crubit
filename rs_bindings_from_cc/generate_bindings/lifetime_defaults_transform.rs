@@ -110,14 +110,84 @@ fn mentions_lifetime_behind_mutable_indirection(ty: &CcType, name: &str) -> bool
     }
 }
 
+/// If `ty` is directly an `absl::optional_ref<T>` specialization (not a type alias), returns its
+/// element type (preferring the as-written template argument when present).
+fn absl_optional_ref_record_element(db: &BindingsGenerator<'_>, ty: &CcType) -> Option<CcType> {
+    let CcTypeVariant::Decl(id) = ty.variant() else {
+        return None;
+    };
+    let Item::Record(record) = db.find_untyped_decl(*id) else {
+        return None;
+    };
+    let ir::TemplateSpecializationKind::AbslOptionalRef(o) =
+        record.template_specialization()?.kind()
+    else {
+        return None;
+    };
+    match ty.decl_template_args() {
+        Some([as_written, ..]) => Some(as_written.clone()),
+        _ => Some(o.element_type.clone()),
+    }
+}
+
+/// If `ty` is a `TypeAlias` (possibly chained) to an `absl::optional_ref<T>`, returns the
+/// underlying `absl::optional_ref<T>` `CcType` with reserved names stripped and `ty`'s explicit
+/// lifetimes applied (which `CollectExplicitLifetimes` already collects across typedef layers).
+fn desugar_absl_optional_ref_alias(db: &BindingsGenerator<'_>, ty: &CcType) -> Option<CcType> {
+    let CcTypeVariant::Decl(id) = ty.variant() else {
+        return None;
+    };
+    let Item::TypeAlias(ta) = db.find_untyped_decl(*id) else {
+        return None;
+    };
+    let mut underlying = match desugar_absl_optional_ref_alias(db, ta.underlying_type()) {
+        Some(desugared) => desugared,
+        None if absl_optional_ref_record_element(db, ta.underlying_type()).is_some() => {
+            ta.underlying_type().clone()
+        }
+        None => return None,
+    };
+    strip_reserved_from_type(&mut underlying, &mut vec![]);
+    let ty_lifetimes = strip_reserved_names(ty.explicit_lifetimes(), &mut vec![]);
+    if !ty_lifetimes.is_empty() {
+        *underlying.explicit_lifetimes_mut() = ty_lifetimes.into();
+    }
+    Some(underlying)
+}
+
+/// If `ty` is an `absl::optional_ref<T>` (looking through type aliases), returns its element type.
+fn absl_optional_ref_element_type(db: &BindingsGenerator<'_>, ty: &CcType) -> Option<CcType> {
+    if let Some(elem) = absl_optional_ref_record_element(db, ty) {
+        return Some(elem);
+    }
+    let CcTypeVariant::Decl(id) = ty.variant() else {
+        return None;
+    };
+    match db.find_untyped_decl(*id) {
+        Item::TypeAlias(ta) => absl_optional_ref_element_type(db, ta.underlying_type()),
+        _ => None,
+    }
+}
+
 /// Returns true if the lifetime `name` is written in a writable destination of the parameter type
 /// `ty`, i.e. where the C++ syntax shows that a borrow of another argument can be stored through
-/// it: inside a non-const pointee, or inside the template arguments of a by-value record (e.g.
-/// `absl::Span<View $a>`, whose elements may be mutable). The latter errs toward acceptance.
-fn mentions_lifetime_in_writable_destination(ty: &CcType, name: &str) -> bool {
-    mentions_lifetime_behind_mutable_indirection(ty, name)
-        || (matches!(ty.variant(), CcTypeVariant::Decl(_))
-            && ty.template_args().iter().any(|arg| mentions_lifetime(arg, name)))
+/// it: inside a non-const pointee, inside a non-const `absl::optional_ref`, or inside the template
+/// arguments of another by-value record (e.g. `absl::Span<View $a>`, whose elements may be
+/// mutable). The latter errs toward acceptance.
+fn mentions_lifetime_in_writable_destination(
+    db: &BindingsGenerator<'_>,
+    ty: &CcType,
+    name: &str,
+) -> bool {
+    if mentions_lifetime_behind_mutable_indirection(ty, name) {
+        return true;
+    }
+    if let Some(elem) = absl_optional_ref_element_type(db, ty) {
+        return (!elem.is_const() && mentions_lifetime(&elem, name))
+            || mentions_lifetime_behind_mutable_indirection(&elem, name);
+    }
+    matches!(ty.variant(), CcTypeVariant::Decl(_))
+        && ty.template_args().iter().any(|arg| mentions_lifetime(arg, name))
 }
 
 /// Built-in lifetime names that do not need to be declared in `$lifetime_params(...)`.
@@ -145,16 +215,45 @@ fn collect_lifetimes(ty: &CcType, out: &mut Vec<Rc<str>>) {
     ty.template_args().iter().for_each(|arg| collect_lifetimes(arg, out));
 }
 
-/// Returns true if any type level in the return type of `func` has an explicit `$unknown` lifetime.
-pub fn result_has_explicit_unknown_lifetime(func: &Func) -> bool {
-    type_has_explicit_unknown_lifetime(func.return_type())
+/// Returns true if any type level in the return type of `func` (looking through type aliases)
+/// has an explicit `$unknown` lifetime.
+pub fn result_has_explicit_unknown_lifetime(db: &BindingsGenerator<'_>, func: &Func) -> bool {
+    type_has_explicit_unknown_lifetime(db, func.return_type())
 }
 
-/// Returns true if any type level in `ty` has an explicit `$unknown` lifetime.
-pub fn type_has_explicit_unknown_lifetime(ty: &CcType) -> bool {
-    let mut lifetimes = vec![];
-    collect_lifetimes(ty, &mut lifetimes);
-    lifetimes.iter().any(|l| l.as_ref() == UNKNOWN_LIFETIME)
+/// Returns true if any type level in `ty` (looking through type aliases) has an explicit
+/// `$unknown` lifetime.
+pub fn type_has_explicit_unknown_lifetime(db: &BindingsGenerator<'_>, ty: &CcType) -> bool {
+    if ty.explicit_lifetimes().iter().any(|l| l.as_str() == UNKNOWN_LIFETIME) {
+        return true;
+    }
+    match ty.variant() {
+        CcTypeVariant::Pointer(pty) => {
+            if type_has_explicit_unknown_lifetime(db, pty.pointee_type()) {
+                return true;
+            }
+        }
+        CcTypeVariant::ConstantArray(arr) => {
+            if type_has_explicit_unknown_lifetime(db, arr.element_type()) {
+                return true;
+            }
+        }
+        CcTypeVariant::FuncPointer(fp) => {
+            if fp.param_and_return_types().iter().any(|t| type_has_explicit_unknown_lifetime(db, t))
+            {
+                return true;
+            }
+        }
+        CcTypeVariant::Decl(id) => {
+            if let Item::TypeAlias(ta) = db.find_untyped_decl(*id)
+                && type_has_explicit_unknown_lifetime(db, ta.underlying_type())
+            {
+                return true;
+            }
+        }
+        _ => {}
+    }
+    ty.template_args().iter().any(|arg| type_has_explicit_unknown_lifetime(db, arg))
 }
 
 /// Returns whether a value of type `ty` may carry a borrowed lifetime.
@@ -168,28 +267,48 @@ fn type_may_carry_lifetime(db: &BindingsGenerator<'_>, ty: &CcType) -> bool {
     }
 }
 
-/// If `ty` is the record `record_id` (or a reference to it) without explicit lifetimes, gives it
-/// `lifetimes` and returns true.
+/// If `ty` is the record `record_id` (or a reference or `absl::optional_ref` to it, including
+/// through type aliases to `absl::optional_ref`) without explicit lifetimes, gives it `lifetimes`
+/// and returns true.
 fn tie_record_type_to_lifetimes(
+    db: &BindingsGenerator<'_>,
     ty: &mut CcType,
     record_id: ItemId,
     lifetimes: &[FfiString],
 ) -> bool {
     let record_type = strip_reference(ty);
-    if !is_record_type(record_type, record_id) || !record_type.explicit_lifetimes().is_empty() {
-        return false;
-    }
-    let mut record_type = record_type.clone();
-    *record_type.explicit_lifetimes_mut() = lifetimes.into();
+    if is_record_type(record_type, record_id) && record_type.explicit_lifetimes().is_empty() {
+        let mut record_type = record_type.clone();
+        *record_type.explicit_lifetimes_mut() = lifetimes.into();
 
-    match ty.variant_mut() {
-        // `ty` is a reference to the record.
-        CcTypeVariant::Pointer(pty) => {
-            pty.set_pointee_type(record_type);
+        match ty.variant_mut() {
+            // `ty` is a reference to the record.
+            CcTypeVariant::Pointer(pty) => {
+                pty.set_pointee_type(record_type);
+            }
+            _ => *ty = record_type,
         }
-        _ => *ty = record_type,
+        return true;
     }
-    true
+    if let Some(mut elem) = absl_optional_ref_record_element(db, ty)
+        && is_record_type(&elem, record_id)
+        && elem.explicit_lifetimes().is_empty()
+    {
+        *elem.explicit_lifetimes_mut() = lifetimes.into();
+        *ty.template_args_mut() = [elem].into();
+        return true;
+    }
+    if let Some(mut desugared) = desugar_absl_optional_ref_alias(db, ty)
+        && let Some(mut elem) = absl_optional_ref_record_element(db, &desugared)
+        && is_record_type(&elem, record_id)
+        && elem.explicit_lifetimes().is_empty()
+    {
+        *elem.explicit_lifetimes_mut() = lifetimes.into();
+        *desugared.template_args_mut() = [elem].into();
+        *ty = desugared;
+        return true;
+    }
+    false
 }
 
 /// Returns the record `record_id`, if it has a lifetime parameter for its template argument (see
@@ -219,6 +338,7 @@ fn record_with_template_argument_lifetime(
 /// is whether `func` is a friend function rather than a member function. Returns whether any type
 /// was tied.
 fn tie_self_types_to_template_argument_lifetime(
+    db: &BindingsGenerator<'_>,
     func: &mut Func,
     record_id: ItemId,
     record_lifetimes: &[FfiString],
@@ -231,16 +351,19 @@ fn tie_self_types_to_template_argument_lifetime(
             is_non_static_member_function = true;
             continue;
         }
-        if param.clang_lifetimebound() {
-            // Already tied to some lifetime by `lower_clang_annotations`.
-            continue;
-        }
-        tied |= tie_record_type_to_lifetimes(param.type_mut(), record_id, record_lifetimes);
+        // Note: a `[[clang::lifetimebound]]` parameter of type `const Self&` or
+        // `absl::optional_ref<const Self>` only had its outer reference/`optional_ref` lifetime
+        // populated by `lower_clang_annotations`, leaving the inner `Self` unannotated. Calling
+        // `tie_record_type_to_lifetimes` unconditionally still leaves by-value `Self` parameters
+        // already annotated by `lower_clang_annotations` untouched (since `explicit_lifetimes` is
+        // non-empty).
+        tied |= tie_record_type_to_lifetimes(db, param.type_mut(), record_id, record_lifetimes);
     }
     let is_constructor = *func.cc_name() == ir::UnqualifiedIdentifier::Constructor;
     let tie_return = is_friend || (is_non_static_member_function && !is_constructor);
     if tie_return && as_reference(func.return_type()).is_some() {
-        tied |= tie_record_type_to_lifetimes(func.return_type_mut(), record_id, record_lifetimes);
+        tied |=
+            tie_record_type_to_lifetimes(db, func.return_type_mut(), record_id, record_lifetimes);
     }
     tied
 }
@@ -475,6 +598,7 @@ fn collect_ancestor_template_argument_lifetimes<'db>(
 
 /// Validates constructor lifetime annotations on `func` (already stripped of reserved names).
 fn validate_constructor_lifetimes(
+    db: &BindingsGenerator<'_>,
     func: &Func,
     enclosing_record: Option<&Record>,
     declared_record_lifetimes: &[&str],
@@ -542,7 +666,7 @@ fn validate_constructor_lifetimes(
         distinct_param_counts.get(name).copied().unwrap_or(0) >= 2
             && non_this_params
                 .iter()
-                .any(|p| mentions_lifetime_in_writable_destination(p.type_(), name))
+                .any(|p| mentions_lifetime_in_writable_destination(db, p.type_(), name))
     };
     for (param, names) in non_this_params.iter().zip(&per_param_lifetimes) {
         for name in names {
@@ -639,6 +763,7 @@ fn validate_func_annotations(
             .map(|r| unreserved(r.lifetime_inputs()).map(|s| s.as_str()).collect())
             .unwrap_or_default();
         validate_constructor_lifetimes(
+            db,
             func,
             enclosing_record,
             &declared_record_lifetimes,
@@ -811,6 +936,7 @@ pub fn decl_lifetime_arity(db: &BindingsGenerator, item_id: ir::ItemId) -> Resul
                     ts.kind(),
                     ir::TemplateSpecializationKind::StdStringView
                         | ir::TemplateSpecializationKind::AbslSpan(_)
+                        | ir::TemplateSpecializationKind::AbslOptionalRef(_)
                         | ir::TemplateSpecializationKind::C9Co(_)
                 )
             {
@@ -1059,6 +1185,15 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
         ty: &CcType,
         this_lifetimebound_names: Option<&[Rc<str>]>,
     ) -> Result<LifetimeResult> {
+        if let Some(desugared) = desugar_absl_optional_ref_alias(self.db, ty) {
+            return self.add_lifetime_to_input_type(
+                is_this,
+                name_hint,
+                new_bindings,
+                &desugared,
+                this_lifetimebound_names,
+            );
+        }
         match ty.variant() {
             CcTypeVariant::Decl(id) if self.decl_lifetime_arity_nonzero(id).is_some() => {
                 let arity = self.decl_lifetime_arity_nonzero(id).unwrap();
@@ -1214,6 +1349,9 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
                     ir::TemplateSpecializationKind::StdUniquePtr(p) => Some(p.element_type.clone()),
                     ir::TemplateSpecializationKind::C9Co(c) => Some(c.element_type.clone()),
                     ir::TemplateSpecializationKind::AbslSpan(s) => Some(s.element_type.clone()),
+                    ir::TemplateSpecializationKind::AbslOptionalRef(o) => {
+                        Some(o.element_type.clone())
+                    }
                     _ => None,
                 }
             }
@@ -1753,6 +1891,9 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
             if param.clang_lifetimebound()
                 || mentions_lifetime(ty, lifetime)
                 || is_record_type(strip_reference(ty), record.id())
+                || absl_optional_ref_element_type(self.db, ty).is_some_and(|elem| {
+                    is_record_type(&elem, record.id()) && elem.explicit_lifetimes().is_empty()
+                })
             {
                 continue;
             }
@@ -1817,6 +1958,7 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
         self.lower_clang_annotations(&mut new_func, &this_lifetimebound_names)?;
         if let Some(record) = &template_argument_record {
             tie_self_types_to_template_argument_lifetime(
+                self.db,
                 &mut new_func,
                 record.id(),
                 record.lifetime_inputs(),
@@ -1831,6 +1973,7 @@ impl<'a, 'db> LifetimeDefaults<'a, 'db> {
             // parameter isn't in scope. Give the function its own, shared by all of its uses of
             // the record.
             if tie_self_types_to_template_argument_lifetime(
+                self.db,
                 &mut new_func,
                 record.id(),
                 std::slice::from_ref(lifetime),

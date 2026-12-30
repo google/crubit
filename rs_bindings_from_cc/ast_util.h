@@ -44,6 +44,16 @@ bool IsClangCoroAnnotation(const clang::Attr& attr);
 std::optional<llvm::StringRef> AsTopLevelNamespace(
     const clang::DeclContext* context);
 
+// If `type` (canonicalized) is a specialization of `absl::optional_ref<T>`,
+// returns its element type `T`; otherwise returns `std::nullopt`.
+std::optional<clang::QualType> GetAbslOptionalRefElementType(
+    clang::QualType type);
+
+// Returns true if `type` is `absl::optional_ref<T>` or transitively contains
+// one (via arrays, class template arguments, or record base classes / fields).
+bool ContainsAbslOptionalRef(const clang::ASTContext& ast_context,
+                             clang::QualType type);
+
 // Checks that a ClassTemplateSpecializationDecl has template arguments of the
 // form `<T, std::std_trait_name<T>>`. If so, returns `T`.
 //

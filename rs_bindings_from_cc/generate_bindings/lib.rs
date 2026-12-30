@@ -967,6 +967,9 @@ pub fn rs_type_kind_safety(
                 // A Co<T> logically produces a T, so it is unsafe iff T is unsafe.
                 db.rs_type_kind_safety(result_type.as_ref().clone())
             }
+            BridgeRsTypeKind::AbslOptionalRef { inner, .. } => {
+                db.rs_type_kind_safety(inner.as_ref().clone())
+            }
         },
         RsTypeKind::Record {
             record,
@@ -1074,7 +1077,9 @@ pub fn unknown_lifetime_safety(
             BridgeRsTypeKind::Bridge { generic_types, .. } => {
                 generic_types.iter().find_map(|arg| db.unknown_lifetime_safety(arg.clone()))
             }
-            BridgeRsTypeKind::StdOptional(t) | BridgeRsTypeKind::C9Co { result_type: t, .. } => {
+            BridgeRsTypeKind::StdOptional(t)
+            | BridgeRsTypeKind::C9Co { result_type: t, .. }
+            | BridgeRsTypeKind::AbslOptionalRef { inner: t, .. } => {
                 db.unknown_lifetime_safety(t.as_ref().clone())
             }
             BridgeRsTypeKind::StdPair(t1, t2) => db
@@ -1411,6 +1416,9 @@ fn generate_rs_api_impl_includes(
                         // absl::AnyInvocable will not receive bridge bindings.
                     }
                 }
+                BridgeRsTypeKind::AbslOptionalRef { .. } => {
+                    // Passed as a raw pointer across C ABI; needs no bridge.h or slot.h.
+                }
                 _ => {
                     internal_includes.insert(CcInclude::SupportLibHeader(
                         crubit_support_path_format.clone(),
@@ -1454,7 +1462,7 @@ fn generate_rs_api_impl_includes(
             continue;
         };
 
-        if rs_type_kind.pass_by_value_bridges() {
+        if rs_type_kind.passing_convention() == PassingConvention::ComposablyBridged {
             internal_includes.insert(CcInclude::SupportLibHeader(
                 crubit_support_path_format.clone(),
                 intern!(db.interner(), "bridge.h"),
@@ -1831,6 +1839,9 @@ pub fn crubit_abi_type(db: &BindingsGenerator, rs_type_kind: RsTypeKind) -> Resu
                     cpp_expr_tokens,
                 })
             }
+            BridgeRsTypeKind::AbslOptionalRef { .. } => {
+                bail!("`absl::optional_ref` does not support composable bridging");
+            }
         },
         RsTypeKind::Record { ref record, .. } => {
             ensure!(
@@ -1934,6 +1945,7 @@ fn generate_dyn_callable_invoker_and_manager_decls(
                 }
                 PassingConvention::Ctor => None,
                 PassingConvention::OwnedPtr => None,
+                PassingConvention::AbslOptionalRef => None,
                 PassingConvention::Void => unreachable!("parameter types cannot be void"),
             }
         })
@@ -1964,6 +1976,9 @@ fn generate_dyn_callable_invoker_and_manager_decls(
             return None;
         }
         PassingConvention::OwnedPtr => {
+            return None;
+        }
+        PassingConvention::AbslOptionalRef => {
             return None;
         }
         PassingConvention::Void => {
@@ -2061,6 +2076,7 @@ fn generate_dyn_callable_invoker_and_manager_defs(
                 }
                 PassingConvention::Ctor => None,
                 PassingConvention::OwnedPtr => None,
+                PassingConvention::AbslOptionalRef => None,
                 PassingConvention::Void => unreachable!("parameter types cannot be void"),
             }
         })
@@ -2130,6 +2146,9 @@ fn generate_dyn_callable_invoker_and_manager_defs(
             return None;
         }
         PassingConvention::OwnedPtr => {
+            return None;
+        }
+        PassingConvention::AbslOptionalRef => {
             return None;
         }
         PassingConvention::Void => {
@@ -2244,6 +2263,7 @@ fn generate_any_invocable_invoker_decl(
                     Some(quote! { #param_ident: *const ::core::ffi::c_uchar, })
                 }
                 PassingConvention::Ctor => None,
+                PassingConvention::AbslOptionalRef => None,
                 PassingConvention::Void => unreachable!("parameter types cannot be void"),
             }
         })
@@ -2269,6 +2289,9 @@ fn generate_any_invocable_invoker_decl(
             return_type_fragment = None;
         }
         PassingConvention::Ctor => {
+            return None;
+        }
+        PassingConvention::AbslOptionalRef => {
             return None;
         }
         PassingConvention::Void => {
@@ -2360,6 +2383,7 @@ fn generate_any_invocable_invoker_def(
                 }
                 PassingConvention::Ctor => None,
                 PassingConvention::OwnedPtr => None,
+                PassingConvention::AbslOptionalRef => None,
                 PassingConvention::Void => unreachable!("parameter types cannot be void"),
             }
         })
@@ -2419,6 +2443,9 @@ fn generate_any_invocable_invoker_def(
             return None;
         }
         PassingConvention::OwnedPtr => {
+            return None;
+        }
+        PassingConvention::AbslOptionalRef => {
             return None;
         }
         PassingConvention::Void => {
