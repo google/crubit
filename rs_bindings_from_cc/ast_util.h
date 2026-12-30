@@ -212,16 +212,20 @@ bool ForceDefineImplicitFunction(ImportContext& ictx,
 // Like `crubit::RecordDiagnostics`, but additionally records what was being
 // instantiated when an error was reported as failed: class template
 // specializations via `ImportContext::MarkAsInvalidTemplateSpecialization`, and
-// function template instantiations via `setInvalidDecl()`.
+// functions (being instantiated, or having their trailing `requires` clause
+// checked) via `setInvalidDecl()`.
 //
 // Clang reports the errors of a failed instantiation only once, and usually
 // leaves the instantiation complete (or defined) and not `isInvalidDecl()`, so
-// this is the only chance to observe that it is ill-formed.
+// this is the only chance to observe that it is ill-formed. Likewise, Clang can
+// cache a constraint as satisfied even if checking it reported an error.
 RecordingDiagnosticConsumer RecordDiagnosticsAndMarkFailedInstantiations(
     ImportContext& ictx, llvm::function_ref<void()> callback);
 
 // Returns true if `function_decl` has no trailing `requires` clause or if its
-// constraints are satisfied without Clang diagnostic errors.
+// constraints are satisfied without Clang diagnostic errors. Such an error also
+// marks `function_decl` as invalid (see
+// `RecordDiagnosticsAndMarkFailedInstantiations`).
 bool AreFunctionConstraintsSatisfied(ImportContext& ictx,
                                      clang::FunctionDecl* function_decl);
 

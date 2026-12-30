@@ -8348,6 +8348,48 @@ fn test_trailing_requires_hard_error_only_drops_constrained_method() -> Result<(
     Ok(())
 }
 
+/// Clang reports a hard error in a trailing `requires` clause only once, and can cache the clause
+/// as satisfied. The constrained method (and its callers) must be dropped regardless of whether
+/// the error is first reported when importing the method or when instantiating one of its callers.
+#[gtest]
+fn test_trailing_requires_hard_error_is_remembered() -> Result<()> {
+    let proto = ir_proto_from_cc(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename T>
+        struct Trait {
+          // Unlike a failed `static_assert`, this error leaves `Trait<T>` valid in Clang's eyes,
+          // and `value` usable.
+          typename T::nonexistent BadDeclaration();
+          static constexpr bool value = true;
+        };
+
+        template <typename T>
+        class [[clang::annotate("crubit_always_instantiate")]] CallerFirst {
+         public:
+          int Caller() const { return Bad(); }
+          int Bad() const requires(Trait<T>::value) { return 1; }
+        };
+        using IntCallerFirst = CallerFirst<int>;
+
+        template <typename T>
+        class [[clang::annotate("crubit_always_instantiate")]] CallerLast {
+         public:
+          int Bad() const requires(Trait<T*>::value) { return 1; }
+          int Caller() const { return Bad(); }
+        };
+        using IntCallerLast = CallerLast<int>;
+        "#,
+    )?;
+    let ir = make_test_ir(&proto)?;
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(rs_api, quote! { pub struct IntCallerFirst });
+    assert_rs_matches!(rs_api, quote! { pub struct IntCallerLast });
+    assert_rs_not_matches!(rs_api, quote! { pub fn Bad });
+    assert_rs_not_matches!(rs_api, quote! { pub fn Caller });
+    Ok(())
+}
+
 /// Checking a trailing `requires` clause can queue an instantiation. If the clause is satisfied,
 /// then Crubit runs the queued instantiation together with the body of the method. If it fails,
 /// then the method and its callers must be dropped.

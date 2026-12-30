@@ -607,6 +607,17 @@ RecordingDiagnosticConsumer RecordDiagnosticsAndMarkFailedInstantiations(
       RecordDiagnostics(ictx.sema_.getDiagnostics(), callback, [&] {
         for (const clang::Sema::CodeSynthesisContext& context :
              ictx.sema_.CodeSynthesisContexts) {
+          if (context.Kind ==
+              clang::Sema::CodeSynthesisContext::ConstraintsCheck) {
+            // `Entity` is the constrained declaration. Only functions are at
+            // fault: for a template or a concept, `Entity` isn't specific to
+            // the template arguments that failed.
+            if (auto* fn = clang::dyn_cast_or_null<clang::FunctionDecl>(
+                    context.Entity)) {
+              failed_functions.insert(fn);
+            }
+            continue;
+          }
           if (context.Kind !=
               clang::Sema::CodeSynthesisContext::TemplateInstantiation) {
             continue;
@@ -628,9 +639,9 @@ RecordingDiagnosticConsumer RecordDiagnosticsAndMarkFailedInstantiations(
     }
   }
   for (clang::FunctionDecl* fn : failed_functions) {
-    // Clang considers the function valid even though its instantiation failed.
-    // It is not valid as far as Crubit is concerned: calling it from a
-    // generated thunk would fail to compile.
+    // Clang considers the function valid even though its instantiation (or
+    // the check of its constraints) failed. It is not valid as far as Crubit is
+    // concerned: calling it from a generated thunk would fail to compile.
     fn->setInvalidDecl();
   }
   return diagnostic_recorder;
@@ -731,10 +742,6 @@ bool AreFunctionConstraintsSatisfied(ImportContext& ictx,
   // TODO(b/416658904): Ensure that 1) *all* errors are detected here, and 2)
   // errors are attributed to the correct `FunctionDecl`. Known remaining
   // problems include:
-  // * Clang reports a hard error only once, and can then cache the clause as
-  //   satisfied. cl/1053588746 addresses this problem by including failures
-  //   from here in `failed_functions` in
-  //   `RecordDiagnosticsAndMarkFailedInstantiations`.
   // * The check can queue instantiations. Running them later can attribute
   //   instantiation errors to the wrong function. cl/1053588747 addresses this
   //   by calling `PerformPendingInstantiations` eagerly.
