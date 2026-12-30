@@ -15,7 +15,8 @@ extern crate rustc_trait_selection;
 
 use avoid_colliding_types::{AvoidCollidingTypes, TypeCollisionRisk};
 use format_type::{
-    format_cc_ident, get_cc_template_args, replace_all_regions_with_static, CcParamTy,
+    cpp_layout_equivalent_type, format_cc_ident, get_cc_template_args,
+    replace_all_regions_with_static, CcParamTy, CcType,
 };
 use generate_comment::{
     capture_for_kythe, generate_deprecated_tag, generate_doc_comment, generate_must_use_tag,
@@ -28,8 +29,8 @@ use generate_enum::{
     anonymous_field_ident, int_literal_of_ty, scalar_value_to_string, scalar_value_to_tokens,
 };
 use generate_function::{
-    bool_constraint_template_prefix, cc_param_to_c_abi, format_variant_ctor_cc_name,
-    generate_thunk_call, Param, ThunkSelfParameter,
+    bool_constraint_template_prefix, cc_param_to_c_abi, check_cpp_layout_equivalent_type_layout,
+    format_variant_ctor_cc_name, generate_thunk_call, Param, ThunkSelfParameter,
 };
 use generate_function_thunk::{
     generate_ctor_thunk_call, generate_trait_thunks, trait_method_thunk_name, TraitThunks,
@@ -58,6 +59,7 @@ use query_compiler::{
 use quote::{format_ident, quote};
 use rustc_abi::{Endian, FieldIdx, FieldsShape, LayoutData, VariantIdx, VariantLayout, Variants};
 
+use rustc_middle::mir::interpret::Scalar;
 use rustc_middle::mir::ConstValue;
 use rustc_middle::ty::fast_reject::DeepRejectCtxt;
 use rustc_middle::ty::layout::PrimitiveExt;
@@ -4558,10 +4560,101 @@ fn generate_into_iterator_impls<'tcx>(
         .collect())
 }
 
+/// Returns the type of the only non-ZST field of a `#[repr(transparent)]` struct if that type is a
+/// bool, integer, or float.
+fn transparent_scalar_field_ty<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    adt_def: ty::AdtDef<'tcx>,
+    substs: GenericArgs<'tcx>,
+) -> Option<Ty<'tcx>> {
+    // `repr(transparent)` guarantees at most one non-ZST field.
+    adt_def
+        .non_enum_variant()
+        .fields
+        .iter()
+        .map(|field| normalize_ty(tcx, tcx.param_env(field.did), field.ty(tcx, substs)))
+        .find(|field_ty| {
+            matches!(
+                ty_kind(*field_ty),
+                ty::TyKind::Bool | ty::TyKind::Int(_) | ty::TyKind::Uint(_) | ty::TyKind::Float(_)
+            )
+        })
+}
+
+/// Formats a const of a `cpp_layout_equivalent` struct via C++20 `constexpr std::bit_cast`.
+///
+/// The members and constructors of the existing C++ type are unknown, so only `Copy` transparent
+/// wrappers around a scalar are supported.
+fn format_cpp_layout_equivalent_const<'tcx>(
+    db: &BindingsGenerator<'tcx>,
+    adt_def: ty::AdtDef<'tcx>,
+    substs: GenericArgs<'tcx>,
+    const_value: ConstValue,
+    ty: Ty<'tcx>,
+    cpp_type: &CcType,
+) -> Result<CcSnippet<'tcx>> {
+    let tcx = db.tcx();
+    if matches!(cpp_type, CcType::Pointer(_)) {
+        bail!("const of type `{ty}` cannot be generated as it maps to a C++ pointer type.");
+    }
+    if !adt_def.repr().transparent() {
+        bail!(
+            "const of type `{ty}` cannot be generated as it maps to an existing C++ type but is \
+             not `#[repr(transparent)]`."
+        );
+    }
+    if !is_copy(tcx, ty) {
+        bail!(
+            "const of type `{ty}` cannot be generated as it maps to an existing C++ type but is \
+             not `Copy`."
+        );
+    }
+    if !db.is_bitwise_relocatable(ty) {
+        bail!(
+            "const of type `{ty}` cannot be generated as it maps to an existing C++ type but is \
+             not bitwise relocatable."
+        );
+    }
+    let Some(inner_ty) = transparent_scalar_field_ty(tcx, adt_def, substs) else {
+        bail!(
+            "const of type `{ty}` cannot be generated as it maps to an existing C++ type but does \
+             not wrap a bool, integer, or float."
+        );
+    };
+    let ConstValue::Scalar(scalar) = const_value else {
+        bail!("Expected scalar value for const of type `{ty}`, but found: {const_value:?}");
+    };
+
+    let mut prereqs = CcPrerequisites::default();
+    prereqs.includes.insert(CcInclude::bit());
+    let inner_cc_type =
+        db.format_ty_for_cc(inner_ty, TypeLocation::Const)?.into_tokens(&mut prereqs);
+    let inner_val = format_scalar_const(tcx, scalar, inner_ty)?;
+    let cc_type = db.format_ty_for_cc(ty, TypeLocation::Const)?.into_tokens(&mut prereqs);
+    // The cast gives small integer literals, which have type `int`, the size of the C++ type.
+    let tokens = quote! { ::std::bit_cast<#cc_type>(static_cast<#inner_cc_type>(#inner_val)) };
+    Ok(CcSnippet { tokens, prereqs })
+}
+
+fn format_scalar_const<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    scalar: Scalar,
+    ty: Ty<'tcx>,
+) -> Result<TokenStream> {
+    scalar_value_to_string(tcx, scalar, ty_kind(ty))?
+        .parse::<TokenStream>()
+        .map_err(|e| anyhow!("Failed to parse scalar tokens: {e}"))
+}
+
+/// Formats `const_value` as a C++ constant expression.
+///
+/// Adds each distinct `cpp_layout_equivalent` type in the value to `layout_equivalent_tys`, so that
+/// the caller can verify their layouts.
 fn format_const_value<'tcx>(
     db: &BindingsGenerator<'tcx>,
     const_value: ConstValue,
     ty: Ty<'tcx>,
+    layout_equivalent_tys: &mut Vec<Ty<'tcx>>,
 ) -> Result<CcSnippet<'tcx>> {
     let tcx = db.tcx();
     if const_value == ConstValue::ZeroSized {
@@ -4573,11 +4666,7 @@ fn format_const_value<'tcx>(
             let ConstValue::Scalar(scalar) = const_value else {
                 bail!("Expected scalar value for const of type `{ty}`, but found: {const_value:?}");
             };
-            let val_str = scalar_value_to_string(tcx, scalar, ty_kind(ty))?;
-            let tokens = val_str
-                .parse::<TokenStream>()
-                .map_err(|e| anyhow!("Failed to parse scalar tokens: {e}"))?;
-            Ok(CcSnippet::new(tokens))
+            Ok(CcSnippet::new(format_scalar_const(tcx, scalar, ty)?))
         }
         ty::TyKind::Ref(_region, referent_ty, mutability)
             if matches!(ty_kind(referent_ty), ty::TyKind::Str) =>
@@ -4593,15 +4682,26 @@ fn format_const_value<'tcx>(
             let tokens = quote! { ::rs::StrRef(#str_data) };
             Ok(CcSnippet::with_include(tokens, db.support_header("rs/str_ref.h")))
         }
-        ty::TyKind::Adt(adt_def, _) if adt_def.is_struct() => {
+        ty::TyKind::Adt(adt_def, substs) if adt_def.is_struct() => {
             if tcx.crate_name(adt_def.did().krate).as_str() == "ffi_11"
                 && let ConstValue::Scalar(scalar) = const_value
             {
-                let val_str = scalar_value_to_string(tcx, scalar, ty_kind(ty))?;
-                let tokens = val_str
-                    .parse::<TokenStream>()
-                    .map_err(|e| anyhow!("Failed to parse scalar tokens: {e}"))?;
-                return Ok(CcSnippet::new(tokens));
+                return Ok(CcSnippet::new(format_scalar_const(tcx, scalar, ty)?));
+            }
+
+            if let Some((cpp_type, _)) = cpp_layout_equivalent_type(db, ty)? {
+                let snippet = format_cpp_layout_equivalent_const(
+                    db,
+                    adt_def,
+                    substs,
+                    const_value,
+                    ty,
+                    &cpp_type,
+                )?;
+                if !layout_equivalent_tys.contains(&ty) {
+                    layout_equivalent_tys.push(ty);
+                }
+                return Ok(snippet);
             }
 
             if let Err(reason) = is_struct_aggregate(db, Some(adt_def.did()), ty) {
@@ -4622,7 +4722,8 @@ fn format_const_value<'tcx>(
             for (index, (field_def, &(field_const_val, field_ty))) in
                 variant.fields.iter().zip(destructured.fields.iter()).enumerate()
             {
-                let field_snippet = format_const_value(db, field_const_val, field_ty)?;
+                let field_snippet =
+                    format_const_value(db, field_const_val, field_ty, layout_equivalent_tys)?;
                 let field_value = field_snippet.into_tokens(&mut prereqs);
                 let name = field_def.ident(tcx).to_string();
                 let field_ident =
@@ -4644,7 +4745,8 @@ fn format_const_value<'tcx>(
             let mut prereqs = CcPrerequisites::default();
             let mut elem_tokens = Vec::with_capacity(destructured.fields.len());
             for &(elem_const_val, elem_ty) in destructured.fields {
-                let elem_snippet = format_const_value(db, elem_const_val, elem_ty)?;
+                let elem_snippet =
+                    format_const_value(db, elem_const_val, elem_ty, layout_equivalent_tys)?;
                 elem_tokens.push(elem_snippet.into_tokens(&mut prereqs));
             }
 
@@ -4717,7 +4819,12 @@ pub fn generate_const<'tcx>(
     };
     let cc_name = format_cc_ident(unqualified_const_name.cpp_name.as_str())?;
 
-    let cc_value = format_const_value(db, const_value, ty)?;
+    let mut layout_equivalent_tys = Vec::new();
+    let cc_value = format_const_value(db, const_value, ty, &mut layout_equivalent_tys)?;
+    let mut cc_details = layout_equivalent_tys
+        .into_iter()
+        .map(|ty| check_cpp_layout_equivalent_type_layout(db, ty))
+        .collect::<Result<CcSnippet>>()?;
 
     let is_self_referential = tcx.inherent_impl_of_assoc(def_id).is_some_and(|impl_id| {
         let impl_ty = match generic_args {
@@ -4755,18 +4862,13 @@ pub fn generate_const<'tcx>(
         }
     });
 
-    Ok(if is_self_referential {
-        ApiSnippets {
-            main_api,
-            // We know this works because cc_type is Self when is_self_referential is true.
-            cc_details: CcSnippet::new(quote! {
-                constexpr #cc_type_tokens (#cc_type_tokens :: #cc_name) = #cc_value_tokens;
-            }),
-            rs_details: RsSnippet::default(),
-        }
-    } else {
-        main_api.into_main_api()
-    })
+    if is_self_referential {
+        // We know this works because cc_type is Self when is_self_referential is true.
+        cc_details += CcSnippet::new(quote! {
+            constexpr #cc_type_tokens (#cc_type_tokens :: #cc_name) = #cc_value_tokens;
+        });
+    }
+    Ok(ApiSnippets { main_api, cc_details, rs_details: RsSnippet::default() })
 }
 
 /// Returns the bare lifetime parameter names (without leading `'`) declared directly on `def_id`.

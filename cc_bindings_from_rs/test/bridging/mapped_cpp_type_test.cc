@@ -30,5 +30,21 @@ TEST(MappedCppTypeTest, UnmovableMappedCppType) {
       42);
 }
 
+TEST(MappedCppTypeTest, TransparentScalarWrapperConsts) {
+  static_assert(TRANSPARENT_U8_CONST.value() == 127);
+  static_assert(TRANSPARENT_I32_CONST.value() == -42);
+  static_assert(TRANSPARENT_BOOL_CONST.value());
+  static_assert(TRANSPARENT_F32_CONST.value() == 1.5f);
+  static_assert(TRANSPARENT_F64_CONST.value() == -2.5);
+  static_assert(TRANSPARENT_AGGREGATE_CONST.wrapper.value() == -42);
+  static_assert(TRANSPARENT_AGGREGATE_CONST.other == 7);
+  static_assert(TRANSPARENT_ARRAY_CONST[0].value() == 127);
+  static_assert(TRANSPARENT_ARRAY_CONST[1].value() == 3);
+  EXPECT_EQ(TRANSPARENT_U8_CONST,
+            (TransparentScalarWrapper<ScalarTag, uint8_t>(127)));
+  EXPECT_EQ(TRANSPARENT_I32_CONST,
+            (TransparentScalarWrapper<ScalarTag, int32_t>(-42)));
+}
+
 }  // namespace
 }  // namespace mapped_cpp_type
