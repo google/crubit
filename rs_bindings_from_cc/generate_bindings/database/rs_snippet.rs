@@ -321,6 +321,11 @@ pub struct LifetimeOptions {
     /// corresponding feature (e.g. `layout_compat_tuple`) to additionally use it in
     /// positions where the type would otherwise be bridged.
     pub requires_layout_compatible: bool,
+
+    /// Set when lowering the synthetic reference/pointer wrapper for `absl::optional_ref<T>`'s
+    /// element type, so a canonicalized `std::basic_string_view<char>` element preserves its
+    /// assumed lifetime (unlike `basic_string_view`'s own `this` pointer inside `cc_std`).
+    pub is_optional_ref_element: bool,
 }
 
 /// A type with template type arguments that has a uniform representation regardless of `T` and
@@ -552,6 +557,7 @@ impl UniformReprTemplateType {
                 TemplateSpecializationKind::StdStringView
                 | TemplateSpecializationKind::StdWStringView
                 | TemplateSpecializationKind::C9Co(_)
+                | TemplateSpecializationKind::AbslOptionalRef(_)
                 | TemplateSpecializationKind::AbslFlatHashMap(_)
                 | TemplateSpecializationKind::AbslFlatHashSet(_)
                 | TemplateSpecializationKind::NonSpecial,
@@ -968,6 +974,7 @@ impl CustomizeMethodsKind {
                 | TemplateSpecializationKind::C9Co(_)
                 | TemplateSpecializationKind::AbslFlatHashSet(_)
                 | TemplateSpecializationKind::AbslSpan(_)
+                | TemplateSpecializationKind::AbslOptionalRef(_)
                 | TemplateSpecializationKind::NonSpecial,
             )
             | None => Ok(None),
@@ -1170,6 +1177,21 @@ pub enum BridgeRsTypeKind {
         result_type: Rc<RsTypeKind>,
         lifetime: Option<Lifetime>,
     },
+    /// `absl::optional_ref<T>` (const or mutable).
+    ///
+    /// `inner` is the `RsTypeKind` produced by lowering `T&` (or `T*` when the lifetime is
+    /// unknown) under the enclosing `LifetimeOptions`:
+    /// - `RsTypeKind::Reference { .. }` (wrapped in `Option<...>` in Rust)
+    /// - `RsTypeKind::Pointer { .. }` (already nullable in Rust, not wrapped in `Option`)
+    /// - `RsTypeKind::BridgeType { bridge_type: ProtoMessageBridge { View | Mut }, .. }`
+    ///   (wrapped in `Option<...>` in Rust)
+    ///
+    /// `cpp_element_is_const` records whether the C++ `T` itself is const-qualified, which can
+    /// differ from `inner`'s Rust mutability for `CRUBIT_THREAD_SAFE` types.
+    AbslOptionalRef {
+        inner: Rc<RsTypeKind>,
+        cpp_element_is_const: bool,
+    },
 }
 
 /// Validates that the first component of a Rust path in `CRUBIT_BRIDGE` (representing the crate
@@ -1218,6 +1240,11 @@ impl BridgeRsTypeKind {
     ) -> Result<Option<BridgeRsTypeKind>> {
         if let Some(c9_co) = new_c9_co_record(options, record, template_args, lifetimes, db)? {
             return Ok(Some(c9_co));
+        }
+        if let Some(optional_ref) =
+            new_absl_optional_ref_record(options, record, template_args, lifetimes, db)?
+        {
+            return Ok(Some(optional_ref));
         }
 
         let Some(bridge_type) = record.bridge_type() else {
@@ -1270,6 +1297,9 @@ impl BridgeRsTypeKind {
                         c_array.display_cc_type_name_for_rs_type(),
                     );
                 }
+                if generic_types.iter().any(RsTypeKind::contains_absl_optional_ref) {
+                    bail!("`absl::optional_ref` cannot be used in bridge type arguments");
+                }
                 BridgeRsTypeKind::Bridge {
                     rust_name: Rc::from(b.rust_name()),
                     abi_rust: Rc::from(b.abi_rust()),
@@ -1295,6 +1325,9 @@ impl BridgeRsTypeKind {
                 if inner.contains_borrowed_callable().is_some() {
                     bail!("borrowed callable type cannot be used inside std::optional");
                 }
+                if inner.contains_absl_optional_ref() {
+                    bail!("`absl::optional_ref` cannot be used inside `std::optional`");
+                }
                 BridgeRsTypeKind::StdOptional(Rc::new(inner))
             }
             BridgeType::StdPair(p) => {
@@ -1318,6 +1351,9 @@ impl BridgeRsTypeKind {
                     || inner2.contains_borrowed_callable().is_some()
                 {
                     bail!("borrowed callable type cannot be used inside std::pair");
+                }
+                if inner1.contains_absl_optional_ref() || inner2.contains_absl_optional_ref() {
+                    bail!("`absl::optional_ref` cannot be used inside `std::pair`");
                 }
                 BridgeRsTypeKind::StdPair(Rc::new(inner1), Rc::new(inner2))
             }
@@ -1384,6 +1420,12 @@ impl BridgeRsTypeKind {
                     .is_some()
                 {
                     bail!("borrowed callable type cannot be used inside another callable");
+                }
+                if std::iter::once(return_type.as_ref())
+                    .chain(param_types.iter())
+                    .any(RsTypeKind::contains_absl_optional_ref)
+                {
+                    bail!("`absl::optional_ref` cannot be used inside a callable signature");
                 }
                 // Multiple uses of the same canonical callable specialization can have different
                 // Rust signatures (e.g. `unique_ptr<T>` vs `Nullable<unique_ptr<T>>`). When this
@@ -1574,8 +1616,118 @@ impl BridgeRsTypeKind {
             // `c9::Co<'a, T>` carries a lifetime that the alias would have to declare. From an
             // alias, `have_reference_param` is always false, so we would silently pick `'static`.
             BridgeRsTypeKind::C9Co { .. } => false,
+            // `absl::optional_ref<T>` carries a lifetime that the alias would have to declare.
+            BridgeRsTypeKind::AbslOptionalRef { .. } => false,
         }
     }
+}
+
+/// Returns whether `ty` resolves (through any type aliases) to a `CRUBIT_THREAD_SAFE` record.
+pub fn is_thread_safe_record(db: &BindingsGenerator<'_>, ty: &CcType) -> bool {
+    match ty.variant() {
+        CcTypeVariant::Decl(id) => match db.find_untyped_decl(*id) {
+            Item::Record(record) => record.is_thread_safe(),
+            Item::TypeAlias(type_alias) => is_thread_safe_record(db, type_alias.underlying_type()),
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+/// Returns whether `ty` resolves (through any type aliases) to an `absl::optional_ref<T>` record.
+fn cc_type_resolves_to_absl_optional_ref(db: &BindingsGenerator<'_>, ty: &CcType) -> bool {
+    match ty.variant() {
+        CcTypeVariant::Decl(id) => match db.find_untyped_decl(*id) {
+            Item::Record(record) => matches!(
+                record.template_specialization().map(|ts| ts.kind()),
+                Some(TemplateSpecializationKind::AbslOptionalRef(_))
+            ),
+            Item::TypeAlias(type_alias) => {
+                cc_type_resolves_to_absl_optional_ref(db, type_alias.underlying_type())
+            }
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+/// Wraps `inner_tokens` in `Option<...>` unless `inner` is already a raw pointer.
+fn format_optional_ref_tokens(inner: &RsTypeKind, inner_tokens: TokenStream) -> TokenStream {
+    if inner.is_pointer() {
+        inner_tokens
+    } else {
+        quote! { ::core::option::Option<#inner_tokens> }
+    }
+}
+
+fn new_absl_optional_ref_record(
+    options: &LifetimeOptions,
+    record: &Record,
+    template_args: &Option<Rc<[CcType]>>,
+    lifetimes: &[Lifetime],
+    db: &BindingsGenerator<'_>,
+) -> Result<Option<BridgeRsTypeKind>> {
+    let Some(ts) = record.template_specialization() else {
+        return Ok(None);
+    };
+    let TemplateSpecializationKind::AbslOptionalRef(o) = ts.kind() else {
+        return Ok(None);
+    };
+    let element_type = choose_one_type(&o.element_type, template_args)?;
+    if cc_type_resolves_to_absl_optional_ref(db, &element_type) {
+        bail!("nested `absl::optional_ref` is not supported");
+    }
+    let cpp_element_is_const = element_type.is_const();
+    // Under `assume_lifetimes` in parameter position, an explicit `$unknown` lifetime clears
+    // `lifetimes` and downgrades the reference to a raw pointer, matching `const T& $unknown`.
+    let ptr_kind = if options.assume_lifetimes && options.is_param && lifetimes.is_empty() {
+        PointerTypeKind::Nullable
+    } else {
+        PointerTypeKind::LValueRef
+    };
+    let mut ref_pointee = element_type.clone();
+    // Match lvalue-reference handling in `rs_type_kinds_for_func`: both `const T` and non-const
+    // `T` for a `CRUBIT_THREAD_SAFE` record map to a shared `&T` with inferred lifetime even
+    // without `assume_lifetimes`.
+    let is_thread_safe_param = options.is_param
+        && ptr_kind == PointerTypeKind::LValueRef
+        && is_thread_safe_record(db, &ref_pointee);
+    if is_thread_safe_param {
+        ref_pointee.set_is_const(true);
+    }
+    let mut lvalue_ref_cc_type = CcType::default();
+    *lvalue_ref_cc_type.variant_mut() =
+        CcTypeVariant::Pointer(PointerType::new(ptr_kind, None, FfiRc::new(ref_pointee)));
+    *lvalue_ref_cc_type.explicit_lifetimes_mut() =
+        lifetimes.iter().map(|lt| ir_ffi_support::FfiString::from(lt.0.as_ref())).collect();
+
+    let inner = db.rs_type_kind_with_lifetime_elision(
+        lvalue_ref_cc_type,
+        LifetimeOptions {
+            infer_lifetimes: options.infer_lifetimes || is_thread_safe_param,
+            is_return_type: false,
+            is_param: options.is_param,
+            is_callable_param: false,
+            have_reference_param: false,
+            assume_lifetimes: options.assume_lifetimes,
+            allow_native_reference_return: false,
+            requires_layout_compatible: false,
+            is_optional_ref_element: true,
+        },
+    )?;
+    if let Some(RsTypeKind::Error { error, visibility_override: None, .. }) =
+        inner.referent().map(RsTypeKind::unalias)
+    {
+        let element_name = db.cc_type_debug_name(&element_type);
+        let desc = error.to_string().replace("\n", "\n  ");
+        return Err(error_report::because(
+            anyhow!(
+                "`absl::optional_ref<{element_name}>` is unsupported because `{element_name}` is unavailable:\n  {desc}"
+            ),
+            error.clone(),
+        ));
+    }
+    Ok(Some(BridgeRsTypeKind::AbslOptionalRef { inner: Rc::new(inner), cpp_element_is_const }))
 }
 
 fn new_c9_co_record(
@@ -1615,6 +1767,9 @@ fn new_c9_co_record(
     }
     if arg_type_kind.contains_borrowed_callable().is_some() {
         bail!("borrowed callable type cannot be used inside `c9::Co`");
+    }
+    if arg_type_kind.contains_absl_optional_ref() {
+        bail!("`absl::optional_ref` cannot be used inside `c9::Co`");
     }
     let lifetime = if options.assume_lifetimes {
         if lifetimes.is_empty() {
@@ -1703,12 +1858,13 @@ impl RsTypeKind {
         let alias_assumes_lifetimes = ir
             .target_crubit_features(type_alias.as_ref().owning_target())
             .contains(crubit_feature::CrubitFeature::AssumeLifetimes);
-        let alias_arity =
-            if alias_assumes_lifetimes || type_alias.rs_name().as_str() == "raw_string_view" {
-                db.decl_lifetime_arity(type_alias.id()).unwrap_or(0)
-            } else {
-                0
-            };
+        let alias_arity = if type_alias.rs_name().as_str() == "raw_string_view" {
+            db.decl_lifetime_arity(type_alias.id()).unwrap_or(0)
+        } else if alias_assumes_lifetimes {
+            type_alias.lifetime_inputs().len()
+        } else {
+            0
+        };
         let mut underlying_cc_type = type_alias.underlying_type().clone();
         let formal_lifetimes = type_alias.lifetime_inputs();
         if underlying_cc_type.explicit_lifetimes().is_empty() {
@@ -1772,8 +1928,9 @@ impl RsTypeKind {
             db.namespace_qualifier(&*type_alias),
             rs_imported_crate_name(type_alias.as_ref().owning_target(), ir),
         ));
-        let alias_lifetimes: Rc<[Lifetime]> = if alias_arity > 0
-            && lifetimes.len() != alias_arity
+        let alias_lifetimes: Rc<[Lifetime]> = if alias_arity == 0 {
+            Rc::from([])
+        } else if lifetimes.len() != alias_arity
             && !options.assume_lifetimes
             && options.is_param
             && !options.is_return_type
@@ -1783,7 +1940,8 @@ impl RsTypeKind {
                     lifetime_kind: ExistingRustTypeLifetimes::UnknownElided,
                     ..
                 }
-            ) {
+            )
+        {
             vec![Lifetime::elided(); alias_arity].into()
         } else {
             lifetimes.into()
@@ -2280,6 +2438,17 @@ impl RsTypeKind {
         }
     }
 
+    /// If `self` (unaliased) is an `absl::optional_ref<T>`, returns its lowered inner type and
+    /// whether the C++ element type `T` is const-qualified.
+    pub fn as_absl_optional_ref(&self) -> Option<(&RsTypeKind, bool)> {
+        match self.as_bridge_type() {
+            Some(BridgeRsTypeKind::AbslOptionalRef { inner, cpp_element_is_const }) => {
+                Some((inner, *cpp_element_is_const))
+            }
+            _ => None,
+        }
+    }
+
     pub fn is_layout_compatible(&self) -> bool {
         match self.unalias() {
             RsTypeKind::BridgeType { bridge_type, .. } => match bridge_type {
@@ -2342,6 +2511,9 @@ impl RsTypeKind {
         }
     }
 
+    /// Returns true if this bridge type is passed by value in Rust rather than by reference or
+    /// layout-compatible storage (covering composably-bridged types as well as custom-ABI
+    /// parameter bridges such as `absl::optional_ref`).
     pub fn pass_by_value_bridges(&self) -> bool {
         self.is_bridge_type() && !self.is_layout_compatible()
     }
@@ -2388,6 +2560,11 @@ impl RsTypeKind {
             }
             _ => None,
         })
+    }
+
+    /// Returns whether `self` is or contains an `absl::optional_ref`.
+    pub fn contains_absl_optional_ref(&self) -> bool {
+        self.dfs_iter().any(|t| t.as_absl_optional_ref().is_some())
     }
 
     /// If `self` is or contains a [`RsTypeKind::CArray`], returns the first such [`RsTypeKind`].
@@ -2864,6 +3041,7 @@ impl RsTypeKind {
                     false
                 }
                 BridgeRsTypeKind::C9Co { .. } => false,
+                BridgeRsTypeKind::AbslOptionalRef { inner, .. } => inner.implements_copy(),
             },
             RsTypeKind::ExistingRustType { existing_rust_type, .. } => {
                 existing_rust_type.is_trivially_copyable()
@@ -2969,7 +3147,8 @@ impl RsTypeKind {
                         && callable.param_types.iter().all(|t| t.is_complete())
                 }
                 BridgeRsTypeKind::ProtoMessageBridge { .. }
-                | BridgeRsTypeKind::StdString { .. } => true,
+                | BridgeRsTypeKind::StdString { .. }
+                | BridgeRsTypeKind::AbslOptionalRef { .. } => true,
             },
             _ => true,
         }
@@ -3004,6 +3183,24 @@ impl RsTypeKind {
                     .collect(),
                 Self::Record { uniform_repr_template_type: None, lifetimes, .. } => {
                     lifetimes.iter().cloned().collect()
+                }
+                Self::Record { uniform_repr_template_type: Some(urt), .. } => {
+                    let mut out: Vec<Lifetime> = urt.lifetime().into_iter().collect();
+                    match urt.as_ref() {
+                        UniformReprTemplateType::StdVector { element_type }
+                        | UniformReprTemplateType::StdOptional { element_type }
+                        | UniformReprTemplateType::StdUniquePtr { element_type, .. }
+                        | UniformReprTemplateType::StdAtomic { element_type, .. }
+                        | UniformReprTemplateType::StdSharedPtr { element_type, .. }
+                        | UniformReprTemplateType::AbslSpan { element_type, .. } => {
+                            out.extend(element_type.lifetimes());
+                        }
+                        UniformReprTemplateType::StdVariant { element_types } => {
+                            out.extend(element_types.iter().flat_map(Self::lifetimes));
+                        }
+                        UniformReprTemplateType::StdStringView { .. } => {}
+                    }
+                    out
                 }
                 _ => ty.lifetime().into_iter().collect(),
             }
@@ -3071,6 +3268,7 @@ impl RsTypeKind {
                         || (lifetime.is_none() && *has_reference_param)
                         || result_type.has_elided_lifetime()
                 }
+                BridgeRsTypeKind::AbslOptionalRef { inner, .. } => inner.has_elided_lifetime(),
             },
             Self::ExistingRustType { type_args, .. } => {
                 type_args.iter().any(Self::has_elided_lifetime)
@@ -3227,6 +3425,13 @@ impl RsTypeKind {
                 let len = Literal::usize_unsuffixed(*num_elements);
                 quote! { [#elem; #len] }
             }
+            RsTypeKind::BridgeType {
+                bridge_type: BridgeRsTypeKind::AbslOptionalRef { inner, .. },
+                ..
+            } => format_optional_ref_tokens(
+                inner,
+                inner.to_token_stream_replacing_by_self(db, self_type),
+            ),
             RsTypeKind::BridgeType { .. } => self.to_token_stream(db),
             RsTypeKind::ExistingRustType { .. } => self.to_token_stream(db),
             _ => self.to_token_stream(db),
@@ -3277,6 +3482,8 @@ impl RsTypeKind {
         if self.is_owned_ptr() {
             // owned_ptr is a subset of is_c_abi_compatible_by_value, so must be checked before.
             PassingConvention::OwnedPtr
+        } else if self.as_absl_optional_ref().is_some() {
+            PassingConvention::AbslOptionalRef
         } else if self.is_void() {
             // void is a subset of is_c_abi_compatible_by_value, so must be checked before.
             PassingConvention::Void
@@ -3527,6 +3734,12 @@ fn all_static_lifetimes_internal(
                         lifetime: lifetime.as_ref().map(|_| Lifetime::new("static")),
                     }
                 }
+                BridgeRsTypeKind::AbslOptionalRef { inner, cpp_element_is_const } => {
+                    BridgeRsTypeKind::AbslOptionalRef {
+                        inner: recurse(inner),
+                        cpp_element_is_const: *cpp_element_is_const,
+                    }
+                }
             },
             original_type: original_type.clone(),
         }),
@@ -3743,6 +3956,10 @@ pub enum PassingConvention {
     /// As output: the caller just receives the pointer and transmutes it to the owned ptr type.
     OwnedPtr,
 
+    /// An `absl::optional_ref<T>` parameter, passed as a nullable pointer (`const T*` or `T*`)
+    /// across the FFI boundary and wrapped in `absl::optional_ref<...>(param)` in the C++ thunk.
+    AbslOptionalRef,
+
     /// The `void` type.
     ///
     /// As input: this case is unreachable.
@@ -3938,12 +4155,13 @@ impl RsTypeKind {
                     .ir()
                     .target_crubit_features(type_alias.as_ref().owning_target())
                     .contains(crubit_feature::CrubitFeature::AssumeLifetimes);
-                let arity =
-                    if assume_lifetimes || type_alias.rs_name().as_str() == "raw_string_view" {
-                        db.decl_lifetime_arity(type_alias.id()).unwrap_or(0)
-                    } else {
-                        0
-                    };
+                let arity = if type_alias.rs_name().as_str() == "raw_string_view" {
+                    db.decl_lifetime_arity(type_alias.id()).unwrap_or(0)
+                } else if assume_lifetimes {
+                    type_alias.lifetime_inputs().len()
+                } else {
+                    0
+                };
                 let lts = if arity == 0 {
                     quote! {}
                 } else if lifetimes.is_empty() {
@@ -4013,8 +4231,7 @@ impl RsTypeKind {
                                 ir::Item::Record(original_type.clone()),
                                 &view_name,
                             );
-                            let lt = lifetime.format_for_reference();
-                            quote! { #type_tokens < #lt > }
+                            quote! { #type_tokens < #lifetime > }
                         }
                         ProtoBridgeKind::Mut(lifetime) => {
                             let mut_name = format!("{rust_name}Mut");
@@ -4023,8 +4240,7 @@ impl RsTypeKind {
                                 ir::Item::Record(original_type.clone()),
                                 &mut_name,
                             );
-                            let lt = lifetime.format_for_reference();
-                            quote! { #type_tokens < #lt > }
+                            quote! { #type_tokens < #lifetime > }
                         }
                     },
                     BridgeRsTypeKind::StdOptional(inner) => {
@@ -4080,6 +4296,9 @@ impl RsTypeKind {
                             (_, false) => quote! { #co_crate::Co<'static, #result_type_tokens> },
                             (_, true) => quote! { #co_crate::Co<'_, #result_type_tokens> },
                         }
+                    }
+                    BridgeRsTypeKind::AbslOptionalRef { inner, .. } => {
+                        format_optional_ref_tokens(inner, inner.to_token_stream(db))
                     }
                 }
             }
@@ -4351,6 +4570,9 @@ impl<'ty> Iterator for RsTypeKindIter<'ty> {
                         BridgeRsTypeKind::C9Co { result_type, .. } => {
                             self.todo.push(result_type);
                         }
+                        BridgeRsTypeKind::AbslOptionalRef { inner, .. } => {
+                            self.todo.push(inner);
+                        }
                     },
                     RsTypeKind::ExistingRustType { .. } => {}
                     RsTypeKind::Box { pointee, .. } => {
@@ -4441,6 +4663,7 @@ fn record_contains_borrowed_callable_impl(
                 v.element_types.iter().find_map(&mut check)
             }
             ir::TemplateSpecializationKind::AbslSpan(s) => check(&s.element_type),
+            ir::TemplateSpecializationKind::AbslOptionalRef(o) => check(&o.element_type),
             ir::TemplateSpecializationKind::C9Co(c) => check(&c.element_type),
             ir::TemplateSpecializationKind::StdAtomic(a) => check(&a.element_type),
             ir::TemplateSpecializationKind::AbslFlatHashMap(m) => {
@@ -4539,6 +4762,10 @@ pub fn borrowed_callable_return_type_error(return_type_name: &str, callable_name
         )
     }
 }
+
+/// Error message used when a function return type is or contains `absl::optional_ref`.
+pub const ABSL_OPTIONAL_REF_RETURN_UNSUPPORTED_ERROR: &str =
+    "returning `absl::optional_ref` is not yet supported (b/572379741)";
 
 /// Resolves a Rust path for a bridge type using a label hint.
 ///
@@ -4639,6 +4866,10 @@ pub fn record_template_params<'a>(
             }
             TemplateSpecializationKind::AbslSpan(s) => {
                 let ty = db.rs_type_kind(s.element_type().clone())?;
+                Ok(vec![ty])
+            }
+            TemplateSpecializationKind::AbslOptionalRef(o) => {
+                let ty = db.rs_type_kind(o.element_type().clone())?;
                 Ok(vec![ty])
             }
             TemplateSpecializationKind::StdVariant(v) => {

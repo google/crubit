@@ -8,7 +8,8 @@ use crubit_abi_type::{CrubitAbiTypeToCppExprTokens, CrubitAbiTypeToCppTokens};
 use database::code_snippet::{Thunk, ThunkImpl};
 use database::db::BindingsGenerator;
 use database::rs_snippet::{
-    format_generic_params, unique_lifetimes, Lifetime, Mutability, PassingConvention, RsTypeKind,
+    format_generic_params, unique_lifetimes, BridgeRsTypeKind, Lifetime, Mutability,
+    PassingConvention, RsTypeKind, ABSL_OPTIONAL_REF_RETURN_UNSUPPORTED_ERROR,
 };
 use error_report::{anyhow, bail};
 use ir::*;
@@ -260,10 +261,23 @@ pub fn generate_function_thunk(
             PassingConvention::AbiCompatible
             | PassingConvention::Void
             | PassingConvention::OwnedPtr => {}
+            PassingConvention::AbslOptionalRef => {
+                bail!("{ABSL_OPTIONAL_REF_RETURN_UNSUPPORTED_ERROR}");
+            }
         }
     }
 
-    let mut all_types: Vec<RsTypeKind> = param_types.clone().cloned().collect();
+    let mut all_types: Vec<RsTypeKind> = param_types
+        .clone()
+        .map(|pt| match pt.as_absl_optional_ref() {
+            Some((inner, _)) => match inner.unalias() {
+                RsTypeKind::Reference { referent, .. }
+                | RsTypeKind::Pointer { pointee: referent, .. } => referent.as_ref().clone(),
+                _ => pt.clone(),
+            },
+            None => pt.clone(),
+        })
+        .collect();
     all_types.push(return_type.clone());
 
     // Of the remaining lifetimes, put them in the generic parameters.
@@ -299,6 +313,34 @@ pub fn generate_function_thunk(
             PassingConvention::AbiCompatible
             | PassingConvention::Void
             | PassingConvention::OwnedPtr => param_type.to_token_stream(db),
+            PassingConvention::AbslOptionalRef => {
+                let Some((inner, cpp_element_is_const)) = param_type.as_absl_optional_ref() else {
+                    unreachable!(
+                        "AbslOptionalRef passing convention requires AbslOptionalRef type"
+                    );
+                };
+                match inner.unalias() {
+                    RsTypeKind::Reference { referent, .. }
+                    | RsTypeKind::Pointer { pointee: referent, .. } => {
+                        let referent_tokens = referent.to_token_stream(db);
+                        if cpp_element_is_const {
+                            quote! { *const #referent_tokens }
+                        } else {
+                            quote! { *mut #referent_tokens }
+                        }
+                    }
+                    RsTypeKind::BridgeType {
+                        bridge_type: BridgeRsTypeKind::ProtoMessageBridge { .. },
+                        ..
+                    } => {
+                        // `MyMessageView`/`MyMessageMut` are `#[repr(transparent)]` over
+                        // `NonNull`, so `Option<...>` has the same nullable pointer ABI as `T*`.
+                        let inner_tokens = inner.to_token_stream(db);
+                        quote! { ::core::option::Option<#inner_tokens> }
+                    }
+                    _ => unreachable!("unexpected inner type in AbslOptionalRef"),
+                }
+            }
         }))
         .collect_vec();
 
@@ -662,6 +704,67 @@ pub enum ThunkCallKind {
     InlineCpp(TokenStream),
 }
 
+/// Resolves `cc_type` through any chain of `Item::TypeAlias` declarations to an underlying
+/// `Item::Record`, if any.
+fn resolve_cc_type_record<'db>(
+    db: &BindingsGenerator<'db>,
+    cc_type: &CcType,
+) -> Option<&'db Record> {
+    let mut id = match cc_type.variant() {
+        CcTypeVariant::Decl(id) => *id,
+        _ => return None,
+    };
+    loop {
+        match db.find_untyped_decl(id) {
+            Item::Record(record) => return Some(record),
+            Item::TypeAlias(ta) => match ta.underlying_type().variant() {
+                CcTypeVariant::Decl(next_id) => id = *next_id,
+                _ => return None,
+            },
+            _ => return None,
+        }
+    }
+}
+
+/// Formats the C++ nullable pointer type used to pass an `absl::optional_ref<T>` parameter
+/// across the C-ABI thunk boundary.
+fn format_absl_optional_ref_cpp_ptr_type(
+    arg_type: &RsTypeKind,
+    db: &BindingsGenerator,
+) -> Result<TokenStream> {
+    let RsTypeKind::BridgeType {
+        bridge_type: BridgeRsTypeKind::AbslOptionalRef { inner, cpp_element_is_const },
+        original_type,
+    } = arg_type.unalias()
+    else {
+        unreachable!("AbslOptionalRef passing convention requires AbslOptionalRef type");
+    };
+    let nested = match inner.unalias() {
+        RsTypeKind::Reference { referent, .. } | RsTypeKind::Pointer { pointee: referent, .. } => {
+            // `generate_cc_thunk_parts` lowers parameters with default `LifetimeOptions`, so
+            // `ProtoMessageBridge` elements arrive as `RsTypeKind::Error` with a tagless symbol;
+            // recover the underlying record (looking through type aliases) to emit the tagged C++
+            // type name (e.g. `class Msg`).
+            if matches!(referent.as_ref(), RsTypeKind::Error { .. })
+                && let Some(TemplateSpecializationKind::AbslOptionalRef(o)) =
+                    original_type.template_specialization().map(|ts| ts.kind())
+                && let Some(elem_record) = resolve_cc_type_record(db, &o.element_type)
+            {
+                cpp_type_name::cpp_type_name_for_record(elem_record, db)?
+            } else {
+                cpp_type_name::format_cpp_type(referent, db)?
+            }
+        }
+        RsTypeKind::BridgeType {
+            bridge_type: BridgeRsTypeKind::ProtoMessageBridge { .. },
+            original_type: proto_record,
+        } => cpp_type_name::cpp_type_name_for_record(proto_record, db)?,
+        _ => unreachable!("unexpected inner type in AbslOptionalRef"),
+    };
+    let const_fragment = cpp_element_is_const.then(|| quote! { const });
+    Ok(quote! { #nested #const_fragment * })
+}
+
 /// Lowers the parameters, return type, and C-ABI type conversions for a function
 /// thunk, returning the structured C++ parts needed to emit a C++ thunk definition.
 pub fn generate_cc_thunk_parts(
@@ -764,6 +867,15 @@ pub fn generate_cc_thunk_parts(
                     param_idents.push(ffi_ident);
                     param_types.push(cpp_type);
                 }
+                PassingConvention::AbslOptionalRef => {
+                    let ffi_ident = format_ident!("__{ident}");
+                    let ptr_cpp_type = format_absl_optional_ref_cpp_ptr_type(&arg_type, db)?;
+                    conversion_stmts.extend(quote! {
+                        auto #ident = static_cast<#cpp_type>(#ffi_ident);
+                    });
+                    param_idents.push(ffi_ident);
+                    param_types.push(ptr_cpp_type);
+                }
             }
         } else {
             match passing_convention {
@@ -791,6 +903,11 @@ pub fn generate_cc_thunk_parts(
                 | PassingConvention::OwnedPtr => {
                     param_idents.push(ident);
                     param_types.push(cpp_type);
+                }
+                PassingConvention::AbslOptionalRef => {
+                    let ptr_cpp_type = format_absl_optional_ref_cpp_ptr_type(&arg_type, db)?;
+                    param_idents.push(ident);
+                    param_types.push(ptr_cpp_type);
                 }
             }
         }
@@ -872,6 +989,10 @@ pub fn generate_cc_thunk_parts(
                                 _ => Ok(quote! { #ident }),
                             }
                         }
+                        PassingConvention::AbslOptionalRef => {
+                            let cpp_type = cpp_type_name::format_cpp_type(&rs_type_kind, db)?;
+                            Ok(quote! { static_cast<#cpp_type>(#ident) })
+                        }
                         PassingConvention::Void => unreachable!("parameter types cannot be void"),
                     }
                 }
@@ -900,6 +1021,9 @@ pub fn generate_cc_thunk_parts(
         PassingConvention::AbiCompatible
         | PassingConvention::OwnedPtr
         | PassingConvention::Void => return_type_cpp_spelling.clone(),
+        PassingConvention::AbslOptionalRef => {
+            bail!("{ABSL_OPTIONAL_REF_RETURN_UNSUPPORTED_ERROR}");
+        }
     };
 
     let return_stmt = match kind {
@@ -932,6 +1056,9 @@ pub fn generate_cc_thunk_parts(
                 } else {
                     quote! { #body_tokens }
                 }
+            }
+            PassingConvention::AbslOptionalRef => {
+                unreachable!("returning `absl::optional_ref` is not yet supported");
             }
         },
         ThunkCallKind::Normal(implementation_function) => {
@@ -1012,6 +1139,9 @@ pub fn generate_cc_thunk_parts(
                         _ => quote! { return #return_expr },
                     }
                 }
+                PassingConvention::AbslOptionalRef => {
+                    unreachable!("returning `absl::optional_ref` is not yet supported");
+                }
             }
         }
     };
@@ -1053,6 +1183,20 @@ pub fn generate_inline_cpp_call(
         .iter()
         .zip(param_types.iter())
         .map(|(arg, rs_type)| {
+            if let Some((inner, _)) = rs_type.as_absl_optional_ref()
+                && matches!(
+                    inner.unalias(),
+                    RsTypeKind::BridgeType {
+                        bridge_type: BridgeRsTypeKind::ProtoMessageBridge { .. },
+                        ..
+                    }
+                )
+            {
+                // `inline_cpp!` binds a `const Msg*` / `Msg*` parameter as a raw pointer,
+                // while `Option<MsgView<'_>>` / `Option<MsgMut<'_>>` is `#[repr(transparent)]`
+                // over a nullable pointer via niche optimization.
+                return Ok(quote! { ::core::mem::transmute(#arg) });
+            }
             Ok(match rs_type {
                 RsTypeKind::Reference { mutability: Mutability::Mut, referent, .. }
                     if !referent.is_unpin() =>

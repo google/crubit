@@ -190,6 +190,7 @@ bool HasMembersWithoutBindings(
     case TemplateSpecialization::Kind::kStdUniquePtr:
     case TemplateSpecialization::Kind::kStdVariant:
     case TemplateSpecialization::Kind::kAbslSpan:
+    case TemplateSpecialization::Kind::kAbslOptionalRef:
     case TemplateSpecialization::Kind::kC9Co:
       return true;
     case TemplateSpecialization::Kind::kStdStringView:

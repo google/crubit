@@ -32,6 +32,7 @@
 #include "clang/AST/Expr.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/RecursiveASTVisitor.h"
+#include "clang/AST/TemplateBase.h"
 #include "clang/AST/Type.h"
 #include "clang/Basic/AttrKinds.h"
 #include "clang/Basic/LLVM.h"
@@ -40,6 +41,7 @@
 #include "clang/Sema/Sema.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/STLFunctionalExtras.h"
+#include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/Support/Casting.h"
 #include "llvm/Support/Error.h"
@@ -83,6 +85,93 @@ std::optional<llvm::StringRef> AsTopLevelNamespace(
     return std::nullopt;
   }
   return identifier_info->getName();
+}
+
+std::optional<clang::QualType> GetAbslOptionalRefElementType(
+    clang::QualType type) {
+  const auto* spec_decl =
+      clang::dyn_cast_or_null<clang::ClassTemplateSpecializationDecl>(
+          type.getCanonicalType()->getAsCXXRecordDecl());
+  if (spec_decl == nullptr) return std::nullopt;
+  const clang::CXXRecordDecl* templated_decl =
+      spec_decl->getSpecializedTemplate()->getTemplatedDecl();
+  if (templated_decl == nullptr ||
+      AsTopLevelNamespace(templated_decl->getDeclContext()) != "absl" ||
+      templated_decl->getName() != "optional_ref") {
+    return std::nullopt;
+  }
+  const clang::TemplateArgumentList& args = spec_decl->getTemplateArgs();
+  if (args.size() != 1 || args[0].getKind() != clang::TemplateArgument::Type) {
+    return std::nullopt;
+  }
+  return args[0].getAsType();
+}
+
+namespace {
+
+bool ContainsAbslOptionalRefImpl(
+    const clang::ASTContext& ast_context, clang::QualType type,
+    llvm::SmallPtrSetImpl<const clang::CXXRecordDecl*>& visited) {
+  type = ast_context.getBaseElementType(type);
+  if (GetAbslOptionalRefElementType(type).has_value()) {
+    return true;
+  }
+  const clang::CXXRecordDecl* record =
+      type.getCanonicalType()->getAsCXXRecordDecl();
+  if (record == nullptr) {
+    return false;
+  }
+  if (const clang::CXXRecordDecl* def = record->getDefinition()) {
+    record = def;
+  }
+  if (!visited.insert(record).second) {
+    return false;
+  }
+  if (const auto* spec =
+          clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(record)) {
+    auto check_template_arg = [&](const auto& self,
+                                  const clang::TemplateArgument& arg) -> bool {
+      switch (arg.getKind()) {
+        case clang::TemplateArgument::Type:
+          return ContainsAbslOptionalRefImpl(ast_context, arg.getAsType(),
+                                             visited);
+        case clang::TemplateArgument::Pack:
+          for (const clang::TemplateArgument& pack_arg : arg.pack_elements()) {
+            if (self(self, pack_arg)) return true;
+          }
+          return false;
+        default:
+          return false;
+      }
+    };
+    for (const clang::TemplateArgument& arg :
+         spec->getTemplateArgs().asArray()) {
+      if (check_template_arg(check_template_arg, arg)) {
+        return true;
+      }
+    }
+  }
+  if (record->hasDefinition()) {
+    for (const clang::CXXBaseSpecifier& base : record->bases()) {
+      if (ContainsAbslOptionalRefImpl(ast_context, base.getType(), visited)) {
+        return true;
+      }
+    }
+    for (const clang::FieldDecl* field : record->fields()) {
+      if (ContainsAbslOptionalRefImpl(ast_context, field->getType(), visited)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+}  // namespace
+
+bool ContainsAbslOptionalRef(const clang::ASTContext& ast_context,
+                             clang::QualType type) {
+  llvm::SmallPtrSet<const clang::CXXRecordDecl*, 8> visited;
+  return ContainsAbslOptionalRefImpl(ast_context, type, visited);
 }
 
 llvm::Expected<clang::QualType> ParameterizedByTAndStdTraitT(
@@ -447,7 +536,9 @@ bool ContainsExplicitLifetimes(clang::QualType type) {
   // `RecursiveASTVisitor` walks the type as written: it descends into
   // pointees, template arguments, function parameter and return types, and the
   // modified type of each `AttributedType`, but not into the underlying type of
-  // a typedef.
+  // a typedef or using-declaration. Desugar both so template arguments such as
+  // `Wrapper<OptStatic>` or `absl::optional_ref<const StaticView>` preserve
+  // their as-written lifetime annotations.
   struct LifetimeFinder : public clang::RecursiveASTVisitor<LifetimeFinder> {
     bool found = false;
     bool VisitAttributedType(clang::AttributedType* attributed_type) {
@@ -461,6 +552,12 @@ bool ContainsExplicitLifetimes(clang::QualType type) {
         return false;
       }
       return true;
+    }
+    bool VisitTypedefType(clang::TypedefType* typedef_type) {
+      return TraverseType(typedef_type->desugar());
+    }
+    bool VisitUsingType(clang::UsingType* using_type) {
+      return TraverseType(using_type->desugar());
     }
   };
   LifetimeFinder finder;

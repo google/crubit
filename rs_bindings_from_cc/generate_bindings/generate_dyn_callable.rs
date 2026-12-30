@@ -283,6 +283,9 @@ fn generate_invoker_function_pointer(
             PassingConvention::Ctor => {
                 bail!("Ctor not supported");
             }
+            PassingConvention::AbslOptionalRef => {
+                bail!("`absl::optional_ref` is not yet supported in callable signatures");
+            }
             PassingConvention::Void => bail!("parameter types cannot be void"),
         }
     }
@@ -307,6 +310,9 @@ fn generate_invoker_function_pointer(
         }
         PassingConvention::Ctor => {
             bail!("Ctor not supported");
+        }
+        PassingConvention::AbslOptionalRef => {
+            bail!("`absl::optional_ref` is not yet supported in callable signatures");
         }
     };
 
@@ -339,6 +345,9 @@ fn generate_invoker_function_pointer(
         }
         PassingConvention::Ctor => {
             bail!("Ctor not supported");
+        }
+        PassingConvention::AbslOptionalRef => {
+            bail!("`absl::optional_ref` is not yet supported in callable signatures");
         }
         PassingConvention::Void => {
             // No need to return anything.
@@ -441,6 +450,9 @@ fn generate_make_cpp_invoker_tokens(
                     unsafe { ::core::mem::transmute(#param_ident) }
                 });
             }
+            PassingConvention::AbslOptionalRef => {
+                bail!("`absl::optional_ref` is not yet supported in callable signatures");
+            }
             PassingConvention::Void => bail!("parameter types cannot be void"),
         }
     }
@@ -459,6 +471,9 @@ fn generate_make_cpp_invoker_tokens(
             bail!("Ctor not supported");
         }
         PassingConvention::OwnedPtr => {}
+        PassingConvention::AbslOptionalRef => {
+            bail!("`absl::optional_ref` is not yet supported in callable signatures");
+        }
     };
 
     let mut invoke_ffi_and_transform_to_rust = quote! {
@@ -502,6 +517,9 @@ fn generate_make_cpp_invoker_tokens(
             invoke_ffi_and_transform_to_rust = quote! {
                 #invoke_ffi_and_transform_to_rust;
             }
+        }
+        PassingConvention::AbslOptionalRef => {
+            bail!("`absl::optional_ref` is not yet supported in callable signatures");
         }
     }
 

@@ -1936,6 +1936,14 @@ std::optional<size_t> Importer::CountLifetimes(clang::QualType type) const {
     if (!pointee_count.has_value()) return std::nullopt;
     return 1 + *pointee_count;
   }
+  if (std::optional<clang::QualType> element_type =
+          GetAbslOptionalRefElementType(type);
+      element_type.has_value()) {
+    if ((*element_type)->isFunctionType()) return 0;
+    std::optional<size_t> elem_count = CountLifetimes(*element_type);
+    if (!elem_count.has_value()) return std::nullopt;
+    return 1 + *elem_count;
+  }
   const clang::CXXRecordDecl* record_decl = type->getAsCXXRecordDecl();
   if (record_decl == nullptr) return 0;
   record_decl = record_decl->getDefinitionOrSelf();

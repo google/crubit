@@ -876,6 +876,23 @@ llvm::Error PopulateTemplateSpecializationKind(
       return llvm::Error::success();
     }
   } else if (top_level_namespace == "absl") {
+    if (templated_decl->getName() == "optional_ref") {
+      if (specialization_decl->getTemplateArgs().size() != 1 ||
+          specialization_decl->getTemplateArgs()[0].getKind() !=
+              clang::TemplateArgument::Type) {
+        return crubit::InvalidArgumentError(
+            "absl::optional_ref must have exactly one type template argument");
+      }
+      clang::QualType t = specialization_decl->getTemplateArgs()[0].getAsType();
+      // TODO(b/454627672): is specialization_decl the right decl to check for
+      // assumed_lifetimes?
+      *kind.mutable_absl_optional_ref()->mutable_element_type() =
+          ictx.ConvertQualType(t,
+                               /*lifetimes=*/nullptr, /*nullable=*/true,
+                               ictx.AreAssumedLifetimesEnabledForTarget(
+                                   ictx.GetOwningTarget(*specialization_decl)));
+      return llvm::Error::success();
+    }
     if (templated_decl->getName() == "flat_hash_map") {
       CRUBIT_CHECK(!(specialization_decl->getTemplateArgs().size() < 2))
           << "absl::flat_hash_map should have at least two template args";
@@ -1632,11 +1649,11 @@ std::unique_ptr<crubit::ffi::Item> CXXRecordDeclImporter::Import(
   bool assumed_lifetimes_enabled = ictx_.AreAssumedLifetimesEnabledForTarget(
       ictx_.GetOwningTarget(*record_decl));
   for (const clang::FieldDecl* field : record_decl->fields()) {
-    if (field->getAccess() != clang::AS_public) {
-      clang::QualType t = field->getType();
-      if (t->isPointerType() || t->isReferenceType()) {
-        has_private_pointer_or_reference_fields = true;
-      }
+    clang::QualType t = field->getType();
+    if ((field->getAccess() != clang::AS_public &&
+         (t->isPointerType() || t->isReferenceType())) ||
+        ContainsAbslOptionalRef(ictx_.ctx_, t)) {
+      has_private_pointer_or_reference_fields = true;
     }
     if (assumed_lifetimes_enabled) {
       llvm::Expected<std::vector<llvm::StringRef>> field_lifetimes =
@@ -1650,6 +1667,14 @@ std::unique_ptr<crubit::ffi::Item> CXXRecordDeclImporter::Import(
         if (!llvm::is_contained(field_explicit_lifetimes, lifetime)) {
           field_explicit_lifetimes.emplace_back(lifetime);
         }
+      }
+    }
+  }
+  if (!has_private_pointer_or_reference_fields) {
+    for (const clang::CXXBaseSpecifier& base : record_decl->bases()) {
+      if (ContainsAbslOptionalRef(ictx_.ctx_, base.getType())) {
+        has_private_pointer_or_reference_fields = true;
+        break;
       }
     }
   }

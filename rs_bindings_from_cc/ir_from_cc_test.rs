@@ -8302,10 +8302,15 @@ fn test_absl_container_template_specialization_kind() {
         template <typename T>
         class flat_hash_set {};
 
+        template <typename T>
+        class optional_ref {};
+
         }  // namespace absl
 
         using IntFloatMap = absl::flat_hash_map<int, float>;
         using DoubleSet = absl::flat_hash_set<double>;
+        using ConstIntOptionalRef = absl::optional_ref<const int>;
+        using MutIntOptionalRef = absl::optional_ref<int>;
         ",
     )
     .unwrap();
@@ -8340,6 +8345,59 @@ fn test_absl_container_template_specialization_kind() {
                 ),
             }
         )))),
+    );
+
+    let record = retrieve_type_alias_record(&ir, "ConstIntOptionalRef");
+    expect_that!(
+        &record.template_specialization().map(|ts| ts.kind().clone()),
+        some(pat!(TemplateSpecializationKind::AbslOptionalRef(pat!(
+            ir_generated::template_specialization::AbslOptionalRef {
+                element_type: all!(
+                    property!(&CcType.is_const(), eq(true)),
+                    property!(
+                        &CcType.variant(),
+                        pat!(CcTypeVariant::Primitive(eq(&Primitive::Int)))
+                    ),
+                ),
+            }
+        )))),
+    );
+
+    let record = retrieve_type_alias_record(&ir, "MutIntOptionalRef");
+    expect_that!(
+        &record.template_specialization().map(|ts| ts.kind().clone()),
+        some(pat!(TemplateSpecializationKind::AbslOptionalRef(pat!(
+            ir_generated::template_specialization::AbslOptionalRef {
+                element_type: all!(
+                    property!(&CcType.is_const(), eq(false)),
+                    property!(
+                        &CcType.variant(),
+                        pat!(CcTypeVariant::Primitive(eq(&Primitive::Int)))
+                    ),
+                ),
+            }
+        )))),
+    );
+}
+
+#[gtest]
+fn test_absl_optional_ref_non_type_template_arg_is_rejected() {
+    let proto = ir_proto_from_cc(
+        "
+        namespace absl {
+        template <int N>
+        class optional_ref {};
+        }  // namespace absl
+        using NonTypeOptionalRef = absl::optional_ref<1>;
+        ",
+    )
+    .unwrap();
+    let ir = ir_testing::make_test_ir(&proto).unwrap();
+    expect_that!(
+        ir.unsupported_items().map(|u| format!("{u:?}")).collect::<Vec<_>>(),
+        contains(googletest::prelude::contains_substring(
+            "absl::optional_ref must have exactly one type template argument"
+        ))
     );
 }
 

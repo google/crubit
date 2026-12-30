@@ -28,6 +28,8 @@ use token_stream_matchers::{
     assert_cc_matches, assert_cc_not_matches, assert_rs_matches, assert_rs_not_matches,
 };
 
+const PROTOBUF_NAMESPACE: &str = "google::protobuf";
+
 #[gtest]
 fn test_simple_function() -> Result<()> {
     let BindingsTokens { rs_api, rs_api_impl } =
@@ -8496,5 +8498,1329 @@ fn test_implicit_assignment_that_calls_invalid_template_method() -> Result<()> {
     let BindingsTokens { rs_api, rs_api_impl } = generate_bindings_tokens_for_test(ir)?;
     assert_rs_matches!(rs_api, quote! { pub struct Holder });
     assert_cc_not_matches!(rs_api_impl, quote! { __this->operator=(...) });
+    Ok(())
+}
+
+const ABSL_OPTIONAL_REF_PRELUDE: &str = r#"
+namespace absl {
+template <typename T>
+class optional_ref {
+ public:
+  constexpr optional_ref(T* p) : ptr_(p) {}
+ private:
+  T* const ptr_;
+};
+}  // namespace absl
+"#;
+
+#[gtest]
+fn test_absl_optional_ref_const_and_mut_params() -> Result<()> {
+    let BindingsTokens { rs_api, rs_api_impl } =
+        generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+            r#"
+            {ABSL_OPTIONAL_REF_PRELUDE}
+            struct UnpinStruct final {{ int x; }};
+            struct NonUnpinStruct final {{ ~NonUnpinStruct(); int x; }};
+            struct [[clang::annotate("crubit_thread_safe")]] ThreadSafeStruct final {{
+                ~ThreadSafeStruct();
+            }};
+            struct Incomplete;
+            struct [[clang::annotate("crubit_thread_safe")]] IncompleteThreadSafe;
+
+            void TakesConstInt(absl::optional_ref<const int> x);
+            void TakesMutInt(absl::optional_ref<int> x);
+            void TakesConstUnpin(absl::optional_ref<const UnpinStruct> s);
+            void TakesMutUnpin(absl::optional_ref<UnpinStruct> s);
+            void TakesConstNonUnpin(absl::optional_ref<const NonUnpinStruct> s);
+            void TakesMutNonUnpin(absl::optional_ref<NonUnpinStruct> s);
+            void TakesThreadSafe(absl::optional_ref<ThreadSafeStruct> s);
+            void TakesConstThreadSafe(absl::optional_ref<const ThreadSafeStruct> s);
+            void TakesIncompleteConst(absl::optional_ref<const Incomplete> s);
+            void TakesIncompleteMut(absl::optional_ref<Incomplete> s);
+            void TakesIncompleteThreadSafe(absl::optional_ref<IncompleteThreadSafe> s);
+            "#
+        ))?;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesConstInt<'x>(x: ::core::option::Option<&'x ::ffi_11::c_int>) {
+                unsafe {
+                    crate::detail::...(
+                        ::core::option::Option::map_or(
+                            x,
+                            ::core::ptr::null(),
+                            ::core::ptr::from_ref
+                        )
+                    )
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesMutInt<'x>(x: ::core::option::Option<&'x mut ::ffi_11::c_int>) {
+                unsafe {
+                    crate::detail::...(
+                        ::core::option::Option::map_or(
+                            x,
+                            ::core::ptr::null_mut(),
+                            ::core::ptr::from_mut
+                        )
+                    )
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesConstUnpin<'s>(s: ::core::option::Option<&'s crate::UnpinStruct>)
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesMutUnpin<'s>(s: ::core::option::Option<&'s mut crate::UnpinStruct>)
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesConstNonUnpin<'s>(s: ::core::option::Option<&'s crate::NonUnpinStruct>)
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesMutNonUnpin<'s>(
+                s: ::core::option::Option<::core::pin::Pin<&'s mut crate::NonUnpinStruct>>
+            ) {
+                unsafe {
+                    crate::detail::...(
+                        ::core::option::Option::map_or(
+                            s,
+                            ::core::ptr::null_mut(),
+                            |r| ::core::ptr::from_mut(::core::pin::Pin::into_inner_unchecked(r))
+                        )
+                    )
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesThreadSafe<'s>(s: ::core::option::Option<&'s crate::ThreadSafeStruct>) {
+                unsafe {
+                    crate::detail::...(
+                        ::core::option::Option::map_or(
+                            s,
+                            ::core::ptr::null_mut(),
+                            |r| ::core::ptr::from_ref(r).cast_mut()
+                        )
+                    )
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesConstThreadSafe<'s>(s: ::core::option::Option<&'s crate::ThreadSafeStruct>) {
+                unsafe {
+                    crate::detail::...(
+                        ::core::option::Option::map_or(
+                            s,
+                            ::core::ptr::null(),
+                            ::core::ptr::from_ref
+                        )
+                    )
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesIncompleteConst<'s>(
+                s: ::core::option::Option<::cref::CRef<'s, crate::Incomplete>>
+            ) {
+                unsafe {
+                    crate::detail::...(
+                        ::core::option::Option::map_or(
+                            s,
+                            ::core::ptr::null(),
+                            ::cref::CRef::as_ptr
+                        )
+                    )
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesIncompleteMut<'s>(
+                s: ::core::option::Option<::cref::CMut<'s, crate::Incomplete>>
+            ) {
+                unsafe {
+                    crate::detail::...(
+                        ::core::option::Option::map_or(
+                            s,
+                            ::core::ptr::null_mut(),
+                            ::cref::CMut::as_mut_ptr
+                        )
+                    )
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakesIncompleteThreadSafe<'s>(
+                s: ::core::option::Option<::cref::CMut<'s, crate::IncompleteThreadSafe>>
+            )
+        }
+    );
+    // The `extern "C"` thunk for `TakesConstInt` takes a raw pointer and retains
+    // `func.lifetime_inputs()` (matching `c9::Co` and `ComposablyBridged` thunks).
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            mod detail {
+                ...
+                unsafe extern "C" {
+                    ...
+                    pub(crate) unsafe fn ...<'x>(x: *const ::ffi_11::c_int);
+                    ...
+                }
+            }
+        }
+    );
+    assert_cc_matches!(
+        rs_api_impl,
+        quote! {
+            extern "C" void ...(int const* x) {
+                TakesConstInt(static_cast<class absl::optional_ref<const int>>(x));
+            }
+        }
+    );
+    assert_cc_matches!(
+        rs_api_impl,
+        quote! {
+            extern "C" void ...(struct ThreadSafeStruct* s) {
+                TakesThreadSafe(static_cast<class absl::optional_ref<struct ThreadSafeStruct>>(s));
+            }
+        }
+    );
+    assert_cc_matches!(
+        rs_api_impl,
+        quote! {
+            extern "C" void ...(struct ThreadSafeStruct const* s) {
+                TakesConstThreadSafe(
+                    static_cast<class absl::optional_ref<const struct ThreadSafeStruct>>(s)
+                );
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_absl_optional_ref_unknown_lifetime_and_without_assume_lifetimes() -> Result<()> {
+    let rs_api_unknown = generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        struct [[clang::annotate("crubit_thread_safe")]] ThreadSafe {{ int x; }};
+        void TakesUnknown(absl::optional_ref<const int> $unknown x);
+        void TakesUnknownThreadSafe(absl::optional_ref<ThreadSafe> $unknown s);
+        "#
+    ))?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api_unknown,
+        quote! { pub unsafe fn TakesUnknown(x: *const ::ffi_11::c_int) }
+    );
+    assert_rs_matches!(
+        rs_api_unknown,
+        quote! { pub unsafe fn TakesUnknownThreadSafe(s: *mut crate::ThreadSafe) }
+    );
+    assert_rs_matches!(
+        rs_api_unknown,
+        quote! {
+            unsafe extern "C" {
+                ...
+                pub(crate) unsafe fn ...(s: *mut crate::ThreadSafe);
+            }
+        }
+    );
+
+    let rs_api_legacy = generate_bindings_tokens_from_cc(&format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        struct [[clang::annotate("crubit_thread_safe")]] ThreadSafe {{ int x; }};
+        using OptThreadSafe = absl::optional_ref<ThreadSafe>;
+        void TakesWithoutAssumeLifetimes(absl::optional_ref<const int> x);
+        void TakesMutThreadSafeLegacy(absl::optional_ref<ThreadSafe> s);
+        void TakesConstThreadSafeLegacy(absl::optional_ref<const ThreadSafe> s);
+        void TakesAliasedThreadSafeLegacy(OptThreadSafe s);
+        struct UnpinLegacy {{
+          explicit UnpinLegacy(absl::optional_ref<const int> x);
+          UnpinLegacy(absl::optional_ref<const int> a, absl::optional_ref<const int> b);
+          UnpinLegacy& operator=(absl::optional_ref<const int> x);
+          const int& operator[](absl::optional_ref<const int> idx) const;
+          UnpinLegacy& operator+=(absl::optional_ref<const int> delta);
+          UnpinLegacy operator+(absl::optional_ref<const int> rhs) const;
+          int v;
+        }};
+        struct NonUnpin {{
+          explicit NonUnpin(absl::optional_ref<const int> x);
+          NonUnpin(const NonUnpin&) = delete;
+        }};
+        "#
+    ))?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api_legacy,
+        quote! { pub unsafe fn TakesWithoutAssumeLifetimes(x: *const ::ffi_11::c_int) }
+    );
+    // Both mutable and const `CRUBIT_THREAD_SAFE` (including via a type alias) map to safe
+    // `Option<&ThreadSafe>` even without `assume_lifetimes`, matching `ThreadSafe&`.
+    assert_rs_matches!(
+        rs_api_legacy,
+        quote! { pub fn TakesMutThreadSafeLegacy(s: ::core::option::Option<&crate::ThreadSafe>) }
+    );
+    assert_rs_matches!(
+        rs_api_legacy,
+        quote! { pub fn TakesConstThreadSafeLegacy(s: ::core::option::Option<&crate::ThreadSafe>) }
+    );
+    assert_rs_matches!(
+        rs_api_legacy,
+        quote! { pub fn TakesAliasedThreadSafeLegacy(s: ::core::option::Option<&crate::ThreadSafe>) }
+    );
+    assert_rs_matches!(
+        rs_api_legacy,
+        quote! {
+            impl<'__unelided> From<::core::option::Option<&'__unelided ::ffi_11::c_int>>
+                for UnpinLegacy
+        }
+    );
+    assert_rs_matches!(
+        rs_api_legacy,
+        quote! {
+            impl<'__unelided_0, '__unelided_1> From<(
+                ::core::option::Option<&'__unelided_0 ::ffi_11::c_int>,
+                ::core::option::Option<&'__unelided_1 ::ffi_11::c_int>
+            )> for UnpinLegacy
+        }
+    );
+    assert_rs_matches!(
+        rs_api_legacy,
+        quote! {
+            impl<'__unelided> ::ctor::UnpinAssign<::core::option::Option<&'__unelided ::ffi_11::c_int>>
+                for UnpinLegacy
+        }
+    );
+    assert_rs_matches!(
+        rs_api_legacy,
+        quote! {
+            impl<'__unelided> ::core::ops::Index<::core::option::Option<&'__unelided ::ffi_11::c_int>>
+                for UnpinLegacy
+        }
+    );
+    assert_rs_matches!(
+        rs_api_legacy,
+        quote! {
+            impl<'__unelided> ::core::ops::AddAssign<::core::option::Option<&'__unelided ::ffi_11::c_int>>
+                for UnpinLegacy
+        }
+    );
+    assert_rs_matches!(
+        rs_api_legacy,
+        quote! {
+            impl<'__unelided> ::core::ops::Add<::core::option::Option<&'__unelided ::ffi_11::c_int>>
+                for &crate::UnpinLegacy
+        }
+    );
+    assert_rs_matches!(
+        rs_api_legacy,
+        quote! {
+            impl<'__unelided> ::ctor::CtorNew<::core::option::Option<&'__unelided ::ffi_11::c_int>>
+                for NonUnpin
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_absl_optional_ref_pointers_typedef_const_and_alias_suppression() -> Result<()> {
+    let BindingsTokens { rs_api, rs_api_impl } =
+        generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+            r#"
+            {ABSL_OPTIONAL_REF_PRELUDE}
+            using ConstInt = const int;
+            using OptConstInt = absl::optional_ref<const int>;
+            void TakesTypedefConst(absl::optional_ref<ConstInt> x);
+            void TakesMutPtrElem(absl::optional_ref<int*> p);
+            void TakesPtrToConstElem(absl::optional_ref<const int*> p);
+            void TakesConstPtrElem(absl::optional_ref<int* const> p);
+            void TakesAliasParam(OptConstInt x);
+            "#
+        ))?;
+    assert_rs_matches!(
+        rs_api,
+        quote! { pub fn TakesTypedefConst<'x>(x: ::core::option::Option<&'x ::ffi_11::c_int>) }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! { pub unsafe fn TakesMutPtrElem<'p>(p: ::core::option::Option<&'p mut *mut ::ffi_11::c_int>) }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! { pub unsafe fn TakesPtrToConstElem<'p>(p: ::core::option::Option<&'p mut *const ::ffi_11::c_int>) }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! { pub unsafe fn TakesConstPtrElem<'p>(p: ::core::option::Option<&'p *mut ::ffi_11::c_int>) }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! { pub fn TakesAliasParam<'x>(x: ::core::option::Option<&'x ::ffi_11::c_int>) }
+    );
+    // `OptConstInt` must not be emitted as a Rust type alias, and neither the alias nor the
+    // optional_ref parameter should pull in composable bridging headers (`bridge.h` / `slot.h`).
+    assert_rs_not_matches!(rs_api, quote! { pub type OptConstInt });
+    let impl_str = rs_api_impl.to_string();
+    expect_that!(impl_str, not(contains_substring("bridge.h")));
+    expect_that!(impl_str, not(contains_substring("slot.h")));
+    Ok(())
+}
+
+#[gtest]
+fn test_absl_optional_ref_class_template_with_argument_lifetime() -> Result<()> {
+    let BindingsTokens { rs_api, .. } =
+        generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+            r#"
+            {ABSL_OPTIONAL_REF_PRELUDE}
+            template <class T>
+            class [[clang::annotate("crubit_always_instantiate")]] Box {{
+             public:
+              using MaybeConstBox = absl::optional_ref<const Box>;
+              using MaybeMutBox = absl::optional_ref<Box>;
+              void CopyFrom(absl::optional_ref<const Box> other);
+              void CopyFromAlias(MaybeConstBox other);
+              Box& operator=(MaybeMutBox other);
+              const Box& Pick(absl::optional_ref<const Box> other [[clang::lifetimebound]]) const;
+             private:
+              T value;
+            }};
+            Box<int& $a> MakeBox(int& $a x);
+            "#
+        ))?;
+    // `other`'s inner `Box` lifetime must be tied to `'T` (the struct's template-argument
+    // lifetime), including through type aliases and `[[clang::lifetimebound]]`, rather than
+    // getting an unrelated lifetime parameter or projecting to `'static`.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn CopyFrom<'__this, 'other>(
+                &'__this mut self,
+                other: ::core::option::Option<&'other Self>
+            )
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn CopyFromAlias<'__this, 'other>(
+                &'__this mut self,
+                other: ::core::option::Option<&'other Self>
+            )
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'T, 'other> ::ctor::UnpinAssign<::core::option::Option<&'other mut Self>>
+                for __CcTemplateInst3BoxIRiE<'T>
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn Pick<'__rv, '__this>(
+                &'__this self,
+                other: ::core::option::Option<&'__rv Self>
+            ) -> ::cref::CRef<'__rv, crate::zz_template_instantiations::__CcTemplateInst3BoxIRiE<'T>>
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_absl_optional_ref_private_field_and_template_arg_lifetime_soundness() -> Result<()> {
+    let BindingsTokens { rs_api, .. } =
+        generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+            r#"
+            {ABSL_OPTIONAL_REF_PRELUDE}
+            class Holder {{
+             public:
+              explicit Holder(absl::optional_ref<const int> x [[clang::lifetimebound]]) : x_(x) {{}}
+             private:
+              absl::optional_ref<const int> x_;
+            }};
+
+            template <class T>
+            class [[clang::annotate("crubit_always_instantiate")]] Wrapper {{
+             public:
+              explicit Wrapper(T x) : x_(x) {{}}
+             private:
+              T x_;
+            }};
+            Wrapper<absl::optional_ref<const int> $a> MakeWrapper(
+                absl::optional_ref<const int> $a x);
+
+            class LIFETIME_PARAMS("a") View {{
+             private:
+              const int* $a p;
+            }};
+            using OptView = absl::optional_ref<const View>;
+            void ReadAliasedView(OptView v);
+            "#
+        ))?;
+    // Private `absl::optional_ref` field implies lifetime arity 1 from `[[clang::lifetimebound]]`.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'__implicit> From<::core::option::Option<&'__implicit ::ffi_11::c_int>>
+                for Holder<'__implicit>
+        }
+    );
+    // `Wrapper<absl::optional_ref<const int>>` gets a template-argument lifetime `'T`.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl<'T> From<::core::option::Option<&'T ::ffi_11::c_int>>
+                for __CcTemplateInst7WrapperIN4absl12optional_refIKiEEE<'T>
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn MakeWrapper<'a>(
+                x: ::core::option::Option<&'a ::ffi_11::c_int>
+            ) -> crate::zz_template_instantiations::__CcTemplateInst7WrapperIN4absl12optional_refIKiEEE<'a>
+        }
+    );
+    // Type alias to `absl::optional_ref<const View>` propagates inner `View` lifetime (not `'static`).
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn ReadAliasedView<'v, 'v_0>(v: ::core::option::Option<&'v_0 crate::View<'v>>)
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_absl_optional_ref_cross_target_unknown_alias_and_uniform_repr_thunk_lifetimes() -> Result<()>
+{
+    // Target A (without `assume_lifetimes`) defines a type alias to `absl::optional_ref`.
+    // Target B (with `assume_lifetimes`) uses it with `$unknown` — must stay an `unsafe` raw ptr.
+    // Also exercises `--lazy_import_alien_decls` + `--check_importer_invariants`.
+    let dep = format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        using LegacyOptInt = absl::optional_ref<const int>;
+        "#
+    );
+    let proto = ir_testing::ir_proto_from_cc_dependency_with_lazy_import(
+        test_platform(),
+        r#"
+        namespace std {
+        template <typename T>
+        class optional {
+         public:
+          alignas(T) char storage[sizeof(T)];
+          bool engaged;
+        };
+        }  // namespace std
+        class [[clang::annotate("lifetime_params", "a")]] View {
+         private:
+          const int* [[clang::annotate_type("lifetime", "a")]] p;
+        };
+        void TakesCrossTargetUnknown(
+            LegacyOptInt [[clang::annotate_type("lifetime", "unknown")]] x);
+        [[clang::annotate("lifetime_params", "a")]]
+        void TakesOptStdOptionalView(
+            absl::optional_ref<const std::optional<
+                View [[clang::annotate_type("lifetime", "a")]]>> x);
+        "#,
+        &dep,
+        Some("assume_lifetimes"),
+    )?;
+    let mut ir = make_test_ir_dependency(&proto, Some("assume_lifetimes"))?;
+    *ir.target_crubit_features_mut(&ir::BazelLabel::from(ir_testing::DEPENDENCY_TARGET)) -=
+        crubit_feature::CrubitFeature::AssumeLifetimes;
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(
+        rs_api,
+        quote! { pub unsafe fn TakesCrossTargetUnknown(x: *const ::ffi_11::c_int) }
+    );
+    // Thunk for `absl::optional_ref<const std::optional<View $a>>` must declare `'a`.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            mod detail {
+                ...
+                unsafe extern "C" {
+                    ...
+                    pub(crate) unsafe fn ...<'a, 'x>(
+                        x: *const ::cc_std::std::trivial_optional::<crate::View<'a>>
+                    );
+                    ...
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_absl_optional_ref_unsupported_positions() -> Result<()> {
+    let BindingsTokens { rs_api, rs_api_impl } =
+        generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+            r#"
+            {ABSL_OPTIONAL_REF_PRELUDE}
+            namespace std {{
+            template <typename T> class optional {{ T x; }};
+            template <typename T1, typename T2> struct pair {{ T1 first; T2 second; }};
+            }}  // namespace std
+            namespace c9 {{
+            template <typename T> class Co {{ T* p; }};
+            }}  // namespace c9
+            namespace absl {{
+            template <typename Sig> class AnyInvocable {{ void* p; }};
+            template <typename Sig> class FunctionRef {{ void* p; }};
+            }}  // namespace absl
+            struct [[clang::annotate("crubit_bridge_rust_name", "MyBridge")]]
+                   [[clang::annotate("crubit_bridge_abi_rust", "MyBridgeAbi")]]
+                   [[clang::annotate("crubit_bridge_abi_cpp", "MyBridgeAbiCpp")]]
+                   CustomBridged {{}};
+            template <typename T>
+            struct [[clang::annotate("crubit_bridge_rust_name", "MyGenericBridge")]]
+                   [[clang::annotate("crubit_bridge_abi_rust", "MyGenericBridgeAbi")]]
+                   [[clang::annotate("crubit_bridge_abi_cpp", "MyGenericBridgeAbiCpp")]]
+                   GenericBridged {{}};
+
+            using BadGenericBridgeAlias = GenericBridged<absl::optional_ref<const int>>;
+            using BadAnyInvocableAlias = absl::AnyInvocable<void(absl::optional_ref<const int>)>;
+
+            absl::optional_ref<const int> ReturnsOptionalRef();
+            void TakesStdOptional(std::optional<absl::optional_ref<const int>> o);
+            void TakesStdPair(std::pair<absl::optional_ref<const int>, int> p);
+            c9::Co<absl::optional_ref<const int>> ReturnsCoOptionalRef();
+            void TakesNestedOptionalRef(absl::optional_ref<const absl::optional_ref<const int>> n);
+            void TakesCustomBridgedRef(absl::optional_ref<const CustomBridged> b);
+            void TakesGenericBridged(GenericBridged<absl::optional_ref<const int>> g);
+            void TakesAnyInvocable(absl::AnyInvocable<void(absl::optional_ref<const int>)> f);
+            void TakesFunctionRef(absl::FunctionRef<void(absl::optional_ref<const int>)> f);
+            extern absl::optional_ref<const int> kGlobalOptionalRef;
+            struct HoldsOptionalRef {{
+              absl::optional_ref<const int> field;
+            }};
+            "#
+        ))?;
+    let rs_api_str = rs_api.to_string();
+    expect_that!(
+        rs_api_str,
+        contains_substring("returning `absl::optional_ref` is not yet supported")
+    );
+    expect_that!(
+        rs_api_str,
+        contains_substring("`absl::optional_ref` cannot be used inside `std::optional`")
+    );
+    expect_that!(
+        rs_api_str,
+        contains_substring("`absl::optional_ref` cannot be used inside `std::pair`")
+    );
+    expect_that!(
+        rs_api_str,
+        contains_substring("`absl::optional_ref` cannot be used inside `c9::Co`")
+    );
+    expect_that!(rs_api_str, contains_substring("nested `absl::optional_ref` is not supported"));
+    expect_that!(
+        rs_api_str,
+        contains_substring("Bridging types are not supported as pointee/referent types.")
+    );
+    expect_that!(
+        rs_api_str,
+        contains_substring("`absl::optional_ref` cannot be used in bridge type arguments")
+    );
+    expect_that!(
+        rs_api_str,
+        contains_substring("`absl::optional_ref` cannot be used inside a callable signature")
+    );
+    expect_that!(
+        rs_api_str,
+        contains_substring("`absl::optional_ref` cannot be used as a global variable")
+    );
+    expect_that!(rs_api_str, contains_substring("crubit.rs/errors/bridge_field"));
+    assert_rs_not_matches!(rs_api, quote! { pub type BadGenericBridgeAlias });
+    assert_rs_not_matches!(rs_api, quote! { pub type BadAnyInvocableAlias });
+    assert_rs_not_matches!(rs_api, quote! { pub fn ReturnsOptionalRef });
+    assert_rs_not_matches!(rs_api, quote! { pub fn TakesStdOptional });
+    assert_rs_not_matches!(rs_api, quote! { pub fn TakesStdPair });
+    assert_rs_not_matches!(rs_api, quote! { pub fn ReturnsCoOptionalRef });
+    assert_rs_not_matches!(rs_api, quote! { pub fn TakesNestedOptionalRef });
+    assert_rs_not_matches!(rs_api, quote! { pub fn TakesCustomBridgedRef });
+    assert_rs_not_matches!(rs_api, quote! { pub fn TakesGenericBridged });
+    assert_rs_not_matches!(rs_api, quote! { pub fn TakesAnyInvocable });
+    assert_rs_not_matches!(rs_api, quote! { pub fn TakesFunctionRef });
+    assert_rs_not_matches!(rs_api, quote! { pub static kGlobalOptionalRef });
+    assert_rs_not_matches!(rs_api, quote! { pub field: });
+    let impl_str = rs_api_impl.to_string();
+    expect_that!(impl_str, not(contains_substring("bridge.h")));
+    expect_that!(impl_str, not(contains_substring("slot.h")));
+    Ok(())
+}
+
+#[gtest]
+fn test_absl_optional_ref_inline_cpp() -> Result<()> {
+    // Without `assume_lifetimes`: raw pointer parameter passed directly into `inline_cpp!`.
+    let proto_raw = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        "inline int Read(absl::optional_ref<const int> x) { (void)x; return 0; }",
+        ABSL_OPTIONAL_REF_PRELUDE,
+        None,
+        /* kythe_annotations= */ false,
+        /* carcinize= */ true,
+    )?;
+    let BindingsTokens { rs_api: rs_api_raw, .. } =
+        generate_bindings_tokens_for_test(make_test_ir(&proto_raw)?)?;
+    assert_rs_matches!(
+        rs_api_raw,
+        quote! {
+            pub unsafe fn Read(x: *const ::ffi_11::c_int) -> ::ffi_11::c_int {
+                unsafe {
+                    (::inline_cpp_macro::inline_cpp! {
+                        (int const * __x) -> int {
+                            auto x = static_cast<class absl::optional_ref<const int>>(__x);
+                            { (void)x; return 0; }
+                        }
+                    })(x)
+                }
+            }
+        }
+    );
+
+    // With `assume_lifetimes` + `proto_references`: regular `Option<&T>` / `ThreadSafe` /
+    // `Pin<&mut NonUnpin>` / `CRef` map via `map_or`, while `Option<MyMessageView<'_>>`
+    // transmutes to the tagged raw pointer expected by `inline_cpp!`.
+    let dep_with_proto = format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        namespace {PROTOBUF_NAMESPACE} {{
+        struct MessageLite {{}};
+        struct Message : public MessageLite {{}};
+        }}  // namespace {PROTOBUF_NAMESPACE}
+        class MyMessage : public {PROTOBUF_NAMESPACE}::Message {{}};
+        using MyMessageAlias = MyMessage;
+        struct [[clang::annotate("crubit_thread_safe")]] ThreadSafe {{ ~ThreadSafe(); }};
+        struct NonUnpin {{ ~NonUnpin(); int x; }};
+        struct Incomplete;
+        "#
+    );
+    let proto_assumed = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        r#"
+        inline int ReadInt(absl::optional_ref<const int> x) { (void)x; return 0; }
+        inline int ReadProto(absl::optional_ref<const MyMessage> m) { (void)m; return 0; }
+        inline int ReadProtoAlias(absl::optional_ref<const MyMessageAlias> m) { (void)m; return 0; }
+        inline int UseThreadSafe(absl::optional_ref<ThreadSafe> s) { (void)s; return 0; }
+        inline int UseNonUnpin(absl::optional_ref<NonUnpin> s) { (void)s; return 0; }
+        inline int UseIncomplete(absl::optional_ref<const Incomplete> s) { (void)s; return 0; }
+        "#,
+        &dep_with_proto,
+        Some("assume_lifetimes,proto_references"),
+        /* kythe_annotations= */ false,
+        /* carcinize= */ true,
+    )?;
+    let BindingsTokens { rs_api: rs_api_assumed, .. } = generate_bindings_tokens_for_test(
+        make_test_ir_dependency(&proto_assumed, Some("assume_lifetimes,proto_references"))?,
+    )?;
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            pub fn ReadInt<'x>(x: ::core::option::Option<&'x ::ffi_11::c_int>) -> ::ffi_11::c_int {
+                unsafe {
+                    (::inline_cpp_macro::inline_cpp! {
+                        (int const * __x) -> int {
+                            auto x = static_cast<class absl::optional_ref<const int>>(__x);
+                            { (void)x; return 0; }
+                        }
+                    })(::core::option::Option::map_or(
+                        x,
+                        ::core::ptr::null(),
+                        ::core::ptr::from_ref
+                    ))
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            pub fn ReadProto<'m>(
+                m: ::core::option::Option<::dependency::MyMessageView<'m>>
+            ) -> ::ffi_11::c_int {
+                unsafe {
+                    (::inline_cpp_macro::inline_cpp! {
+                        (class MyMessage const * __m) -> int {
+                            auto m = static_cast<class absl::optional_ref<const class MyMessage>>(__m);
+                            { (void)m; return 0; }
+                        }
+                    })(::core::mem::transmute(m))
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            pub fn ReadProtoAlias<'m>(
+                m: ::core::option::Option<::dependency::MyMessageView<'m>>
+            ) -> ::ffi_11::c_int {
+                unsafe {
+                    (::inline_cpp_macro::inline_cpp! {
+                        (class MyMessage const * __m) -> int {
+                            auto m = static_cast<class absl::optional_ref<const class MyMessage>>(__m);
+                            { (void)m; return 0; }
+                        }
+                    })(::core::mem::transmute(m))
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            pub fn UseThreadSafe<'s>(
+                s: ::core::option::Option<&'s ::dependency::ThreadSafe>
+            ) -> ::ffi_11::c_int {
+                unsafe {
+                    (::inline_cpp_macro::inline_cpp! {
+                        (struct ThreadSafe * __s) -> int {
+                            auto s = static_cast<class absl::optional_ref<struct ThreadSafe>>(__s);
+                            { (void)s; return 0; }
+                        }
+                    })(::core::option::Option::map_or(
+                        s,
+                        ::core::ptr::null_mut(),
+                        |r| ::core::ptr::from_ref(r).cast_mut()
+                    ))
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            pub fn UseNonUnpin<'s>(
+                s: ::core::option::Option<::core::pin::Pin<&'s mut ::dependency::NonUnpin>>
+            ) -> ::ffi_11::c_int {
+                unsafe {
+                    (::inline_cpp_macro::inline_cpp! {
+                        (struct NonUnpin * __s) -> int {
+                            auto s = static_cast<class absl::optional_ref<struct NonUnpin>>(__s);
+                            { (void)s; return 0; }
+                        }
+                    })(::core::option::Option::map_or(
+                        s,
+                        ::core::ptr::null_mut(),
+                        |r| ::core::ptr::from_mut(::core::pin::Pin::into_inner_unchecked(r))
+                    ))
+                }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            pub fn UseIncomplete<'s>(
+                s: ::core::option::Option<::cref::CRef<'s, ::dependency::Incomplete>>
+            ) -> ::ffi_11::c_int {
+                unsafe {
+                    (::inline_cpp_macro::inline_cpp! {
+                        (Incomplete const * __s) -> int {
+                            auto s = static_cast<class absl::optional_ref<const struct Incomplete>>(__s);
+                            { (void)s; return 0; }
+                        }
+                    })(::core::option::Option::map_or(
+                        s,
+                        ::core::ptr::null(),
+                        ::cref::CRef::as_ptr
+                    ))
+                }
+            }
+        }
+    );
+
+    // Without `assume_lifetimes` + with `proto_references`: proto constructors / `operator=` must
+    // unelide `MyMessageView<'__unelided>` (never `MyMessageView<>`).
+    let proto_legacy = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        r#"
+        struct LegacyProtoHolder {
+          explicit LegacyProtoHolder(absl::optional_ref<const MyMessage> m);
+          LegacyProtoHolder& operator=(absl::optional_ref<MyMessage> m);
+          int x;
+        };
+        "#,
+        &dep_with_proto,
+        Some("proto_references"),
+        /* kythe_annotations= */ false,
+        /* carcinize= */ false,
+    )?;
+    let BindingsTokens { rs_api: rs_api_proto_legacy, .. } = generate_bindings_tokens_for_test(
+        make_test_ir_dependency(&proto_legacy, Some("proto_references"))?,
+    )?;
+    assert_rs_matches!(
+        rs_api_proto_legacy,
+        quote! {
+            impl<'__unelided> From<::core::option::Option<::dependency::MyMessageView<'__unelided>>>
+                for LegacyProtoHolder
+        }
+    );
+    assert_rs_matches!(
+        rs_api_proto_legacy,
+        quote! {
+            impl<'__unelided> ::ctor::UnpinAssign<::core::option::Option<::dependency::MyMessageMut<'__unelided>>>
+                for LegacyProtoHolder
+        }
+    );
+
+    // Without `proto_references`, proto `optional_ref` falls back to an `unsafe` function taking
+    // `Option<&'m Incomplete<...>>` (matching `const MyMessage&` without `proto_references`).
+    let proto_no_refs = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        "void ReadProtoNoRefs(absl::optional_ref<const MyMessage> m);",
+        &dep_with_proto,
+        Some("assume_lifetimes"),
+        /* kythe_annotations= */ false,
+        /* carcinize= */ false,
+    )?;
+    let BindingsTokens { rs_api: rs_api_no_refs, .. } = generate_bindings_tokens_for_test(
+        make_test_ir_dependency(&proto_no_refs, Some("assume_lifetimes"))?,
+    )?;
+    assert_rs_matches!(
+        rs_api_no_refs,
+        quote! {
+            pub unsafe fn ReadProtoNoRefs<'m>(
+                m: ::core::option::Option<
+                    &'m ::forward_declare::Incomplete<
+                        ::forward_declare::symbol!("MyMessage"),
+                        ()
+                    >
+                >
+            )
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_absl_optional_ref_alias_unknown_and_reserved_lifetimes() -> Result<()> {
+    // `$unknown` nested behind a type alias to `absl::optional_ref` must still make the function
+    // `unsafe` so safe Rust cannot read back a `'static`-projected view.
+    let rs_api = generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        namespace std {{
+        template <typename T>
+        struct optional {{ T value; }};
+        }}  // namespace std
+
+        struct LIFETIME_PARAMS("a") View {{ const int* $a ptr; }};
+        using MutOptViewUnknown = absl::optional_ref<std::optional<View $unknown>>;
+        void StoreLocalView(MutOptViewUnknown out);
+
+        using OptUnknown = absl::optional_ref<const int> $unknown;
+        const int& PickUnknown(OptUnknown x [[clang::lifetimebound]]);
+
+        using OptStatic = absl::optional_ref<const int> $static;
+        const int& PickStatic(OptStatic x [[clang::lifetimebound]]);
+
+        using OptSolo = absl::optional_ref<const int> $solo;
+        void TakeTwoSolo(OptSolo a, OptSolo b);
+
+        using OptStaticSolo = absl::optional_ref<const int> $static $solo;
+        void TakeStaticSolo(OptStaticSolo x);
+        "#
+    ))?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn StoreLocalView<'out>(
+                out: ::core::option::Option<&'out mut ::cc_std::std::trivial_optional::<crate::View<'static>>>
+            )
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub unsafe fn PickUnknown(x: *const ::ffi_11::c_int) -> *const ::ffi_11::c_int
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn PickStatic(
+                x: ::core::option::Option<&'static ::ffi_11::c_int>
+            ) -> ::cref::CRef<'static, ::ffi_11::c_int>
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakeTwoSolo<'a, 'b>(
+                a: ::core::option::Option<&'a ::ffi_11::c_int>,
+                b: ::core::option::Option<&'b ::ffi_11::c_int>
+            )
+        }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn TakeStaticSolo(x: ::core::option::Option<&'static ::ffi_11::c_int>)
+        }
+    );
+
+    // Passing a use-site lifetime to a lifetime-annotated `optional_ref` alias must be a fatal
+    // arity error (expected 1, found 2).
+    for (name, alias_def) in [
+        ("OptUnknown", "using OptUnknown = absl::optional_ref<const int> $unknown;"),
+        ("OptStatic", "using OptStatic = absl::optional_ref<const int> $static;"),
+    ] {
+        let err = generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+            r#"
+            {ABSL_OPTIONAL_REF_PRELUDE}
+            {alias_def}
+            LIFETIME_PARAMS("a") void Bad({name} $a x);
+            "#
+        ))
+        .map(|_| ())
+        .expect_err("Expected fatal error for wrong lifetime arity on annotated optional_ref alias")
+        .to_string();
+        expect_that!(err, contains_substring("Fatal errors:"));
+        expect_that!(
+            err,
+            contains_substring(format!(
+                "wrong number of lifetime arguments for `{name}`: expected 1, found 2"
+            ))
+        );
+    }
+    Ok(())
+}
+
+#[gtest]
+fn test_absl_optional_ref_nested_private_field_and_adl_and_traits() -> Result<()> {
+    // 1. Private struct/optional fields transitively containing `absl::optional_ref` give the
+    //    enclosing class lifetime arity 1 under `assume_lifetimes`.
+    let rs_api_assumed = generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        namespace std {{
+        template <typename T>
+        struct optional {{ T value; }};
+        }}  // namespace std
+
+        class NestedPrivateHolder {{
+         public:
+          explicit NestedPrivateHolder(absl::optional_ref<const int> x [[clang::lifetimebound]]);
+         private:
+          struct State {{ absl::optional_ref<const int> ref; }};
+          State s_;
+        }};
+
+        class OptionalPrivateHolder {{
+         public:
+          explicit OptionalPrivateHolder(absl::optional_ref<const int> x [[clang::lifetimebound]]);
+         private:
+          std::optional<absl::optional_ref<const int>> opt_;
+        }};
+
+        struct AdlAssumed {{
+          int value;
+          friend int ReadAssumedAdl(absl::optional_ref<const AdlAssumed> x) {{
+            (void)x;
+            return 0;
+          }}
+        }};
+        "#
+    ))?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            impl<'__implicit> From<::core::option::Option<&'__implicit ::ffi_11::c_int>>
+                for NestedPrivateHolder<'__implicit>
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            impl<'__implicit> From<::core::option::Option<&'__implicit ::ffi_11::c_int>>
+                for OptionalPrivateHolder<'__implicit>
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            pub fn ReadAssumedAdl<'x>(
+                x: ::core::option::Option<&'x crate::AdlAssumed>
+            ) -> ::ffi_11::c_int
+        }
+    );
+
+    // 2. Without `assume_lifetimes` (and without `#pragma clang lifetime_elision`):
+    //    - Hidden friend ADL with `optional_ref` binds for both raw-pointer and `CRUBIT_THREAD_SAFE`
+    //      records.
+    //    - `operator[]` (`CcIndex`) drops unused `'key` from `fn cc_index`.
+    //    - `!Unpin` constructor mixing an elided `const ThreadSafe&` and
+    //      `absl::optional_ref<const ThreadSafe>` avoids `'__unelided` collision.
+    //    - `ImplFor::RefT` `operator+` on a `CRUBIT_THREAD_SAFE` `!Unpin` struct avoids
+    //      `'__unelided` collision with `self`.
+    let rs_api_no_elision = generate_bindings_tokens_from_cc(&format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        struct [[clang::annotate("crubit_thread_safe")]] ThreadSafe {{
+          ~ThreadSafe();
+          friend int ReadThreadSafeAdl(absl::optional_ref<const ThreadSafe> x) {{
+            (void)x;
+            return 0;
+          }}
+        }};
+
+        struct [[clang::annotate("crubit_thread_safe")]] NonUnpinMixed {{
+          explicit NonUnpinMixed(const ThreadSafe& a, absl::optional_ref<const ThreadSafe> b);
+          NonUnpinMixed operator+(absl::optional_ref<const ThreadSafe> rhs) const;
+          ~NonUnpinMixed();
+          int x;
+        }};
+
+        struct RawAdl {{
+          int value;
+          friend int ReadRawAdl(absl::optional_ref<const RawAdl> x) {{
+            (void)x;
+            return 0;
+          }}
+        }};
+        struct RawMap {{
+          const int& operator[](absl::optional_ref<const int> key) const;
+          int data;
+        }};
+        "#
+    ))?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api_no_elision,
+        quote! {
+            pub fn ReadThreadSafeAdl(
+                x: ::core::option::Option<&crate::ThreadSafe>
+            ) -> ::ffi_11::c_int
+        }
+    );
+    assert_rs_matches!(
+        rs_api_no_elision,
+        quote! {
+            impl<'__unelided, '__unelided_0> ::ctor::CtorNew<(
+                &'__unelided crate::ThreadSafe,
+                ::core::option::Option<&'__unelided_0 crate::ThreadSafe>
+            )> for NonUnpinMixed
+        }
+    );
+    assert_rs_matches!(
+        rs_api_no_elision,
+        quote! {
+            impl<'__self_unelided, '__unelided>
+                ::core::ops::Add<::core::option::Option<&'__unelided crate::ThreadSafe>>
+                for &'__self_unelided crate::NonUnpinMixed
+        }
+    );
+    assert_rs_matches!(
+        rs_api_no_elision,
+        quote! {
+            pub unsafe fn ReadRawAdl(x: *const crate::RawAdl) -> ::ffi_11::c_int
+        }
+    );
+    assert_rs_matches!(
+        rs_api_no_elision,
+        quote! {
+            impl<'__unelided> ::operator::CcIndex<::core::option::Option<&'__unelided ::ffi_11::c_int>>
+                for RawMap
+            {
+                type Output<'ctnr> = &'ctnr ::ffi_11::c_int;
+                #[inline(always)]
+                fn cc_index<'ctnr>(
+                    &'ctnr self,
+                    key: ::core::option::Option<&'__unelided ::ffi_11::c_int>
+                ) -> Self::Output<'ctnr> { ... }
+            }
+        }
+    );
+
+    Ok(())
+}
+
+#[gtest]
+fn test_absl_optional_ref_layer3_soundness_and_nested_containers() -> Result<()> {
+    // 1. Public `std::optional<absl::optional_ref>` field, private/public base class containing
+    //    `absl::optional_ref`, constructor with `$unknown` behind `optional_ref` alias
+    //    (`UnsafeFrom`), nested `std::optional<View>` in `From` & `CcIndex`, and `$static`/
+    //    `$unknown` behind typedefs in template arguments (`Wrapper<OptStatic>`, `StaticView`).
+    let rs_api_assumed = generate_bindings_tokens_from_assumed_lifetimes_cc(&format!(
+        r#"
+        {ABSL_OPTIONAL_REF_PRELUDE}
+        namespace std {{
+        template <typename T>
+        class optional {{
+         private:
+          T value_;
+        }};
+        }}  // namespace std
+
+        struct OptionalPublicHolder {{
+          explicit OptionalPublicHolder(absl::optional_ref<const int> x [[clang::lifetimebound]]);
+          std::optional<absl::optional_ref<const int>> opt_;
+        }};
+
+        struct BaseWithOptRef {{ absl::optional_ref<const int> ref; }};
+        class DerivedFromOptRefBase : private BaseWithOptRef {{
+         public:
+          explicit DerivedFromOptRefBase(absl::optional_ref<const int> x [[clang::lifetimebound]]);
+        }};
+
+        class LIFETIME_PARAMS("a") View {{
+         private:
+          const int* $a ptr_;
+        }};
+        using MutOptViewUnknown = absl::optional_ref<std::optional<View $unknown>>;
+        struct StoreInCtor {{
+          explicit StoreInCtor(MutOptViewUnknown out);
+          int x;
+        }};
+
+        struct ViewOptHolder {{
+          LIFETIME_PARAMS("a")
+          explicit ViewOptHolder(absl::optional_ref<const std::optional<View $a>> x);
+          int val;
+        }};
+
+        struct ViewMap {{
+          LIFETIME_PARAMS("a")
+          const int& operator[](absl::optional_ref<const std::optional<View $a>> key) const;
+          int data;
+        }};
+
+        template <class T>
+        class [[clang::annotate("crubit_always_instantiate")]] Wrapper {{
+         private:
+          T x_;
+        }};
+        using OptIntStatic = absl::optional_ref<const int> $static;
+        using OptIntUnknown = absl::optional_ref<const int> $unknown;
+        void StashWrapper(Wrapper<OptIntStatic> w);
+        void MutateWrapper(Wrapper<OptIntUnknown>& out);
+
+        using StaticView = View $static;
+        void StashStaticViewOpt(absl::optional_ref<const StaticView> v);
+        "#
+    ))?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            impl<'__implicit> From<::core::option::Option<&'__implicit ::ffi_11::c_int>>
+                for OptionalPublicHolder<'__implicit>
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            impl<'__implicit> From<::core::option::Option<&'__implicit ::ffi_11::c_int>>
+                for DerivedFromOptRefBase<'__implicit>
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            impl<'out> ::ctor::UnsafeFrom<
+                ::core::option::Option<&'out mut ::cc_std::std::trivial_optional::<crate::View<'static>>>
+            > for StoreInCtor
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            impl<'a, 'x> From<
+                ::core::option::Option<&'x ::cc_std::std::trivial_optional::<crate::View<'a>>>
+            > for ViewOptHolder {
+                #[inline(always)]
+                fn from(
+                    args: ::core::option::Option<
+                        &'x ::cc_std::std::trivial_optional::<crate::View<'a>>
+                    >
+                ) -> Self { ... }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            impl<'a, 'key> ::operator::CcIndex<
+                ::core::option::Option<&'key ::cc_std::std::trivial_optional::<crate::View<'a>>>
+            > for ViewMap {
+                type Output<'ctnr> = &'ctnr ::ffi_11::c_int;
+                #[inline(always)]
+                fn cc_index<'ctnr>(
+                    &'ctnr self,
+                    key: ::core::option::Option<
+                        &'key ::cc_std::std::trivial_optional::<crate::View<'a>>
+                    >
+                ) -> Self::Output<'ctnr> { ... }
+            }
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            pub fn StashWrapper(w: crate::zz_template_instantiations::...<'static>)
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            pub unsafe fn MutateWrapper<'out>(
+                out: &'out mut crate::zz_template_instantiations::...<'static>
+            )
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            pub type StaticView = crate::View<'static>;
+        }
+    );
+    assert_rs_matches!(
+        rs_api_assumed,
+        quote! {
+            pub fn StashStaticViewOpt<'v>(v: ::core::option::Option<&'v crate::StaticView>)
+        }
+    );
+
     Ok(())
 }

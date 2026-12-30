@@ -14,10 +14,11 @@ use database::function_types::{
 };
 use database::rs_snippet::{
     borrowed_callable_return_type_error, cc_type_contains_borrowed_callable, format_generic_params,
-    format_generic_params_replacing_by_self, record_contains_borrowed_callable,
-    should_derive_clone, should_suppress_all_inherent_methods_of_record, unique_lifetimes,
-    BridgeRsTypeKind, CratePath, Lifetime, LifetimeOptions, Mutability, PassingConvention,
-    RsTypeKind, RustPtrKind,
+    format_generic_params_replacing_by_self, is_thread_safe_record,
+    record_contains_borrowed_callable, should_derive_clone,
+    should_suppress_all_inherent_methods_of_record, unique_lifetimes, BridgeRsTypeKind, CratePath,
+    Lifetime, LifetimeOptions, Mutability, PassingConvention, ProtoBridgeKind, RsTypeKind,
+    RustPtrKind, UniformReprTemplateType, ABSL_OPTIONAL_REF_RETURN_UNSUPPORTED_ERROR,
 };
 use database::{intern, BindingsGenerator};
 use error_report::{anyhow, bail, ErrorList};
@@ -138,6 +139,18 @@ fn adl_expands_to(record: &Record, rs_type_kind: &RsTypeKind) -> bool {
         RsTypeKind::Record { record: nested_record, .. } => record.id() == nested_record.id(),
         RsTypeKind::Reference { referent, .. } => adl_expands_to(record, referent),
         RsTypeKind::RvalueReference { referent, .. } => adl_expands_to(record, referent),
+        RsTypeKind::BridgeType {
+            bridge_type: BridgeRsTypeKind::AbslOptionalRef { inner, .. },
+            ..
+        } => match inner.unalias() {
+            RsTypeKind::Reference { referent, .. }
+            | RsTypeKind::Pointer { pointee: referent, .. } => adl_expands_to(record, referent),
+            RsTypeKind::BridgeType {
+                bridge_type: BridgeRsTypeKind::ProtoMessageBridge { .. },
+                original_type,
+            } => record.id() == original_type.id(),
+            _ => false,
+        },
         _ => false,
     }
 }
@@ -471,6 +484,7 @@ fn api_func_shape_for_operator_index(
         }
     };
 
+    unelide_trait_param_lifetimes(std::slice::from_mut(index_type));
     let index_type_rc = Rc::new(index_type.clone());
     if return_val_is_const && method_is_const {
         generate_cc_operator_index_nonmut_impls(
@@ -684,7 +698,7 @@ fn api_func_shape_for_operator_assign(
         return None;
     };
     materialize_ctor_in_caller(func, param_types);
-    unelide_borrowed_callable_lifetimes(&mut param_types[1]);
+    unelide_trait_param_lifetimes(&mut param_types[1..]);
 
     let rhs = &param_types[1];
 
@@ -969,6 +983,9 @@ fn api_func_shape_for_operator(
                 return None;
             };
             materialize_ctor_in_caller(func, param_types);
+            if param_types.len() > 1 {
+                unelide_trait_param_lifetimes(&mut param_types[1..]);
+            }
             let trait_name = op_metadata.trait_name;
             if op_metadata.is_compound_assignment {
                 let record =
@@ -1084,7 +1101,8 @@ fn find_static_projection(
             match bridge_type {
                 BridgeRsTypeKind::Bridge { generic_types, .. } => generic_types.iter().any(recurse),
                 BridgeRsTypeKind::StdOptional(t)
-                | BridgeRsTypeKind::C9Co { result_type: t, .. } => recurse(t),
+                | BridgeRsTypeKind::C9Co { result_type: t, .. }
+                | BridgeRsTypeKind::AbslOptionalRef { inner: t, .. } => recurse(t),
                 BridgeRsTypeKind::StdPair(t1, t2) => recurse(t1) || recurse(t2),
                 // Any projection in a callable's return type counts, including one nested in a
                 // further callable.
@@ -1145,7 +1163,7 @@ fn result_has_explicit_unknown_lifetime(
 ) -> bool {
     assumes_lifetimes(db, func)
         && has_static_projection(db, return_type)
-        && lifetime_defaults_transform::result_has_explicit_unknown_lifetime(func)
+        && lifetime_defaults_transform::result_has_explicit_unknown_lifetime(db, func)
 }
 
 /// Returns whether the result of `func` contains a callable whose results were projected to
@@ -1197,7 +1215,7 @@ fn param_has_unknown_lifetime(
         .contains(crubit_feature::CrubitFeature::AssumeLifetimes);
     assume_lifetimes
         && has_static_projection(db, param_type)
-        && lifetime_defaults_transform::type_has_explicit_unknown_lifetime(param.type_())
+        && lifetime_defaults_transform::type_has_explicit_unknown_lifetime(db, param.type_())
 }
 
 /// Returns whether `reason` is only the lifetime-arity reason that `rs_type_kind_safety` gives for
@@ -1343,12 +1361,18 @@ fn issue_unsafe_constructor_errors(
 
             // We skip the first parameter because it's the implicit `this` parameter.
             // Constructors of unsafe types are not automatically considered unsafe.
-            let param_names = func.params().iter().map(|p| p.identifier());
-            let unsafe_params = param_names
+            let unsafe_params = func
+                .params()
+                .iter()
                 .zip(param_types)
                 .skip(1)
-                .filter_map(|(param_name, param_type)| {
-                    let reason = db.rs_type_kind_safety((*param_type).clone())?;
+                .filter_map(|(param, param_type)| {
+                    let param_name = param.identifier();
+                    let reason = if param_has_unknown_lifetime(db, func, param, param_type) {
+                        "the C++ function does not say how long it keeps this value or what it may store into it (its lifetime is unknown), so it is bound as `'static`".to_string()
+                    } else {
+                        db.rs_type_kind_safety((*param_type).clone())?.to_string()
+                    };
                     Some(format!("\n    `{param_name}`: {reason}"))
                 })
                 .collect::<Vec<String>>()
@@ -1362,32 +1386,247 @@ fn issue_unsafe_constructor_errors(
     }
 }
 
-/// Replaces elided (`'_`) lifetimes on borrowed callables inside `ty` with `'__unelided` so that
-/// `ty` can appear in trait impl headers (`From<...>`, `CtorNew<...>`, `UnpinAssign<...>`, etc.),
-/// where an unannotated `&` in `&(dyn Fn(...) + '_)` would fail to compile.
-fn unelide_borrowed_callable_lifetimes(ty: &mut RsTypeKind) {
+fn count_elided_uniform_repr_lifetimes(ty: &RsTypeKind) -> usize {
+    match ty {
+        RsTypeKind::Record { uniform_repr_template_type: Some(urt), .. } => match urt.as_ref() {
+            UniformReprTemplateType::AbslSpan {
+                include_lifetime, lifetime, element_type, ..
+            } => {
+                usize::from(*include_lifetime && lifetime.as_ref().is_none_or(Lifetime::is_elided))
+                    + count_elided_uniform_repr_lifetimes(element_type)
+            }
+            UniformReprTemplateType::StdStringView { lifetime, .. } => {
+                usize::from(lifetime.is_elided())
+            }
+            UniformReprTemplateType::StdVector { element_type }
+            | UniformReprTemplateType::StdOptional { element_type }
+            | UniformReprTemplateType::StdUniquePtr { element_type, .. }
+            | UniformReprTemplateType::StdAtomic { element_type, .. }
+            | UniformReprTemplateType::StdSharedPtr { element_type, .. } => {
+                count_elided_uniform_repr_lifetimes(element_type)
+            }
+            UniformReprTemplateType::StdVariant { element_types } => {
+                element_types.iter().map(count_elided_uniform_repr_lifetimes).sum()
+            }
+        },
+        RsTypeKind::Pointer { pointee, .. } => count_elided_uniform_repr_lifetimes(pointee),
+        RsTypeKind::Box { pointee: Some(pointee), .. } => {
+            count_elided_uniform_repr_lifetimes(pointee)
+        }
+        RsTypeKind::ExistingRustType { type_args, .. } => {
+            type_args.iter().map(count_elided_uniform_repr_lifetimes).sum()
+        }
+        RsTypeKind::BridgeType { bridge_type, .. } => match bridge_type {
+            BridgeRsTypeKind::StdOptional(inner) => count_elided_uniform_repr_lifetimes(inner),
+            BridgeRsTypeKind::StdPair(first, second) => {
+                count_elided_uniform_repr_lifetimes(first)
+                    + count_elided_uniform_repr_lifetimes(second)
+            }
+            _ => 0,
+        },
+        RsTypeKind::TypeAlias { lifetimes, underlying_type, .. } if lifetimes.is_empty() => {
+            count_elided_uniform_repr_lifetimes(underlying_type)
+        }
+        _ => 0,
+    }
+}
+
+fn unelide_uniform_repr_lifetimes(
+    ty: &mut RsTypeKind,
+    next_lifetime: &mut impl FnMut() -> Lifetime,
+) {
+    if count_elided_uniform_repr_lifetimes(ty) == 0 {
+        return;
+    }
+    match ty {
+        RsTypeKind::Record { uniform_repr_template_type: Some(urt), .. } => {
+            match Rc::make_mut(urt) {
+                UniformReprTemplateType::AbslSpan {
+                    include_lifetime,
+                    lifetime,
+                    element_type,
+                    ..
+                } => {
+                    if *include_lifetime && lifetime.as_ref().is_none_or(Lifetime::is_elided) {
+                        *lifetime = Some(next_lifetime());
+                    }
+                    unelide_uniform_repr_lifetimes(element_type, next_lifetime);
+                }
+                UniformReprTemplateType::StdStringView { lifetime, .. } => {
+                    if lifetime.is_elided() {
+                        *lifetime = next_lifetime();
+                    }
+                }
+                UniformReprTemplateType::StdVector { element_type }
+                | UniformReprTemplateType::StdOptional { element_type }
+                | UniformReprTemplateType::StdUniquePtr { element_type, .. }
+                | UniformReprTemplateType::StdAtomic { element_type, .. }
+                | UniformReprTemplateType::StdSharedPtr { element_type, .. } => {
+                    unelide_uniform_repr_lifetimes(element_type, next_lifetime);
+                }
+                UniformReprTemplateType::StdVariant { element_types } => {
+                    let mut updated: Vec<RsTypeKind> = element_types.iter().cloned().collect();
+                    for elem in &mut updated {
+                        unelide_uniform_repr_lifetimes(elem, next_lifetime);
+                    }
+                    *element_types = Rc::from(updated);
+                }
+            }
+        }
+        RsTypeKind::Pointer { pointee, .. } => {
+            unelide_uniform_repr_lifetimes(Rc::make_mut(pointee), next_lifetime);
+        }
+        RsTypeKind::Box { pointee: Some(pointee), .. } => {
+            unelide_uniform_repr_lifetimes(Rc::make_mut(pointee), next_lifetime);
+        }
+        RsTypeKind::ExistingRustType { type_args, .. } => {
+            let mut updated: Vec<RsTypeKind> = type_args.iter().cloned().collect();
+            for arg in &mut updated {
+                unelide_uniform_repr_lifetimes(arg, next_lifetime);
+            }
+            *type_args = Rc::from(updated);
+        }
+        RsTypeKind::BridgeType { bridge_type, .. } => match bridge_type {
+            BridgeRsTypeKind::StdOptional(inner) => {
+                unelide_uniform_repr_lifetimes(Rc::make_mut(inner), next_lifetime);
+            }
+            BridgeRsTypeKind::StdPair(first, second) => {
+                unelide_uniform_repr_lifetimes(Rc::make_mut(first), next_lifetime);
+                unelide_uniform_repr_lifetimes(Rc::make_mut(second), next_lifetime);
+            }
+            _ => {}
+        },
+        RsTypeKind::TypeAlias { lifetimes, underlying_type, .. } if lifetimes.is_empty() => {
+            unelide_uniform_repr_lifetimes(Rc::make_mut(underlying_type), next_lifetime);
+        }
+        _ => {}
+    }
+}
+
+fn count_elided_trait_param_lifetimes(ty: &RsTypeKind) -> usize {
+    match ty {
+        RsTypeKind::BridgeType { bridge_type, .. } => match bridge_type {
+            BridgeRsTypeKind::Callable(c) => {
+                usize::from(c.lifetime().is_some_and(Lifetime::is_elided))
+            }
+            BridgeRsTypeKind::AbslOptionalRef { inner, .. } => match inner.as_ref() {
+                RsTypeKind::Reference { referent, lifetime, .. } => {
+                    usize::from(lifetime.is_elided())
+                        + count_elided_uniform_repr_lifetimes(referent)
+                }
+                RsTypeKind::Pointer { pointee, .. } => count_elided_uniform_repr_lifetimes(pointee),
+                RsTypeKind::BridgeType {
+                    bridge_type:
+                        BridgeRsTypeKind::ProtoMessageBridge {
+                            kind: ProtoBridgeKind::View(lifetime) | ProtoBridgeKind::Mut(lifetime),
+                            ..
+                        },
+                    ..
+                } => usize::from(lifetime.is_elided()),
+                _ => 0,
+            },
+            BridgeRsTypeKind::StdOptional(inner) => count_elided_trait_param_lifetimes(inner),
+            BridgeRsTypeKind::StdPair(first, second) => {
+                count_elided_trait_param_lifetimes(first)
+                    + count_elided_trait_param_lifetimes(second)
+            }
+            _ => 0,
+        },
+        RsTypeKind::TypeAlias { underlying_type, .. } => {
+            count_elided_trait_param_lifetimes(underlying_type)
+        }
+        _ => 0,
+    }
+}
+
+fn unelide_trait_param_lifetimes_in_type(
+    ty: &mut RsTypeKind,
+    next_lifetime: &mut impl FnMut() -> Lifetime,
+) {
     match ty {
         RsTypeKind::BridgeType { bridge_type, .. } => match bridge_type {
             BridgeRsTypeKind::Callable(c) => {
                 if c.lifetime().is_some_and(Lifetime::is_elided)
                     && let Some(lt) = Rc::make_mut(c).lifetime_mut()
                 {
-                    *lt = Lifetime::new("__unelided");
+                    *lt = next_lifetime();
                 }
             }
+            BridgeRsTypeKind::AbslOptionalRef { inner, .. } => match Rc::make_mut(inner) {
+                RsTypeKind::Reference { referent, lifetime, .. } => {
+                    if lifetime.is_elided() {
+                        *lifetime = next_lifetime();
+                    }
+                    unelide_uniform_repr_lifetimes(Rc::make_mut(referent), next_lifetime);
+                }
+                RsTypeKind::Pointer { pointee, .. } => {
+                    unelide_uniform_repr_lifetimes(Rc::make_mut(pointee), next_lifetime);
+                }
+                RsTypeKind::BridgeType {
+                    bridge_type:
+                        BridgeRsTypeKind::ProtoMessageBridge {
+                            kind: ProtoBridgeKind::View(lifetime) | ProtoBridgeKind::Mut(lifetime),
+                            ..
+                        },
+                    ..
+                } if lifetime.is_elided() => {
+                    *lifetime = next_lifetime();
+                }
+                _ => {}
+            },
             BridgeRsTypeKind::StdOptional(inner) => {
-                unelide_borrowed_callable_lifetimes(Rc::make_mut(inner));
+                unelide_trait_param_lifetimes_in_type(Rc::make_mut(inner), next_lifetime);
             }
             BridgeRsTypeKind::StdPair(first, second) => {
-                unelide_borrowed_callable_lifetimes(Rc::make_mut(first));
-                unelide_borrowed_callable_lifetimes(Rc::make_mut(second));
+                unelide_trait_param_lifetimes_in_type(Rc::make_mut(first), next_lifetime);
+                unelide_trait_param_lifetimes_in_type(Rc::make_mut(second), next_lifetime);
             }
             _ => {}
         },
         RsTypeKind::TypeAlias { underlying_type, .. } => {
-            unelide_borrowed_callable_lifetimes(Rc::make_mut(underlying_type));
+            unelide_trait_param_lifetimes_in_type(Rc::make_mut(underlying_type), next_lifetime);
         }
         _ => {}
+    }
+}
+
+/// Replaces elided (`'_`) lifetimes on borrowed callables and `absl::optional_ref` inside `params`
+/// with named lifetimes so they can appear in trait impl headers (`From<...>`, `CtorNew<...>`,
+/// `UnpinAssign<...>`, `CcIndex<...>`, etc.), where an anonymous `&` or `'_` in a trait generic
+/// argument fails to compile or breaks method signature matching.
+fn unelide_trait_param_lifetimes(params: &mut [RsTypeKind]) {
+    let count: usize = params.iter().map(count_elided_trait_param_lifetimes).sum();
+    if count == 0 {
+        return;
+    }
+    let mut used_names: HashSet<Rc<str>> = params
+        .iter()
+        .flat_map(|p| p.lifetimes())
+        .filter(|lt| !lt.is_elided())
+        .map(|lt| lt.0)
+        .collect();
+    let use_index = count > 1 || used_names.contains("__unelided");
+    let mut next_index = 0usize;
+    let mut next_lifetime = || {
+        if !use_index && !used_names.contains("__unelided") {
+            let lt = Lifetime::new("__unelided");
+            used_names.insert(lt.0.clone());
+            lt
+        } else {
+            loop {
+                let idx = next_index;
+                next_index += 1;
+                let name = format!("__unelided_{idx}");
+                if !used_names.contains(name.as_str()) {
+                    let lt = Lifetime::new(&name);
+                    used_names.insert(lt.0.clone());
+                    return lt;
+                }
+            }
+        }
+    };
+    for param in params {
+        unelide_trait_param_lifetimes_in_type(param, &mut next_lifetime);
     }
 }
 
@@ -1406,12 +1645,6 @@ fn api_func_shape_for_constructor(
     }
     materialize_ctor_in_caller(func, param_types);
     let unsafe_params = issue_unsafe_constructor_errors(db, func, record, param_types, errors);
-
-    if param_types.len() > 1 {
-        for param in &mut param_types[1..] {
-            unelide_borrowed_callable_lifetimes(param);
-        }
-    }
 
     if !record.is_unpin() {
         let [_this, params @ ..] = param_types else {
@@ -1457,6 +1690,9 @@ fn api_func_shape_for_constructor(
                 _ => {}
             }
         }
+        // Run after the loop above so `unelide_trait_param_lifetimes` avoids colliding with any
+        // `'__unelided` names just assigned to sibling reference/alias parameters.
+        unelide_trait_param_lifetimes(params);
         // Check if there's still any elided lifetimes after the minimal transform above:
         for param in &params[..] {
             for lifetime in param.lifetimes() {
@@ -1482,6 +1718,10 @@ fn api_func_shape_for_constructor(
             force_const_reference_params: false,
         };
         return Some(ApiFuncShape { func_name: make_rs_ident("ctor_new"), impl_kind });
+    }
+
+    if param_types.len() > 1 {
+        unelide_trait_param_lifetimes(&mut param_types[1..]);
     }
 
     if unsafe_params.is_some() {
@@ -2247,6 +2487,9 @@ fn generate_func_body(
                         )
                     }
                 }
+                PassingConvention::AbslOptionalRef => {
+                    unreachable!("returning `absl::optional_ref` is not yet supported")
+                }
             };
             body = adjust_thunk_result_if_needed(impl_kind, return_type, body);
             // Rust 2024 requires that bodies of unsafe functions are not exempt from having unsafe
@@ -2339,17 +2582,6 @@ fn func_should_infer_lifetimes_of_references(func: &Func) -> bool {
                 }
             }
         }
-    }
-}
-
-fn is_thread_safe_record(db: &BindingsGenerator<'_>, ty: &CcType) -> bool {
-    match ty.variant() {
-        CcTypeVariant::Decl(id) => match db.find_untyped_decl(*id) {
-            Item::Record(record) => record.is_thread_safe(),
-            Item::TypeAlias(type_alias) => is_thread_safe_record(db, type_alias.underlying_type()),
-            _ => false,
-        },
-        _ => false,
     }
 }
 
@@ -2475,6 +2707,7 @@ fn rs_type_kinds_for_func(
                         // A by-value parameter can hold a bridged type; whether it does is
                         // up to the target's features.
                         requires_layout_compatible: false,
+                        is_optional_ref_element: false,
                     },
                 )
                 .and_then(|ty| {
@@ -2539,11 +2772,11 @@ fn rs_type_kinds_for_func(
                     is_param: false,
                     is_callable_param: false,
 
-                    have_reference_param: param_types.iter().any(|pt| {
-                        matches!(
-                            pt,
-                            RsTypeKind::Reference { .. } | RsTypeKind::RvalueReference { .. }
-                        )
+                    have_reference_param: param_types.iter().any(|pt| match pt.unalias() {
+                        RsTypeKind::Reference { .. } | RsTypeKind::RvalueReference { .. } => true,
+                        _ => {
+                            pt.as_absl_optional_ref().is_some_and(|(inner, _)| !inner.is_pointer())
+                        }
                     }),
                     assume_lifetimes: run_lifetime_transform,
                     allow_native_reference_return,
@@ -2551,6 +2784,7 @@ fn rs_type_kinds_for_func(
                     // A by-value return type can hold a bridged type; whether it does is up to
                     // the target's features.
                     requires_layout_compatible: false,
+                    is_optional_ref_element: false,
                 },
             )
             .and_then(|ty| {
@@ -2575,6 +2809,9 @@ fn rs_type_kinds_for_func(
                         "borrowed callable type `{}` cannot be used as a return type",
                         ty.display_cc_type_name_for_rs_type(),
                     );
+                }
+                if ty.contains_absl_optional_ref() {
+                    bail!("{ABSL_OPTIONAL_REF_RETURN_UNSUPPORTED_ERROR}");
                 }
                 Ok(ty)
             })
@@ -2718,7 +2955,9 @@ fn contains_unknown_existing_rust_type(rs_type_kind: &RsTypeKind) -> bool {
             BridgeRsTypeKind::Bridge { generic_types, .. } => {
                 generic_types.iter().any(contains_unknown_existing_rust_type)
             }
-            BridgeRsTypeKind::StdOptional(t) | BridgeRsTypeKind::C9Co { result_type: t, .. } => {
+            BridgeRsTypeKind::StdOptional(t)
+            | BridgeRsTypeKind::C9Co { result_type: t, .. }
+            | BridgeRsTypeKind::AbslOptionalRef { inner: t, .. } => {
                 contains_unknown_existing_rust_type(t)
             }
             BridgeRsTypeKind::StdPair(t1, t2) => {
@@ -3852,12 +4091,28 @@ fn function_signature(
     // TODO(b/331685208): instead, return `impl Ctor` directly from the method.
     if matches!(impl_kind, ImplKind::Trait { impl_for: ImplFor::RefT, .. })
         && !return_type.is_unpin()
-        && let Some(
+        && param_types.first().is_some_and(|p| {
+            matches!(
+                p,
+                RsTypeKind::Reference { lifetime, .. }
+                    | RsTypeKind::RvalueReference { lifetime, .. }
+                    if lifetime.is_elided()
+            )
+        })
+    {
+        let self_lifetime =
+            if param_types[1..].iter().flat_map(|p| p.lifetimes()).any(|lt| &*lt.0 == "__unelided")
+            {
+                Lifetime::new("__self_unelided")
+            } else {
+                Lifetime::new("__unelided")
+            };
+        if let Some(
             RsTypeKind::Reference { lifetime, .. } | RsTypeKind::RvalueReference { lifetime, .. },
         ) = param_types.first_mut()
-        && lifetime.is_elided()
-    {
-        *lifetime = Lifetime::new("__unelided");
+        {
+            *lifetime = self_lifetime;
+        }
     }
 
     let mut api_params = Vec::with_capacity(func.params().len());
@@ -3967,6 +4222,51 @@ fn function_signature(
                 api_params.push(quote! {#ident: #quoted_type_or_self});
                 thunk_args.push(quote! {::core::mem::transmute(#ident)});
             }
+            PassingConvention::AbslOptionalRef => {
+                let Some((inner, cpp_element_is_const)) = type_.as_absl_optional_ref() else {
+                    unreachable!(
+                        "AbslOptionalRef passing convention requires AbslOptionalRef type"
+                    );
+                };
+                api_params.push(quote! {#ident: #quoted_type_or_self});
+                let thunk_arg = match inner.unalias() {
+                    RsTypeKind::Pointer { .. }
+                    | RsTypeKind::BridgeType {
+                        bridge_type: BridgeRsTypeKind::ProtoMessageBridge { .. },
+                        ..
+                    } => quote! {#ident},
+                    RsTypeKind::Reference { referent, mutability, is_cref, .. } => {
+                        match (is_cref, mutability) {
+                            (true, Mutability::Const) => {
+                                if cpp_element_is_const {
+                                    quote! { ::core::option::Option::map_or(#ident, ::core::ptr::null(), ::cref::CRef::as_ptr) }
+                                } else {
+                                    quote! { ::core::option::Option::map_or(#ident, ::core::ptr::null_mut(), |r| ::cref::CRef::as_ptr(r).cast_mut()) }
+                                }
+                            }
+                            (true, Mutability::Mut) => {
+                                quote! { ::core::option::Option::map_or(#ident, ::core::ptr::null_mut(), ::cref::CMut::as_mut_ptr) }
+                            }
+                            (false, Mutability::Const) => {
+                                if cpp_element_is_const {
+                                    quote! { ::core::option::Option::map_or(#ident, ::core::ptr::null(), ::core::ptr::from_ref) }
+                                } else {
+                                    quote! { ::core::option::Option::map_or(#ident, ::core::ptr::null_mut(), |r| ::core::ptr::from_ref(r).cast_mut()) }
+                                }
+                            }
+                            (false, Mutability::Mut) => {
+                                if referent.is_unpin() {
+                                    quote! { ::core::option::Option::map_or(#ident, ::core::ptr::null_mut(), ::core::ptr::from_mut) }
+                                } else {
+                                    quote! { ::core::option::Option::map_or(#ident, ::core::ptr::null_mut(), |r| ::core::ptr::from_mut(::core::pin::Pin::into_inner_unchecked(r))) }
+                                }
+                            }
+                        }
+                    }
+                    _ => unreachable!("unexpected inner type in AbslOptionalRef"),
+                };
+                thunk_args.push(thunk_arg);
+            }
             PassingConvention::Void => {
                 unreachable!("parameter types should never be void")
             }
@@ -3996,9 +4296,18 @@ fn function_signature(
         }
     ) {
         // We manually set the container lifetime for indexing trait methods,
-        // so remove the `'__this` lifetime in this case.
-        lifetimes.retain(|l| &*l.0 != "__this");
-        lifetimes_including_impl.retain(|l| &*l.0 != "__this");
+        // so remove the `'__this` lifetime in this case. When `assume_lifetimes` is off,
+        // `func` was still lifetime-transformed for indexing, so drop any lifetimes from
+        // `func.lifetime_inputs()` (such as an `absl::optional_ref` parameter's lifetime)
+        // that do not appear in the lowered Rust signature.
+        let used_lifetimes: Option<HashSet<Lifetime>> = (!assume_lifetimes).then(|| {
+            param_types.iter().flat_map(|p| p.lifetimes()).chain(return_type.lifetimes()).collect()
+        });
+        let keep = |l: &Lifetime| {
+            &*l.0 != "__this" && used_lifetimes.as_ref().is_none_or(|used| used.contains(l))
+        };
+        lifetimes.retain(keep);
+        lifetimes_including_impl.retain(keep);
     } else if matches!(func.cc_name(), ir::UnqualifiedIdentifier::ConversionOperator) {
         let used_lifetimes: HashSet<Lifetime> =
             param_types.iter().flat_map(|p| p.lifetimes()).chain(return_type.lifetimes()).collect();
