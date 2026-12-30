@@ -12,6 +12,10 @@ load(
     "LIBC_HEADERS",
     "NON_APPLE_LIBC_HEADERS",
 )
+load(
+    "//support/internal:rust_config.bzl",
+    "select_rust_crate_features",
+)
 
 package(default_applicable_licenses = ["//:license"])
 
@@ -20,6 +24,7 @@ bindings_for_toolchain_headers(
     compatible_with = [
         "//buildenv/target:non_prod",
     ],
+    crate_features = select_rust_crate_features(),
     extra_hdrs = ["//support/cc_std_impl:crubit_internal_helper_headers"],
     extra_rs_srcs = [
         "//support/cc_std_impl:extra_rs_srcs_for_cc_std",
