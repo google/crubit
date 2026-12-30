@@ -235,6 +235,13 @@ class Importer final : public ImportContext {
   bool IsAlwaysInstantiate(
       const clang::ClassTemplateSpecializationDecl& spec_decl) const;
 
+  // Returns true if `decl` is a method that isn't imported together with its
+  // record. Importing a method of a class template specialization instantiates
+  // the method, so this is only done for specializations that ask for it (see
+  // `IsAlwaysInstantiate`). Constructors, destructors and `operator=` are
+  // always imported.
+  bool IsMethodImportedOnDemand(const clang::Decl& decl) const;
+
   // Returns true if `file` was loaded from a precompiled header module.
   bool IsFileLoadedFromModule(clang::FileEntryRef file) const;
 

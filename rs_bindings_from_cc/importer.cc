@@ -826,10 +826,6 @@ static std::vector<const clang::CXXRecordDecl*> GetDemotedDefinitions(
 std::vector<clang::Decl*> Importer::GetCanonicalChildren(
     const clang::DeclContext& decl_context, bool load_external) const {
   std::vector<clang::Decl*> result;
-  const auto* spec_decl =
-      llvm::dyn_cast<clang::ClassTemplateSpecializationDecl>(&decl_context);
-  bool is_always_instantiate =
-      spec_decl == nullptr || IsAlwaysInstantiate(*spec_decl);
   // With header modules, the implicit special members of a merged class
   // definition can be lexically declared only in a definition that Clang
   // demoted to a declaration: e.g. a template instantiation whose implicit
@@ -886,15 +882,6 @@ std::vector<clang::Decl*> Importer::GetCanonicalChildren(
   for (clang::Decl* decl : children) {
     if (!load_external && decl->isFromASTFile()) continue;
     if (decls_from_macro_parsing_.contains(decl)) continue;
-    if (!is_always_instantiate) {
-      if (auto* method_decl = llvm::dyn_cast<clang::CXXMethodDecl>(decl)) {
-        if (!llvm::isa<clang::CXXConstructorDecl>(decl) &&
-            !llvm::isa<clang::CXXDestructorDecl>(decl) &&
-            method_decl->getOverloadedOperator() != clang::OO_Equal) {
-          continue;
-        }
-      }
-    }
     // Bubble anonymous enum constants up so that they are imported as if they
     // were top-level constants.
     if (const auto* enum_decl = llvm::dyn_cast<clang::EnumDecl>(decl)) {
@@ -1517,7 +1504,7 @@ std::vector<ItemId> Importer::ImportInheritedFriendOperators(
   }
 
   // The members of class template specializations are only imported
-  // selectively (see `GetCanonicalChildren`). For simplicity, inherited
+  // selectively (see `IsMethodImportedOnDemand`). For simplicity, inherited
   // operators are not imported for them, nor for records nested in them.
   if (IsFullClassTemplateSpecializationOrChild(record_decl)) return {};
 
@@ -2122,8 +2109,23 @@ bool Importer::EnclosingRecordMatches(
   return false;
 }
 
+bool Importer::IsMethodImportedOnDemand(const clang::Decl& decl) const {
+  const auto* method_decl = clang::dyn_cast<clang::CXXMethodDecl>(&decl);
+  if (method_decl == nullptr ||
+      clang::isa<clang::CXXConstructorDecl, clang::CXXDestructorDecl>(
+          method_decl) ||
+      method_decl->getOverloadedOperator() == clang::OO_Equal) {
+    return false;
+  }
+  const auto* spec_decl =
+      clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(
+          method_decl->getParent());
+  return spec_decl != nullptr && !IsAlwaysInstantiate(*spec_decl);
+}
+
 bool Importer::ShouldImportEagerlyDecl(clang::Decl& decl, bool is_record) {
   return ShouldImportEagerly(decl, is_record, *this) &&
+         !IsMethodImportedOnDemand(decl) &&
          (is_record || !EnclosingRecordMatches(decl, /*import_parent=*/true,
                                                ItemHasMembersWithoutBindings));
 }

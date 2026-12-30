@@ -5547,6 +5547,31 @@ fn test_record_items() {
     );
 }
 
+/// A comment in a method body is not a free comment of the record, even if the method doesn't get
+/// bindings (here: because `MyTemplate` isn't annotated with `crubit_always_instantiate`).
+#[gtest]
+fn test_comment_in_method_without_bindings_is_not_free_comment() {
+    let proto = ir_proto_from_cc(
+        r#"
+        template <typename T>
+        struct MyTemplate {
+          // A free comment
+
+          int Method() const {
+            // A comment in the body of Method
+            return 42;
+          }
+        };
+        using MyAlias = MyTemplate<int>;"#,
+    )
+    .unwrap();
+
+    let ir = ir_testing::make_test_ir(&proto).unwrap();
+
+    let comments = ir.comments().map(|c| c.text().to_string()).collect_vec();
+    expect_eq!(comments, ["A free comment"]);
+}
+
 #[gtest]
 fn test_namespaces() {
     let proto = ir_proto_from_cc(

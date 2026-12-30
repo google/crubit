@@ -313,8 +313,6 @@ impl Default for MySpecializedInstantiation {
     }
 }
 
-// A non-static member function in a specialization.
-
 // error: class `OuterTemplate` could not be bound
 //   Class templates are not yet supported
 
