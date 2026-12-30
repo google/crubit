@@ -269,7 +269,7 @@ struct TupleAbi {
         [&](auto&&... args) {
           return std::apply(
               [&](auto&&... abis) {
-                (std::move(abis).Encode(args, encoder), ...);
+                (std::move(abis).Encode(std::move(args), encoder), ...);
               },
               std::move(abis));
         },
