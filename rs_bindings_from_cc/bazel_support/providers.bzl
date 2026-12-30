@@ -37,6 +37,8 @@ generated Rust bindings of this C++ target.
         "crubit_target": "The label (string) that `extract_cpp` used for the embedded C++ in " +
                          "`srcs`, passed to rustc as `CRUBIT_TARGET`. Empty if the embedded C++ " +
                          "isn't extracted.",
+        "format_generated_bindings": "Whether to format generated `*_rust_api_impl.cc` and " +
+                                     "`*_rust_api.rs` files with `clang-format` and `rustfmt`.",
     },
 )
 

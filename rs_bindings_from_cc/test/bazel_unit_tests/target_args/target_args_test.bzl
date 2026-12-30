@@ -588,13 +588,21 @@ def _test_cpp_deps_target_args_are_local():
     )
 
 _SKIP_DEPENDENCY_FUNCTION_BODIES_FLAG = "--skip_dependency_function_bodies"
+_FORMATTER_FLAGS = (
+    "--clang_format_exe_path",
+    "--rustfmt_exe_path",
+    "--rustfmt_config_path",
+)
 
-def _get_header_analysis_argv(target_under_test):
+def _get_header_analysis_action(target_under_test):
     return [
         a
         for a in target_under_test[ActionsInfo].actions
         if a.mnemonic in ("CppHeaderAnalysis", "RustBindingsFromCc")
-    ][0].argv
+    ][0]
+
+def _get_header_analysis_argv(target_under_test):
+    return _get_header_analysis_action(target_under_test).argv
 
 def _skip_dependency_function_bodies_default_test_impl(ctx):
     env = analysistest.begin(ctx)
@@ -639,6 +647,123 @@ def _test_skip_dependency_function_bodies():
         target_under_test = ":somelib_with_aspect",
     )
 
+def _format_generated_bindings_default_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    action = _get_header_analysis_action(analysistest.target_under_test(env))
+    input_paths = {f.path: True for f in action.inputs.to_list()}
+    for flag in _FORMATTER_FLAGS:
+        asserts.true(env, flag in action.argv, "expected {} in argv".format(flag))
+        flag_value = action.argv[action.argv.index(flag) + 1]
+        asserts.true(env, flag_value in input_paths, "expected {} in inputs".format(flag_value))
+
+    return analysistest.end(env)
+
+format_generated_bindings_default_test = crubit_make_analysis_test(
+    _format_generated_bindings_default_test_impl,
+)
+
+def _format_generated_bindings_disabled_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target_under_test = analysistest.target_under_test(env)
+    action = _get_header_analysis_action(target_under_test)
+    for flag in _FORMATTER_FLAGS:
+        asserts.equals(
+            env,
+            [],
+            [arg for arg in action.argv if arg.startswith(flag)],
+        )
+    inputs = action.inputs.to_list()
+    asserts.equals(
+        env,
+        [],
+        [f.path for f in inputs if f.basename == "rustfmt.toml"],
+    )
+    if action.mnemonic == "CppHeaderAnalysis":
+        asserts.equals(
+            env,
+            [],
+            [f.path for f in inputs if "clang-format" in f.basename or "rustfmt" in f.basename],
+        )
+
+    # Skipping the `native.alias` fast path must still preserve default `supported` features.
+    expected_suffix = ":" + target_under_test.label.name.removesuffix("_with_aspect")
+    self_args = [
+        x
+        for x in _get_target_args(target_under_test)
+        if x["t"].endswith(expected_suffix)
+    ]
+    asserts.equals(env, 1, len(self_args))
+    asserts.true(env, "supported" in self_args[0].get("f", []))
+
+    return analysistest.end(env)
+
+format_generated_bindings_disabled_test = crubit_make_analysis_test(
+    _format_generated_bindings_disabled_test_impl,
+)
+
+def _test_format_generated_bindings():
+    cc_library(
+        name = "somelib_with_default_formatting",
+        hdrs = ["someheader.h"],
+        aspect_hints = [":somelib_with_default_formatting_rust.hint"],
+        tags = ["manual"],
+    )
+    rust_api_from_cpp(
+        name = "somelib_with_default_formatting_rust",
+        cpp_target = ":somelib_with_default_formatting",
+        tags = ["manual"],
+    )
+    attach_aspect(
+        name = "somelib_with_default_formatting_with_aspect",
+        dep = ":somelib_with_default_formatting",
+    )
+    format_generated_bindings_default_test(
+        name = "format_generated_bindings_default_test",
+        target_under_test = ":somelib_with_default_formatting_with_aspect",
+    )
+
+    cc_library(
+        name = "somelib_without_formatting",
+        hdrs = ["someheader.h"],
+        aspect_hints = [":somelib_without_formatting_rust.hint"],
+        tags = ["manual"],
+    )
+    rust_api_from_cpp(
+        name = "somelib_without_formatting_rust",
+        cpp_target = ":somelib_without_formatting",
+        format_generated_bindings = False,
+        tags = ["manual"],
+    )
+    attach_aspect(
+        name = "somelib_without_formatting_with_aspect",
+        dep = ":somelib_without_formatting",
+    )
+    format_generated_bindings_disabled_test(
+        name = "format_generated_bindings_disabled_test",
+        target_under_test = ":somelib_without_formatting_with_aspect",
+    )
+
+    cc_library(
+        name = "somelib_without_formatting_select",
+        hdrs = ["someheader.h"],
+        aspect_hints = [":somelib_without_formatting_select_rust.hint"],
+        tags = ["manual"],
+    )
+    rust_api_from_cpp(
+        name = "somelib_without_formatting_select_rust",
+        cpp_target = ":somelib_without_formatting_select",
+        format_generated_bindings = select({"//conditions:default": False}),
+        tags = ["manual"],
+    )
+    attach_aspect(
+        name = "somelib_without_formatting_select_with_aspect",
+        dep = ":somelib_without_formatting_select",
+    )
+    format_generated_bindings_disabled_test(
+        name = "format_generated_bindings_select_disabled_test",
+        target_under_test = ":somelib_without_formatting_select_with_aspect",
+    )
+
 def target_args_test(name):
     """Sets up rust_bindings_from_cc_aspect test suite.
 
@@ -656,6 +781,7 @@ def target_args_test(name):
     _test_virtual_include_headers_in_target_args()
     _test_cpp_deps_target_args_are_local()
     _test_skip_dependency_function_bodies()
+    _test_format_generated_bindings()
 
     native.test_suite(
         name = name,
@@ -673,5 +799,8 @@ def target_args_test(name):
             ":cpp_deps_target_args_are_local_test",
             ":skip_dependency_function_bodies_default_test",
             ":skip_dependency_function_bodies_disabled_test",
+            ":format_generated_bindings_default_test",
+            ":format_generated_bindings_disabled_test",
+            ":format_generated_bindings_select_disabled_test",
         ],
     )

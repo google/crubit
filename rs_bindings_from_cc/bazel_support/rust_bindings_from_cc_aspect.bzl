@@ -193,6 +193,12 @@ def _get_rustc_env_files(aspect_ctx):
             env_files.extend(getattr(hint[AdditionalRustSrcsProviderInfo], "rustc_env_files", []))
     return collections.uniq(env_files)
 
+def _get_format_generated_bindings(aspect_ctx):
+    for hint in aspect_ctx.rule.attr.aspect_hints:
+        if AdditionalRustSrcsProviderInfo in hint and not getattr(hint[AdditionalRustSrcsProviderInfo], "format_generated_bindings", True):
+            return False
+    return True
+
 def _get_rustc_env(aspect_ctx, extra_rs_srcs):
     """Returns the rustc env for the bindings crate.
 
@@ -704,6 +710,7 @@ def _rust_bindings_from_cc_aspect_impl(target, ctx):
         use_label_encoded_names_for_deps = use_label_encoded_names_for_deps,
         exported_cc_infos = [target[CcInfo]],
         support_cc_infos = cpp_deps + _get_support_cc_infos(binding_infos),
+        format_generated_bindings = _get_format_generated_bindings(ctx),
     )
 
 def _propagation_predicate(ctx):
