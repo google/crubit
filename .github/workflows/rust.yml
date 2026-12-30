@@ -82,7 +82,9 @@ jobs:
       # the state of the other.
       fail-fast: false
       matrix:
-        project: [cmake/cpp_api_from_rust, cmake/rust_api_from_cpp, cmake_demo]
+        # cmake/rust_api_from_cpp needs rs_bindings_from_cc, so it runs as a
+        # fixture in cmake_bindings_test instead.
+        project: [cmake/cpp_api_from_rust, cmake_demo]
 
     steps:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -119,6 +121,91 @@ jobs:
         cmake --build build --parallel
         cd build
         ctest --output-on-failure --parallel 2
+    - name: Show sccache stats
+      if: steps.setup.outputs.sccache_enabled == 'true' && always()
+      run: sccache --show-stats
+
+  # Builds rs_bindings_from_cc once, with CMake's default setup (an official
+  # LLVM release), for cmake_bindings_test.
+  cmake_rs_bindings_from_cc:
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        persist-credentials: false
+    - name: Setup CI
+      id: setup
+      uses: ./.github/actions/setup_ci
+      with:
+        gcp_sa_key: ${{ secrets.GCP_SA_KEY }}
+        sccache: 'true'
+    - name: "Build rs_bindings_from_cc using CMake"
+      run: |
+        cmake -S cmake/rs_bindings_from_cc -B cmake_build -G Ninja $LAUNCHER_FLAGS
+        cmake --build cmake_build
+    # Fixtures need the binary and the builtin headers of the Clang it was
+    # built with (CRUBIT_CLANG_RESOURCE_DIR).
+    - name: Stage rs_bindings_from_cc and its Clang resource directory
+      run: |
+        mkdir -p staged/clang_resource_dir
+        cp cmake_build/bin/rs_bindings_from_cc staged/
+        resource_dir=$(cmake_build/_deps/crubit_llvm-src/bin/clang -print-resource-dir)
+        cp -r "$resource_dir/include" staged/clang_resource_dir/
+        staged/rs_bindings_from_cc --help > /dev/null
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: cmake_rs_bindings_from_cc
+        path: staged/
+        if-no-files-found: error
+        retention-days: 1
+    - name: Show sccache stats
+      if: steps.setup.outputs.sccache_enabled == 'true' && always()
+      run: sccache --show-stats
+
+  # Runs the Crubit CMake module tests (cmake/test), each fixture using the
+  # rs_bindings_from_cc built by cmake_rs_bindings_from_cc.
+  cmake_bindings_test:
+
+    needs: cmake_rs_bindings_from_cc
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        persist-credentials: false
+    - name: Setup CI
+      id: setup
+      uses: ./.github/actions/setup_ci
+      with:
+        gcp_sa_key: ${{ secrets.GCP_SA_KEY }}
+        # Fixtures don't forward LAUNCHER_FLAGS, but CMake and Cargo read the
+        # CMAKE_*_COMPILER_LAUNCHER and RUSTC_WRAPPER variables it exports.
+        sccache: 'true'
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: cmake_rs_bindings_from_cc
+        path: ${{ runner.temp }}/rs_bindings_from_cc
+    # Crubit requires the C++ code it binds to be built against libc++.
+    - name: Install libc++
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends libc++-dev libc++abi-dev
+    - name: Test CMake bindings
+      env:
+        TOOL_DIR: ${{ runner.temp }}/rs_bindings_from_cc
+      run: |
+        # Artifacts don't keep file permissions.
+        chmod +x "$TOOL_DIR/rs_bindings_from_cc"
+        cmake -S cmake/test -B cmake_test_build -G Ninja \
+          -DCMAKE_CXX_COMPILER=clang++ \
+          -DCMAKE_CXX_FLAGS=-stdlib=libc++ \
+          -DCRUBIT_RS_BINDINGS_FROM_CC="$TOOL_DIR/rs_bindings_from_cc" \
+          -DCRUBIT_CLANG_RESOURCE_DIR="$TOOL_DIR/clang_resource_dir"
+        ctest --test-dir cmake_test_build --output-on-failure --parallel 4
     - name: Show sccache stats
       if: steps.setup.outputs.sccache_enabled == 'true' && always()
       run: sccache --show-stats
@@ -246,7 +333,7 @@ jobs:
   ci-status:
 
     if: always()
-    needs: [cargo_test, cmake, bazel_example, bazel_bridge, bazel_test]
+    needs: [bazel_bridge, bazel_example, bazel_test, cargo_test, cmake, cmake_bindings_test, cmake_rs_bindings_from_cc]
     runs-on: ubuntu-latest
 
     steps:
