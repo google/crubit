@@ -687,6 +687,7 @@ impl Drop for FnPayload {
 ///
 /// The fields before `callable` are layout-compatible with `rs::internal::RustCallableHeader`,
 /// through which the `rs::Fn` invokes and destroys the callable.
+#[cfg(feature = "alloc")]
 #[repr(C)]
 pub struct RustCallable<T> {
     invoker: *const core::ffi::c_void,
@@ -694,6 +695,7 @@ pub struct RustCallable<T> {
     callable: T,
 }
 
+#[cfg(feature = "alloc")]
 impl<T> RustCallable<T> {
     /// Moves `callable` to the heap, and returns the pointer that owns it.
     ///
@@ -732,6 +734,7 @@ impl<T> RustCallable<T> {
 ///
 /// - `size` must be non-zero.
 /// - `align` must be a power of two.
+#[cfg(feature = "alloc")]
 #[cfg_attr(not(test), unsafe(no_mangle))]
 pub unsafe extern "C" fn crubit_alloc(size: usize, align: usize) -> *mut u8 {
     let layout = match ::core::alloc::Layout::from_size_align(size, align) {
@@ -753,6 +756,7 @@ pub unsafe extern "C" fn crubit_alloc(size: usize, align: usize) -> *mut u8 {
 /// - `ptr` must denote a block of memory currently allocated via `crubit_alloc` (or
 ///   `crubit_realloc`).
 /// - `size` and `align` must match the size and alignment used to allocate `ptr`.
+#[cfg(feature = "alloc")]
 #[cfg_attr(not(test), unsafe(no_mangle))]
 pub unsafe extern "C" fn crubit_dealloc(ptr: *mut u8, size: usize, align: usize) {
     if let Ok(layout) = ::core::alloc::Layout::from_size_align(size, align) {
@@ -770,6 +774,7 @@ pub unsafe extern "C" fn crubit_dealloc(ptr: *mut u8, size: usize, align: usize)
 ///   `crubit_realloc`).
 /// - `old_size` and `old_align` must match the size and alignment used to allocate `ptr`.
 /// - `new_size` must be non-zero.
+#[cfg(feature = "alloc")]
 #[cfg_attr(not(test), unsafe(no_mangle))]
 pub unsafe extern "C" fn crubit_realloc(
     ptr: *mut u8,

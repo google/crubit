@@ -8,10 +8,12 @@
 
 // TODO(b/572850571): Evaluate splitting runtime support libraries based on global
 // allocator requirements (alloc vs pure core).
+#[cfg(feature = "alloc")]
 extern crate alloc;
 
 pub mod array;
 pub mod bridge;
+#[cfg(feature = "alloc")]
 pub mod dyn_erased_future;
 pub mod erased_future;
 pub mod hash;

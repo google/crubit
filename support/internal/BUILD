@@ -21,6 +21,10 @@ cc_library(
     ],
     compatible_with = ["//buildenv/target:non_prod"],
     copts = ["-Wshadow"],
+    defines = select({
+        "@platforms//os:none": ["CRUBIT_NO_STDIO"],
+        "//conditions:default": [],
+    }),
     visibility = [
         "//visibility:public",
     ],
