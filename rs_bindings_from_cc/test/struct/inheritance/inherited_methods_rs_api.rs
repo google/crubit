@@ -424,6 +424,387 @@ pub mod derived {
     }
 }
 
+/// Base class methods hidden by a derived or intermediate class (b/600186948).
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
+#[cfi_encoding = "10HiddenBase"]
+#[repr(C)]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=HiddenBase")]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
+pub struct HiddenBase {
+    __non_field_data: [::core::mem::MaybeUninit<u8>; 1],
+}
+unsafe impl ::cxx::ExternType for HiddenBase {
+    type Id = ::cxx::type_id!("HiddenBase");
+    type Kind = ::cxx::kind::Trivial;
+}
+forward_declare::unsafe_define!(forward_declare::symbol!("HiddenBase"), crate::HiddenBase);
+impl HiddenBase {
+    #[inline(always)]
+    pub fn Value() -> ::ffi_11::c_int {
+        unsafe { self::hidden_base::Value() }
+    }
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { self::hidden_base::Unhidden() }
+    }
+}
+
+impl Default for HiddenBase {
+    #[inline(always)]
+    fn default() -> Self {
+        let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+        unsafe {
+            crate::detail::__rust_thunk___ZN10HiddenBaseC1Ev(&raw mut tmp as *mut _);
+            tmp.assume_init()
+        }
+    }
+}
+
+pub mod hidden_base {
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Value() -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZN10HiddenBase5ValueEv() }
+    }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZN10HiddenBase8UnhiddenEv() }
+    }
+}
+
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
+#[cfi_encoding = "12HidingMiddle"]
+#[repr(C)]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=HidingMiddle")]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
+pub struct HidingMiddle {
+    __non_field_data: [::core::mem::MaybeUninit<u8>; 1],
+}
+/// Cannot infer `Send` because:
+/// * base class subobjects are not represented as Rust fields
+impl !Send for HidingMiddle {}
+/// Cannot infer `Sync` because:
+/// * base class subobjects are not represented as Rust fields
+impl !Sync for HidingMiddle {}
+unsafe impl ::cxx::ExternType for HidingMiddle {
+    type Id = ::cxx::type_id!("HidingMiddle");
+    type Kind = ::cxx::kind::Trivial;
+}
+forward_declare::unsafe_define!(forward_declare::symbol!("HidingMiddle"), crate::HidingMiddle);
+impl HidingMiddle {
+    #[inline(always)]
+    pub fn Value() -> ::ffi_11::c_int {
+        unsafe { self::hiding_middle::Value() }
+    }
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { self::hiding_middle::Unhidden() }
+    }
+}
+
+impl Default for HidingMiddle {
+    #[inline(always)]
+    fn default() -> Self {
+        let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+        unsafe {
+            crate::detail::__rust_thunk___ZN12HidingMiddleC1Ev(&raw mut tmp as *mut _);
+            tmp.assume_init()
+        }
+    }
+}
+
+unsafe impl oops::Inherits<crate::HiddenBase> for crate::HidingMiddle {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::HiddenBase {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::HiddenBase }
+    }
+}
+
+pub mod hiding_middle {
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Value() -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZN12HidingMiddle5ValueEv() }
+    }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZN10HiddenBase8UnhiddenEv() }
+    }
+}
+
+/// `HidingLeaf` inherits `HidingMiddle::Value`, which hides `HiddenBase::Value`.
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
+#[cfi_encoding = "10HidingLeaf"]
+#[repr(C)]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=HidingLeaf")]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
+pub struct HidingLeaf {
+    __non_field_data: [::core::mem::MaybeUninit<u8>; 1],
+}
+/// Cannot infer `Send` because:
+/// * base class subobjects are not represented as Rust fields
+impl !Send for HidingLeaf {}
+/// Cannot infer `Sync` because:
+/// * base class subobjects are not represented as Rust fields
+impl !Sync for HidingLeaf {}
+unsafe impl ::cxx::ExternType for HidingLeaf {
+    type Id = ::cxx::type_id!("HidingLeaf");
+    type Kind = ::cxx::kind::Trivial;
+}
+forward_declare::unsafe_define!(forward_declare::symbol!("HidingLeaf"), crate::HidingLeaf);
+impl HidingLeaf {
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { self::hiding_leaf::Unhidden() }
+    }
+    #[inline(always)]
+    pub fn Value() -> ::ffi_11::c_int {
+        unsafe { self::hiding_leaf::Value() }
+    }
+}
+
+impl Default for HidingLeaf {
+    #[inline(always)]
+    fn default() -> Self {
+        let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+        unsafe {
+            crate::detail::__rust_thunk___ZN10HidingLeafC1Ev(&raw mut tmp as *mut _);
+            tmp.assume_init()
+        }
+    }
+}
+
+unsafe impl oops::Inherits<crate::HidingMiddle> for crate::HidingLeaf {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::HidingMiddle {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::HidingMiddle }
+    }
+}
+
+unsafe impl oops::Inherits<crate::HiddenBase> for crate::HidingLeaf {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::HiddenBase {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::HiddenBase }
+    }
+}
+
+pub mod hiding_leaf {
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZN10HiddenBase8UnhiddenEv() }
+    }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Value() -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZN12HidingMiddle5ValueEv() }
+    }
+}
+
+/// `BlockedMiddle` is not `Copy` (protected destructor), so `BlockedLeaf`
+/// (which is `Copy`) cannot upcast to it; `HiddenBase::Value` must still stay
+/// hidden on `BlockedLeaf`.
+#[cfi_encoding = "13BlockedMiddle"]
+#[repr(C)]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=BlockedMiddle")]
+pub struct BlockedMiddle {
+    __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 1],
+}
+/// Cannot infer `Send` because:
+/// * base class subobjects are not represented as Rust fields
+impl !Send for BlockedMiddle {}
+/// Cannot infer `Sync` because:
+/// * base class subobjects are not represented as Rust fields
+impl !Sync for BlockedMiddle {}
+unsafe impl ::cxx::ExternType for BlockedMiddle {
+    type Id = ::cxx::type_id!("BlockedMiddle");
+    type Kind = ::cxx::kind::Trivial;
+}
+forward_declare::unsafe_define!(forward_declare::symbol!("BlockedMiddle"), crate::BlockedMiddle);
+impl BlockedMiddle {
+    #[inline(always)]
+    pub fn Value() -> ::ffi_11::c_int {
+        unsafe { self::blocked_middle::Value() }
+    }
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { self::blocked_middle::Unhidden() }
+    }
+}
+
+#[diagnostic::on_unimplemented(
+    message = "binding generation for function failed\n`BlockedMiddle` can't be used by-value because it has a non-public or deleted destructor"
+)]
+pub trait BindingFailedFor_ZN13BlockedMiddleC1Ev {}
+impl Default for BlockedMiddle
+where
+    for<'error> &'error (): BindingFailedFor_ZN13BlockedMiddleC1Ev,
+{
+    #[inline(always)]
+    fn default() -> Self {
+        #![allow(unused_variables)]
+        unreachable!(
+            "This impl can never be instantiated. \
+                    If this message appears at runtime, please report a crubit.rs-bug."
+        )
+    }
+}
+
+#[diagnostic::on_unimplemented(
+    message = "binding generation for function failed\n`BlockedMiddle` can't be used by-value because it has a non-public or deleted destructor"
+)]
+pub trait BindingFailedFor_ZN13BlockedMiddleC1ERKS_ {}
+impl Clone for BlockedMiddle
+where
+    for<'error> &'error (): BindingFailedFor_ZN13BlockedMiddleC1ERKS_,
+{
+    #[inline(always)]
+    fn clone<'__param_0>(&'__param_0 self) -> Self {
+        #![allow(unused_variables)]
+        unreachable!(
+            "This impl can never be instantiated. \
+                    If this message appears at runtime, please report a crubit.rs-bug."
+        )
+    }
+}
+
+impl<'__param_0> ::ctor::UnpinAssign<&'__param_0 Self> for BlockedMiddle {
+    #[inline(always)]
+    fn unpin_assign<'__this>(&'__this mut self, __param_0: &'__param_0 Self) {
+        unsafe {
+            crate::detail::__rust_thunk___ZN13BlockedMiddleaSERKS_(self, __param_0);
+        }
+    }
+}
+
+unsafe impl oops::Inherits<crate::HiddenBase> for crate::BlockedMiddle {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::HiddenBase {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::HiddenBase }
+    }
+}
+
+pub mod blocked_middle {
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Value() -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZN13BlockedMiddle5ValueEv() }
+    }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZN10HiddenBase8UnhiddenEv() }
+    }
+}
+
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
+#[cfi_encoding = "11BlockedLeaf"]
+#[repr(C)]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=BlockedLeaf")]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
+pub struct BlockedLeaf {
+    __non_field_data: [::core::mem::MaybeUninit<u8>; 1],
+}
+/// Cannot infer `Send` because:
+/// * base class subobjects are not represented as Rust fields
+impl !Send for BlockedLeaf {}
+/// Cannot infer `Sync` because:
+/// * base class subobjects are not represented as Rust fields
+impl !Sync for BlockedLeaf {}
+unsafe impl ::cxx::ExternType for BlockedLeaf {
+    type Id = ::cxx::type_id!("BlockedLeaf");
+    type Kind = ::cxx::kind::Trivial;
+}
+forward_declare::unsafe_define!(forward_declare::symbol!("BlockedLeaf"), crate::BlockedLeaf);
+impl BlockedLeaf {
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { self::blocked_leaf::Unhidden() }
+    }
+}
+
+impl Default for BlockedLeaf {
+    #[inline(always)]
+    fn default() -> Self {
+        let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+        unsafe {
+            crate::detail::__rust_thunk___ZN11BlockedLeafC1Ev(&raw mut tmp as *mut _);
+            tmp.assume_init()
+        }
+    }
+}
+
+// 'BlockedLeaf' cannot be upcasted to 'BlockedMiddle' because 'BlockedMiddle' may have interior mutability, but 'BlockedLeaf' represents it as immutable bytes (b/481405536).
+
+unsafe impl oops::Inherits<crate::HiddenBase> for crate::BlockedLeaf {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::HiddenBase {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::HiddenBase }
+    }
+}
+
+pub mod blocked_leaf {
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZN10HiddenBase8UnhiddenEv() }
+    }
+}
+
+// error: class `TemplateHidingMiddle` could not be bound
+//   Class templates are not yet supported
+
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
+#[cfi_encoding = "18TemplateHidingLeaf"]
+#[repr(C)]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=TemplateHidingLeaf")]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
+pub struct TemplateHidingLeaf {
+    __non_field_data: [::core::mem::MaybeUninit<u8>; 1],
+}
+/// Cannot infer `Send` because:
+/// * base class subobjects are not represented as Rust fields
+impl !Send for TemplateHidingLeaf {}
+/// Cannot infer `Sync` because:
+/// * base class subobjects are not represented as Rust fields
+impl !Sync for TemplateHidingLeaf {}
+unsafe impl ::cxx::ExternType for TemplateHidingLeaf {
+    type Id = ::cxx::type_id!("TemplateHidingLeaf");
+    type Kind = ::cxx::kind::Trivial;
+}
+forward_declare::unsafe_define!(
+    forward_declare::symbol!("TemplateHidingLeaf"),
+    crate::TemplateHidingLeaf
+);
+impl TemplateHidingLeaf {
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { self::template_hiding_leaf::Unhidden() }
+    }
+}
+
+impl Default for TemplateHidingLeaf {
+    #[inline(always)]
+    fn default() -> Self {
+        let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+        unsafe {
+            crate::detail::__rust_thunk___ZN18TemplateHidingLeafC1Ev(&raw mut tmp as *mut _);
+            tmp.assume_init()
+        }
+    }
+}
+
+unsafe impl oops::Inherits<crate::HiddenBase> for crate::TemplateHidingLeaf {
+    unsafe fn upcast_ptr(derived: *const Self) -> *const crate::HiddenBase {
+        unsafe { (derived as *const _ as *const u8).offset(0) as *const crate::HiddenBase }
+    }
+}
+
+pub mod template_hiding_leaf {
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Unhidden() -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZN10HiddenBase8UnhiddenEv() }
+    }
+}
+
 mod detail {
     #[allow(unused_imports)]
     use super::*;
@@ -456,6 +837,21 @@ mod detail {
         >(
             a: &'a crate::Derived,
         ) -> ::ffi_11::c_int;
+        pub(crate) unsafe fn __rust_thunk___ZN10HiddenBaseC1Ev(__this: *mut ::core::ffi::c_void);
+        pub(crate) unsafe fn __rust_thunk___ZN10HiddenBase5ValueEv() -> ::ffi_11::c_int;
+        pub(crate) unsafe fn __rust_thunk___ZN10HiddenBase8UnhiddenEv() -> ::ffi_11::c_int;
+        pub(crate) unsafe fn __rust_thunk___ZN12HidingMiddleC1Ev(__this: *mut ::core::ffi::c_void);
+        pub(crate) unsafe fn __rust_thunk___ZN12HidingMiddle5ValueEv() -> ::ffi_11::c_int;
+        pub(crate) unsafe fn __rust_thunk___ZN10HidingLeafC1Ev(__this: *mut ::core::ffi::c_void);
+        pub(crate) unsafe fn __rust_thunk___ZN13BlockedMiddleaSERKS_<'__param_0, '__this>(
+            __this: &'__this mut crate::BlockedMiddle,
+            __param_0: &'__param_0 crate::BlockedMiddle,
+        ) -> &'__this mut crate::BlockedMiddle;
+        pub(crate) unsafe fn __rust_thunk___ZN13BlockedMiddle5ValueEv() -> ::ffi_11::c_int;
+        pub(crate) unsafe fn __rust_thunk___ZN11BlockedLeafC1Ev(__this: *mut ::core::ffi::c_void);
+        pub(crate) unsafe fn __rust_thunk___ZN18TemplateHidingLeafC1Ev(
+            __this: *mut ::core::ffi::c_void,
+        );
     }
 }
 
@@ -473,4 +869,33 @@ const _: () = {
     assert!(::core::mem::align_of::<crate::Derived>() == 1);
     static_assertions::assert_impl_all!(crate::Derived: Copy,Clone);
     static_assertions::assert_not_impl_any!(crate::Derived: Drop);
+
+    assert!(::core::mem::size_of::<crate::HiddenBase>() == 1);
+    assert!(::core::mem::align_of::<crate::HiddenBase>() == 1);
+    static_assertions::assert_impl_all!(crate::HiddenBase: Copy,Clone);
+    static_assertions::assert_not_impl_any!(crate::HiddenBase: Drop);
+
+    assert!(::core::mem::size_of::<crate::HidingMiddle>() == 1);
+    assert!(::core::mem::align_of::<crate::HidingMiddle>() == 1);
+    static_assertions::assert_impl_all!(crate::HidingMiddle: Copy,Clone);
+    static_assertions::assert_not_impl_any!(crate::HidingMiddle: Drop);
+
+    assert!(::core::mem::size_of::<crate::HidingLeaf>() == 1);
+    assert!(::core::mem::align_of::<crate::HidingLeaf>() == 1);
+    static_assertions::assert_impl_all!(crate::HidingLeaf: Copy,Clone);
+    static_assertions::assert_not_impl_any!(crate::HidingLeaf: Drop);
+
+    assert!(::core::mem::size_of::<crate::BlockedMiddle>() == 1);
+    assert!(::core::mem::align_of::<crate::BlockedMiddle>() == 1);
+    static_assertions::assert_not_impl_any!(crate::BlockedMiddle: Copy,Drop);
+
+    assert!(::core::mem::size_of::<crate::BlockedLeaf>() == 1);
+    assert!(::core::mem::align_of::<crate::BlockedLeaf>() == 1);
+    static_assertions::assert_impl_all!(crate::BlockedLeaf: Copy,Clone);
+    static_assertions::assert_not_impl_any!(crate::BlockedLeaf: Drop);
+
+    assert!(::core::mem::size_of::<crate::TemplateHidingLeaf>() == 1);
+    assert!(::core::mem::align_of::<crate::TemplateHidingLeaf>() == 1);
+    static_assertions::assert_impl_all!(crate::TemplateHidingLeaf: Copy,Clone);
+    static_assertions::assert_not_impl_any!(crate::TemplateHidingLeaf: Drop);
 };

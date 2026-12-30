@@ -45,6 +45,7 @@
 #include "clang/Basic/LLVM.h"
 #include "clang/Basic/OperatorKinds.h"
 #include "clang/Basic/Specifiers.h"
+#include "clang/Sema/Lookup.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/FunctionExtras.h"
 #include "llvm/ADT/STLExtras.h"
@@ -1914,9 +1915,30 @@ std::vector<crubit::ffi::Field> CXXRecordDeclImporter::ImportFields(
   return fields;
 }
 
+// Returns true if C++ name lookup in `derived` doesn't find `method`, a public
+// method of a base class, because it is hidden, ambiguous, or inaccessible.
+static bool IsHiddenInDerivedClass(clang::Sema& sema,
+                                   const clang::CXXMethodDecl& method,
+                                   clang::CXXRecordDecl& derived) {
+  clang::LookupResult result(sema, method.getDeclName(), derived.getLocation(),
+                             clang::Sema::LookupMemberName);
+  result.suppressDiagnostics();
+  sema.LookupQualifiedName(result, &derived);
+  if (result.isAmbiguous()) return true;
+  for (auto it = result.begin(); it != result.end(); ++it) {
+    // `getUnderlyingDecl` looks through `using Base::Method;`.
+    if (it.getAccess() == clang::AS_public &&
+        (*it)->getUnderlyingDecl()->getCanonicalDecl() ==
+            method.getCanonicalDecl()) {
+      return false;
+    }
+  }
+  return true;
+}
+
 std::vector<crubit::ffi::BaseClass>
 CXXRecordDeclImporter::GetUnambiguousPublicBases(
-    const clang::CXXRecordDecl& record_decl) const {
+    clang::CXXRecordDecl& record_decl) const {
   // This function is unfortunate: the only way to correctly get information
   // about the bases is lookupInBases. It runs a complex O(N^3) algorithm for
   // e.g. correctly determining virtual base paths, etc.
@@ -1927,9 +1949,7 @@ CXXRecordDeclImporter::GetUnambiguousPublicBases(
   llvm::SmallPtrSet<const clang::CXXRecordDecl*, 4> seen;
   std::vector<crubit::ffi::BaseClass> bases;
   clang::CXXBasePaths paths;
-  // the const cast is a common pattern, apparently, see e.g.
-  // https://clang.llvm.org/doxygen/CXXInheritance_8cpp_source.html#l00074
-  paths.setOrigin(const_cast<clang::CXXRecordDecl*>(&record_decl));
+  paths.setOrigin(&record_decl);
 
   auto next_class = [&]() {
     const clang::CXXRecordDecl* found = nullptr;
@@ -1992,6 +2012,23 @@ CXXRecordDeclImporter::GetUnambiguousPublicBases(
       base_class.set_base_record_id(ictx_.GenerateItemId(*base_record_decl));
       if (offset.has_value()) {
         base_class.set_offset(*offset);
+      }
+      // TODO(b/601822849): Remove this check if inherited methods are forwarded
+      // across targets.
+      if (ictx_.IsFromCurrentTarget(*base_record_decl)) {
+        for (const clang::CXXMethodDecl* method : base_record_decl->methods()) {
+          // Constructors and destructors aren't inherited. Looking up a
+          // conversion function can instantiate the conversion function
+          // templates of `record_decl`, which can fail.
+          if (method->isImplicit() || method->getAccess() != clang::AS_public ||
+              clang::isa<clang::CXXConstructorDecl, clang::CXXDestructorDecl,
+                         clang::CXXConversionDecl>(method)) {
+            continue;
+          }
+          if (IsHiddenInDerivedClass(ictx_.sema_, *method, record_decl)) {
+            base_class.add_hidden_methods(ictx_.GenerateItemId(*method));
+          }
+        }
       }
       bases.push_back(std::move(base_class));
       break;

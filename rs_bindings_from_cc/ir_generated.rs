@@ -105,6 +105,7 @@ macro_rules! __proto_call_setter {
     ($msg:ident, has_private_pointer_or_reference_fields, $($arg:tt)*) => { $msg.set_has_private_pointer_or_reference_fields($($arg)*) };
     ($msg:ident, has_template_argument_lifetime, $($arg:tt)*) => { $msg.set_has_template_argument_lifetime($($arg)*) };
     ($msg:ident, has_virtual_bases, $($arg:tt)*) => { $msg.set_has_virtual_bases($($arg)*) };
+    ($msg:ident, hidden_methods, $($arg:tt)*) => { $msg.set_hidden_methods($($arg)*) };
     ($msg:ident, id, $($arg:tt)*) => { $msg.set_id($($arg)*) };
     ($msg:ident, ident, $($arg:tt)*) => { $msg.set_ident($($arg)*) };
     ($msg:ident, identifier, $($arg:tt)*) => { $msg.set_identifier($($arg)*) };
@@ -2062,11 +2063,12 @@ mod __defs {
     }
 
     #[repr(C)]
-    #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+    #[derive(Clone, PartialEq, Eq, Hash)]
     pub struct BaseClass {
         pub has_bits: u64,
         pub base_record_id: ItemId,
         pub offset: i64,
+        pub hidden_methods: FfiVec<ItemId>,
     }
 
     impl core::fmt::Debug for BaseClass {
@@ -2074,6 +2076,7 @@ mod __defs {
             f.debug_struct("BaseClass")
                 .field("base_record_id", &self.base_record_id)
                 .field("offset", &self.offset())
+                .field("hidden_methods", &self.hidden_methods)
                 .finish()
         }
     }
@@ -2092,6 +2095,7 @@ mod __defs {
             has_bits: 0,
             base_record_id: ItemId::EMPTY,
             offset: 0,
+            hidden_methods: FfiVec::EMPTY,
         };
         pub fn base_record_id(&self) -> ItemId {
             self.base_record_id
@@ -2106,6 +2110,9 @@ mod __defs {
         pub fn offset(&self) -> Option<i64> {
             self.has_offset().then(|| self.offset)
         }
+        pub fn hidden_methods(&self) -> &[ItemId] {
+            self.hidden_methods.as_slice()
+        }
         pub fn set_base_record_id(&mut self, val: ItemId) -> &mut ItemId {
             self.base_record_id = val;
             &mut self.base_record_id
@@ -2114,6 +2121,9 @@ mod __defs {
             self.has_bits |= 0x1;
             self.offset = val;
             &mut self.offset
+        }
+        pub fn set_hidden_methods(&mut self, val: FfiVec<ItemId>) {
+            self.hidden_methods = val;
         }
     }
 

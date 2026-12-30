@@ -1040,6 +1040,20 @@ impl ToTokens for RecordType {
     }
 }
 
+impl BaseClass {
+    /// Returns whether the derived class inherits `method`, a method of this base class.
+    ///
+    /// Hidden methods don't count as inherited, but they are only known if the base class is from
+    /// the current target.
+    pub fn is_method_inherited(&self, method: &Func) -> bool {
+        // Constructors and destructors are not inherited as methods in C++ (even if renamed to an
+        // identifier via `CRUBIT_RUST_NAME`).
+        !method.cc_name().is_constructor()
+            && !method.cc_name().is_destructor()
+            && !self.hidden_methods().contains(&method.id())
+    }
+}
+
 impl TemplateSpecialization {
     pub fn new_for_testing(defining_target: BazelLabel, kind: TemplateSpecializationKind) -> Self {
         Self { defining_target, kind }

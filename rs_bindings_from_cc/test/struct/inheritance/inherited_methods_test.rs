@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use googletest::{expect_eq, expect_true, gtest};
-use inherited_methods::{hidden_friend, same_name_as_friend_of_derived, Base, Derived};
+use inherited_methods::{
+    hidden_friend, same_name_as_friend_of_derived, Base, BlockedLeaf, Derived, HidingLeaf,
+    TemplateHidingLeaf,
+};
 
 #[gtest]
 fn test_inherits_has_bindings() {
@@ -48,4 +51,16 @@ fn test_hidden_friend_of_derived_does_not_hide_inherited_method() {
     let derived = Derived::default();
     expect_eq!(derived.same_name_as_friend_of_derived(), 1);
     expect_eq!(same_name_as_friend_of_derived(&derived), 2);
+}
+
+#[gtest]
+fn test_inherited_methods_respect_name_hiding() {
+    // `HidingMiddle::Value` hides `HiddenBase::Value` and is inherited by `HidingLeaf`.
+    expect_eq!(HidingLeaf::Value(), 2);
+    expect_eq!(HidingLeaf::Unhidden(), 10);
+
+    // Unhidden base methods are still inherited even when another method is hidden
+    // by a non-upcastable or template-specialization intermediate base.
+    expect_eq!(BlockedLeaf::Unhidden(), 10);
+    expect_eq!(TemplateHidingLeaf::Unhidden(), 10);
 }

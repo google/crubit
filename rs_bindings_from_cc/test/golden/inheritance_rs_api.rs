@@ -846,6 +846,14 @@ unsafe impl ::cxx::ExternType for MethodDerived {
 }
 forward_declare::unsafe_define!(forward_declare::symbol!("MethodDerived"), crate::MethodDerived);
 impl MethodDerived {
+    #[inline(always)]
+    pub fn Colliding1<'__this>(&'__this mut self) {
+        unsafe {
+            self::method_derived::Colliding1(unsafe {
+                &mut *oops::RawUpcast::<_>::raw_upcast(self as *mut _)
+            })
+        }
+    }
     /// # Safety
     ///
     /// The caller must ensure that the following unsafe arguments are not misused by the function:
@@ -899,6 +907,11 @@ unsafe impl oops::Inherits<crate::MethodBase2> for crate::MethodDerived {
 }
 
 pub mod method_derived {
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn Colliding1<'__this>(__this: &'__this mut crate::MethodBase1) {
+        unsafe { crate::detail::__rust_thunk___ZN11MethodBase110Colliding1Ev(__this) }
+    }
     /// # Safety
     ///
     /// The caller must ensure that the following unsafe arguments are not misused by the function:

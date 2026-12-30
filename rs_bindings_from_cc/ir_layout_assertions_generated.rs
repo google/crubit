@@ -284,10 +284,11 @@ const _: () = {
 #[rustfmt::skip]
 #[cfg(target_pointer_width = "64")]
 const _: () = {
-    assert!(core::mem::size_of::<ir::ir_generated::BaseClass>() == 24);
+    assert!(core::mem::size_of::<ir::ir_generated::BaseClass>() == 48);
     assert!(core::mem::align_of::<ir::ir_generated::BaseClass>() == 8);
     assert!(core::mem::offset_of!(ir::ir_generated::BaseClass, base_record_id) == 8);
     assert!(core::mem::offset_of!(ir::ir_generated::BaseClass, offset) == 16);
+    assert!(core::mem::offset_of!(ir::ir_generated::BaseClass, hidden_methods) == 24);
 };
 
 #[rustfmt::skip]

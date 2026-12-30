@@ -350,6 +350,10 @@ pub(crate) fn schema() -> Schema {
             base_record_id: ItemId,
             #[optional]
             offset: I64,
+            // Public methods of the base class that C++ doesn't find by name in the derived class,
+            // because they are hidden, ambiguous, or inaccessible there. Empty if the base class is
+            // from another target.
+            hidden_methods: Vec(ItemId),
         }
         struct SizeAlign {
             size: Usize,

@@ -9413,3 +9413,47 @@ fn test_cold_and_hot_attributes_are_ignored() {
         expect_eq!(func.unknown_attr(), None, "expected {name} to have unknown_attr=None");
     }
 }
+
+#[gtest]
+fn test_base_class_hidden_methods() {
+    let proto = ir_proto_from_cc(
+        r#"
+        struct Base {
+          static int Hidden() { return 1; }
+          static int Visible() { return 2; }
+        };
+        struct Middle : public Base {
+          static int Hidden() { return 3; }
+        };
+        struct Leaf : public Middle {};
+        "#,
+    )
+    .unwrap();
+    let ir = make_test_ir(&proto).unwrap();
+    let base_record = retrieve_record(&ir, "Base");
+    let middle_record = retrieve_record(&ir, "Middle");
+    let leaf_record = retrieve_record(&ir, "Leaf");
+
+    let base_hidden_id = base_record
+        .children()
+        .iter()
+        .find_map(|item| match item {
+            Item::Func(f) if *f.rs_name() == "Hidden" => Some(f.id()),
+            _ => None,
+        })
+        .unwrap();
+
+    let middle_base = leaf_record
+        .unambiguous_public_bases()
+        .iter()
+        .find(|b| b.base_record_id() == middle_record.id())
+        .unwrap();
+    expect_eq!(middle_base.hidden_methods(), &[]);
+
+    let grand_base = leaf_record
+        .unambiguous_public_bases()
+        .iter()
+        .find(|b| b.base_record_id() == base_record.id())
+        .unwrap();
+    expect_eq!(grand_base.hidden_methods(), &[base_hidden_id]);
+}

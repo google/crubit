@@ -292,8 +292,10 @@ To get inherited methods, add `//features:oo_casting` to the
 
 *   The derived struct gets the public methods, including static methods, of its
     public base classes, so `derived.IsValid()` works in Rust. This only covers
-    base classes defined in the same `cc_library` as the derived class, and
-    leaves out methods whose name comes from more than one base class.
+    base classes defined in the same `cc_library` as the derived class
+    (b/601822849). As in C++, it leaves out methods that are unreachable or
+    ambiguous, and you may still need to upcast to call methods from a base
+    class.
 
 *   The derived struct implements `oops::Inherits<Base>` for each public base
     class, including base classes from other `cc_library` targets. Rust code can

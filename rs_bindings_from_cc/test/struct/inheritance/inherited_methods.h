@@ -50,4 +50,38 @@ struct Derived : Base {
   friend int same_name_as_friend_of_derived(const Derived& a) { return 2; }
 };
 
+// Base class methods hidden by a derived or intermediate class (b/600186948).
+struct HiddenBase {
+  static int Value() { return 1; }
+  static int Unhidden() { return 10; }
+};
+
+struct HidingMiddle : public HiddenBase {
+  static int Value() { return 2; }
+};
+
+// `HidingLeaf` inherits `HidingMiddle::Value`, which hides `HiddenBase::Value`.
+struct HidingLeaf : public HidingMiddle {};
+
+// `BlockedMiddle` is not `Copy` (protected destructor), so `BlockedLeaf`
+// (which is `Copy`) cannot upcast to it; `HiddenBase::Value` must still stay
+// hidden on `BlockedLeaf`.
+struct BlockedMiddle : public HiddenBase {
+  static int Value() { return 3; }
+
+ protected:
+  ~BlockedMiddle() = default;
+};
+
+struct BlockedLeaf : public BlockedMiddle {};
+
+// Own methods of a template specialization without `CRUBIT_ALWAYS_INSTANTIATE`
+// have no bindings, but still hide `HiddenBase::Value`.
+template <typename T>
+struct TemplateHidingMiddle : public HiddenBase {
+  static int Value() { return 4; }
+};
+
+struct TemplateHidingLeaf : public TemplateHidingMiddle<int> {};
+
 #endif  // THIRD_PARTY_CRUBIT_RS_BINDINGS_FROM_CC_TEST_STRUCT_INHERITANCE_INHERITED_METHODS_H_

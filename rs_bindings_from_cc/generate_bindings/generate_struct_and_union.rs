@@ -212,13 +212,9 @@ fn collect_unqualified_member_functions_from_all_bases(
                     if !can_forward_inherited_members_from_base(db, record, base_record) {
                         return vec![];
                     }
-                    // Constructors and destructors are not inherited as methods in C++ (even if
-                    // renamed to an identifier via `CRUBIT_RUST_NAME`).
                     db.collect_unqualified_member_functions(base_record.clone())
                         .iter()
-                        .filter(|func| {
-                            !func.cc_name().is_constructor() && !func.cc_name().is_destructor()
-                        })
+                        .filter(|func| base_class.is_method_inherited(func))
                         .cloned()
                         .collect()
                 }
@@ -324,7 +320,7 @@ fn can_forward_inherited_members_from_base(
     let Ok(base_type) = upcast_base(db, record, base_record) else {
         return false;
     };
-    // TODO(b/416658904): Support forwarding from base records owned by another target.
+    // TODO(b/601822849): Support forwarding from base records owned by another target.
     // Base records owned by another target (such as `preferred_name` template specializations)
     // do not emit thunks in the current crate.
     if !db.ir().is_current_target(base_record.as_ref().owning_target()) {

@@ -1192,10 +1192,15 @@ struct CRUBIT_FFI_TRIVIAL_ABI BaseClass {
   void clear_offset() { has_bits_ &= ~0x1ULL; offset_ = {}; }
   int64_t offset() const { return offset_; }
   void set_offset(int64_t value) { has_bits_ |= 0x1ULL; offset_ = value; }
+  const FfiVec<::crubit::ffi::ItemId>& hidden_methods() const { return hidden_methods_; }
+  FfiVec<::crubit::ffi::ItemId>* mutable_hidden_methods() { return &hidden_methods_; }
+  void clear_hidden_methods() { hidden_methods_.clear(); }
+  void add_hidden_methods(::crubit::ffi::ItemId value) { hidden_methods_.push_back(value); }
   friend bool operator==(const BaseClass&, const BaseClass&) = default;
   uint64_t has_bits_ = 0;
   ::crubit::ffi::ItemId base_record_id_{};
   int64_t offset_{};
+  FfiVec<::crubit::ffi::ItemId> hidden_methods_{};
 };
 
 struct CRUBIT_FFI_TRIVIAL_ABI SizeAlign {
@@ -3926,7 +3931,7 @@ static_assert(
 static_assert(std::is_standard_layout_v<BaseClass>);
 static_assert(
   sizeof(size_t) != 8 ||
-  (sizeof(BaseClass) == 24 &&
+  (sizeof(BaseClass) == 48 &&
     alignof(BaseClass) == 8));
 static_assert(
   sizeof(size_t) != 8 ||
@@ -3936,6 +3941,10 @@ static_assert(
   sizeof(size_t) != 8 ||
   offsetof(BaseClass, offset_) ==
     16);
+static_assert(
+  sizeof(size_t) != 8 ||
+  offsetof(BaseClass, hidden_methods_) ==
+    24);
 static_assert(std::is_standard_layout_v<SizeAlign>);
 static_assert(
   sizeof(size_t) != 8 ||

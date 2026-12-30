@@ -4212,3 +4212,270 @@ fn test_oo_casting_blocks_bridged_base() -> Result<()> {
     );
     Ok(())
 }
+
+/// Regression tests for b/600186948: base class methods hidden by a member in a
+/// derived or intermediate class must not be forwarded onto the derived struct,
+/// even when the hiding member has no bindings.
+#[gtest]
+fn test_oo_casting_hidden_by_template_specialization() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct Base {
+          static int Value() { return 1; }
+          static int Unhidden() { return 10; }
+        };
+        template <typename T>
+        struct Derived : public Base {
+          static int Value() { return 2; }
+        };
+        using DerivedInt = Derived<int>;
+
+        template <typename T>
+        struct Middle : public Base {
+          static int Value() { return 3; }
+        };
+        struct Leaf : public Middle<int> {};
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! { impl DerivedInt { ... pub fn Unhidden() -> ::ffi_11::c_int ... } }
+    );
+    assert_rs_not_matches!(rs_api, quote! { impl DerivedInt { ... fn Value ... } });
+    assert_rs_matches!(
+        rs_api,
+        quote! { impl Leaf { ... pub fn Unhidden() -> ::ffi_11::c_int ... } }
+    );
+    assert_rs_not_matches!(rs_api, quote! { impl Leaf { ... fn Value ... } });
+    Ok(())
+}
+
+#[gtest]
+fn test_oo_casting_hidden_by_unimported_derived_member() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct Base {
+          static int FromTemplate() { return 1; }
+          static int FromPrivate() { return 1; }
+          static int FromDeleted() { return 1; }
+          static int FromField() { return 1; }
+          static int FromStaticMember() { return 1; }
+          static int FromEnumerator() { return 1; }
+          static int FromNestedType() { return 1; }
+          static int FromPrivateUsing() { return 1; }
+          static int Unhidden() { return 10; }
+        };
+        struct Derived : public Base {
+          template <typename T>
+          static int FromTemplate(T) { return 2; }
+          static int FromDeleted() = delete;
+          int FromField;
+          static constexpr int FromStaticMember = 2;
+          enum { FromEnumerator = 2 };
+          struct FromNestedType {};
+         private:
+          static int FromPrivate() { return 2; }
+          using Base::FromPrivateUsing;
+        };
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! { impl Derived { ... pub fn Unhidden() -> ::ffi_11::c_int ... } }
+    );
+    assert_rs_not_matches!(rs_api, quote! { impl Derived { ... fn FromTemplate ... } });
+    assert_rs_not_matches!(rs_api, quote! { impl Derived { ... fn FromPrivate ... } });
+    assert_rs_not_matches!(rs_api, quote! { impl Derived { ... fn FromDeleted ... } });
+    assert_rs_not_matches!(rs_api, quote! { impl Derived { ... fn FromField ... } });
+    assert_rs_not_matches!(rs_api, quote! { impl Derived { ... fn FromStaticMember ... } });
+    assert_rs_not_matches!(rs_api, quote! { impl Derived { ... fn FromEnumerator ... } });
+    assert_rs_not_matches!(rs_api, quote! { impl Derived { ... fn FromNestedType ... } });
+    assert_rs_not_matches!(rs_api, quote! { impl Derived { ... fn FromPrivateUsing ... } });
+    Ok(())
+}
+
+#[gtest]
+fn test_oo_casting_hidden_by_non_upcastable_middle() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct CopyBase {
+          static int Value() { return 1; }
+          static int Unhidden() { return 10; }
+        };
+        struct BlockedMiddle : public CopyBase {
+          static int Value() { return 2; }
+         protected:
+          ~BlockedMiddle() = default;
+        };
+        struct BlockedLeaf : public BlockedMiddle {};
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! { impl BlockedLeaf { ... pub fn Unhidden() -> ::ffi_11::c_int ... } }
+    );
+    assert_rs_not_matches!(rs_api, quote! { impl BlockedLeaf { ... fn Value ... } });
+    Ok(())
+}
+
+#[gtest]
+fn test_oo_casting_inherits_middle_method_hiding_base() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct Base {
+          static int Value() { return 1; }
+        };
+        struct Middle : public Base {
+          static bool Value() { return true; }
+        };
+        struct Leaf : public Middle {};
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl Leaf {
+                ...
+                pub fn Value() -> bool {
+                    unsafe { self::leaf::Value() }
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_oo_casting_diamond_hiding_and_ambiguity() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct A {
+          int Value() const { return 1; }
+        };
+        struct NonVirtualB : public A {
+          bool Value() const { return true; }
+        };
+        struct NonVirtualC : public A {};
+        struct NonVirtualD : public NonVirtualB, public NonVirtualC {};
+
+        struct VirtualB : public virtual A {
+          bool Value() const { return true; }
+        };
+        struct VirtualC : public virtual A {};
+        struct VirtualD : public VirtualB, public VirtualC {};
+        "#,
+    )?
+    .rs_api;
+    // In non-virtual diamond, `NonVirtualB::Value` and `NonVirtualC`'s `A::Value` are ambiguous.
+    assert_rs_not_matches!(rs_api, quote! { impl NonVirtualD { ... fn Value ... } });
+    assert_rs_not_matches!(rs_api, quote! { pub mod non_virtual_d { ... fn Value ... } });
+    // In virtual diamond, `VirtualB::Value` dominates `A::Value`.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub mod virtual_d {
+                ...
+                pub unsafe fn Value(__this: *const crate::VirtualB) -> bool {
+                    unsafe { crate::detail::...(__this) }
+                }
+            }
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
+fn test_oo_casting_hidden_base_call_method_does_not_collide_with_operator_call() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct Base {
+          static int call() { return 1; }
+        };
+        struct Derived : public Base {
+          int operator()() const { return 2; }
+         private:
+          static int call() { return 3; }
+        };
+        "#,
+    )?
+    .rs_api;
+    // `Base::call` is hidden by `Derived::call`, so `Derived::operator()` binds as `call`
+    // rather than being disambiguated to `call_`.
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            impl Derived {
+                ...
+                pub unsafe fn call(__this: *const Self) -> ::ffi_11::c_int ...
+            }
+        }
+    );
+    assert_rs_not_matches!(rs_api, quote! { fn call_ });
+    Ok(())
+}
+
+#[gtest]
+fn test_oo_casting_inherits_methods_named_by_using_declarations() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        struct Base {
+          int Value() const { return 1; }
+        };
+        struct Derived : public Base {
+          using Base::Value;
+        };
+        struct Leaf : public Derived {};
+
+        struct Other {
+          bool Value() const { return true; }
+        };
+        struct DerivedFromTwo : public Base, public Other {
+          using Other::Value;
+        };
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! { impl Derived { ... fn Value(__this: *const Self) -> ::ffi_11::c_int ... } }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! { impl Leaf { ... fn Value(__this: *const Self) -> ::ffi_11::c_int ... } }
+    );
+    assert_rs_matches!(
+        rs_api,
+        quote! { impl DerivedFromTwo { ... fn Value(__this: *const Self) -> bool ... } }
+    );
+    Ok(())
+}
+
+/// Looking up `Base::operator int` in `Derived` would instantiate `Fail<int>`, and then fail for
+/// the whole target.
+#[gtest]
+fn test_oo_casting_does_not_look_up_conversion_functions() -> Result<()> {
+    let rs_api = generate_bindings_tokens_from_cc(
+        r#"
+        template <typename T>
+        struct Fail {
+          static_assert(sizeof(T) == 0);
+          using Type = int;
+        };
+        struct Base {
+          operator int() const { return 1; }
+          static int Value() { return 1; }
+        };
+        struct Derived : public Base {
+          template <typename T, typename U = typename Fail<T>::Type>
+          operator T() const;
+        };
+        "#,
+    )?
+    .rs_api;
+    assert_rs_matches!(rs_api, quote! { impl Derived { ... pub fn Value ... } });
+    Ok(())
+}

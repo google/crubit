@@ -38,7 +38,7 @@ class CXXRecordDeclImporter : public DeclImporterBase<clang::CXXRecordDecl> {
  private:
   std::vector<crubit::ffi::Field> ImportFields(clang::CXXRecordDecl*);
   std::vector<crubit::ffi::BaseClass> GetUnambiguousPublicBases(
-      const clang::CXXRecordDecl& record_decl) const;
+      clang::CXXRecordDecl& record_decl) const;
   std::optional<Identifier> GetTranslatedFieldName(
       const clang::FieldDecl* field);
 
