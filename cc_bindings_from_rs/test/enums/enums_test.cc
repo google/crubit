@@ -7,6 +7,7 @@
 #include <type_traits>
 
 #include "gtest/gtest.h"
+#include "support/rs/enum.h"
 
 namespace {
 
@@ -72,29 +73,23 @@ TEST(EnumsTest, TestDrop) {
   // variant.
   int p = 1;
   {
-    DropMe d;
-    d.tag = DropMe::Tag::C;
-    d.C.p = &p;
+    DropMe d = DropMe::C::Make(&p);
+    (void)d;
   }
   EXPECT_EQ(p, 2);
 
-  // Do the same, but now we change the tag.
+  // Dropping a non-C variant does not touch anything.
   int q = 1;
   {
-    DropMe d;
-    d.tag = DropMe::Tag::C;
-    d.C.p = &q;
-
-    d.tag = DropMe::Tag::A;
+    DropMe d = DropMe::A::Make(0);
+    (void)d;
   }
   EXPECT_EQ(q, 1);
 }
 
 TEST(EnumsTest, TestCloneCount) {
   int x = 1;
-  CloneCount c;
-  c.tag = CloneCount::Tag::A;
-  c.A.p = &x;
+  CloneCount c = CloneCount::A::Make(&x);
 
   // Clone triggers the increment of x.
   CloneCount c2 = c;
@@ -162,9 +157,10 @@ TEST(EnumsTest, TestIntReprWithSingleNoPayloadVariant) {
 }
 
 TEST(EnumsTest, TestReprCWithSingleNoPayloadVariant) {
-  auto e = ReprCWithSingleNoPayloadVariant::MakeSingleVariant();
+  auto e = ReprCWithSingleNoPayloadVariant::SingleVariant::Make();
   EXPECT_TRUE(e.is_single_variant());
-  EXPECT_EQ(e.tag, ReprCWithSingleNoPayloadVariant::Tag::SingleVariant);
+  EXPECT_TRUE(
+      rs::holds_alternative<ReprCWithSingleNoPayloadVariant::SingleVariant>(e));
 }
 
 TEST(EnumsTest, TestRustReprWithSingleTuplePayloadVariant) {
@@ -178,22 +174,26 @@ TEST(EnumsTest, TestQrError) {
 }
 
 TEST(EnumsTest, TestReprCWithExtremeDiscriminants) {
-  constexpr auto e_minus_one = ReprCWithExtremeDiscriminants::MakeMinusOne();
-  constexpr auto e_minus_two = ReprCWithExtremeDiscriminants::MakeMinusTwo();
+  constexpr auto e_minus_one = ReprCWithExtremeDiscriminants::MinusOne::Make();
+  constexpr auto e_minus_two = ReprCWithExtremeDiscriminants::MinusTwo::Make();
   EXPECT_TRUE(e_minus_one.is_minus_one());
   EXPECT_FALSE(e_minus_one.is_minus_two());
-  EXPECT_EQ(e_minus_one.tag, ReprCWithExtremeDiscriminants::Tag::MinusOne);
+  EXPECT_TRUE(rs::holds_alternative<ReprCWithExtremeDiscriminants::MinusOne>(
+      e_minus_one));
 
   EXPECT_TRUE(e_minus_two.is_minus_two());
   EXPECT_FALSE(e_minus_two.is_minus_one());
-  EXPECT_EQ(e_minus_two.tag, ReprCWithExtremeDiscriminants::Tag::MinusTwo);
+  EXPECT_TRUE(rs::holds_alternative<ReprCWithExtremeDiscriminants::MinusTwo>(
+      e_minus_two));
 
-  constexpr auto e_min = ReprCWithExtremeDiscriminants::MakeMinI32();
-  constexpr auto e_max = ReprCWithExtremeDiscriminants::MakeMaxI32();
+  constexpr auto e_min = ReprCWithExtremeDiscriminants::MinI32::Make();
+  constexpr auto e_max = ReprCWithExtremeDiscriminants::MaxI32::Make();
   EXPECT_TRUE(e_min.is_min_i32());
-  EXPECT_EQ(e_min.tag, ReprCWithExtremeDiscriminants::Tag::MinI32);
+  EXPECT_TRUE(
+      rs::holds_alternative<ReprCWithExtremeDiscriminants::MinI32>(e_min));
   EXPECT_TRUE(e_max.is_max_i32());
-  EXPECT_EQ(e_max.tag, ReprCWithExtremeDiscriminants::Tag::MaxI32);
+  EXPECT_TRUE(
+      rs::holds_alternative<ReprCWithExtremeDiscriminants::MaxI32>(e_max));
 }
 
 TEST(EnumsTest, TestNegReprIntEnum) {
@@ -267,17 +267,17 @@ TEST(EnumsTest, TestParamNameCollisions) {
 TEST(EnumsVariantAlignmentTest, WideTagNarrowAlignment) {
   // `#[repr(C, i64)]`: on x86-32 the tag is 8 bytes but only 4-byte aligned, so
   // the payload offset (8) is larger than the enum's alignment (4).
-  auto e = WideTagNarrowAlignment::MakeA(1, 2);
-  EXPECT_EQ(e.tag, WideTagNarrowAlignment::Tag::A);
-  EXPECT_EQ(e.A.__field0, 1);
-  EXPECT_EQ(e.A.__field1, 2);
+  auto e = WideTagNarrowAlignment::A::Make(1, 2);
+  auto* a = rs::get_if<WideTagNarrowAlignment::A>(&e);
+  ASSERT_NE(a, nullptr);
+  EXPECT_EQ(a->__field0, 1);
+  EXPECT_EQ(a->__field1, 2);
 
-  e.A.__field0 = 10;
-  e.A.__field1 = 20;
+  a->__field0 = 10;
+  a->__field1 = 20;
   EXPECT_EQ(e.sum(), 30);
 
-  e.tag = WideTagNarrowAlignment::Tag::B;
-  e.B.__field0 = 7;
+  e = WideTagNarrowAlignment::B::Make(7);
   EXPECT_EQ(e.sum(), 7);
 }
 
@@ -296,31 +296,33 @@ TEST(EnumsVariantAlignmentTest, UnbindableFieldPayload) {
 TEST(EnumsVariantAlignmentTest, OverAlignedNarrowPayload) {
   // `#[repr(C, align(16))]` with a 4-byte payload offset. `alignas` must not
   // inherit the enum's alignment of 16, or the union is pushed to offset 16.
-  auto e = OverAlignedNarrowPayload::MakeA(0);
-  e.A.__field0 = 123;
+  auto e = OverAlignedNarrowPayload::A::Make(0);
+  auto* a = rs::get_if<OverAlignedNarrowPayload::A>(&e);
+  ASSERT_NE(a, nullptr);
+  a->__field0 = 123;
   EXPECT_EQ(e.value(), 123);
 
-  e.tag = OverAlignedNarrowPayload::Tag::B;
-  e.B.__field0 = 45;
+  e = OverAlignedNarrowPayload::B::Make(45);
   EXPECT_EQ(e.value(), 45);
 
-  e = OverAlignedNarrowPayload::MakeC();
-  EXPECT_EQ(e.tag, OverAlignedNarrowPayload::Tag::C);
+  e = OverAlignedNarrowPayload::C::Make();
+  EXPECT_TRUE(rs::holds_alternative<OverAlignedNarrowPayload::C>(e));
   EXPECT_EQ(e.value(), -1);
 }
 
 TEST(EnumsVariantAlignmentTest, OverAlignedWidePayload) {
   // As above, but the payload offset is 8.
-  auto e = OverAlignedWidePayload::MakeA(0);
-  e.A.__field0 = 1234567890123;
+  auto e = OverAlignedWidePayload::A::Make(0);
+  auto* a = rs::get_if<OverAlignedWidePayload::A>(&e);
+  ASSERT_NE(a, nullptr);
+  a->__field0 = 1234567890123;
   EXPECT_EQ(e.value(), 1234567890123u);
 
-  e.tag = OverAlignedWidePayload::Tag::B;
-  e.B.__field0 = 99;
+  e = OverAlignedWidePayload::B::Make(99);
   EXPECT_EQ(e.value(), 99u);
 
-  e = OverAlignedWidePayload::MakeC();
-  EXPECT_EQ(e.tag, OverAlignedWidePayload::Tag::C);
+  e = OverAlignedWidePayload::C::Make();
+  EXPECT_TRUE(rs::holds_alternative<OverAlignedWidePayload::C>(e));
   EXPECT_EQ(e.value(), 0u);
 }
 
