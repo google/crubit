@@ -77,9 +77,14 @@ llvm_configure(
     ],
 )
 
+# Downstream consumers register their own Rust and C++ toolchains.
 register_toolchains(
     "@rust_toolchains//:all",
     "@llvm_toolchain//:all",
+    dev_dependency = True,
+)
+
+register_toolchains(
     "//common/bazel_support/toolchains:cc_bindings_from_rs_on_demand_linux",
     "//common/bazel_support/toolchains:rs_bindings_from_cc_on_demand_linux",
 )
