@@ -90,6 +90,9 @@ def compile_cc(
         compilation_outputs = compilation_outputs,
         linking_contexts = [cc_info.linking_context],
         user_link_flags = backrefs_flag,
+        # The generated thunk library is only linked alongside the static bindings `.rlib`,
+        # so never build a separate dynamic library for it.
+        disallow_dynamic_library = True,
     )
 
     debug_context = cc_helper.merge_cc_debug_contexts(compilation_outputs, [cc_info])
