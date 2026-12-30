@@ -343,6 +343,8 @@ pub fn collect_unqualified_member_functions(
         .iter()
         .filter_map(|child_item| {
             if let Item::Func(member_function) = child_item
+                // Hidden friends are children of the record, but not members of it.
+                && member_function.adl_enclosing_record().is_none()
                 && let UnqualifiedIdentifier::Identifier(_) = member_function.rs_name()
             {
                 Some(member_function.clone())

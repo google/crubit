@@ -913,7 +913,6 @@ fn record_has_conflicting_rs_name(db: &BindingsGenerator, record: &Record, name:
         db.collect_unqualified_member_functions(base_record.clone()).iter().any(|f| {
             !f.cc_name().is_constructor()
                 && !f.cc_name().is_destructor()
-                && f.adl_enclosing_record().is_none()
                 && matches!(f.rs_name(), UnqualifiedIdentifier::Identifier(id) if id.as_str() == name)
         })
     })

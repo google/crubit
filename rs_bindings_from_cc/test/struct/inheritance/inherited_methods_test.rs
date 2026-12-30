@@ -2,8 +2,8 @@
 // Exceptions. See /LICENSE for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-use googletest::{expect_true, gtest};
-use inherited_methods::{Base, Derived};
+use googletest::{expect_eq, expect_true, gtest};
+use inherited_methods::{hidden_friend, same_name_as_friend_of_derived, Base, Derived};
 
 #[gtest]
 fn test_inherits_has_bindings() {
@@ -36,4 +36,16 @@ fn test_inherited_static_methods_take_base_arguments() {
 
     Derived::static_ref_param(&base);
     Derived::static_value_param(base);
+}
+
+#[gtest]
+fn test_hidden_friend_of_base_is_generated_once() {
+    expect_eq!(hidden_friend(&Base::default()), 42);
+}
+
+#[gtest]
+fn test_hidden_friend_of_derived_does_not_hide_inherited_method() {
+    let derived = Derived::default();
+    expect_eq!(derived.same_name_as_friend_of_derived(), 1);
+    expect_eq!(same_name_as_friend_of_derived(&derived), 2);
 }

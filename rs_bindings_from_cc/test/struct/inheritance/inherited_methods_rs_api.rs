@@ -113,6 +113,10 @@ impl Base {
     pub unsafe fn static_ptr_return(a: *mut Self) -> *mut crate::Base {
         unsafe { self::base::static_ptr_return(a) }
     }
+    #[inline(always)]
+    pub fn same_name_as_friend_of_derived<'__this>(&'__this self) -> ::ffi_11::c_int {
+        unsafe { self::base::same_name_as_friend_of_derived(self) }
+    }
 }
 
 impl Default for Base {
@@ -156,6 +160,12 @@ pub trait BindingFailedFor_ZNK4Base11no_bindingsE10Nonmovable {}
 
 // error: function `Base::overloaded` could not be bound
 //   Cannot generate bindings for overloaded function
+
+/// Hidden friends are not members, so `Derived` doesn't inherit them.
+#[inline(always)]
+pub fn hidden_friend<'a>(a: &'a crate::Base) -> ::ffi_11::c_int {
+    unsafe { crate::detail::__rust_thunk__8019ffb0__Z13hidden_friendRK4Base(a) }
+}
 
 pub mod base {
     #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
@@ -223,6 +233,13 @@ pub mod base {
     pub unsafe fn static_ptr_return(a: *mut crate::Base) -> *mut crate::Base {
         unsafe { crate::detail::__rust_thunk___ZN4Base17static_ptr_returnEPS_(a) }
     }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn same_name_as_friend_of_derived<'__this>(
+        __this: &'__this crate::Base,
+    ) -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZNK4Base30same_name_as_friend_of_derivedEv(__this) }
+    }
 }
 
 #[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
@@ -255,6 +272,10 @@ impl Derived {
         for<'error> &'error (): BindingFailedFor_7Derived__ZNK4Base11no_bindingsE10Nonmovable,
     {
         unsafe { self::derived::no_bindings(oops::Upcast::<_>::upcast(self), __param_0) }
+    }
+    #[inline(always)]
+    pub fn same_name_as_friend_of_derived<'__this>(&'__this self) -> ::ffi_11::c_int {
+        unsafe { self::derived::same_name_as_friend_of_derived(oops::Upcast::<_>::upcast(self)) }
     }
     /// Static member functions are inherited by `Derived`, but unlike instance
     /// methods they have no implicit `this` parameter. Parameters naming the
@@ -310,6 +331,13 @@ impl Default for Derived {
     }
 }
 
+/// A hidden friend is not a member, so it doesn't hide the inherited method
+/// with the same name.
+#[inline(always)]
+pub fn same_name_as_friend_of_derived<'a>(a: &'a crate::Derived) -> ::ffi_11::c_int {
+    unsafe { crate::detail::__rust_thunk__018adc5e__Z30same_name_as_friend_of_derivedRK7Derived(a) }
+}
+
 #[diagnostic::on_unimplemented(
     message = "binding generation for function failed\nNon-movable, non-trivial_abi type 'crate::Nonmovable' is not supported by value as parameter #1"
 )]
@@ -338,6 +366,13 @@ pub mod derived {
             "This impl can never be instantiated. \
                     If this message appears at runtime, please report a crubit.rs-bug."
         )
+    }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn same_name_as_friend_of_derived<'__this>(
+        __this: &'__this crate::Base,
+    ) -> ::ffi_11::c_int {
+        unsafe { crate::detail::__rust_thunk___ZNK4Base30same_name_as_friend_of_derivedEv(__this) }
     }
     /// Static member functions are inherited by `Derived`, but unlike instance
     /// methods they have no implicit `this` parameter. Parameters naming the
@@ -409,7 +444,18 @@ mod detail {
         pub(crate) unsafe fn __rust_thunk___ZN4Base17static_ptr_returnEPS_(
             a: *mut crate::Base,
         ) -> *mut crate::Base;
+        pub(crate) unsafe fn __rust_thunk__8019ffb0__Z13hidden_friendRK4Base<'a>(
+            a: &'a crate::Base,
+        ) -> ::ffi_11::c_int;
+        pub(crate) unsafe fn __rust_thunk___ZNK4Base30same_name_as_friend_of_derivedEv<'__this>(
+            __this: &'__this crate::Base,
+        ) -> ::ffi_11::c_int;
         pub(crate) unsafe fn __rust_thunk___ZN7DerivedC1Ev(__this: *mut ::core::ffi::c_void);
+        pub(crate) unsafe fn __rust_thunk__018adc5e__Z30same_name_as_friend_of_derivedRK7Derived<
+            'a,
+        >(
+            a: &'a crate::Derived,
+        ) -> ::ffi_11::c_int;
     }
 }
 
