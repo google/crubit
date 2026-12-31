@@ -552,6 +552,73 @@ pub mod crubit {
             }
         }
 
+        /// Send + Sync via CRUBIT_THREAD_COMPATIBLE, despite private fields.
+        #[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
+        #[cfi_encoding = "N6crubit4test16ThreadCompatibleE"]
+        #[repr(C, align(4))]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=crubit :: test :: ThreadCompatible")]
+        #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
+        pub struct ThreadCompatible {
+            __non_field_data: [::core::mem::MaybeUninit<u8>; 0],
+            /// Reason for representing this field as a blob of bytes:
+            /// Types of non-public C++ fields can be elided away
+            pub(crate) count_: [::core::mem::MaybeUninit<u8>; 4],
+        }
+        unsafe impl Send for ThreadCompatible {}
+        unsafe impl Sync for ThreadCompatible {}
+        unsafe impl ::cxx::ExternType for ThreadCompatible {
+            type Id = ::cxx::type_id!("crubit :: test :: ThreadCompatible");
+            type Kind = ::cxx::kind::Trivial;
+        }
+        forward_declare::unsafe_define!(
+            forward_declare::symbol!("crubit :: test :: ThreadCompatible"),
+            crate::crubit::test::ThreadCompatible
+        );
+        impl ThreadCompatible {
+            #[inline(always)]
+            pub fn Increment<'__this>(&'__this mut self) {
+                unsafe { self::thread_compatible::Increment(self) }
+            }
+            #[inline(always)]
+            pub fn Get<'__this>(&'__this self) -> ::ffi_11::c_int {
+                unsafe { self::thread_compatible::Get(self) }
+            }
+        }
+
+        impl Default for ThreadCompatible {
+            #[inline(always)]
+            fn default() -> Self {
+                let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+                unsafe {
+                    crate::detail::__rust_thunk___ZN6crubit4test16ThreadCompatibleC1Ev(
+                        &raw mut tmp as *mut _,
+                    );
+                    tmp.assume_init()
+                }
+            }
+        }
+
+        pub mod thread_compatible {
+            #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+            #[inline(always)]
+            pub fn Increment<'__this>(__this: &'__this mut crate::crubit::test::ThreadCompatible) {
+                unsafe {
+                    crate::detail::__rust_thunk___ZN6crubit4test16ThreadCompatible9IncrementEv(
+                        __this,
+                    )
+                }
+            }
+            #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+            #[inline(always)]
+            pub fn Get<'__this>(
+                __this: &'__this crate::crubit::test::ThreadCompatible,
+            ) -> ::ffi_11::c_int {
+                unsafe {
+                    crate::detail::__rust_thunk___ZNK6crubit4test16ThreadCompatible3GetEv(__this)
+                }
+            }
+        }
+
         /// An empty tag type which is explicitly neither Send nor Sync.
         #[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
         #[cfi_encoding = "N6crubit4test15ThreadAffineTagE"]
@@ -858,7 +925,7 @@ pub mod crubit {
             fn default() -> Self {
                 let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
                 unsafe {
-                    crate::detail::__rust_thunk__b813127c__ZN6crubit4test20ThreadAffineTemplateIiEC1Ev(&raw mut tmp as*mut _);
+                    crate::detail::__rust_thunk__ae0b80a8__ZN6crubit4test20ThreadAffineTemplateIiEC1Ev(&raw mut tmp as*mut _);
                     tmp.assume_init()
                 }
             }
@@ -923,6 +990,15 @@ mod detail {
         pub(crate) unsafe fn __rust_thunk___ZN6crubit4test16ExplicitSendSyncC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
+        pub(crate) unsafe fn __rust_thunk___ZN6crubit4test16ThreadCompatibleC1Ev(
+            __this: *mut ::core::ffi::c_void,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZN6crubit4test16ThreadCompatible9IncrementEv<'__this>(
+            __this: &'__this mut crate::crubit::test::ThreadCompatible,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZNK6crubit4test16ThreadCompatible3GetEv<'__this>(
+            __this: &'__this crate::crubit::test::ThreadCompatible,
+        ) -> ::ffi_11::c_int;
         pub(crate) unsafe fn __rust_thunk___ZN6crubit4test15ThreadAffineTagC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
@@ -944,7 +1020,7 @@ mod detail {
         pub(crate) unsafe fn __rust_thunk___ZN6crubit4test21MemberThreadAffineTagC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
-        pub(crate) unsafe fn __rust_thunk__b813127c__ZN6crubit4test20ThreadAffineTemplateIiEC1Ev(
+        pub(crate) unsafe fn __rust_thunk__ae0b80a8__ZN6crubit4test20ThreadAffineTemplateIiEC1Ev(
             __this: *mut ::core::ffi::c_void,
         );
     }
@@ -1028,6 +1104,11 @@ const _: () = {
     static_assertions::assert_impl_all!(crate::crubit::test::ExplicitSendSync: Copy,Clone,Send,Sync);
     static_assertions::assert_not_impl_any!(crate::crubit::test::ExplicitSendSync: Drop);
     assert!(::core::mem::offset_of!(crate::crubit::test::ExplicitSendSync, p) == 0);
+    assert!(::core::mem::size_of::<crate::crubit::test::ThreadCompatible>() == 4);
+    assert!(::core::mem::align_of::<crate::crubit::test::ThreadCompatible>() == 4);
+    static_assertions::assert_impl_all!(crate::crubit::test::ThreadCompatible: Copy,Clone,Send,Sync);
+    static_assertions::assert_not_impl_any!(crate::crubit::test::ThreadCompatible: Drop);
+    assert!(::core::mem::offset_of!(crate::crubit::test::ThreadCompatible, count_) == 0);
     assert!(::core::mem::size_of::<crate::crubit::test::ThreadAffineTag>() == 1);
     assert!(::core::mem::align_of::<crate::crubit::test::ThreadAffineTag>() == 1);
     static_assertions::assert_impl_all!(crate::crubit::test::ThreadAffineTag: Copy,Clone);

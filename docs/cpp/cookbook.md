@@ -223,20 +223,58 @@ Rust `&T` vs. `&mut T` express **shared** vs. **exclusive** aliasing:
     are inside an `UnsafeCell` (or `std::cell::Cell`) and any concurrent access
     is synchronized.
 
-SUMMARY: The preferred way to make a thread-safe C++ type available to Rust is
-to annotate it with `CRUBIT_THREAD_SAFE`. This automatically implements
-`Send + Sync` in Rust, wraps the type in `UnsafeCell`, and allows non-const
-methods to be called via shared references (`&self`). However, this requires all
-mutated fields to be marked `mutable`, or else for the object to never be stored
-in a C++ `const`.
+SUMMARY: Annotate thread-compatible C++ types that aren't inferred `Send + Sync`
+with `CRUBIT_THREAD_COMPATIBLE`. Annotate internally synchronized, thread-safe
+C++ types with `CRUBIT_THREAD_SAFE`, which also wraps the type in `UnsafeCell`
+and allows non-const methods to be called via shared references (`&self`).
+
+### `CRUBIT_THREAD_COMPATIBLE` {#crubit_thread_compatible}
+
+WARNING: This is an unsafe operation. Crubit cannot verify that a C++ type is
+thread-compatible.
+
+A **thread-compatible** C++ type allows concurrent `const` reads, while mutation
+requires external synchronization. This matches Rust's standard `Send + Sync`
+contract, where `const` methods take `&self` and non-`const` methods require
+exclusive access (`&mut self` or `Pin<&mut self>`).
+
+For simple structs whose subobjects are all public fields of `Send + Sync`
+types, Crubit lets `rustc` infer `Send` and `Sync` automatically. However, if a
+type has private fields, base classes, virtual methods, or raw pointer / opaque
+fields, Crubit emits `impl !Send` and `impl !Sync`. Annotate such a type with
+`CRUBIT_THREAD_COMPATIBLE` to implement `Send + Sync`:
+
+```c++
+#include "support/annotations.h"
+
+class CRUBIT_THREAD_COMPATIBLE Counter {
+ public:
+  void Increment() { ++count_; }      // Bound as `fn Increment(&mut self)`.
+  int Get() const { return count_; }  // Bound as `fn Get(&self) -> i32`.
+ private:
+  int count_ = 0;
+};
+```
+
+By adding `CRUBIT_THREAD_COMPATIBLE`, you promise that:
+
+*   Values of the type can be transferred to and destroyed on any thread
+    (`Send`: no thread-local state, held locks, or unsynchronized aliased
+    state).
+*   Concurrent `const` method calls (including any that mutate `mutable`
+    members) are safe without external synchronization (`Sync`).
+
+For types that are only `Send` or only `Sync`, use `CRUBIT_UNSAFE_IMPL("Send")`
+or `CRUBIT_UNSAFE_IMPL("Sync")`. For thread-affine types where default inference
+would be unsound, opt out with `CRUBIT_TRAIT_DERIVE("!Send", "!Sync")`.
 
 ### `CRUBIT_THREAD_SAFE` {#crubit_thread_safe}
 
 WARNING: This is an unsafe operation. Only use this annotation on thread-safe
 types which are never created as `const`, or else which mark all fields that can
 be mutated as `mutable`, even if those fields can only be mutated from a
-non-const method. The type's functions must also follow the
-[rules for references and views](#thread_safe_views).
+non-const method. The type's functions must also follow the [rules for
+references and views](#thread_safe_views).
 
 To make a C++ class that internally synchronizes access (e.g., using mutexes or
 atomics) safe to use concurrently in Rust, annotate its definition with
@@ -286,10 +324,10 @@ return.
 
 For an ordinary type, Rust's borrow checker keeps a view valid. A method that
 mutates the object takes `&mut self`, so Rust won't let you call it while a
-result that borrows the object is still in use. For a `CRUBIT_THREAD_SAFE`
-type, every method takes `&self`. So without `CRUBIT_UNSAFE` on `Label()` (as
-in the example below), safe Rust can call a mutating method while it still
-holds a view from an earlier call:
+result that borrows the object is still in use. For a `CRUBIT_THREAD_SAFE` type,
+every method takes `&self`. So without `CRUBIT_UNSAFE` on `Label()` (as in the
+example below), safe Rust can call a mutating method while it still holds a view
+from an earlier call:
 
 ```rust
 let label = counter.Label();  // A view of the label string.
@@ -301,19 +339,19 @@ Locking a mutex in both functions doesn't prevent this. `Label()` releases the
 lock when it returns, but the caller still holds the view.
 
 So, by adding the annotation, you promise that any of the type's functions is
-safe to call through a shared reference while results of earlier calls are
-still in use. The type's functions are its member functions, its friends, and
-the free functions declared in its headers. In particular:
+safe to call through a shared reference while results of earlier calls are still
+in use. The type's functions are its member functions, its friends, and the free
+functions declared in its headers. In particular:
 
-*   No function returns a reference or view into state that another function
-    can free or reassign. A view into state that is set at construction and
-    never changes is fine.
+*   No function returns a reference or view into state that another function can
+    free or reassign. A view into state that is set at construction and never
+    changes is fine.
 *   No function requires exclusive access to the object, such as a `Reset()`
     documented as "call only when idle".
 
-Crubit doesn't check this promise. It binds these functions as safe. Rust's
-own types with interior mutability follow the same rule: a `Mutex<String>`
-hands out a guard, not a bare `&str`.
+Crubit doesn't check this promise. It binds these functions as safe. Rust's own
+types with interior mutability follow the same rule: a `Mutex<String>` hands out
+a guard, not a bare `&str`.
 
 If a function breaks the promise, do one of these:
 
@@ -325,9 +363,9 @@ If a function breaks the promise, do one of these:
 *   Remove `CRUBIT_THREAD_SAFE`. A type whose functions can't be called in any
     order from any thread is thread-compatible, not thread-safe.
 
-`CRUBIT_UNSAFE` works on named functions and on `operator()`. Crubit can't
-bind other operators, conversion operators or constructors as `unsafe`, so
-mark those `CRUBIT_DO_NOT_BIND`.
+`CRUBIT_UNSAFE` works on named functions and on `operator()`. Crubit can't bind
+other operators, conversion operators or constructors as `unsafe`, so mark those
+`CRUBIT_DO_NOT_BIND`.
 
 ```c++
 class CRUBIT_THREAD_SAFE LabeledCounter {
@@ -351,13 +389,13 @@ Crubit doesn't check these related cases either:
     Crubit binds them as safe too. If such a function returns a view into the
     object's state that can be invalidated, mark it `CRUBIT_UNSAFE`.
 *   **Constructors.** A constructor of any type that takes the object by
-    reference and keeps a view into its state has the same problem as a
-    function that returns that view. Mark it `CRUBIT_DO_NOT_BIND`. Keeping a
-    reference to the object itself is fine.
+    reference and keeps a view into its state has the same problem as a function
+    that returns that view. Mark it `CRUBIT_DO_NOT_BIND`. Keeping a reference to
+    the object itself is fine.
 *   **Types with lifetime parameters (`$lifetime_param`).** A result annotated
     with one of the type's lifetimes must point into the outside storage that
-    the lifetime names. It must not point into storage that the object owns
-    and can free.
+    the lifetime names. It must not point into storage that the object owns and
+    can free.
 
 ### Manual Approach (Legacy) {#manual_thread_safety}
 
@@ -369,7 +407,7 @@ check that `const` methods only modify `mutable` fields (or want per-field
 expose a thread-safe `const` method manually:
 
 1.  Ensure the class is genuinely thread-safe and mark it
-    `CRUBIT_UNSAFE_IMPL("Send", "Sync")`.
+    `CRUBIT_THREAD_COMPATIBLE`.
 2.  Mark the mutated fields `mutable` (even if C++ callers normally invoke a
     non-`const` method), so that mutation behind `&self` in Rust does not cause
     UB in either C++ or Rust.
@@ -386,7 +424,7 @@ Example of manual wrapping for a thread-safe counter:
 
 #include "support/annotations.h"
 
-class CRUBIT_UNSAFE_IMPL("Send", "Sync") ThreadSafeFakeClock {
+class CRUBIT_THREAD_COMPATIBLE ThreadSafeFakeClock {
  public:
   CRUBIT_RUST_NAME("advance_mut")
   void Advance(int n) {
@@ -476,9 +514,9 @@ If you cannot add `CRUBIT_THREAD_SAFE` to the C++ interface itself (or if a
 non-thread-safe interface is synchronized externally):
 
 *   **Preferred:** Write a thin `CRUBIT_THREAD_SAFE` (or
-    `CRUBIT_UNSAFE_IMPL("Send", "Sync")`) C++ wrapper class at the interop
-    boundary that holds the `std::shared_ptr<ThingDoer>` or
-    `std::unique_ptr<ThingDoer>` and forwards the methods you need in Rust.
+    `CRUBIT_THREAD_COMPATIBLE`) C++ wrapper class at the interop boundary that
+    holds the `std::shared_ptr<ThingDoer>` or `std::unique_ptr<ThingDoer>` and
+    forwards the methods you need in Rust.
 *   **Alternative (`unsafe` Rust):** When synchronization is handled externally,
     Rust code can hold `cpp_std::shared_ptr<ThingDoer>` only if `ThingDoer` (or
     a newtype wrapper) implements `Send + Sync`, and must never retain a `&T`

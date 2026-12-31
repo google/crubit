@@ -157,6 +157,30 @@ extern "C" void __rust_thunk___ZN6crubit4test16ExplicitSendSyncC1Ev(
   crubit::construct_at(__this);
 }
 
+static_assert(CRUBIT_SIZEOF(class crubit::test::ThreadCompatible) == 4);
+static_assert(alignof(class crubit::test::ThreadCompatible) == 4);
+
+extern "C" void __rust_thunk___ZN6crubit4test16ThreadCompatibleC1Ev(
+    class crubit::test::ThreadCompatible* __this) {
+  crubit::construct_at(__this);
+}
+
+extern "C" void __rust_thunk___ZN6crubit4test16ThreadCompatible9IncrementEv(
+    class crubit::test::ThreadCompatible* __this) {
+  __this->Increment();
+}
+
+static_assert((void (::crubit::test::ThreadCompatible::*)()) &
+              ::crubit::test::ThreadCompatible::Increment);
+
+extern "C" int __rust_thunk___ZNK6crubit4test16ThreadCompatible3GetEv(
+    class crubit::test::ThreadCompatible const* __this) {
+  return __this->Get();
+}
+
+static_assert((int (::crubit::test::ThreadCompatible::*)() const) &
+              ::crubit::test::ThreadCompatible::Get);
+
 static_assert(sizeof(struct crubit::test::ThreadAffineTag) == 1);
 static_assert(alignof(struct crubit::test::ThreadAffineTag) == 1);
 
@@ -244,7 +268,7 @@ static_assert(
     CRUBIT_OFFSET_OF(x, struct crubit::test::ThreadAffineTemplate<int>) == 0);
 
 extern "C" void
-__rust_thunk__b813127c__ZN6crubit4test20ThreadAffineTemplateIiEC1Ev(
+__rust_thunk__ae0b80a8__ZN6crubit4test20ThreadAffineTemplateIiEC1Ev(
     struct crubit::test::ThreadAffineTemplate<int>* __this) {
   crubit::construct_at(__this);
 }

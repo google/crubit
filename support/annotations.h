@@ -211,14 +211,18 @@
 
 // Marks a type as unsafely implementing one or more marker traits.
 //
+// For types that implement both `Send` and `Sync` (thread-compatible types),
+// prefer `CRUBIT_THREAD_COMPATIBLE`. Use `CRUBIT_UNSAFE_IMPL("Send")` or
+// `CRUBIT_UNSAFE_IMPL("Sync")` when a type implements only one of those traits.
+//
 // This can be applied to a struct, class, or enum.
 //
 // For example, this C++ header:
 //
 // ```c++
 // struct
-//   CRUBIT_UNSAFE_IMPL("Send", "Sync") MyStruct {
-//     bool enable_foo;
+//   CRUBIT_UNSAFE_IMPL("Send") MyStruct {
+//     int* ptr;
 // };
 // ```
 //
@@ -226,11 +230,10 @@
 //
 // ```rust
 // pub struct MyStruct {
-//   enable_foo: bool,
+//   ptr: *mut c_int,
 // }
 //
 // unsafe impl Send for MyStruct {}
-// unsafe impl Sync for MyStruct {}
 // ```
 //
 // Types without this annotation get no impl at all, and Rust infers `Send` and
@@ -476,6 +479,40 @@
 // cover functions declared in other headers, constructors, and types with
 // lifetime parameters.
 #define CRUBIT_THREAD_SAFE CRUBIT_INTERNAL_ANNOTATE("crubit_thread_safe")
+
+// Marks a type as thread-compatible for Rust interop.
+//
+// The Rust binding implements `Send + Sync`. Unlike `CRUBIT_THREAD_SAFE`,
+// non-const methods still require exclusive access (`&mut self` or
+// `Pin<&mut self>`).
+//
+// Crubit can't check that the type really is thread-compatible. By adding this
+// annotation, you promise that:
+//
+// * Values of the type can be transferred to and destroyed on any thread
+//   (`Send`: no thread-local state, held locks, or unsynchronized aliased
+//   state).
+// * Concurrent `const` method calls (including any that mutate `mutable`
+//   members) are safe without external synchronization (`Sync`).
+//
+// Example:
+//
+// ```c++
+// class CRUBIT_THREAD_COMPATIBLE Counter {
+//  public:
+//   void Increment() { ++count_; }      // Bound as `fn Increment(&mut self)`.
+//   int Get() const { return count_; }  // Bound as `fn Get(&self) -> i32`.
+//  private:
+//   int count_ = 0;
+// };
+// ```
+//
+// For types that synchronize access internally and allow concurrent non-const
+// calls, use `CRUBIT_THREAD_SAFE`. For types that are only `Send` or only
+// `Sync`, use `CRUBIT_UNSAFE_IMPL("Send")` or `CRUBIT_UNSAFE_IMPL("Sync")`.
+//
+// See crubit.rs/cpp/cookbook#crubit_thread_compatible for the full rules.
+#define CRUBIT_THREAD_COMPATIBLE CRUBIT_UNSAFE_IMPL("Send", "Sync")
 
 // Marks a template or template instance as always instantiated.
 //

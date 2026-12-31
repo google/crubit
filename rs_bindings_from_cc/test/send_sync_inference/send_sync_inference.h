@@ -94,6 +94,16 @@ struct CRUBIT_UNSAFE_IMPL("Send", "Sync") ExplicitSendSync final {
   int* p;
 };
 
+// Send + Sync via CRUBIT_THREAD_COMPATIBLE, despite private fields.
+class CRUBIT_THREAD_COMPATIBLE ThreadCompatible final {
+ public:
+  void Increment() { ++count_; }
+  int Get() const { return count_; }
+
+ private:
+  int count_ = 0;
+};
+
 // An empty tag type which is explicitly neither Send nor Sync.
 struct CRUBIT_TRAIT_DERIVE("!Send", "!Sync") ThreadAffineTag {};
 
