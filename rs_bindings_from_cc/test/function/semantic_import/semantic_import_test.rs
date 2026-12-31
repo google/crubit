@@ -154,3 +154,11 @@ fn test_trivial_default_constructor_not_unpin() {
     expect_eq!(t.a, 0);
     expect_eq!(t.p, core::ptr::null());
 }
+
+#[gtest]
+fn test_enum_accessors() {
+    let mut e = semantic_import::EnumField::from(semantic_import::Color::kRed);
+    expect_eq!(e.color(), semantic_import::Color::kRed);
+    e.set_color(semantic_import::Color::kBlue);
+    expect_eq!(e.color(), semantic_import::Color::kBlue);
+}
