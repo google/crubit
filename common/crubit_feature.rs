@@ -78,6 +78,10 @@ flagset::flags! {
         /// Enable object-oriented casting between base and derived classes.
         OoCasting,
 
+        /// Import template base classes (such as CRTP bases) so derived classes inherit their
+        /// methods; requires `oo_casting` to also be enabled (b/416658904).
+        OoCastingCrtpOrOtherTemplate,
+
         /// Emit `*View` and `*Mut` directly for C++ proto references (`const Proto&` and `Proto&`).
         ProtoReferences,
 
@@ -170,6 +174,7 @@ impl CrubitFeature {
             Self::CtorPlainValues => "ctor_plain_values",
             Self::ThunklessAccessors => "thunkless_accessors",
             Self::OoCasting => "oo_casting",
+            Self::OoCastingCrtpOrOtherTemplate => "oo_casting_crtp_or_other_template",
             Self::ProtoReferences => "proto_references",
             Self::Generics => "generics",
             Self::ImplCxxExternType => "impl_cxx_extern_type",
@@ -219,6 +224,9 @@ impl CrubitFeature {
             Self::CtorPlainValues => "//features:ctor_plain_values",
             Self::ThunklessAccessors => "//features:thunkless_accessors",
             Self::OoCasting => "//features:oo_casting",
+            Self::OoCastingCrtpOrOtherTemplate => {
+                "//features:oo_casting_crtp_or_other_template"
+            }
             Self::ProtoReferences => "//features:proto_references",
             Self::Generics => "//features:generics",
             Self::ImplCxxExternType => "//features:impl_cxx_extern_type",
@@ -256,6 +264,7 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
                 - CrubitFeature::LayoutCompatString
                 - CrubitFeature::AlwaysSpecializeGenericsInCppApiFromRust
                 - CrubitFeature::OoCasting
+                - CrubitFeature::OoCastingCrtpOrOtherTemplate
                 - CrubitFeature::ProtoReferences
                 - CrubitFeature::ForwardDeclarations
                 - CrubitFeature::Generics
@@ -299,6 +308,7 @@ pub fn named_features(name: &[u8]) -> Option<flagset::FlagSet<CrubitFeature>> {
         b"ctor_plain_values" => CrubitFeature::CtorPlainValues.into(),
         b"thunkless_accessors" => CrubitFeature::ThunklessAccessors.into(),
         b"oo_casting" => CrubitFeature::OoCasting.into(),
+        b"oo_casting_crtp_or_other_template" => CrubitFeature::OoCastingCrtpOrOtherTemplate.into(),
         b"proto_references" => CrubitFeature::ProtoReferences.into(),
         b"generics" => CrubitFeature::Generics.into(),
         b"impl_cxx_extern_type" => CrubitFeature::ImplCxxExternType.into(),
@@ -517,6 +527,13 @@ mod tests {
         let SerializedCrubitFeature(features) =
             serde_json::from_str("\"option_references\"").unwrap();
         expect_eq!(features, CrubitFeature::OptionReferences);
+    }
+
+    #[gtest]
+    fn test_serialized_crubit_feature_oo_casting_crtp_or_other_template() {
+        let SerializedCrubitFeature(features) =
+            serde_json::from_str("\"oo_casting_crtp_or_other_template\"").unwrap();
+        expect_eq!(features, CrubitFeature::OoCastingCrtpOrOtherTemplate);
     }
 
     #[gtest]

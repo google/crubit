@@ -1857,6 +1857,57 @@ void Importer::FindAlwaysInstantiateSpecs(
   }
 }
 
+bool Importer::ShouldImportTemplateBases(
+    const clang::Decl& record_decl, const crubit::ffi::Record& record) const {
+  if (record.owning_target() != invocation_.target_ ||
+      record.has_bridge_type()) {
+    return false;
+  }
+  if (const auto* spec_decl =
+          clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(
+              &record_decl)) {
+    return record.template_specialization().kind().has_non_special() &&
+           IsAlwaysInstantiate(*spec_decl);
+  }
+  // Records nested in a specialization don't get bindings.
+  return !IsFullClassTemplateSpecializationOrChild(&record_decl);
+}
+
+void Importer::ImportTemplateBases() {
+  if (!IsOoCastingTemplateBaseEnabledForCurrentTarget()) return;
+  // Importing a base class can import further records. They are appended to
+  // `import_cache_insertion_order_`, so this loop visits them, too.
+  for (size_t i = 0; i < import_cache_insertion_order_.size(); ++i) {
+    const clang::Decl& record_decl = *import_cache_insertion_order_[i];
+    const crubit::ffi::Item* item = GetImportedItem(record_decl);
+    if (item == nullptr || !item->has_record() ||
+        !ShouldImportTemplateBases(record_decl, item->record())) {
+      continue;
+    }
+    for (const crubit::ffi::BaseClass& base :
+         item->record().unambiguous_public_bases()) {
+      auto* base_spec = clang::dyn_cast<clang::ClassTemplateSpecializationDecl>(
+          reinterpret_cast<clang::Decl*>(base.base_record_id().value()));
+      if (base_spec == nullptr) continue;
+      // Import the base class, which is a class template specialization. The
+      // returned `CcType` is discarded, because we only need the `base_item`.
+      (void)ConvertClassTemplateSpecializationDecl(*base_spec,
+                                                   base_spec->getName());
+      const crubit::ffi::Item* base_item = GetImportedItem(*base_spec);
+      if (base_item == nullptr || !base_item->has_record()) continue;
+      for (clang::Decl* child : GetCanonicalChildren(*base_spec)) {
+        if (IsMethodImportedOnDemand(*child)) {
+          // Importing `base_spec` didn't import this method. Import it now, so
+          // that it is in the IR. The Rust side finds it there, and forwards it
+          // onto the derived structs (see
+          // `collect_unqualified_member_functions_from_all_bases`).
+          (void)GetDeclItem(child);
+        }
+      }
+    }
+  }
+}
+
 // Returns true if `decl` is in a namespace whose templates get special support
 // (e.g. `std::optional`, `absl::Span`).
 static bool IsInSpecialCasedNamespace(const clang::Decl& decl) {
@@ -2331,8 +2382,11 @@ void Importer::Import(
   }
 
   ImportDeclsFromDeclContext(*translation_unit_decl);
+  ImportTemplateBases();
 
-  // Augment child_item_ids for records with out-of-line defined children, e.g.
+  // Augment child_item_ids for records with children that were imported after
+  // the record itself: methods of template bases, and out-of-line defined
+  // children, e.g.
   // class A { class B; };   // declares A::B
   // class A::B { ... };  // defines A::B
   std::vector<std::pair<SourceOrderKey, const clang::Decl*>> ordered_children;

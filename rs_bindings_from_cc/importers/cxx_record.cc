@@ -1946,6 +1946,11 @@ CXXRecordDeclImporter::GetUnambiguousPublicBases(
   // However, lookupInBases does not recurse into a class once it's found.
   // So we need to call lookupInBases once per class, making this O(N^4).
 
+  // Only the target of `record_decl` generates its upcasts and its inherited
+  // methods.
+  const bool supports_template_bases =
+      ictx_.IsOoCastingTemplateBaseEnabledForCurrentTarget() &&
+      ictx_.IsFromCurrentTarget(record_decl);
   llvm::SmallPtrSet<const clang::CXXRecordDecl*, 4> seen;
   std::vector<crubit::ffi::BaseClass> bases;
   clang::CXXBasePaths paths;
@@ -1988,9 +1993,14 @@ CXXRecordDeclImporter::GetUnambiguousPublicBases(
           CRUBIT_DIE_IF_NULL(base_specifier.getType()->getAsCXXRecordDecl());
       if (!clang::isa<clang::ClassTemplateSpecializationDecl>(
               base_record_decl)) {
-        ictx_.EnsureSuccessfullyImported(base_record_decl);
-      }
-      if (!ictx_.HasBeenAlreadySuccessfullyImported(*base_record_decl)) {
+        if (!ictx_.EnsureSuccessfullyImported(base_record_decl)) continue;
+      } else if (!supports_template_bases &&
+                 !ictx_.HasBeenAlreadySuccessfullyImported(*base_record_decl)) {
+        // If `supports_template_bases` is false, then a template base class is
+        // only used if an earlier declaration already made Crubit import it.
+        // Otherwise, `Importer::ImportTemplateBases` might import
+        // `base_record_decl` later, and the bindings generator ignores base
+        // classes that are not in the IR.
         continue;
       }
 

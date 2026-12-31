@@ -21,8 +21,8 @@ use quote::quote;
 use test_generators::{
     generate_bindings_tokens_for_test, generate_bindings_tokens_from_assumed_lifetimes_cc,
     generate_bindings_tokens_from_cc, generate_bindings_tokens_from_cc_annotated,
-    generate_bindings_tokens_from_cc_dependency, generate_bindings_tokens_from_cc_with_inline_cpp,
-    TestDbFactory,
+    generate_bindings_tokens_from_cc_dependency, generate_bindings_tokens_from_cc_with_features,
+    generate_bindings_tokens_from_cc_with_inline_cpp, TestDbFactory,
 };
 use token_stream_matchers::{
     assert_cc_matches, assert_cc_not_matches, assert_rs_matches, assert_rs_not_matches,
@@ -8496,5 +8496,215 @@ fn test_implicit_assignment_that_calls_invalid_template_method() -> Result<()> {
     let BindingsTokens { rs_api, rs_api_impl } = generate_bindings_tokens_for_test(ir)?;
     assert_rs_matches!(rs_api, quote! { pub struct Holder });
     assert_cc_not_matches!(rs_api_impl, quote! { __this->operator=(...) });
+    Ok(())
+}
+
+/// `Foo` only inherits the methods of a template base class if both features are enabled.
+#[gtest]
+fn test_oo_casting_crtp_requires_both_features() -> Result<()> {
+    for features in ["oo_casting", "oo_casting_crtp_or_other_template"] {
+        let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc_with_features(
+            r#"
+            #pragma clang lifetime_elision
+            template <typename Derived>
+            class Base {
+             public:
+              int InheritedMethod() const { return 42; }
+            };
+
+            class Foo : public Base<Foo> {};
+            "#,
+            features,
+        )?;
+        assert_rs_matches!(rs_api, quote! { pub struct Foo });
+        assert_rs_not_matches!(rs_api, quote! { InheritedMethod });
+    }
+    Ok(())
+}
+
+/// Crubit doesn't import the methods of `Base<int>` for `DerivedInt`, because `Derived` isn't
+/// annotated with `crubit_always_instantiate`. But `OtherDerived` makes Crubit import them. Then
+/// `DerivedInt` inherits them, too, except `Value`: it is hidden by `Derived<int>::Value`, which
+/// has no bindings.
+#[gtest]
+fn test_oo_casting_crtp_derived_template_without_annotation() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc_with_features(
+        r#"
+        template <typename T>
+        struct Base {
+          static int Value() { return 1; }
+          static int NotHidden() { return 3; }
+        };
+        using BaseInt = Base<int>;
+
+        template <typename T>
+        struct Derived : public Base<T> {
+          static int Value() { return 2; }
+        };
+        using DerivedInt = Derived<int>;
+
+        struct OtherDerived : public Base<int> {};
+        "#,
+        "oo_casting,oo_casting_crtp_or_other_template",
+    )?;
+    assert_rs_matches!(rs_api, quote! { impl OtherDerived { ... fn Value ... } });
+    assert_rs_matches!(rs_api, quote! { oops::Inherits<crate::BaseInt> for crate::DerivedInt });
+    assert_rs_matches!(rs_api, quote! { impl DerivedInt { ... fn NotHidden ... } });
+    assert_rs_not_matches!(rs_api, quote! { impl DerivedInt { ... fn Value ... } });
+    Ok(())
+}
+
+/// `Middle::Value` hides `Base<Middle>::Value`. But `Derived` doesn't inherit the methods of
+/// `Middle`, because `Middle` belongs to another target. So `Derived` must not inherit `Value` at
+/// all. This doesn't affect `OtherDerived`.
+#[gtest]
+fn test_oo_casting_crtp_template_from_other_target() -> Result<()> {
+    let features = Some("oo_casting,oo_casting_crtp_or_other_template");
+    let proto = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        r#"
+        struct Derived : public Middle {};
+        struct OtherDerived : public Base<OtherDerived> {};
+        "#,
+        r#"
+        template <typename T>
+        struct Base {
+          static int Value() { return 1; }
+        };
+
+        struct Middle : public Base<Middle> {
+          static int Value() { return 2; }
+        };
+        "#,
+        features,
+        /* kythe_annotations= */ false,
+        /* carcinize= */ false,
+    )?;
+    let ir = make_test_ir_dependency(&proto, features)?;
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(rs_api, quote! { impl OtherDerived { ... fn Value ... } });
+    assert_rs_matches!(rs_api, quote! { pub struct Derived });
+    assert_rs_not_matches!(rs_api, quote! { impl Derived { ... fn Value ... } });
+    Ok(())
+}
+
+/// `UsePair` makes Crubit import `std::pair<int, Foo*>`, and because of that also `Foo`. If Crubit
+/// imported the inherited `Find` right away, too, then `Find` would not get bindings: it mentions
+/// `std::pair<int, Foo*>`, whose import is still in progress.
+#[gtest]
+fn test_oo_casting_crtp_base_method_mentions_type_that_is_being_imported() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc_with_features(
+        r#"
+        #pragma clang lifetime_elision
+        namespace std {
+        template <typename A, typename B>
+        struct pair { A first; B second; };
+        }  // namespace std
+
+        class Foo;
+        void UsePair(std::pair<int, Foo*> p);
+
+        template <typename Derived>
+        class Base {
+         public:
+          std::pair<int, Derived*> Find() const { return {0, nullptr}; }
+        };
+
+        class Foo : public Base<Foo> {};
+        "#,
+        "oo_casting,oo_casting_crtp_or_other_template",
+    )?;
+    assert_rs_matches!(rs_api, quote! { impl Foo { ... fn Find ... } });
+    Ok(())
+}
+
+/// Only the inherited `Get` mentions `Result<int>`. So Crubit first imports `Result<int>` while it
+/// imports the template base class of `Foo`. Then it must import the template base class of
+/// `Result<int>`, too.
+#[gtest]
+fn test_oo_casting_crtp_derived_class_only_mentioned_by_inherited_method() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc_with_features(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename Derived>
+        struct ResultBase {
+          int FromResultBase() const { return 1; }
+        };
+
+        template <typename T>
+        struct [[clang::annotate("crubit_always_instantiate")]] Result
+            : public ResultBase<Result<T>> {};
+
+        template <typename Derived>
+        struct Base {
+          Result<int> Get() const { return {}; }
+        };
+
+        struct Foo : public Base<Foo> {};
+        "#,
+        "oo_casting,oo_casting_crtp_or_other_template",
+    )?;
+    assert_rs_matches!(rs_api, quote! { impl Foo { ... fn Get ... } });
+    assert_rs_matches!(
+        rs_api,
+        quote! { impl __CcTemplateInst6ResultIiE { ... fn FromResultBase ... } }
+    );
+    Ok(())
+}
+
+/// `Matrix` must inherit `transpose`. But Crubit must not import the base class of the returned
+/// `Transpose<Matrix>`, too: it mentions `Transpose<Transpose<Matrix>>`, whose base class mentions
+/// `Transpose<Transpose<Transpose<Matrix>>>`, and so on, forever.
+#[gtest]
+fn test_oo_casting_crtp_expression_template() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc_with_features(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename Derived>
+        struct Transpose;
+
+        template <typename Derived>
+        struct MatrixBase {
+          using TransposeType = Transpose<Derived>;
+          TransposeType transpose() const { return {}; }
+        };
+
+        template <typename Derived>
+        struct Transpose : public MatrixBase<Transpose<Derived>> {};
+
+        struct Matrix : public MatrixBase<Matrix> {};
+        "#,
+        "oo_casting,oo_casting_crtp_or_other_template",
+    )?;
+    assert_rs_matches!(rs_api, quote! { impl Matrix { ... fn transpose ... } });
+    Ok(())
+}
+
+/// Like `test_oo_casting_crtp_expression_template`, but the derived types are nested in a class
+/// template.
+#[gtest]
+fn test_oo_casting_crtp_expression_template_with_nested_type() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc_with_features(
+        r#"
+        #pragma clang lifetime_elision
+        template <typename Derived>
+        struct Transpose;
+
+        template <typename Derived>
+        struct MatrixBase {
+          typename Transpose<Derived>::Type transpose() const { return {}; }
+          int rows() const { return 1; }
+        };
+
+        template <typename Derived>
+        struct Transpose {
+          struct Type : public MatrixBase<Type> {};
+        };
+
+        struct Matrix : public MatrixBase<Matrix> {};
+        "#,
+        "oo_casting,oo_casting_crtp_or_other_template",
+    )?;
+    assert_rs_matches!(rs_api, quote! { impl Matrix { ... fn rows ... } });
     Ok(())
 }

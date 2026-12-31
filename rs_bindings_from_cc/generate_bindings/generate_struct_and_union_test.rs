@@ -16,6 +16,7 @@ use quote::quote;
 use test_generators::{
     generate_bindings_tokens_for_test, generate_bindings_tokens_from_assumed_lifetimes_cc,
     generate_bindings_tokens_from_cc, generate_bindings_tokens_from_cc_dependency,
+    generate_bindings_tokens_from_cc_with_features,
     generate_bindings_tokens_from_record_impl_debug_cc,
 };
 use token_stream_matchers::{
@@ -4477,5 +4478,157 @@ fn test_oo_casting_does_not_look_up_conversion_functions() -> Result<()> {
     )?
     .rs_api;
     assert_rs_matches!(rs_api, quote! { impl Derived { ... pub fn Value ... } });
+    Ok(())
+}
+
+/// A templated `CRUBIT_INTERNAL_RUST_TYPE` base (for example, `absl::StatusOr<T>`) is imported
+/// as `Item::ExistingRustType` rather than `Item::Record` when instantiated via
+/// `oo_casting_crtp_or_other_template`. Upcast generation must skip it instead of failing
+/// bindings for the derived struct.
+#[gtest]
+fn test_oo_casting_skips_existing_rust_type_template_base() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc_with_features(
+        r#"
+        template <typename T>
+        struct [[clang::annotate("crubit_internal_rust_type", "::my_crate::MyRustType")]] RustBase {};
+        struct DerivedFromExisting : public RustBase<int> {};
+        "#,
+        "oo_casting,oo_casting_crtp_or_other_template",
+    )?;
+    assert_rs_matches!(rs_api, quote! { pub struct DerivedFromExisting });
+    assert_rs_not_matches!(rs_api, quote! { oops::Inherits<...> for crate::DerivedFromExisting });
+    Ok(())
+}
+
+/// Bridged records, special-cased template records (such as `std::atomic<int>`), and alien
+/// records (such as `std::string_view` owned by a dependency target) do not emit upcasts or
+/// forwarded methods in the current crate, so their public template bases must not be imported
+/// into the IR.
+#[gtest]
+fn test_oo_casting_does_not_import_template_base_for_special_or_alien_records() -> Result<()> {
+    let proto = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        r#"
+        template <typename T>
+        struct BridgeBase {
+          int FromBridgeBase() const { return 2; }
+        };
+        struct [[clang::annotate("crubit_bridge_rust_name", "RustBridge")]]
+        [[clang::annotate("crubit_bridge_abi_rust", "RustBridgeAbi")]]
+        [[clang::annotate("crubit_bridge_abi_cpp", "CppBridgeAbi")]]
+        BridgedDerived : public BridgeBase<int> {};
+        void UseAlien(std::string_view a);
+
+        namespace std {
+        template <typename T>
+        struct __atomic_base {
+          int InternalBase() const { return 3; }
+        };
+        template <typename T>
+        struct atomic : public __atomic_base<T> {};
+        }  // namespace std
+        void UseAtomic(std::atomic<int>* a);
+        "#,
+        r#"
+        template <typename T>
+        struct AlienBase {
+          int FromAlienBase() const { return 1; }
+        };
+        namespace std {
+        template <typename T>
+        struct char_traits {};
+        template <typename T, typename Traits = char_traits<T>>
+        struct basic_string_view;
+        using string_view = basic_string_view<char>;
+        template <typename T, typename Traits>
+        struct [[clang::preferred_name(string_view)]] basic_string_view
+            : public AlienBase<T> {};
+        }  // namespace std
+        "#,
+        Some("experimental,oo_casting,oo_casting_crtp_or_other_template"),
+        /* kythe_annotations= */ false,
+        /* carcinize= */ false,
+    )?;
+    let ir = make_test_ir_dependency(
+        &proto,
+        Some("experimental,oo_casting,oo_casting_crtp_or_other_template"),
+    )?;
+    let cc_names: Vec<_> = ir.records().map(|r| r.cc_name().as_str()).collect();
+    expect_true!(
+        cc_names.iter().any(|name| name.contains("BridgedDerived")),
+        "Expected BridgedDerived in IR records, got: {cc_names:?}"
+    );
+    expect_true!(
+        cc_names.iter().any(|name| name.contains("string_view")),
+        "Expected string_view in IR records, got: {cc_names:?}"
+    );
+    expect_true!(
+        cc_names.iter().any(|name| name.contains("atomic<")),
+        "Expected atomic<int> in IR records, got: {cc_names:?}"
+    );
+    expect_false!(
+        cc_names.iter().any(|name| name.contains("BridgeBase")),
+        "Unexpected BridgeBase imported into IR: {cc_names:?}"
+    );
+    expect_false!(
+        cc_names.iter().any(|name| name.contains("AlienBase")),
+        "Unexpected AlienBase imported into IR: {cc_names:?}"
+    );
+    expect_false!(
+        cc_names.iter().any(|name| name.contains("__atomic_base")),
+        "Unexpected __atomic_base imported into IR: {cc_names:?}"
+    );
+    Ok(())
+}
+
+/// A bridged derived record doesn't inherit methods. So it must not make Crubit import the methods
+/// of its template base, even if that base is imported for another reason (here: `UseBridgeBase`).
+#[gtest]
+fn test_oo_casting_bridged_derived_does_not_instantiate_used_template_base_methods() -> Result<()> {
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_from_cc_with_features(
+        r#"
+        template <typename T>
+        struct UsedBridgeBase {
+          int UsedBridgeBaseMethod() const { return 7; }
+        };
+        void UseBridgeBase(UsedBridgeBase<int>*);
+
+        struct [[clang::annotate("crubit_bridge_rust_name", "RustBridge")]]
+        [[clang::annotate("crubit_bridge_abi_rust", "RustBridgeAbi")]]
+        [[clang::annotate("crubit_bridge_abi_cpp", "CppBridgeAbi")]]
+        BridgedDerived : public UsedBridgeBase<int> {};
+        "#,
+        "experimental,oo_casting,oo_casting_crtp_or_other_template",
+    )?;
+    assert_rs_matches!(rs_api, quote! { pub struct __CcTemplateInst14UsedBridgeBaseIiE });
+    assert_rs_not_matches!(rs_api, quote! { UsedBridgeBaseMethod });
+    Ok(())
+}
+
+/// Like `test_oo_casting_bridged_derived_does_not_instantiate_used_template_base_methods`, but
+/// `AlienDerived` has no struct in the current crate, because it belongs to another target. The
+/// alias makes Crubit import the base class before `AlienDerived`.
+#[gtest]
+fn test_oo_casting_alien_derived_does_not_instantiate_used_template_base_methods() -> Result<()> {
+    let features = Some("oo_casting,oo_casting_crtp_or_other_template");
+    let proto = ir_testing::ir_proto_from_cc_dependency(
+        test_platform(),
+        "void UseAlienBase(UsedAlienBase<int>*);",
+        r#"
+        template <typename T>
+        struct UsedAlienBase {
+          int UsedAlienBaseMethod() const { return 7; }
+        };
+        using UsedAlienBaseInt = UsedAlienBase<int>;
+        struct AlienDerived : public UsedAlienBase<int> {};
+        "#,
+        features,
+        /* kythe_annotations= */ false,
+        /* carcinize= */ false,
+    )?;
+    let ir = make_test_ir_dependency(&proto, features)?;
+    let BindingsTokens { rs_api, .. } = generate_bindings_tokens_for_test(ir)?;
+    assert_rs_matches!(rs_api, quote! { pub struct __CcTemplateInst13UsedAlienBaseIiE });
+    assert_rs_not_matches!(rs_api, quote! { UsedAlienBaseMethod });
     Ok(())
 }

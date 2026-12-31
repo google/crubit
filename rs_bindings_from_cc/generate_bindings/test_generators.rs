@@ -15,7 +15,8 @@ use ir_testing::{make_test_ir, make_test_ir_dependency};
 use multiplatform_ir_testing::{
     ir_proto_from_assumed_lifetimes_cc, ir_proto_from_assumed_lifetimes_cc_dependency,
     ir_proto_from_cc, ir_proto_from_cc_annotated, ir_proto_from_cc_dependency,
-    ir_proto_from_cc_with_inline_cpp, ir_proto_from_record_impl_debug_cc,
+    ir_proto_from_cc_with_features, ir_proto_from_cc_with_inline_cpp,
+    ir_proto_from_record_impl_debug_cc,
 };
 
 pub fn generate_bindings_tokens_from_cc(header: &str) -> Result<BindingsTokens> {
@@ -42,6 +43,16 @@ pub fn generate_bindings_tokens_from_cc_dependency(
 pub fn generate_bindings_tokens_from_cc_with_inline_cpp(header: &str) -> Result<BindingsTokens> {
     let proto = ir_proto_from_cc_with_inline_cpp(header)?;
     let ir = make_test_ir(&proto)?;
+    generate_bindings_tokens_for_test(ir)
+}
+
+/// `extra_features` is a comma-separated list of Crubit feature names.
+pub fn generate_bindings_tokens_from_cc_with_features(
+    header: &str,
+    extra_features: &str,
+) -> Result<BindingsTokens> {
+    let proto = ir_proto_from_cc_with_features(header, extra_features)?;
+    let ir = make_test_ir_dependency(&proto, Some(extra_features))?;
     generate_bindings_tokens_for_test(ir)
 }
 

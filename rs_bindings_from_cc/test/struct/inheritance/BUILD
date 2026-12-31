@@ -87,3 +87,25 @@ crubit_rust_test(
         "@crate_index//:googletest",
     ],
 )
+
+crubit_test_cc_library(
+    name = "template_base",
+    hdrs = ["template_base.h"],
+    aspect_hints = ["//features:oo_casting_crtp_or_other_template"],
+    deps = ["//support:annotations"],
+)
+
+rust_api_from_cpp(
+    name = "template_base_rust",
+    cpp_target = ":template_base",
+)
+
+crubit_rust_test(
+    name = "template_base_test",
+    srcs = ["template_base_test.rs"],
+    deps = [
+        ":template_base_rust",
+        "//support:oops",
+        "@crate_index//:googletest",
+    ],
+)

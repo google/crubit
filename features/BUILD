@@ -206,6 +206,18 @@ crubit_feature_hint(
     visibility = ["//visibility:public"],
 )
 
+# A feature set enabling importing template base classes (including CRTP bases) so derived classes
+# inherit their methods. A derived class that is a template itself also needs to be annotated with
+# `CRUBIT_ALWAYS_INSTANTIATE`.
+#
+# See b/416658904
+crubit_feature_hint(
+    name = "oo_casting_crtp_or_other_template",
+    compatible_with = ["//buildenv/target:non_prod"],
+    crubit_features = SUPPORTED_FEATURES + ["oo_casting_crtp_or_other_template"],
+    visibility = ["//visibility:public"],
+)
+
 # A feature set enabling generating `*View` and `*Mut` directly for C++ proto references.
 #
 # See b/534900713
