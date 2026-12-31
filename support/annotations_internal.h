@@ -39,6 +39,7 @@
 #endif
 #define crubit_nonnull _Nonnull
 #define crubit_nullable _Nullable
+#define crubit_nullability_unknown _Null_unspecified
 // clang-format off
 #define CRUBIT_POINTERS_DEFAULT_NONNULL                     \
   _Pragma("clang diagnostic push")                          \
@@ -56,6 +57,7 @@
 #define CRUBIT_INTERNAL_NO_SANITIZE_NULL
 #define crubit_nonnull
 #define crubit_nullable
+#define crubit_nullability_unknown
 #define CRUBIT_POINTERS_DEFAULT_NONNULL
 #endif
 
