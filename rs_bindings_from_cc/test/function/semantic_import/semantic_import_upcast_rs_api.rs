@@ -1091,6 +1091,99 @@ impl ::ctor::PinnedDrop for TrivialDefaultNotUnpin {
     }
 }
 
+#[repr(transparent)]
+#[derive(Debug, PartialEq, Eq, Copy, Clone, Hash, PartialOrd, Ord)]
+#[cfi_encoding = "5Color"]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=Color")]
+pub struct Color(::ffi_11::c_int);
+impl Color {
+    pub const kRed: Color = Color(::ffi_11::new_c_int(0));
+    pub const kGreen: Color = Color(::ffi_11::new_c_int(1));
+    pub const kBlue: Color = Color(::ffi_11::new_c_int(2));
+    pub const fn from_raw(value: ::ffi_11::c_int) -> Self {
+        Self(value)
+    }
+    pub const fn into_raw(self) -> ::ffi_11::c_int {
+        self.0
+    }
+}
+impl From<::ffi_11::c_int> for Color {
+    fn from(value: ::ffi_11::c_int) -> Color {
+        Color(value)
+    }
+}
+impl From<Color> for ::ffi_11::c_int {
+    fn from(value: Color) -> ::ffi_11::c_int {
+        value.0
+    }
+}
+
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
+#[cfi_encoding = "9EnumField"]
+#[repr(C, align(4))]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=EnumField")]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
+pub struct EnumField {
+    __non_field_data: [::core::mem::MaybeUninit<u8>; 0],
+    /// Reason for representing this field as a blob of bytes:
+    /// Types of non-public C++ fields can be elided away
+    pub(crate) color_: [::core::mem::MaybeUninit<u8>; 4],
+}
+/// Cannot infer `Send` because:
+/// * field `color_` is represented as opaque bytes
+impl !Send for EnumField {}
+/// Cannot infer `Sync` because:
+/// * field `color_` is represented as opaque bytes
+impl !Sync for EnumField {}
+unsafe impl ::cxx::ExternType for EnumField {
+    type Id = ::cxx::type_id!("EnumField");
+    type Kind = ::cxx::kind::Trivial;
+}
+forward_declare::unsafe_define!(forward_declare::symbol!("EnumField"), crate::EnumField);
+impl EnumField {
+    #[inline(always)]
+    pub fn color<'__this>(&'__this self) -> crate::Color {
+        unsafe { self::enum_field::color(self) }
+    }
+    #[inline(always)]
+    pub fn set_color<'__this>(&'__this mut self, color: crate::Color) {
+        unsafe { self::enum_field::set_color(self, color) }
+    }
+}
+
+impl From<crate::Color> for EnumField {
+    #[inline(always)]
+    fn from(args: crate::Color) -> Self {
+        let mut color = args;
+        let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+        unsafe {
+            crate::detail::__rust_thunk___ZN9EnumFieldC1E5Color(&raw mut tmp as *mut _, color);
+            tmp.assume_init()
+        }
+    }
+}
+impl ::ctor::CtorNew<crate::Color> for EnumField {
+    type CtorType = Self;
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    fn ctor_new(args: crate::Color) -> Self::CtorType {
+        <Self as From<crate::Color>>::from(args)
+    }
+}
+
+pub mod enum_field {
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn color<'__this>(__this: &'__this crate::EnumField) -> crate::Color {
+        unsafe { (&raw const *__this).cast::<crate::Color>().read() }
+    }
+    #[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: do_not_bind=")]
+    #[inline(always)]
+    pub fn set_color<'__this>(__this: &'__this mut crate::EnumField, color: crate::Color) {
+        unsafe { (&raw mut *__this).cast::<crate::Color>().write(color) }
+    }
+}
+
 mod detail {
     #[allow(unused_imports)]
     use super::*;
@@ -1146,6 +1239,10 @@ mod detail {
         ) -> ::core::pin::Pin<&'__this mut crate::TrivialDefaultNotUnpin>;
         pub(crate) unsafe fn __rust_thunk___ZN22TrivialDefaultNotUnpinD1Ev<'__this>(
             __this: ::core::pin::Pin<&'__this mut crate::TrivialDefaultNotUnpin>,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZN9EnumFieldC1E5Color(
+            __this: *mut ::core::ffi::c_void,
+            color: crate::Color,
         );
     }
 }
@@ -1225,4 +1322,9 @@ const _: () = {
     assert!(::core::mem::offset_of!(crate::TrivialDefaultNotUnpin, p) == 8);
     static_assertions::assert_impl_all!(::ffi_11::c_int: Copy);
     static_assertions::assert_impl_all!(*const::ffi_11::c_int: Copy);
+    assert!(::core::mem::size_of::<crate::EnumField>() == 4);
+    assert!(::core::mem::align_of::<crate::EnumField>() == 4);
+    static_assertions::assert_impl_all!(crate::EnumField: Copy,Clone);
+    static_assertions::assert_not_impl_any!(crate::EnumField: Drop);
+    assert!(::core::mem::offset_of!(crate::EnumField, color_) == 0);
 };
