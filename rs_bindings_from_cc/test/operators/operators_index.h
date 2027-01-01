@@ -39,7 +39,7 @@ class ContainerUnpinItemNonUnpin final {
   }
   ItemNonUnpin& operator[](unsigned int index) { return items_[index]; }
 
- public:
+ private:
   ItemNonUnpin items_storage_[10];
   ItemNonUnpin* items_;
 };
