@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 use constructors::{
-    NonTrivialStructWithConstructors, OtherSimpleStruct, StructWithDeletedConstructors,
+    NonTrivialStructWithAnnotatedUnsafeConstructors, NonTrivialStructWithConstructors,
+    OtherSimpleStruct, StructWithAnnotatedUnsafeConstructors, StructWithDeletedConstructors,
     StructWithExplicitConversionConstructor, StructWithExplicitlyDefaultedConstructors,
     StructWithImplicitConversionConstructor, StructWithImplicitConversionFromReference,
     StructWithInlineConstructors, StructWithMultipleConstructors, StructWithPrivateConstructors,
@@ -142,6 +143,111 @@ fn test_unsafe_constructor() {
     unsafe {
         assert_eq!(*s.ptr_field, 42);
     }
+}
+
+#[gtest]
+#[deny(unused_unsafe)]
+fn test_annotated_unsafe_constructors_nontrivial() {
+    assert_not_impl_any!(
+        NonTrivialStructWithAnnotatedUnsafeConstructors: ctor::CtorNew<()>,
+        ctor::CtorNew<i32>,
+        ctor::CtorNew<(i32,)>,
+        ctor::CtorNew<(i32, i32)>,
+        ctor::CtorNew<&'static NonTrivialStructWithAnnotatedUnsafeConstructors>,
+        ctor::UnsafeCtorNew<&'static NonTrivialStructWithAnnotatedUnsafeConstructors>,
+        ctor::CtorNew<ctor::RvalueReference<'static, NonTrivialStructWithAnnotatedUnsafeConstructors>>,
+        ctor::UnsafeCtorNew<ctor::RvalueReference<'static, NonTrivialStructWithAnnotatedUnsafeConstructors>>,
+        ctor::UnsafeCtorNew<*const i32>
+    );
+    assert_impl_all!(
+        NonTrivialStructWithAnnotatedUnsafeConstructors: ctor::UnsafeCtorNew<()>,
+        ctor::UnsafeCtorNew<i32>,
+        ctor::UnsafeCtorNew<(i32,)>,
+        ctor::UnsafeCtorNew<(i32, i32)>,
+        ctor::CtorNew<*const i32>,
+        ctor::CtorNew<(*const i32,)>
+    );
+
+    // SAFETY: Test constructor has no safety preconditions.
+    let s0 = emplace!(unsafe {
+        <NonTrivialStructWithAnnotatedUnsafeConstructors as ctor::UnsafeCtorNew<_>>::ctor_new(())
+    });
+    assert_eq!(s0.int_field, 7);
+
+    // SAFETY: Test constructor has no safety preconditions.
+    let s1 = emplace!(unsafe {
+        <NonTrivialStructWithAnnotatedUnsafeConstructors as ctor::UnsafeCtorNew<_>>::ctor_new(42)
+    });
+    assert_eq!(s1.int_field, 42);
+
+    // SAFETY: Test constructor has no safety preconditions.
+    let s2 = emplace!(unsafe {
+        <NonTrivialStructWithAnnotatedUnsafeConstructors as ctor::UnsafeCtorNew<_>>::ctor_new((
+            10, 20,
+        ))
+    });
+    assert_eq!(s2.int_field, 30);
+
+    // `CRUBIT_UNSAFE_MARK_SAFE` overrides raw-pointer unsafety.
+    let safe_ptr = emplace!(<NonTrivialStructWithAnnotatedUnsafeConstructors as ctor::CtorNew<
+        *const i32,
+    >>::ctor_new(std::ptr::null()));
+    assert_eq!(safe_ptr.int_field, -1);
+}
+
+#[gtest]
+#[deny(unused_unsafe)]
+fn test_annotated_unsafe_constructors_unpin() {
+    assert_not_impl_any!(
+        StructWithAnnotatedUnsafeConstructors: Default,
+        From<i32>,
+        From<(i32, i32)>,
+        From<*mut i32>,
+        ctor::CtorNew<()>,
+        ctor::CtorNew<i32>,
+        ctor::CtorNew<(i32, i32)>,
+        ctor::CtorNew<*mut i32>,
+        ctor::UnsafeFrom<*const i32>,
+        ctor::UnsafeCtorNew<*const i32>
+    );
+    assert_impl_all!(
+        StructWithAnnotatedUnsafeConstructors: ctor::UnsafeFrom<()>,
+        ctor::UnsafeFrom<i32>,
+        ctor::UnsafeFrom<(i32, i32)>,
+        ctor::UnsafeFrom<*mut i32>,
+        ctor::UnsafeCtorNew<()>,
+        ctor::UnsafeCtorNew<i32>,
+        ctor::UnsafeCtorNew<(i32, i32)>,
+        ctor::UnsafeCtorNew<*mut i32>,
+        From<*const i32>,
+        ctor::CtorNew<*const i32>
+    );
+
+    // SAFETY: Test constructor has no safety preconditions.
+    let s0 = unsafe { StructWithAnnotatedUnsafeConstructors::unsafe_from(()) };
+    assert_eq!(s0.int_field, 11);
+
+    // SAFETY: Test constructor has no safety preconditions.
+    let s0_ctor =
+        unsafe { <StructWithAnnotatedUnsafeConstructors as ctor::UnsafeCtorNew<_>>::ctor_new(()) };
+    assert_eq!(s0_ctor.int_field, 11);
+
+    // SAFETY: Test constructor has no safety preconditions.
+    let s1 = unsafe { StructWithAnnotatedUnsafeConstructors::unsafe_from(99) };
+    assert_eq!(s1.int_field, 99);
+
+    // SAFETY: Test constructor has no safety preconditions.
+    let s2 = unsafe { StructWithAnnotatedUnsafeConstructors::unsafe_from((12, 34)) };
+    assert_eq!(s2.int_field, 46);
+
+    // SAFETY: Test constructor only checks for null.
+    let unsafe_ptr =
+        unsafe { StructWithAnnotatedUnsafeConstructors::unsafe_from(std::ptr::null_mut()) };
+    assert_eq!(unsafe_ptr.int_field, -2);
+
+    // `CRUBIT_UNSAFE_MARK_SAFE` overrides raw-pointer unsafety.
+    let safe_ptr = StructWithAnnotatedUnsafeConstructors::from(std::ptr::null());
+    assert_eq!(safe_ptr.int_field, -1);
 }
 
 // Ideally, this test would work.

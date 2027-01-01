@@ -1314,48 +1314,45 @@ fn api_func_shape_for_destructor(
     }
 }
 
-/// Issue any errors related to unsafe constructors being unsupported.
-/// Returns the unsafe parameters if any, instead of adding errors, when appropriate.
-fn issue_unsafe_constructor_errors(
+/// Returns whether a constructor should be bound as unsafe (`UnsafeCtorNew` / `UnsafeFrom`).
+///
+/// Adds an error for an explicit unsafe annotation on a copy or move constructor, which isn't
+/// supported.
+fn is_unsafe_constructor(
     db: &BindingsGenerator,
     func: &Func,
     record: &FfiRc<Record>,
     param_types: &[RsTypeKind],
     errors: &Errors,
-) -> Option<String> {
+) -> bool {
+    let is_move_or_copy_ctor = matches!(param_types, [_this, arg] if arg.is_ref_to(record));
     match func.safety_annotation() {
-        SafetyAnnotation::DisableUnsafe => None,
+        SafetyAnnotation::DisableUnsafe => false,
         SafetyAnnotation::Unsafe => {
-            errors.add(anyhow!(
-                "Constructors cannot be `unsafe`, but an explicit unsafe annotation was provided. See b/216648347."));
-            None
+            if is_move_or_copy_ctor {
+                // An unsafe copy or move constructor would also have to make every type that
+                // copies or moves this one (as a field or a base class) unsafe to copy or move,
+                // including by a derived `Copy` or `Clone`.
+                errors.add(anyhow!(
+                    "Copy and move constructors cannot be `unsafe`, but an explicit unsafe annotation was provided."));
+                return false;
+            }
+            true
         }
         SafetyAnnotation::Unannotated => {
             // Move and copy constructors are excepted from this check, as Google C++ style
             // disallows move and copy constructors which require invariants to hold on public
             // fields of the source object.
-            let is_move_or_copy_ctor = matches!(param_types, [_this, arg] if arg.is_ref_to(record));
             if is_move_or_copy_ctor {
-                return None;
+                return false;
             }
 
             // We skip the first parameter because it's the implicit `this` parameter.
             // Constructors of unsafe types are not automatically considered unsafe.
-            let param_names = func.params().iter().map(|p| p.identifier());
-            let unsafe_params = param_names
-                .zip(param_types)
+            param_types
+                .iter()
                 .skip(1)
-                .filter_map(|(param_name, param_type)| {
-                    let reason = db.rs_type_kind_safety((*param_type).clone())?;
-                    Some(format!("\n    `{param_name}`: {reason}"))
-                })
-                .collect::<Vec<String>>()
-                .join("");
-            if !unsafe_params.is_empty() {
-                Some(unsafe_params)
-            } else {
-                None
-            }
+                .any(|param_type| db.rs_type_kind_safety(param_type.clone()).is_some())
         }
     }
 }
@@ -1403,7 +1400,7 @@ fn api_func_shape_for_constructor(
         errors.add(err);
     }
     materialize_ctor_in_caller(func, param_types);
-    let unsafe_params = issue_unsafe_constructor_errors(db, func, record, param_types, errors);
+    let is_unsafe = is_unsafe_constructor(db, func, record, param_types, errors);
 
     if param_types.len() > 1 {
         for param in &mut param_types[1..] {
@@ -1411,14 +1408,15 @@ fn api_func_shape_for_constructor(
         }
     }
 
+    let [_this, params @ ..] = param_types else {
+        errors.add(anyhow!(
+            "This is a bug in Crubit. Could not find `__this` parameter in a constructor: {}",
+            db.debug_name(func.id())
+        ));
+        return None;
+    };
+
     if !record.is_unpin() {
-        let [_this, params @ ..] = param_types else {
-            errors.add(anyhow!(
-                "This is a bug in Crubit. Could not find `__this` parameter in a constructor: {}",
-                db.debug_name(func.id())
-            ));
-            return None;
-        };
         // Elided lifetimes won't "just work" when split across the `Ctor` trait impl, so we replace
         // them with a single named lifetime.
         // TODO(b/331685208): instead, return `impl Ctor` from `ctor_new`. It's infeasible (and
@@ -1464,7 +1462,7 @@ fn api_func_shape_for_constructor(
             }
         }
 
-        let trait_name = if unsafe_params.is_some() {
+        let trait_name = if is_unsafe {
             TraitName::UnsafeCtorNew(params.iter().cloned().collect())
         } else {
             TraitName::CtorNew(params.iter().cloned().collect())
@@ -1482,10 +1480,10 @@ fn api_func_shape_for_constructor(
         return Some(ApiFuncShape { func_name: make_rs_ident("ctor_new"), impl_kind });
     }
 
-    if unsafe_params.is_some() {
+    if is_unsafe {
         let func_name = make_rs_ident("unsafe_from");
         let impl_kind = ImplKind::new_trait(
-            TraitName::UnsafeFrom(Rc::from(param_types[1..].to_vec())),
+            TraitName::UnsafeFrom(Rc::from(params.to_vec())),
             record.clone(),
             /* format_first_param_as_self= */ false,
             /* force_const_reference_params= */ false,
@@ -1493,15 +1491,8 @@ fn api_func_shape_for_constructor(
         return Some(ApiFuncShape { func_name, impl_kind });
     }
 
-    match func.params().len() {
-        0 => {
-            errors.add(anyhow!(
-                "This is a bug in Crubit. Could not find `__this` parameter in a constructor: {}",
-                db.debug_name(func.id())
-            ));
-            None
-        }
-        1 => {
+    match params {
+        [] => {
             let func_name = make_rs_ident("default");
             let impl_kind = ImplKind::new_trait(
                 TraitName::Default,
@@ -1511,7 +1502,7 @@ fn api_func_shape_for_constructor(
             );
             Some(ApiFuncShape { func_name, impl_kind })
         }
-        2 if param_types[1].is_shared_ref_to(record) => {
+        [param] if param.is_shared_ref_to(record) => {
             // Copy constructor.
             if should_derive_clone(record) {
                 // `Clone` is derived, so we don't need to generate it explicitly.
@@ -1527,8 +1518,8 @@ fn api_func_shape_for_constructor(
             Some(ApiFuncShape { func_name, impl_kind })
         }
         _ => {
-            if param_types.len() == 2
-                && param_types[1].is_rvalue_ref_to(record)
+            if let [param] = params
+                && param.is_rvalue_ref_to(record)
                 && record.should_derive_copy()
             {
                 // `MoveAndAssignViaCopy` is derived for `Copy` types, so we don't need to
@@ -1537,7 +1528,7 @@ fn api_func_shape_for_constructor(
             }
             let func_name = make_rs_ident("from");
             let impl_kind = ImplKind::new_trait(
-                TraitName::From(Rc::from(param_types[1..].to_vec())),
+                TraitName::From(Rc::from(params.to_vec())),
                 record.clone(),
                 /* format_first_param_as_self= */ false,
                 /* force_const_reference_params= */ false,
@@ -1694,7 +1685,7 @@ fn api_func_shape(
             api_func_shape_for_constructor(db, func, maybe_record, param_types, errors)
         }
         UnqualifiedIdentifier::ConversionOperator => {
-            // Like constructors (see `issue_unsafe_constructor_errors`), an explicit unsafe
+            // Like copy and move constructors (see `is_unsafe_constructor`), an explicit unsafe
             // annotation on a conversion operator isn't supported, so it isn't bound.
             if let SafetyAnnotation::Unsafe = func.safety_annotation() {
                 errors.add(anyhow!(
