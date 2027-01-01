@@ -47,6 +47,38 @@ extern "C" void __rust_thunk___ZN23TransitivePublicPointerC1Ev(
   crubit::construct_at(__this);
 }
 
+static_assert(CRUBIT_SIZEOF(struct DerivedFromPublicPointer) == 8);
+static_assert(alignof(struct DerivedFromPublicPointer) == 8);
+
+extern "C" void __rust_thunk___ZN24DerivedFromPublicPointerC1Ev(
+    struct DerivedFromPublicPointer* __this) {
+  crubit::construct_at(__this);
+}
+
+static_assert(CRUBIT_SIZEOF(struct IndirectlyDerivedFromPublicPointer) == 8);
+static_assert(alignof(struct IndirectlyDerivedFromPublicPointer) == 8);
+
+extern "C" void __rust_thunk___ZN34IndirectlyDerivedFromPublicPointerC1Ev(
+    struct IndirectlyDerivedFromPublicPointer* __this) {
+  crubit::construct_at(__this);
+}
+
+static_assert(CRUBIT_SIZEOF(struct NoPointer) == 4);
+static_assert(alignof(struct NoPointer) == 4);
+static_assert(CRUBIT_OFFSET_OF(i, struct NoPointer) == 0);
+
+extern "C" void __rust_thunk___ZN9NoPointerC1Ev(struct NoPointer* __this) {
+  crubit::construct_at(__this);
+}
+
+static_assert(CRUBIT_SIZEOF(struct DerivedFromNoPointer) == 4);
+static_assert(alignof(struct DerivedFromNoPointer) == 4);
+
+extern "C" void __rust_thunk___ZN20DerivedFromNoPointerC1Ev(
+    struct DerivedFromNoPointer* __this) {
+  crubit::construct_at(__this);
+}
+
 static_assert(CRUBIT_SIZEOF(union Union) == 4);
 static_assert(alignof(union Union) == 4);
 static_assert(CRUBIT_OFFSET_OF(i, union Union) == 0);
@@ -80,6 +112,32 @@ __rust_thunk___Z28DerefTransitivePublicPointer23TransitivePublicPointer(
 
 static_assert((int (*)(struct TransitivePublicPointer)) &
               ::DerefTransitivePublicPointer);
+
+extern "C" int
+__rust_thunk___Z29DerefDerivedFromPublicPointer24DerivedFromPublicPointer(
+    struct DerivedFromPublicPointer* p) {
+  return DerefDerivedFromPublicPointer(crubit::UnsafeTakeValue(p));
+}
+
+static_assert((int (*)(struct DerivedFromPublicPointer)) &
+              ::DerefDerivedFromPublicPointer);
+
+extern "C" int
+__rust_thunk___Z39DerefIndirectlyDerivedFromPublicPointer34IndirectlyDerivedFromPublicPointer(
+    struct IndirectlyDerivedFromPublicPointer* p) {
+  return DerefIndirectlyDerivedFromPublicPointer(crubit::UnsafeTakeValue(p));
+}
+
+static_assert((int (*)(struct IndirectlyDerivedFromPublicPointer)) &
+              ::DerefIndirectlyDerivedFromPublicPointer);
+
+extern "C" int __rust_thunk___Z24ReadDerivedFromNoPointer20DerivedFromNoPointer(
+    struct DerivedFromNoPointer* p) {
+  return ReadDerivedFromNoPointer(crubit::UnsafeTakeValue(p));
+}
+
+static_assert((int (*)(struct DerivedFromNoPointer)) &
+              ::ReadDerivedFromNoPointer);
 
 extern "C" int __rust_thunk___Z9ReadUnion5Union(union Union* u) {
   return ReadUnion(crubit::UnsafeTakeValue(u));

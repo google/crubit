@@ -20,6 +20,16 @@ struct TransitivePublicPointer {
   PrivatePointer priv;
 };
 
+// Unsafe: a public pointer field in a base class, directly or indirectly.
+struct DerivedFromPublicPointer : PublicPointer {};
+struct IndirectlyDerivedFromPublicPointer : DerivedFromPublicPointer {};
+
+// Safe: the base class has no unsafe fields.
+struct NoPointer {
+  int i;
+};
+struct DerivedFromNoPointer : NoPointer {};
+
 union Union {
   int i;
   float f;
@@ -32,6 +42,13 @@ int DerefPublicPointer(PublicPointer p);
 int DerefPrivatePointer(PrivatePointer p);
 
 int DerefTransitivePublicPointer(TransitivePublicPointer p);
+
+int DerefDerivedFromPublicPointer(DerivedFromPublicPointer p);
+
+int DerefIndirectlyDerivedFromPublicPointer(
+    IndirectlyDerivedFromPublicPointer p);
+
+int ReadDerivedFromNoPointer(DerivedFromNoPointer p);
 
 int ReadUnion(Union u);
 
