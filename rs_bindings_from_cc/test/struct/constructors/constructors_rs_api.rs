@@ -667,6 +667,289 @@ impl ::ctor::UnsafeCtorNew<*mut ::ffi_11::c_int> for StructWithUnsafeConstructor
     }
 }
 
+/// Not Rust-movable: destructor is user-provided; annotate the type with CRUBIT_UNSAFE_BITWISE_RELOCATABLE if a memcpy move is sound
+#[::ctor::recursively_pinned(PinnedDrop)]
+#[cfi_encoding = "47NonTrivialStructWithAnnotatedUnsafeConstructors"]
+#[repr(C)]
+#[cfg_attr(
+    not(doc),
+    doc = "CRUBIT_ANNOTATE: cpp_type=NonTrivialStructWithAnnotatedUnsafeConstructors"
+)]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
+pub struct NonTrivialStructWithAnnotatedUnsafeConstructors {
+    __non_field_data: [::core::cell::Cell<::core::mem::MaybeUninit<u8>>; 0],
+    pub int_field: ::ffi_11::c_int,
+}
+/// Cannot infer `Sync` because:
+/// * the type isn't trivially copyable, so C++ data that isn't represented as a Rust field is stored in `Cell`s, in case it holds `mutable` state
+impl !Sync for NonTrivialStructWithAnnotatedUnsafeConstructors {}
+unsafe impl ::cxx::ExternType for NonTrivialStructWithAnnotatedUnsafeConstructors {
+    type Id = ::cxx::type_id!("NonTrivialStructWithAnnotatedUnsafeConstructors");
+    type Kind = ::cxx::kind::Opaque;
+}
+forward_declare::unsafe_define!(
+    forward_declare::symbol!("NonTrivialStructWithAnnotatedUnsafeConstructors"),
+    crate::NonTrivialStructWithAnnotatedUnsafeConstructors
+);
+
+/// # Safety
+///
+/// The C++ function is explicitly annotated as unsafe. Ensure that its safety requirements are upheld.
+impl ::ctor::UnsafeCtorNew<()> for NonTrivialStructWithAnnotatedUnsafeConstructors {
+    type CtorType = ::ctor::Ctor![Self];
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    unsafe fn ctor_new(args: ()) -> Self::CtorType {
+        unsafe {
+            ::ctor::FnCtor::new(move |__crubit_dest: *mut Self| {
+                let () = args;
+                crate::detail::__rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1Ev(__crubit_dest as*mut::core::ffi::c_void);
+            })
+        }
+    }
+}
+
+/// # Safety
+///
+/// The C++ function is explicitly annotated as unsafe. Ensure that its safety requirements are upheld.
+impl ::ctor::UnsafeCtorNew<::ffi_11::c_int> for NonTrivialStructWithAnnotatedUnsafeConstructors {
+    type CtorType = ::ctor::Ctor![Self];
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    unsafe fn ctor_new(args: ::ffi_11::c_int) -> Self::CtorType {
+        unsafe {
+            ::ctor::FnCtor::new(move |__crubit_dest: *mut Self| {
+                let mut i = args;
+                crate::detail::__rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1Ei(__crubit_dest as*mut::core::ffi::c_void,i);
+            })
+        }
+    }
+}
+impl ::ctor::UnsafeCtorNew<(::ffi_11::c_int,)> for NonTrivialStructWithAnnotatedUnsafeConstructors {
+    type CtorType = ::ctor::Ctor![Self];
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    unsafe fn ctor_new(args: (::ffi_11::c_int,)) -> Self::CtorType {
+        let (arg,) = args;
+        unsafe { <Self as ::ctor::UnsafeCtorNew<::ffi_11::c_int>>::ctor_new(arg) }
+    }
+}
+
+/// # Safety
+///
+/// The C++ function is explicitly annotated as unsafe. Ensure that its safety requirements are upheld.
+impl ::ctor::UnsafeCtorNew<(::ffi_11::c_int, ::ffi_11::c_int)>
+    for NonTrivialStructWithAnnotatedUnsafeConstructors
+{
+    type CtorType = ::ctor::Ctor![Self];
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    unsafe fn ctor_new(args: (::ffi_11::c_int, ::ffi_11::c_int)) -> Self::CtorType {
+        unsafe {
+            ::ctor::FnCtor::new(move |__crubit_dest: *mut Self| {
+                let (mut i, mut j) = args;
+                crate::detail::__rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1Eii(__crubit_dest as*mut::core::ffi::c_void,i,j);
+            })
+        }
+    }
+}
+
+impl ::ctor::CtorNew<*const ::ffi_11::c_int> for NonTrivialStructWithAnnotatedUnsafeConstructors {
+    type CtorType = ::ctor::Ctor![Self];
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    fn ctor_new(args: *const ::ffi_11::c_int) -> Self::CtorType {
+        unsafe {
+            ::ctor::FnCtor::new(move |__crubit_dest: *mut Self| {
+                let mut p = args;
+                crate::detail::__rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1EPKi(__crubit_dest as*mut::core::ffi::c_void,p);
+            })
+        }
+    }
+}
+impl ::ctor::CtorNew<(*const ::ffi_11::c_int,)>
+    for NonTrivialStructWithAnnotatedUnsafeConstructors
+{
+    type CtorType = ::ctor::Ctor![Self];
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    fn ctor_new(args: (*const ::ffi_11::c_int,)) -> Self::CtorType {
+        let (arg,) = args;
+        <Self as ::ctor::CtorNew<*const ::ffi_11::c_int>>::ctor_new(arg)
+    }
+}
+
+// error: constructor `NonTrivialStructWithAnnotatedUnsafeConstructors::NonTrivialStructWithAnnotatedUnsafeConstructors` could not be bound
+//   Copy and move constructors cannot be `unsafe`, but an explicit unsafe annotation was provided.
+
+// error: constructor `NonTrivialStructWithAnnotatedUnsafeConstructors::NonTrivialStructWithAnnotatedUnsafeConstructors` could not be bound
+//   Copy and move constructors cannot be `unsafe`, but an explicit unsafe annotation was provided.
+
+impl ::ctor::PinnedDrop for NonTrivialStructWithAnnotatedUnsafeConstructors {
+    #[inline(always)]
+    unsafe fn pinned_drop<'__this>(self: ::core::pin::Pin<&'__this mut Self>) {
+        unsafe {
+            crate::detail::__rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsD1Ev(
+                self,
+            )
+        }
+    }
+}
+
+#[derive(Clone, Copy, ::ctor::MoveAndAssignViaCopy)]
+#[cfi_encoding = "37StructWithAnnotatedUnsafeConstructors"]
+#[repr(C)]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_type=StructWithAnnotatedUnsafeConstructors")]
+#[cfg_attr(not(doc), doc = "CRUBIT_ANNOTATE: cpp_move_constructible=")]
+pub struct StructWithAnnotatedUnsafeConstructors {
+    __non_field_data: [::core::mem::MaybeUninit<u8>; 0],
+    pub int_field: ::ffi_11::c_int,
+}
+unsafe impl ::cxx::ExternType for StructWithAnnotatedUnsafeConstructors {
+    type Id = ::cxx::type_id!("StructWithAnnotatedUnsafeConstructors");
+    type Kind = ::cxx::kind::Trivial;
+}
+forward_declare::unsafe_define!(
+    forward_declare::symbol!("StructWithAnnotatedUnsafeConstructors"),
+    crate::StructWithAnnotatedUnsafeConstructors
+);
+
+/// # Safety
+///
+/// The C++ function is explicitly annotated as unsafe. Ensure that its safety requirements are upheld.
+impl ::ctor::UnsafeFrom<()> for StructWithAnnotatedUnsafeConstructors {
+    #[inline(always)]
+    unsafe fn unsafe_from(args: ()) -> Self {
+        let () = args;
+        let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+        unsafe {
+            crate::detail::__rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1Ev(
+                &raw mut tmp as *mut _,
+            );
+            tmp.assume_init()
+        }
+    }
+}
+impl ::ctor::UnsafeCtorNew<()> for StructWithAnnotatedUnsafeConstructors {
+    type CtorType = Self;
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    unsafe fn ctor_new(args: ()) -> Self::CtorType {
+        unsafe { <Self as ::ctor::UnsafeFrom<()>>::unsafe_from(args) }
+    }
+}
+
+/// # Safety
+///
+/// The C++ function is explicitly annotated as unsafe. Ensure that its safety requirements are upheld.
+impl ::ctor::UnsafeFrom<::ffi_11::c_int> for StructWithAnnotatedUnsafeConstructors {
+    #[inline(always)]
+    unsafe fn unsafe_from(args: ::ffi_11::c_int) -> Self {
+        let mut i = args;
+        let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+        unsafe {
+            crate::detail::__rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1Ei(
+                &raw mut tmp as *mut _,
+                i,
+            );
+            tmp.assume_init()
+        }
+    }
+}
+impl ::ctor::UnsafeCtorNew<::ffi_11::c_int> for StructWithAnnotatedUnsafeConstructors {
+    type CtorType = Self;
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    unsafe fn ctor_new(args: ::ffi_11::c_int) -> Self::CtorType {
+        unsafe { <Self as ::ctor::UnsafeFrom<::ffi_11::c_int>>::unsafe_from(args) }
+    }
+}
+
+/// # Safety
+///
+/// The C++ function is explicitly annotated as unsafe. Ensure that its safety requirements are upheld.
+impl ::ctor::UnsafeFrom<(::ffi_11::c_int, ::ffi_11::c_int)>
+    for StructWithAnnotatedUnsafeConstructors
+{
+    #[inline(always)]
+    unsafe fn unsafe_from(args: (::ffi_11::c_int, ::ffi_11::c_int)) -> Self {
+        let (mut i, mut j) = args;
+        let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+        unsafe {
+            crate::detail::__rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1Eii(
+                &raw mut tmp as *mut _,
+                i,
+                j,
+            );
+            tmp.assume_init()
+        }
+    }
+}
+impl ::ctor::UnsafeCtorNew<(::ffi_11::c_int, ::ffi_11::c_int)>
+    for StructWithAnnotatedUnsafeConstructors
+{
+    type CtorType = Self;
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    unsafe fn ctor_new(args: (::ffi_11::c_int, ::ffi_11::c_int)) -> Self::CtorType {
+        unsafe {
+            <Self as ::ctor::UnsafeFrom<(::ffi_11::c_int, ::ffi_11::c_int)>>::unsafe_from(args)
+        }
+    }
+}
+
+/// # Safety
+///
+/// The C++ function is explicitly annotated as unsafe. Ensure that its safety requirements are upheld.
+///
+/// The caller must ensure that the following unsafe arguments are not misused by the function:
+/// * `p`: raw pointer
+impl ::ctor::UnsafeFrom<*mut ::ffi_11::c_int> for StructWithAnnotatedUnsafeConstructors {
+    #[inline(always)]
+    unsafe fn unsafe_from(args: *mut ::ffi_11::c_int) -> Self {
+        let mut p = args;
+        let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+        unsafe {
+            crate::detail::__rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1EPi(
+                &raw mut tmp as *mut _,
+                p,
+            );
+            tmp.assume_init()
+        }
+    }
+}
+impl ::ctor::UnsafeCtorNew<*mut ::ffi_11::c_int> for StructWithAnnotatedUnsafeConstructors {
+    type CtorType = Self;
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    unsafe fn ctor_new(args: *mut ::ffi_11::c_int) -> Self::CtorType {
+        unsafe { <Self as ::ctor::UnsafeFrom<*mut ::ffi_11::c_int>>::unsafe_from(args) }
+    }
+}
+
+impl From<*const ::ffi_11::c_int> for StructWithAnnotatedUnsafeConstructors {
+    #[inline(always)]
+    fn from(args: *const ::ffi_11::c_int) -> Self {
+        let mut p = args;
+        let mut tmp = ::core::mem::MaybeUninit::<Self>::zeroed();
+        unsafe {
+            crate::detail::__rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1EPKi(
+                &raw mut tmp as *mut _,
+                p,
+            );
+            tmp.assume_init()
+        }
+    }
+}
+impl ::ctor::CtorNew<*const ::ffi_11::c_int> for StructWithAnnotatedUnsafeConstructors {
+    type CtorType = Self;
+    type Error = ::ctor::Infallible;
+    #[inline(always)]
+    fn ctor_new(args: *const ::ffi_11::c_int) -> Self::CtorType {
+        <Self as From<*const ::ffi_11::c_int>>::from(args)
+    }
+}
+
 #[cfi_encoding = "48CopyCtorHasUnevaluatableExprInUnevaluatedContext"]
 #[repr(C, align(8))]
 #[cfg_attr(
@@ -840,6 +1123,49 @@ mod detail {
             __this: *mut ::core::ffi::c_void,
             p: *mut ::ffi_11::c_int,
         );
+        pub(crate) unsafe fn __rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1Ev(
+            __this: *mut ::core::ffi::c_void,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1Ei(
+            __this: *mut ::core::ffi::c_void,
+            i: ::ffi_11::c_int,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1Eii(
+            __this: *mut ::core::ffi::c_void,
+            i: ::ffi_11::c_int,
+            j: ::ffi_11::c_int,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsC1EPKi(
+            __this: *mut ::core::ffi::c_void,
+            p: *const ::ffi_11::c_int,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZN47NonTrivialStructWithAnnotatedUnsafeConstructorsD1Ev<
+            '__this,
+        >(
+            __this: ::core::pin::Pin<
+                &'__this mut crate::NonTrivialStructWithAnnotatedUnsafeConstructors,
+            >,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1Ev(
+            __this: *mut ::core::ffi::c_void,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1Ei(
+            __this: *mut ::core::ffi::c_void,
+            i: ::ffi_11::c_int,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1Eii(
+            __this: *mut ::core::ffi::c_void,
+            i: ::ffi_11::c_int,
+            j: ::ffi_11::c_int,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1EPi(
+            __this: *mut ::core::ffi::c_void,
+            p: *mut ::ffi_11::c_int,
+        );
+        pub(crate) unsafe fn __rust_thunk___ZN37StructWithAnnotatedUnsafeConstructorsC1EPKi(
+            __this: *mut ::core::ffi::c_void,
+            p: *const ::ffi_11::c_int,
+        );
         pub(crate) unsafe fn __rust_thunk___ZN48CopyCtorHasUnevaluatableExprInUnevaluatedContextD1Ev<
             '__this,
         >(
@@ -926,6 +1252,20 @@ const _: () = {
     static_assertions::assert_impl_all!(crate::StructWithUnsafeConstructor: Copy,Clone);
     static_assertions::assert_not_impl_any!(crate::StructWithUnsafeConstructor: Drop);
     assert!(::core::mem::offset_of!(crate::StructWithUnsafeConstructor, ptr_field) == 0);
+    assert!(::core::mem::size_of::<crate::NonTrivialStructWithAnnotatedUnsafeConstructors>() == 4);
+    assert!(::core::mem::align_of::<crate::NonTrivialStructWithAnnotatedUnsafeConstructors>() == 4);
+    static_assertions::assert_impl_all!(crate::NonTrivialStructWithAnnotatedUnsafeConstructors: Drop);
+    static_assertions::assert_not_impl_any!(crate::NonTrivialStructWithAnnotatedUnsafeConstructors: Copy);
+    assert!(
+        ::core::mem::offset_of!(crate::NonTrivialStructWithAnnotatedUnsafeConstructors, int_field)
+            == 0
+    );
+    static_assertions::assert_impl_all!(::ffi_11::c_int: Copy);
+    assert!(::core::mem::size_of::<crate::StructWithAnnotatedUnsafeConstructors>() == 4);
+    assert!(::core::mem::align_of::<crate::StructWithAnnotatedUnsafeConstructors>() == 4);
+    static_assertions::assert_impl_all!(crate::StructWithAnnotatedUnsafeConstructors: Copy,Clone);
+    static_assertions::assert_not_impl_any!(crate::StructWithAnnotatedUnsafeConstructors: Drop);
+    assert!(::core::mem::offset_of!(crate::StructWithAnnotatedUnsafeConstructors, int_field) == 0);
     assert!(::core::mem::size_of::<crate::CopyCtorHasUnevaluatableExprInUnevaluatedContext>() == 8);
     assert!(
         ::core::mem::align_of::<crate::CopyCtorHasUnevaluatableExprInUnevaluatedContext>() == 8
