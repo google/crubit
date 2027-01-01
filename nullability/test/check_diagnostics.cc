@@ -8,6 +8,7 @@
 #include <array>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -21,6 +22,7 @@
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/ExprCXX.h"
 #include "clang/ASTMatchers/ASTMatchers.h"
+#include "clang/Analysis/FlowSensitive/DataflowAnalysisContext.h"
 #include "clang/Basic/LLVM.h"
 #include "clang/Frontend/CompilerInstance.h"
 #include "clang/Frontend/FrontendActions.h"
@@ -37,8 +39,9 @@
 
 namespace clang::tidy::nullability {
 
-bool checkDiagnostics(ASTContext &AST, llvm::Annotations AnnotatedCode,
-                      const NullabilityPragmas &Pragmas, bool AllowUntracked) {
+bool checkDiagnostics(ASTContext& AST, llvm::Annotations AnnotatedCode,
+                      const NullabilityPragmas& Pragmas, bool AllowUntracked,
+                      dataflow::BoolModelKind BoolModel) {
   using ast_matchers::BoundNodes;
   using ast_matchers::hasAnyName;
   using ast_matchers::match;
@@ -75,7 +78,7 @@ bool checkDiagnostics(ASTContext &AST, llvm::Annotations AnnotatedCode,
     SmallVector<PointerNullabilityDiagnostic> Diagnostics;
     if (llvm::Error Err =
             diagnosePointerNullability(Target, Pragmas, CaptureMap,
-                                       makeDefaultSolverForDiagnosis)
+                                       makeDefaultSolverForDiagnosis, BoolModel)
                 .moveInto(Diagnostics)) {
       ADD_FAILURE() << Err;
       return false;
@@ -94,10 +97,10 @@ bool checkDiagnostics(ASTContext &AST, llvm::Annotations AnnotatedCode,
           !CallOp->doesThisDeclarationHaveABody())
         continue;
       SmallVector<PointerNullabilityDiagnostic> LambdaDiags;
-      if (llvm::Error Err =
-              diagnosePointerNullability(CallOp, Pragmas, CaptureMap,
-                                         makeDefaultSolverForDiagnosis)
-                  .moveInto(LambdaDiags)) {
+      if (llvm::Error Err = diagnosePointerNullability(
+                                CallOp, Pragmas, CaptureMap,
+                                makeDefaultSolverForDiagnosis, BoolModel)
+                                .moveInto(LambdaDiags)) {
         ADD_FAILURE() << Err;
         return false;
       }
@@ -107,7 +110,10 @@ bool checkDiagnostics(ASTContext &AST, llvm::Annotations AnnotatedCode,
     // Note: use sorted sets for expected and actual lines to improve
     // readability of the error output in case the test fails.
     std::set<unsigned> ExpectedLines, ActualLines;
-    for (const auto &[Line, _] : Annotations) {
+    for (const auto& [Line, Content] : Annotations) {
+      if (Content == "unsafe_if_simple" &&
+          BoolModel != dataflow::BoolModelKind::Simple)
+        continue;
       ExpectedLines.insert(Line);
     }
     for (const auto &Diag : Diagnostics) {
@@ -162,10 +168,10 @@ bool checkDiagnostics(ASTContext &AST, llvm::Annotations AnnotatedCode,
   return Success;
 }
 
-static bool checkDiagnostics(llvm::StringRef SourceCode, TestLanguage Lang,
-                             bool AllowUntracked) {
-  llvm::Annotations AnnotatedCode(SourceCode);
-  clang::TestInputs Inputs(AnnotatedCode.code());
+static clang::TestInputs makeTestInputs(llvm::StringRef SourceCode,
+                                        TestLanguage Lang,
+                                        NullabilityPragmas& Pragmas) {
+  clang::TestInputs Inputs(SourceCode);
   Inputs.Language = Lang;
   Inputs.ExtraArgs = {
       "-fsyntax-only",
@@ -175,11 +181,9 @@ static bool checkDiagnostics(llvm::StringRef SourceCode, TestLanguage Lang,
       "check_diagnostics_preamble.h",
       "-I.",
   };
-  auto Headers = clang::tidy::nullability::test::getMockHeaders();
-  for (const auto& Entry : Headers)
+  for (const auto& Entry : clang::tidy::nullability::test::getMockHeaders())
     Inputs.ExtraFiles.try_emplace(Entry.first, Entry.second);
-  NullabilityPragmas Pragmas;
-  Inputs.MakeAction = [&] {
+  Inputs.MakeAction = [&Pragmas] {
     struct Action : public SyntaxOnlyAction {
       NullabilityPragmas &Pragmas;
       Action(NullabilityPragmas &Pragmas) : Pragmas(Pragmas) {}
@@ -192,37 +196,54 @@ static bool checkDiagnostics(llvm::StringRef SourceCode, TestLanguage Lang,
     };
     return std::make_unique<Action>(Pragmas);
   };
-  clang::TestAST AST(Inputs);
-  return checkDiagnostics(AST.context(), AnnotatedCode, Pragmas,
-                          AllowUntracked);
+  return Inputs;
 }
 
 // Run in C++17 and C++20 mode to cover differences in the AST between modes
-// (e.g. C++20 can contain `CXXRewrittenBinaryOperator`).
+// (e.g. C++20 can contain `CXXRewrittenBinaryOperator`), and under both the
+// SAT and Simple boolean models.
 static constexpr std::array<TestLanguage, 2> CXXLanguagesToTest = {
     TestLanguage::Lang_CXX17, TestLanguage::Lang_CXX20};
+static constexpr std::array<dataflow::BoolModelKind, 2> BoolModelsToTest = {
+    dataflow::BoolModelKind::SAT, dataflow::BoolModelKind::Simple};
+
+static llvm::StringRef boolModelName(dataflow::BoolModelKind BoolModel) {
+  switch (BoolModel) {
+    case dataflow::BoolModelKind::SAT:
+      return "BoolModel=SAT";
+    case dataflow::BoolModelKind::Simple:
+      return "BoolModel=Simple";
+  }
+}
+
+static bool checkDiagnostics(
+    llvm::StringRef SourceCode, bool AllowUntracked,
+    std::optional<TestLanguage> MinLang = std::nullopt) {
+  llvm::Annotations AnnotatedCode(SourceCode);
+  for (TestLanguage Lang : CXXLanguagesToTest) {
+    if (MinLang && Lang < *MinLang) continue;
+    NullabilityPragmas Pragmas;
+    clang::TestAST AST(makeTestInputs(AnnotatedCode.code(), Lang, Pragmas));
+    for (dataflow::BoolModelKind BoolModel : BoolModelsToTest) {
+      SCOPED_TRACE(boolModelName(BoolModel));
+      if (!checkDiagnostics(AST.context(), AnnotatedCode, Pragmas,
+                            AllowUntracked, BoolModel))
+        return false;
+    }
+  }
+  return true;
+}
 
 bool checkDiagnostics(llvm::StringRef SourceCode) {
-  for (TestLanguage Lang : CXXLanguagesToTest)
-    if (!checkDiagnostics(SourceCode, Lang, /*AllowUntracked=*/false))
-      return false;
-  return true;
+  return checkDiagnostics(SourceCode, /*AllowUntracked=*/false);
 }
 
 bool checkDiagnosticsHasUntracked(llvm::StringRef SourceCode) {
-  for (TestLanguage Lang : CXXLanguagesToTest)
-    if (!checkDiagnostics(SourceCode, Lang, /*AllowUntracked=*/true))
-      return false;
-  return true;
+  return checkDiagnostics(SourceCode, /*AllowUntracked=*/true);
 }
 
 bool checkDiagnosticsWithMin(llvm::StringRef SourceCode, TestLanguage Min) {
-  for (TestLanguage Lang : CXXLanguagesToTest) {
-    if (Lang < Min) continue;
-    if (!checkDiagnostics(SourceCode, Lang, /*AllowUntracked=*/false))
-      return false;
-  }
-  return true;
+  return checkDiagnostics(SourceCode, /*AllowUntracked=*/false, Min);
 }
 
 }  // namespace clang::tidy::nullability

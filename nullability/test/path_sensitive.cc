@@ -11,6 +11,8 @@ namespace clang::tidy::nullability {
 namespace {
 
 TEST(PointerNullabilityTest, ConditionalInitialization) {
+  // `SimpleBoolModel` does not correlate `p`'s nullability with `b` across
+  // joins, so `p` remains nullable after `if (b) p = produce_int()`.
   EXPECT_TRUE(checkDiagnostics(R"cc(
     struct S {
       bool b;
@@ -32,7 +34,7 @@ TEST(PointerNullabilityTest, ConditionalInitialization) {
       }
       if (b) p = produce_int();
 
-      (void)*p;
+      (void)*p;  // [[unsafe_if_simple]]
     }
   )cc"));
 }
@@ -68,14 +70,16 @@ TEST(PointerNullabilityTest, ComplexLoopCondition) {
 }
 
 TEST(PointerNullabilityTest, OnePointerGuaranteedNonnull) {
+  // `SimpleBoolModel` does not retain the disjunction (`p1 || p2`) across the
+  // short-circuit join of `if (!p1 && !p2) return;`.
   EXPECT_TRUE(checkDiagnostics(R"cc(
-    void target(int *_Nullable p1, int *_Nullable p2) {
+    void target(int* _Nullable p1, int* _Nullable p2) {
       if (!p1 && !p2) return;
       if (p1)
         *p1;
       else
         // `p2` must be nonnull or we would have returned above.
-        *p2;
+        *p2;  // [[unsafe_if_simple]]
     }
   )cc"));
 }

@@ -1675,7 +1675,8 @@ llvm::Expected<llvm::SmallVector<PointerNullabilityDiagnostic>>
 diagnosePointerNullability(const ValueDecl* absl_nonnull VD,
                            const NullabilityPragmas& Pragmas,
                            LambdaCaptureNullabilityMap& CaptureMap,
-                           const SolverFactory& MakeSolver) {
+                           const SolverFactory& MakeSolver,
+                           dataflow::BoolModelKind BoolModel) {
   // This limit is set based on empirical observations. Mostly, it is a rough
   // proxy for a line between "finite" and "effectively infinite", rather than a
   // strict limit on resource use.
@@ -1718,7 +1719,9 @@ diagnosePointerNullability(const ValueDecl* absl_nonnull VD,
   if (!CFG) return CFG.takeError();
 
   std::unique_ptr<dataflow::Solver> Solver = MakeSolver();
-  DataflowAnalysisContext AnalysisContext(*Solver);
+  DataflowAnalysisContext::Options Opts;
+  Opts.BoolModel = BoolModel;
+  DataflowAnalysisContext AnalysisContext(*Solver, Opts);
   Environment Env(AnalysisContext, *Func);
 
   PointerNullabilityAnalysis Analysis(Ctx, Env, Pragmas);

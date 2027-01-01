@@ -14,6 +14,7 @@
 #include "nullability/pragma.h"
 #include "clang/AST/Decl.h"
 #include "clang/AST/DeclCXX.h"
+#include "clang/Analysis/FlowSensitive/DataflowAnalysisContext.h"
 #include "clang/Analysis/FlowSensitive/Solver.h"
 #include "clang/Basic/IdentifierTable.h"
 #include "clang/Basic/SourceLocation.h"
@@ -106,7 +107,8 @@ llvm::Expected<llvm::SmallVector<PointerNullabilityDiagnostic>>
 diagnosePointerNullability(
     const ValueDecl* absl_nonnull VD, const NullabilityPragmas& Pragmas,
     LambdaCaptureNullabilityMap& CaptureMap,
-    const SolverFactory& MakeSolver = makeDefaultSolverForDiagnosis);
+    const SolverFactory& MakeSolver = makeDefaultSolverForDiagnosis,
+    dataflow::BoolModelKind BoolModel = dataflow::BoolModelKind::SAT);
 
 }  // namespace clang::tidy::nullability
 
