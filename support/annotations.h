@@ -61,8 +61,10 @@
 // Use of this annotation should be avoided where-possible as usage of it can
 // prevent Rust from accessing useful C++ functionality.
 //
-// Declarations using this annotation must be registered in the
-// `do_not_bind_allowlist` or bindings generation will fail with a hard error.
+// Non-function declarations (such as types or fields) using this annotation
+// must be registered in `do_not_bind_allowlist` or bindings generation will
+// fail with a hard error. Function and function-template declarations
+// (including constructors and operators) do not need to be allowlisted.
 #define CRUBIT_DO_NOT_BIND CRUBIT_INTERNAL_ANNOTATE("crubit_do_not_bind")
 
 // Marks a function or method as having `pub(crate)` visibility in the generated
@@ -74,7 +76,9 @@
 // crate, but will not be exposed to downstream Rust callers.
 //
 // This annotation can only be applied to functions and methods. Using it on
-// types will result in a compilation error.
+// types results in a compilation error, and it cannot be used on declarations
+// bound as trait implementations (such as constructors, conversion operators,
+// or non-`()` operators), which cannot be restricted with `pub(crate)`.
 #define CRUBIT_PUB_CRATE CRUBIT_INTERNAL_ANNOTATE("crubit_pub_crate")
 
 // By default, crubit.rs will infer Rust safety based on the types of the
