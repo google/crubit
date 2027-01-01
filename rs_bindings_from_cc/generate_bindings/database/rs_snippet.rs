@@ -2997,12 +2997,8 @@ impl RsTypeKind {
     pub fn lifetimes(&self) -> impl Iterator<Item = Lifetime> + use<'_> {
         RsTypeKindIter::new(self, true).flat_map(|ty| -> Vec<Lifetime> {
             match ty {
-                Self::ExistingRustType { lifetimes, type_args, .. } => lifetimes
-                    .iter()
-                    .cloned()
-                    .chain(type_args.iter().flat_map(Self::lifetimes))
-                    .collect(),
-                Self::Record { uniform_repr_template_type: None, lifetimes, .. } => {
+                Self::ExistingRustType { lifetimes, .. }
+                | Self::Record { uniform_repr_template_type: None, lifetimes, .. } => {
                     lifetimes.iter().cloned().collect()
                 }
                 _ => ty.lifetime().into_iter().collect(),
@@ -4352,7 +4348,9 @@ impl<'ty> Iterator for RsTypeKindIter<'ty> {
                             self.todo.push(result_type);
                         }
                     },
-                    RsTypeKind::ExistingRustType { .. } => {}
+                    RsTypeKind::ExistingRustType { type_args, .. } => {
+                        self.todo.extend(type_args.iter().rev());
+                    }
                     RsTypeKind::Box { pointee, .. } => {
                         if let Some(p) = pointee {
                             self.todo.push(p);
@@ -4789,6 +4787,57 @@ mod tests {
         expect_eq!(vec!["fn", "::A", "::B", "::C"], dfs_names);
     }
 
+    fn make_generic_existing_rust_type(
+        name: &str,
+        type_args: &[RsTypeKind],
+        lifetimes: &[Lifetime],
+    ) -> RsTypeKind {
+        RsTypeKind::ExistingRustType {
+            existing_rust_type: FfiRc::new(make_existing_rust_type_proto(name, false)),
+            uninterpolated_rust_type: name.into(),
+            type_args: Rc::from(type_args),
+            lifetimes: Rc::from(lifetimes),
+            lifetime_kind: ExistingRustTypeLifetimes::Known,
+            is_complete: true,
+        }
+    }
+
+    #[gtest]
+    fn test_dfs_iter_ordering_for_generic_types() {
+        let a =
+            existing_rust_type_proto_to_rs_type_kind(&make_existing_rust_type_proto("::A", true));
+        let b =
+            existing_rust_type_proto_to_rs_type_kind(&make_existing_rust_type_proto("::B", true));
+        let names = |ty: &RsTypeKind| -> Vec<String> {
+            ty.dfs_iter()
+                .map(|t| match t {
+                    RsTypeKind::ExistingRustType { existing_rust_type, .. } => {
+                        existing_rust_type.rs_name().to_string()
+                    }
+                    other => unreachable!("unexpected RsTypeKind: {other:?}"),
+                })
+                .collect()
+        };
+
+        let existing = make_generic_existing_rust_type("::Outer<{}, {}>", &[a, b], &[]);
+        assert_eq!(names(&existing), vec!["::Outer<{}, {}>", "::A", "::B"]);
+    }
+
+    #[gtest]
+    fn test_lifetimes_for_generic_types() {
+        let int = RsTypeKind::Primitive(Primitive::Int32T);
+        let ref_c = make_ref(int, Mutability::Const, "c");
+        let collect =
+            |ty: &RsTypeKind| -> Vec<String> { ty.lifetimes().map(|l| l.0.to_string()).collect() };
+
+        // Nested ExistingRustType lifetimes are yielded once each.
+        let inner =
+            make_generic_existing_rust_type("::Inner<{'b}, {}>", &[ref_c], &[Lifetime::new("b")]);
+        let outer =
+            make_generic_existing_rust_type("::Outer<{'a}, {}>", &[inner], &[Lifetime::new("a")]);
+        assert_eq!(collect(&outer), vec!["a", "b", "c"]);
+    }
+
     #[gtest]
     fn test_lifetime_elision_for_references() {
         let t_proto = make_existing_rust_type_proto("::T", true);
@@ -5040,6 +5089,16 @@ mod tests {
         // Type aliases are ignored only if `strip_aliases` is true.
         expect_that!(ref_a.eq_ignoring_lifetimes(&alias_ref_b, false), eq(false));
         expect_that!(ref_a.eq_ignoring_lifetimes(&alias_ref_b, true), eq(true));
+
+        // Aliases inside generic type arguments are stripped even when there are no lifetimes.
+        let int_alias_copy = match &alias_ref_b {
+            RsTypeKind::Reference { referent, .. } => referent.as_ref().clone(),
+            _ => unreachable!(),
+        };
+        let existing_int = make_generic_existing_rust_type("::Outer<{}>", &[int], &[]);
+        let existing_alias = make_generic_existing_rust_type("::Outer<{}>", &[int_alias_copy], &[]);
+        expect_that!(existing_int.eq_ignoring_lifetimes(&existing_alias, false), eq(false));
+        expect_that!(existing_int.eq_ignoring_lifetimes(&existing_alias, true), eq(true));
     }
 
     #[gtest]
