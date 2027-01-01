@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "rs_bindings_from_cc/ir.h"
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/DeclTemplate.h"
 #include "llvm/ADT/DenseMap.h"
@@ -26,7 +27,16 @@ struct BitwiseRelocatableResult {
   Kind kind = Kind::kNo;
   std::string reason;
   std::vector<std::string> libcxx_only_fields;
+
+  // The error to report if `kind` is `kError`.
+  FormattedError ToError() const;
 };
+
+// Returns whether `decl` is annotated as bitwise-relocatable, with
+// `CRUBIT_UNSAFE_BITWISE_RELOCATABLE`,
+// `CRUBIT_UNSAFE_BITWISE_RELOCATABLE_IF_ELIGIBLE` or `[[clang::trivial_abi]]`.
+// `RelocatabilityAnalysis` checks whether the annotation is right.
+bool IsAnnotatedBitwiseRelocatable(const clang::CXXRecordDecl& decl);
 
 class RelocatabilityAnalysis {
  public:

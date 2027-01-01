@@ -1707,11 +1707,7 @@ std::unique_ptr<crubit::ffi::Item> CXXRecordDeclImporter::Import(
   auto br_result =
       relocatability_analysis_.GetBitwiseRelocatability(ictx_, record_decl);
   if (br_result.kind == BitwiseRelocatableResult::Kind::kError) {
-    return ictx_.HardError(
-        *record_decl, FormattedError::PrefixedStrCat(
-                          "Type is not bitwise-relocatable, but was annotated "
-                          "with CRUBIT_UNSAFE_BITWISE_RELOCATABLE",
-                          br_result.reason));
+    return ictx_.HardError(*record_decl, br_result.ToError());
   }
   record->set_is_rust_movable(br_result.kind ==
                               BitwiseRelocatableResult::Kind::kYes);

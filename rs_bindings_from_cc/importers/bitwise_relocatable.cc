@@ -11,6 +11,7 @@
 
 #include "common/annotation_reader.h"
 #include "rs_bindings_from_cc/decl_importer.h"
+#include "rs_bindings_from_cc/ir.h"
 #include "clang/AST/ASTContext.h"
 #include "clang/AST/Attr.h"
 #include "clang/AST/Attrs.inc"
@@ -283,6 +284,17 @@ clang::QualType StripOuterTypeAttributes(clang::ASTContext& ast_context,
 }
 
 }  // namespace
+
+FormattedError BitwiseRelocatableResult::ToError() const {
+  return FormattedError::PrefixedStrCat(
+      "Type is not bitwise-relocatable, but was annotated with "
+      "CRUBIT_UNSAFE_BITWISE_RELOCATABLE",
+      reason);
+}
+
+bool IsAnnotatedBitwiseRelocatable(const clang::CXXRecordDecl& decl) {
+  return GetAnnotationState(&decl) != AnnotationState::kNone;
+}
 
 BitwiseRelocatableResult RelocatabilityAnalysis::GetBitwiseRelocatability(
     ImportContext& ictx, const clang::CXXRecordDecl* record_decl) {

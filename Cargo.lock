@@ -1526,6 +1526,7 @@ dependencies = [
  "crubit_build",
  "rs_bindings_from_cc_ast_util_sys",
  "rs_bindings_from_cc_cc_ir_sys",
+ "rs_bindings_from_cc_cxx_record_sys",
 ]
 
 [[package]]

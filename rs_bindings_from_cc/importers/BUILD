@@ -178,6 +178,7 @@ cc_library(
     srcs = ["existing_rust_type.cc"],
     hdrs = ["existing_rust_type.h"],
     deps = [
+        ":cxx_record",
         "//common:annotation_reader",
         "//common:status_macros",
         "//rs_bindings_from_cc:ast_util",

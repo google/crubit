@@ -14,6 +14,7 @@
 #include "common/status_macros.h"
 #include "rs_bindings_from_cc/ast_util.h"
 #include "rs_bindings_from_cc/decl_importer.h"
+#include "rs_bindings_from_cc/importers/bitwise_relocatable.h"
 #include "rs_bindings_from_cc/ir.h"
 #include "rs_bindings_from_cc/ir_generated.h"
 #include "clang/AST/ASTContext.h"
@@ -329,6 +330,15 @@ std::unique_ptr<crubit::ffi::Item> ExistingRustTypeImporter::Import(
     return ictx_.ImportUnsupportedItem(
         *type_decl, std::nullopt,
         {FormattedError::FromStatus(enclosing_item_id.takeError())});
+  }
+
+  if (const clang::CXXRecordDecl* record_decl = cpp_type->getAsCXXRecordDecl();
+      record_decl != nullptr && IsAnnotatedBitwiseRelocatable(*record_decl)) {
+    BitwiseRelocatableResult result =
+        relocatability_analysis_.GetBitwiseRelocatability(ictx_, record_decl);
+    if (result.kind == BitwiseRelocatableResult::Kind::kError) {
+      return ictx_.HardError(*type_decl, result.ToError());
+    }
   }
 
   ictx_.MarkAsSuccessfullyImported(*type_decl);
