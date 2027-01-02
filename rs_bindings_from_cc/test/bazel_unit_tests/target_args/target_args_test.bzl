@@ -589,12 +589,61 @@ def _test_cpp_deps_target_args_are_local():
 
 _SKIP_DEPENDENCY_FUNCTION_BODIES_FLAG = "--skip_dependency_function_bodies"
 
-def _get_header_analysis_argv(target_under_test):
+def _get_header_analysis_action(target_under_test):
     return [
         a
         for a in target_under_test[ActionsInfo].actions
         if a.mnemonic in ("CppHeaderAnalysis", "RustBindingsFromCc")
-    ][0].argv
+    ][0]
+
+def _get_header_analysis_argv(target_under_test):
+    return _get_header_analysis_action(target_under_test).argv
+
+def _cc_impl_formatting_default_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    action = _get_header_analysis_action(analysistest.target_under_test(env))
+    argv = action.argv
+    inputs = [i.path for i in action.inputs.to_list()]
+
+    asserts.false(env, "--clang_format_exe_path" in argv, "Expected no --clang_format_exe_path by default: %s" % argv)
+    asserts.equals(env, [], [p for p in inputs if p.endswith("/clang-format")])
+    asserts.true(env, "--rustfmt_exe_path" in argv, "Expected --rustfmt_exe_path by default: %s" % argv)
+    asserts.true(env, "--rustfmt_config_path" in argv, "Expected --rustfmt_config_path by default: %s" % argv)
+
+    return analysistest.end(env)
+
+cc_impl_formatting_default_test = crubit_make_analysis_test(
+    _cc_impl_formatting_default_test_impl,
+)
+
+def _cc_impl_formatting_golden_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    action = _get_header_analysis_action(analysistest.target_under_test(env))
+    argv = action.argv
+    inputs = [i.path for i in action.inputs.to_list()]
+
+    asserts.true(env, "--clang_format_exe_path" in argv, "Expected --clang_format_exe_path for golden tests: %s" % argv)
+    asserts.true(env, any([p.endswith("/clang-format") for p in inputs]), "Expected clang-format input for golden tests: %s" % inputs)
+    asserts.true(env, "--rustfmt_exe_path" in argv, "Expected --rustfmt_exe_path for golden tests: %s" % argv)
+
+    return analysistest.end(env)
+
+cc_impl_formatting_golden_test = crubit_make_analysis_test(
+    _cc_impl_formatting_golden_test_impl,
+    config_settings = {
+        str(Label("//common/bazel_support:is_golden_test")): True,
+    },
+)
+
+def _test_cc_impl_formatting():
+    cc_impl_formatting_default_test(
+        name = "cc_impl_formatting_default_test",
+        target_under_test = ":somelib_with_aspect",
+    )
+    cc_impl_formatting_golden_test(
+        name = "cc_impl_formatting_golden_test",
+        target_under_test = ":somelib_with_aspect",
+    )
 
 def _skip_dependency_function_bodies_default_test_impl(ctx):
     env = analysistest.begin(ctx)
@@ -656,6 +705,7 @@ def target_args_test(name):
     _test_virtual_include_headers_in_target_args()
     _test_cpp_deps_target_args_are_local()
     _test_skip_dependency_function_bodies()
+    _test_cc_impl_formatting()
 
     native.test_suite(
         name = name,
@@ -673,5 +723,7 @@ def target_args_test(name):
             ":cpp_deps_target_args_are_local_test",
             ":skip_dependency_function_bodies_default_test",
             ":skip_dependency_function_bodies_disabled_test",
+            ":cc_impl_formatting_default_test",
+            ":cc_impl_formatting_golden_test",
         ],
     )

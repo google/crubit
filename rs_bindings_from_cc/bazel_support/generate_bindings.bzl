@@ -171,8 +171,6 @@ def generate_bindings(
         cc_output.path,
         "--crubit_support_path_format",
         "\"support/{header}\"",
-        "--clang_format_exe_path",
-        ctx.file._clang_format.path,
         "--rustfmt_exe_path",
         ctx.file._rustfmt.path,
         "--rustfmt_config_path",
@@ -183,6 +181,13 @@ def generate_bindings(
         rs_bindings_from_cc_flags.append("--lazy_import_alien_decls")
     if not ctx.attr._skip_dependency_function_bodies[BuildSettingInfo].value:
         rs_bindings_from_cc_flags.append("--skip_dependency_function_bodies=false")
+
+    format_cc_impl = ctx.attr._is_golden_test[BuildSettingInfo].value
+    if format_cc_impl:
+        rs_bindings_from_cc_flags += [
+            "--clang_format_exe_path",
+            ctx.file._clang_format.path,
+        ]
 
     if ctx.attr._generate_error_report[BuildSettingInfo].value:
         error_report_output = ctx.actions.declare_file(file_stem + "_rust_api_error_report.json")
@@ -315,8 +320,9 @@ def generate_bindings(
                 cc_toolchain.all_files,
             ],
         ),
-        tools = [
-            ctx.attr._clang_format[DefaultInfo].files_to_run,
+        tools = (
+            [ctx.attr._clang_format[DefaultInfo].files_to_run] if format_cc_impl else []
+        ) + [
             ctx.attr._rustfmt[DefaultInfo].files_to_run,
         ],
         executable = rs_bindings_from_cc_tool,
