@@ -52,6 +52,46 @@ crubit_rust_test(
 )
 
 crubit_test_cc_library(
+    name = "callable_param",
+    srcs = ["callable_param.cc"],
+    hdrs = ["callable_param.h"],
+    aspect_hints = [
+        "//features:assume_lifetimes",
+        "//features:supported",
+    ],
+    deps = [
+        "//support:lifetime_annotations",
+        "@abseil-cpp//absl/functional:any_invocable",
+        "@abseil-cpp//absl/functional:function_ref",
+        "@abseil-cpp//absl/strings:string_view",
+        "@abseil-cpp//absl/types:span",
+    ],
+)
+
+rust_api_from_cpp(
+    name = "callable_param_rust",
+    cpp_target = ":callable_param",
+)
+
+golden_test(
+    name = "callable_param_golden_test",
+    basename = "callable_param",
+    cc_library = "callable_param",
+    golden_cc = "callable_param_api_impl.cc",
+    golden_rs = "callable_param_rs_api.rs",
+)
+
+crubit_rust_test(
+    name = "callable_param_test",
+    srcs = ["callable_param_test.rs"],
+    deps = [
+        ":callable_param_rust",
+        "//support:ctor",
+        "@crate_index//:googletest",
+    ],
+)
+
+crubit_test_cc_library(
     name = "member_function",
     srcs = ["member_function.cc"],
     hdrs = ["member_function.h"],
