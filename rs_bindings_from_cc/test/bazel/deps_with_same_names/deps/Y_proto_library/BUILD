@@ -21,3 +21,15 @@ cc_proto_library(
     name = "a_cc_proto",
     deps = [":proto"],
 )
+
+# Regression test for cc_proto_library wrapping a proto_library named `core`:
+# aliasing by `crate_info.owner` prevents shadowing Rust's `::core` stdlib.
+proto_library(
+    name = "core",
+    srcs = ["core.proto"],
+)
+
+cc_proto_library(
+    name = "core_cc_proto",
+    deps = [":core"],
+)
