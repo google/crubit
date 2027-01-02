@@ -358,14 +358,14 @@ pub mod crubit {
     #[inline(always)]
     pub fn CallWithLifetime(
         f: ::alloc::boxed::Box<
-            dyn ::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'_>) -> ::ffi_11::c_uchar
+            dyn for<'__a> ::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'__a>) -> ::ffi_11::c_uchar
                 + ::core::marker::Send
                 + ::core::marker::Sync
                 + 'static,
         >,
     ) -> ::ffi_11::c_uchar {
         unsafe {
-            crate::detail::__rust_thunk___ZN6crubit16CallWithLifetimeEN2rs11DynCallableIKFhN11leaf_rs_lib14LeafRsLifetimeEEEE(::crubit_support::bridge::unstable_encode!(@::dyn_callable_rs::DynCallableAbi::<dyn::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'_>)->::ffi_11::c_uchar+::core::marker::Send+::core::marker::Sync+'static>::new(::alloc::boxed::Box::new(|_: ::leaf_rs_lib::LeafRsLifetime<'_>|->::ffi_11::c_uchar{ ::core::panic!("moved-from value") }),),::dyn_callable_rs::DynCallableAbi<dyn::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'_>)->::ffi_11::c_uchar+::core::marker::Send+::core::marker::Sync+'static>,f).as_ptr()as*const u8)
+            crate::detail::__rust_thunk___ZN6crubit16CallWithLifetimeEN2rs11DynCallableIKFhN11leaf_rs_lib14LeafRsLifetimeEEEE(::crubit_support::bridge::unstable_encode!(@::dyn_callable_rs::DynCallableAbi::<dyn for<'__a>::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'__a>)->::ffi_11::c_uchar+::core::marker::Send+::core::marker::Sync+'static>::new(::alloc::boxed::Box::new(|_: ::leaf_rs_lib::LeafRsLifetime<'_>|->::ffi_11::c_uchar{ ::core::panic!("moved-from value") }),),::dyn_callable_rs::DynCallableAbi<dyn for<'__a>::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'__a>)->::ffi_11::c_uchar+::core::marker::Send+::core::marker::Sync+'static>,f).as_ptr()as*const u8)
         }
     }
 }
@@ -486,7 +486,7 @@ mod detail {
     #[unsafe(no_mangle)]
     unsafe extern "C" fn __crubit_invoker___CcTemplateInstN2rs11DynCallableIKFhN11leaf_rs_lib14LeafRsLifetimeEEEE__2f_2fthird_5fparty_2fcrubit_2fcommon_2ftest_2fbidirectional_5fdeps_3amiddle_5fcc_5flib(
         f: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'_>) -> ::ffi_11::c_uchar
+            dyn for<'__a> ::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'__a>) -> ::ffi_11::c_uchar
                 + ::core::marker::Send
                 + ::core::marker::Sync
                 + 'static,
@@ -500,13 +500,13 @@ mod detail {
     unsafe extern "C" fn __crubit_manager___CcTemplateInstN2rs11DynCallableIKFhN11leaf_rs_lib14LeafRsLifetimeEEEE__2f_2fthird_5fparty_2fcrubit_2fcommon_2ftest_2fbidirectional_5fdeps_3amiddle_5fcc_5flib(
         operation: ::dyn_callable_rs::FunctionToCall,
         from: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'_>) -> ::ffi_11::c_uchar
+            dyn for<'__a> ::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'__a>) -> ::ffi_11::c_uchar
                 + ::core::marker::Send
                 + ::core::marker::Sync
                 + 'static,
         >,
         to: *mut ::alloc::boxed::Box<
-            dyn ::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'_>) -> ::ffi_11::c_uchar
+            dyn for<'__a> ::core::ops::Fn(::leaf_rs_lib::LeafRsLifetime<'__a>) -> ::ffi_11::c_uchar
                 + ::core::marker::Send
                 + ::core::marker::Sync
                 + 'static,

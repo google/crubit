@@ -94,10 +94,8 @@ pub fn callable_crubit_abi_type(
 
     let cpp_return_type =
         cpp_type_name::format_cpp_type_with_references(&callable.return_type, db)?;
-    let cpp_param_types = callable
-        .param_types
-        .iter()
-        .map(|param_ty| cpp_type_name::format_cpp_type_with_references(param_ty, db))
+    let cpp_param_types = (0..callable.param_types.len())
+        .map(|i| cpp_type_name::format_cpp_type_with_references(&callable.cpp_param_type(i), db))
         .collect::<Result<Vec<_>>>()?;
 
     let noexcept = if callable.is_noexcept {
@@ -420,7 +418,9 @@ fn generate_make_cpp_invoker_tokens(
             }
             PassingConvention::ComposablyBridged => {
                 let crubit_abi_type = db.crubit_abi_type(param_ty.clone())?;
-                let crubit_abi_type_tokens = CrubitAbiTypeToRustTokens(crubit_abi_type);
+                let crubit_abi_type_static =
+                    db.crubit_abi_type(param_ty.all_static_lifetimes(false).as_ref().clone())?;
+                let crubit_abi_type_tokens = CrubitAbiTypeToRustTokens(crubit_abi_type_static);
                 let crubit_abi_type_expr_tokens = CrubitAbiTypeToRustExprTokens(crubit_abi_type);
 
                 params.push(quote! { #param_ident: #rust_param_type });

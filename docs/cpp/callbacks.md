@@ -120,8 +120,7 @@ both `R(Args...)` and `R(Args...) const` signatures map to `Fn` rather than
 
 The C++ callee **must not retain or copy a borrowed callback past the return of
 the call** (for example, by storing it in a global, heap object, or `this`). As
-[Abseil's `absl::FunctionRef`
-documentation](https://github.com/abseil/abseil-cpp/blob/master/absl/functional/function_ref.h)
+[Abseil's `absl::FunctionRef` documentation](https://github.com/abseil/abseil-cpp/blob/master/absl/functional/function_ref.h)
 states, `absl::FunctionRef` is suitable only as a function parameter and must
 not be used as a return value or struct field. Crubit enforces the return-value
 half of this contract at binding-generation time by rejecting any function or
@@ -190,6 +189,76 @@ int32_t ApplyAlias(IntMapper callback, int32_t value);
 
 In Rust, `cpp_api::IntMapper` is an alias for
 `Box<dyn Fn(i32) -> i32 + Send + Sync>`.
+
+## Lifetimes inside callback signatures
+
+When `assume_lifetimes` and `assume_callable_lifetimes` are enabled, Crubit
+applies assumed lifetimes to callback **parameter** types, but not to callback
+**return** types.
+
+### Callback parameters (higher-ranked lifetimes)
+
+References, `absl::string_view` / `std::string_view`, `absl::Span`, and
+lifetime-parameterized records in a callback's parameter list bind with explicit
+higher-ranked trait bounds (`for<'__a>`):
+
+*   Lvalue references to non-`CRUBIT_THREAD_SAFE` types bind as
+    `cref::CRef<'__a, T>` / `cref::CMut<'__a, T>` rather than `&'__a T` /
+    `&'__a mut T`, because references supplied by C++ may alias (matching values
+    returned from C++).
+*   Lvalue references to `CRUBIT_THREAD_SAFE` types bind as `&'__a T`.
+*   `absl::string_view`, `std::string_view`, `absl::Span`, and
+    lifetime-parameterized records bind with `'__a`.
+
+<!-- end list -->
+
+```c++
+void Configure(absl::FunctionRef<void(Builder&)> f);
+void WithStore(absl::FunctionRef<void(ThreadSafeStore&)> f);
+void Register(absl::AnyInvocable<void(absl::string_view) const> f);
+```
+
+translates to Rust as:
+
+```rust
+pub fn Configure(
+    f: &(dyn for<'__a> Fn(cref::CMut<'__a, Builder>) + Sync + '_),
+);
+pub fn WithStore(
+    f: &(dyn for<'__a> Fn(&'__a ThreadSafeStore) + Sync + '_),
+);
+pub fn Register(
+    f: Box<dyn for<'__a> Fn(cc_std::std::string_view<'__a>) + Send + Sync + 'static>,
+);
+```
+
+Each parameter's borrowed data only needs to live for the duration of a single
+callback invocation, which the higher-ranked `for<'__a>` bound enforces.
+
+### Callback return types (not assumed)
+
+Crubit does **not** infer lifetimes on a callback's return type:
+
+*   References returned by a callback bind as raw pointers (`*const T` /
+    `*mut T`).
+*   `std::string_view` / `absl::string_view` returned by a callback binds as
+    `raw_string_view`.
+*   Lifetime-parameterized records returned by a callback bind with `'static`,
+    and functions returning such a callable are marked `unsafe`.
+
+This restriction exists for two reasons:
+
+1.  **Hidden captured state**: C++ callables can capture state and return a
+    reference or view into that state (for example,
+    `[v = std::make_unique<int>(42)]() { return IntView(*v); }`). Rust's
+    `core::ops::Fn` trait cannot express a lending return value that borrows
+    from the callable itself (`fn(&'s self) -> View<'s>`).
+2.  **Ambiguity with input lifetimes**: Even when a callback takes a reference
+    parameter (such as `absl::AnyInvocable<IntView(const int&) const>`), C++
+    does not allow lifetime annotations inside callable signatures, so Crubit
+    cannot distinguish a callback that borrows from its argument from one that
+    borrows from its own captures. Tying the return lifetime to the input would
+    allow safe Rust to drop the callable while keeping the returned view alive.
 
 ## Limitations
 

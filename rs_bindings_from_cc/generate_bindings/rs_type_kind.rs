@@ -112,6 +112,8 @@ fn rs_type_kind_with_lifetime_elision_impl(
             // mutability of the Rust pointer, e.g. ty.is_const).
             let mutability =
                 if pointer.pointee_type().is_const() { Mutability::Const } else { Mutability::Mut };
+            let is_ref =
+                matches!(pointer.kind(), PointerTypeKind::LValueRef | PointerTypeKind::RValueRef);
             let mut pointee = db.rs_type_kind_with_lifetime_elision(
                 pointer.pointee_type().clone(),
                 LifetimeOptions {
@@ -122,6 +124,7 @@ fn rs_type_kind_with_lifetime_elision_impl(
                     is_return_type: lifetime_options.is_return_type
                         && lifetime_options.assume_lifetimes,
                     is_param: false,
+                    is_callable_param: lifetime_options.is_callable_param && is_ref,
                     allow_native_reference_return: lifetime_options.allow_native_reference_return,
                     requires_layout_compatible: true,
                     ..LifetimeOptions::default()
@@ -222,8 +225,13 @@ fn rs_type_kind_with_lifetime_elision_impl(
             }
             Ok(match pointer.kind() {
                 PointerTypeKind::LValueRef => {
+                    let is_thread_safe_ref = matches!(
+                        pointee.unalias(),
+                        RsTypeKind::Record { record, .. } if record.is_thread_safe()
+                    );
                     let is_cref = lifetime_options.assume_lifetimes
                         && (!pointee.is_complete()
+                            || (lifetime_options.is_callable_param && !is_thread_safe_ref)
                             || (lifetime_options.is_return_type
                                 && !lifetime_options.allow_native_reference_return));
                     RsTypeKind::Reference {
@@ -391,7 +399,15 @@ fn rs_type_kind_with_lifetime_elision_impl(
 
             let lifetimes: Vec<Lifetime> =
                 if decl_assumes_lifetimes || lifetime_options.assume_lifetimes {
-                    ty.explicit_lifetimes().iter().map(|lt| Lifetime::new(lt)).collect()
+                    if ty.explicit_lifetimes().is_empty()
+                        && lifetime_options.is_callable_param
+                        && lifetime_options.assume_lifetimes
+                    {
+                        let arity = db.decl_lifetime_arity(item.id()).unwrap_or(0);
+                        vec![Lifetime::elided(); arity]
+                    } else {
+                        ty.explicit_lifetimes().iter().map(|lt| Lifetime::new(lt)).collect()
+                    }
                 } else {
                     vec![]
                 };
