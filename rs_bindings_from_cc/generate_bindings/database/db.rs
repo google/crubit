@@ -397,8 +397,9 @@ impl<'db> BindingsGenerator<'db> {
         // Field types are not lowered by `lifetime_defaults_transform`, so an explicit `$unknown`
         // would be emitted as an undeclared `'unknown`. Binding it as `'static` instead would let
         // safe code read a dangling view from a public field, so the field is left opaque.
-        // `RsTypeKind::lifetimes` does not look into the arguments of a uniform-repr template such
-        // as `std::optional`, so the C++ type is checked as well.
+        // `RsTypeKind::lifetimes` only inspects types retained in `RsTypeKind` (not the arguments
+        // of non-uniform-repr template instantiations such as an unbridged `std::pair`), so the
+        // C++ type is checked as well.
         if !record.lifetime_inputs().iter().any(|l| l.as_str() == "unknown")
             && (type_kind.lifetimes().any(|l| &*l.0 == "unknown")
                 || record_type_mentions_unknown_lifetime(field.type_()))

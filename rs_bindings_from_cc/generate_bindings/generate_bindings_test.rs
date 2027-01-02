@@ -1867,6 +1867,72 @@ fn test_existing_rust_type_with_incomplete_template_arg_fails() -> Result<()> {
 }
 
 #[gtest]
+fn test_existing_rust_type_with_pointer_to_unsupported_type_fails() -> Result<()> {
+    let proto = ir_proto_from_cc_dependency(
+        r#"
+            namespace crubit::rust_type {
+            template <typename...>
+            struct Args {};
+            }
+            template <typename T>
+            struct [[clang::annotate("crubit_internal_rust_type", "RustContainer<{}>", crubit::rust_type::Args<T>())]] Container {};
+
+            void Accept(Container<Unsupported*> a);
+            extern Container<Unsupported*> kGlobal;
+        "#,
+        "struct Unsupported {};",
+    )?;
+    let mut ir = make_test_ir(&proto)?;
+    let current_target = ir.current_target().clone();
+    *ir.target_crubit_features_mut(&current_target) =
+        CrubitFeature::Supported | CrubitFeature::Types;
+    *ir.target_crubit_features_mut(&BazelLabel::from(DEPENDENCY_TARGET)) = Default::default();
+
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+    assert_rs_not_matches!(rs_api, quote! { fn Accept });
+    assert_rs_not_matches!(rs_api, quote! { static kGlobal });
+    let rs_api_str = rs_tokens_to_formatted_string_for_tests(rs_api)?;
+    expect_that!(rs_api_str, not(contains_substring("forward_declare::Incomplete")));
+    expect_that!(rs_api_str, contains_substring("Crubit is not enabled on defining target"));
+    Ok(())
+}
+
+#[gtest]
+fn test_existing_rust_type_with_pointer_to_proto_message_succeeds() -> Result<()> {
+    let proto = ir_proto_from_assumed_lifetimes_cc(&format!(
+        r#"
+            namespace crubit::rust_type {{
+            template <typename...>
+            struct Args {{}};
+            }}
+            template <typename T>
+            struct [[clang::annotate("crubit_internal_rust_type", "RustContainer<{{}}>", crubit::rust_type::Args<T>())]] Container {{}};
+
+            namespace {PROTOBUF_NAMESPACE} {{
+            struct MessageLite {{}};
+            struct Message : public MessageLite {{}};
+            }}
+            class MyMessage : public {PROTOBUF_NAMESPACE}::Message {{}};
+
+            void Accept(Container<const MyMessage*> a);
+        "#
+    ))?;
+    let ir = make_test_ir(&proto)?;
+    let rs_api = generate_bindings_tokens_for_test(ir)?.rs_api;
+    assert_rs_matches!(
+        rs_api,
+        quote! {
+            pub fn Accept(
+                a: crate::RustContainer<
+                    *const ::forward_declare::Incomplete<::forward_declare::symbol!("MyMessage"), ()>
+                >
+            )
+        }
+    );
+    Ok(())
+}
+
+#[gtest]
 fn test_std_vector_with_incomplete_type_without_forward_declarations() -> Result<()> {
     let proto = ir_proto_from_cc(
         r#"
